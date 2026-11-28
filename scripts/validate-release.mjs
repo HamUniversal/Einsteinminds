@@ -35,6 +35,7 @@ for (const asset of ["/resource-network.css", "/resource-network-core.js", "/ein
 }
 if (htaccess && !/DirectoryIndex\s+index\.html/i.test(htaccess)) fail.push(".htaccess does not set index.html as DirectoryIndex");
 if (htaccess && !/RewriteRule\s+\^\(\?:assets/i.test(htaccess)) fail.push(".htaccess does not contain the expected duplicate-assets protection rule");
+if (htaccess && !/RewriteRule\\s+\\^\\(\\?:supabase\\|scripts\\|docs\\|tests/i.test(htaccess)) fail.push(".htaccess does not block source-only deployment folders");
 if (htaccess) pass.push(".htaccess contains homepage directory index and duplicate-assets protection");
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "einstein-r34-"));
