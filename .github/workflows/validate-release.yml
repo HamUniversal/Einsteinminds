@@ -19,5 +19,5 @@ jobs:
           node-version: "22"
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
-      - name: Validate Ask Einstein Tutor r36 contract and safeguards
+      - name: Validate Ask Einstein Tutor r37 contract, cognitive engines and safeguards
         run: node scripts/validate-tutor.mjs
