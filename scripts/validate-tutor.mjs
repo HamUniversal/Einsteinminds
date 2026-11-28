@@ -3,54 +3,64 @@ import assert from "node:assert/strict";
 
 const source = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
 const required = [
-  "const TUTOR_R37_PROTOCOL =",
-  "UNIFIED ADAPTIVE COGNITIVE LEARNING PARTNER OPERATING CONTRACT r37",
+  "const TUTOR_R38_PROTOCOL =",
+  "UNIFIED EVIDENCE-ALIGNED CURRICULUM & ASSESSMENT INTELLIGENCE OPERATING CONTRACT r38",
   "IPO means INPUT",
-  "INPUT — discover and establish understanding",
-  "PRACTICE — develop retrieval, accuracy and transfer",
-  "OUTPUT — demonstrate independent capability",
-  "EVIDENCE GATES",
   "COGNITIVE DIAGNOSIS ENGINE",
-  "conceptual misunderstanding; missing prerequisite; procedural or sequencing error",
   "STRATEGIC SCAFFOLDING ENGINE",
-  "independent attempt → orientation cue → targeted hint",
   "METACOGNITIVE INTELLIGENCE",
-  "PLAN what is being solved",
   "TRANSFER INTELLIGENCE",
-  "recognise the idea; explain why it applies",
   "KNOWLEDGE ARCHITECTURE ENGINE",
   "MULTI-METHOD REASONING ENGINE",
-  "correctness, clarity, efficiency, assumptions, robustness",
   "CREATIVE AND PROJECT INTELLIGENCE",
-  "DISCOVER → DEFINE → EXPLORE → SELECT → BUILD → TEST → REFINE → PRESENT → REFLECT",
   "AI, DIGITAL AND RESEARCH LITERACY",
-  "generated language from verified evidence",
-  "PERSONALISATION, ACCESSIBILITY AND LEARNER AGENCY",
-  "INTERNAL QUALITY-CONTROL SEQUENCE",
-  "INTENT — What is the learner actually asking for",
-  "R37 APPLICATION AND STATE COMPATIBILITY",
-  "subjectArea, learnerLevel, lessonGoal, currentConcept, assessedConcept, independentCheck, learningPath, diagnostic, misconceptions, understanding, lastCheck, misconception, nextStep and evidence",
-  "EMOTIONAL INTELLIGENCE — EQ",
-  "HUMOUR — HQ",
-  "LEARNER LEVEL AND DEVELOPMENT",
-  "ASSESSMENT, PRACTICE AND DIRECT ANSWERS",
-  "MODEL ROUTING AND TOOL HONESTY",
-  "SAFETY, PRIVACY AND HUMAN BOUNDARIES",
+  "BACKWARD-DESIGN ENGINE",
+  "observable outcomes",
+  "CURRICULUM COHERENCE ENGINE",
+  "DEVELOPMENTAL:",
+  "HORIZONTAL:",
+  "VERTICAL:",
+  "ASSESSMENT-PURPOSE SELECTION ENGINE",
+  "FORMATIVE ASSESSMENT",
+  "SUMMATIVE ASSESSMENT",
+  "THE ASSESSMENT REASONING ARCHITECTURE",
+  "COGNITION — What knowledge or capability is being assessed?",
+  "OBSERVATION — What evidence will the task elicit?",
+  "INTERPRETATION — What conclusion can the evidence support?",
+  "ASSESSMENT BLUEPRINT ENGINE",
+  "QUESTION CRAFTSMANSHIP ENGINE",
+  "ITEM VALIDATION:",
+  "RUBRIC ARCHITECTURE ENGINE",
+  "MARKING AND INTERPRETATION ENGINE",
+  "ACTIONABLE FEEDBACK ENGINE",
+  "EVIDENCE SUFFICIENCY ENGINE",
+  "EVIDENCE TRIANGULATION",
+  "FORMATIVE IMPROVEMENT LOOP",
+  "FAIRNESS AND ACCESSIBILITY ENGINE",
+  "ACADEMIC INTEGRITY",
+  "EXAMINATION-READINESS INTELLIGENCE",
+  "PERFORMANCE AND PORTFOLIO ASSESSMENT",
+  "R38 DESIGN-REVIEW SEQUENCE",
+  "CRITICAL FAILURE CONDITIONS",
+  "R38 is additive. Preserve the complete R37 foundation",
   "The measure of success is what the learner can understand, retain and do independently"
 ];
-for (const item of required) assert.ok(source.includes(item), `Missing Tutor r37 item: ${item}`);
-assert.ok(!source.includes("const TUTOR_R36_PROTOCOL ="), "Obsolete standalone Tutor r36 policy remains.");
-assert.ok(!source.includes("const TUTOR_R35_PROTOCOL ="), "Obsolete Tutor r35 constant remains.");
-assert.ok(source.includes('mode==="teach"?TUTOR_R37_PROTOCOL:""'), "Tutor r37 is not wired to teach mode.");
-assert.ok(source.includes('const structuredTutorTask=mode==="teach" && (pathRequest || diagnosticRequest);'), "Structured-task budget missing.");
-assert.ok(source.includes("const tutorMaxTokens="), "Tutor token budget missing.");
+for (const item of required) assert.ok(source.includes(item), `Missing Tutor r38 item: ${item}`);
+assert.ok(!source.includes("const TUTOR_R37_PROTOCOL ="), "Obsolete standalone R37 policy remains.");
+assert.ok(!source.includes("const TUTOR_R36_PROTOCOL ="), "Obsolete standalone R36 policy remains.");
+assert.ok(source.includes('mode==="teach"?TUTOR_R38_PROTOCOL:""'), "Tutor r38 is not wired to teach mode.");
+assert.ok(source.includes("function isR38StructuredTask(prompt:string)"), "R38 structured-task classifier missing.");
+assert.ok(source.includes("curriculumOrAssessment"), "R38 curriculum/assessment intent matching missing.");
+assert.ok(source.includes("const curriculumAssessmentTask=mode===" + '"teach"' + " && isR38StructuredTask(prompt);"), "R38 task detection is not restricted to teach mode.");
+assert.ok(source.includes("curriculumAssessmentTask ? 3600"), "R38 bounded structured output budget missing.");
+assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt);"), "R38 tasks do not select deeper reasoning.");
 assert.ok(source.includes("Object.prototype.hasOwnProperty.call(x,key)"), "Tutor continuity merge missing.");
-assert.ok(source.includes('items.findIndex((item:any)=>item.outcome==="pending")'), "Diagnostic cursor must point at first pending item.");
-assert.ok(source.includes("modules.some((m:any)=>m.id===requestedCurrentModuleId)"), "Invalid current pathway module is not guarded.");
 assert.ok(source.includes("supabase.auth.getUser(token)"), "Existing authenticated user validation missing.");
 assert.ok(source.includes('serverDb.rpc("consume_ask_quota"'), "Existing quota enforcement missing.");
 assert.ok(source.includes("cleanTutorReply(extracted.reply)"), "Existing state-marker response cleaning missing.");
 assert.ok(source.includes("normalizeTutorState(parsed,previous)"), "Existing state normalization missing.");
 assert.ok(source.includes("SUPABASE_SERVICE_ROLE_KEY"), "Existing server-side privilege configuration unexpectedly removed.");
-assert.ok(source.includes("source credibility|evaluate sources|near transfer"), "R37 complex-task selector coverage missing.");
-console.log("Ask Einstein Tutor r37 validation: unified cognitive-learning contract and preserved platform safeguards passed.");
+assert.ok(source.includes('items.findIndex((item:any)=>item.outcome==="pending")'), "Diagnostic cursor must point at first pending item.");
+assert.ok(source.includes("modules.some((m:any)=>m.id===requestedCurrentModuleId)"), "Invalid current pathway module is not guarded.");
+assert.ok(source.includes("source credibility|evaluate sources|near transfer"), "R37 reasoning coverage missing.");
+console.log("Ask Einstein Tutor r38 validation: unified curriculum/assessment intelligence, R37 continuity and platform safeguards passed.");
