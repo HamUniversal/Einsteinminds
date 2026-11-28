@@ -10,7 +10,7 @@
 <!-- SF typography: local() SF Pro faces plus the system stack (no third-party font hosts,
      no network font requests, zero console errors). -->
 <meta name="theme-color" content="#FFFFFF" id="metaTheme">
-<meta name="einsteinminds-preview-release" content="r3.4-production-root-promotion-2026-11-28">
+<meta name="einsteinminds-root-release" content="r3.5-production-root-promotion-2026-11-28">
 <meta name="einsteinminds-legacy-tutor-display-sanitizer" content="enabled">
 <link rel="canonical" href="https://einsteinminds.com/">
 <meta property="og:site_name" content="Einsteinminds">
@@ -1028,7 +1028,7 @@ html[data-sb="min"] .sb-toggle span{display:none}
 #bcPhase{min-height:1.3rem;text-align:center;font-size:.83rem;font-weight:600;color:var(--ink-2);letter-spacing:.01em}
 .breath-stage{padding:.25rem .25rem .2rem;text-align:center}
 .breath-stage-note{max-width:23rem;margin:0 auto .4rem;font-size:.77rem;line-height:1.55;color:var(--ink-3)}
-html[data-theme="dark"] .bc{background:radial-gradient(circle at 36% 29%,#e9f0f7 0%,#b9c8d9 36%,#8298b2 72%,#617893 100%);box-shadow:0 16px 44px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.72),inset 0 -10px 24px rgba(25,42,62,.25)}
+html[data-theme="dark"] .bc{background:radial-gradient(circle at 36% 29%,rgba(74,222,128,.72) 0%,rgba(74,222,128,.32) 38%,rgba(74,222,128,.08) 74%,transparent 100%);box-shadow:0 16px 44px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.34),inset 0 -10px 24px rgba(16,92,49,.34)}
 .legal-draft-banner{border:1px solid rgba(174,121,34,.32);background:rgba(174,121,34,.09);border-radius:15px;padding:1rem 1.1rem;margin-bottom:1rem;color:var(--ink-2);line-height:1.55}
 .legal-draft-banner strong{display:block;color:var(--ink);margin-bottom:.25rem}
 .legal-document{border:1px solid var(--hair);border-radius:14px;padding:.8rem .95rem;margin:.55rem 0;background:var(--elev-1)}
@@ -1039,20 +1039,65 @@ html[data-theme="dark"] .bc{background:radial-gradient(circle at 36% 29%,#e9f0f7
 @media(max-width:700px){.ask-tools-grid{grid-template-columns:minmax(0,1fr);max-height:30vh}.ask-tools-grid>.ask-mastery-panel[open]{grid-column:auto}.ask-tools-caption{font-size:.66rem}.bc{width:9.8rem;height:9.8rem}}
 @media(prefers-reduced-motion:reduce){.bc,.bc:before,.bc:after,#askTutorStart{transition:none!important;animation:none!important}.bc.phase-in:before,.bc.phase-out:before{transform:none!important;opacity:.8!important}.ask-tools-panel>summary{scroll-behavior:auto}}
 
-/* R3.4 root promotion: keep the complete previous workspace reachable. */
-.classic-workspace-link{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.15rem;padding:.48rem .65rem;border:1px solid var(--hair);border-radius:var(--r-ctrl);color:var(--ink-2);font-size:.78rem;font-weight:650;text-decoration:none;transition:background var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
-.classic-workspace-link:hover{background:var(--elev-1);color:var(--ink);border-color:var(--hair-strong,var(--hair))}
-.classic-workspace-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-html[data-sb="min"] .classic-workspace-link span{display:none}
-html[data-sb="min"] .classic-workspace-link{padding:.48rem;min-height:2.15rem}
+
+
+/* R3.5 review build interaction and assurance polish */
+.pal-close{width:2.55rem;height:2.55rem;min-width:2.55rem;min-height:2.55rem;display:grid;place-items:center;border-radius:12px;color:var(--ink-2);background:transparent}
+.pal-close:hover,.pop-close:hover{background:var(--elev-2);color:var(--ink)}
+.pop-close-row{display:flex;justify-content:flex-end;align-items:center;min-height:2.7rem;padding:.25rem .4rem 0}
+.pop-close{width:2.35rem;height:2.35rem;min-width:2.35rem;min-height:2.35rem;display:grid;place-items:center;border-radius:11px}
+.pop-item-noicon,.pal-noicon{width:17px;height:17px;flex:none;display:inline-block}
+.pop{max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain}
+#palette .pal{max-height:82dvh}
+#palette .pal-in{gap:.65rem}
+#palette .pal-in input{min-width:0}
+.bc,.bc.bc-premium{background:radial-gradient(circle at 34% 30%,rgba(29,122,70,.52) 0%,rgba(29,122,70,.20) 42%,rgba(29,122,70,.05) 76%,transparent 100%);box-shadow:0 12px 34px rgba(29,122,70,.13),inset 0 0 0 1.5px rgba(29,122,70,.52)}
+html[data-theme="dark"] .bc,html[data-theme="dark"] .bc.bc-premium{background:radial-gradient(circle at 34% 30%,rgba(74,222,128,.76) 0%,rgba(74,222,128,.32) 42%,rgba(74,222,128,.07) 78%,transparent 100%);box-shadow:0 14px 40px rgba(74,222,128,.13),inset 0 0 0 1.5px rgba(74,222,128,.58)}
+.breath{background:radial-gradient(circle at 34% 30%,rgba(29,122,70,.38),rgba(29,122,70,.04) 74%);box-shadow:inset 0 0 0 1.5px rgba(29,122,70,.45)}
+html[data-theme="dark"] .breath{background:radial-gradient(circle at 34% 30%,rgba(74,222,128,.55),rgba(74,222,128,.05) 74%);box-shadow:inset 0 0 0 1.5px rgba(74,222,128,.5)}
+.backup-select-row{align-items:flex-start}
+.backup-select-row select{width:min(24rem,48%);min-width:13rem;max-width:100%;flex:none}
+.r35-contact-card{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;padding:1rem 1.1rem;margin-top:1rem;border:1px solid var(--hair);border-radius:14px;background:var(--elev-1)}
+.r35-contact-card a{font-weight:700;color:var(--accent);text-decoration:none}
+.r35-contact-card a:hover{text-decoration:underline}
+.r35-contact-label{font-weight:650}
+.r35-contact-note{font-size:.8rem;color:var(--ink-3)}
+.r35-review-note{padding:.85rem 1rem;margin:.7rem 0;border:1px solid var(--hair);border-radius:12px;background:var(--elev-1);font-size:.84rem;line-height:1.6;color:var(--ink-2)}
+.r35-review-note strong{color:var(--ink)}
+.r35-check-list{margin:.8rem 0 0;padding-inline-start:1.25rem;color:var(--ink-2);font-size:.84rem;line-height:1.7}
+.r35-check-list li{margin:.34rem 0}
+.r35-security-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin-top:.85rem}
+.r35-security-card{border:1px solid var(--hair);border-radius:13px;padding:.9rem;background:var(--elev-1);min-width:0}
+.r35-security-card h4{margin:0 0 .55rem;font-size:.9rem;color:var(--ink);line-height:1.35}
+.r35-security-card p{margin:.55rem 0 0;color:var(--ink-2);font-size:.8rem;line-height:1.58}
+.r35-status{display:inline-flex;padding:.2rem .5rem;border-radius:999px;background:var(--elev-2);color:var(--ink-2);font-size:.68rem;font-weight:700;line-height:1.3}
+.r35-reference-links{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;padding:.9rem 0 .2rem;color:var(--ink-2);font-size:.78rem}
+.r35-reference-links strong{width:100%;color:var(--ink)}
+.r35-reference-links a{color:var(--accent);text-decoration:none}
+.r35-reference-links a:hover{text-decoration:underline}
+#r35ReviewNotice{display:none;position:fixed;z-index:1500;top:.65rem;left:50%;transform:translateX(-50%);max-width:calc(100vw - 1.2rem);padding:.45rem .8rem;border:1px solid var(--hair-strong,var(--hair));border-radius:999px;background:var(--elev-3);color:var(--ink);box-shadow:var(--shadow-rest);font-size:.72rem;font-weight:750;letter-spacing:.02em;white-space:nowrap;pointer-events:none}
+body.r35-review-mode #r35ReviewNotice{display:block}
+@media(max-width:700px){
+  .backup-select-row{flex-direction:column;align-items:stretch}
+  .backup-select-row select{width:100%;min-width:0}
+  .r35-security-grid{grid-template-columns:minmax(0,1fr)}
+  #palette{padding-top:5dvh}
+  #palette .pal{width:calc(100vw - 1rem);max-height:86dvh;border-radius:18px}
+  #palette .pal-in{padding:.7rem .75rem}
+  .pal-close{width:2.75rem;height:2.75rem;min-width:2.75rem;min-height:2.75rem}
+  .pop-close{width:2.75rem;height:2.75rem;min-width:2.75rem;min-height:2.75rem}
+  #r35ReviewNotice{top:.45rem;font-size:.65rem;padding:.4rem .65rem}
+}
 
 </style>
-<meta name="einsteinminds-release" content="final-production-release-r3.4-2026-11-28">
-<!-- EINSTEIN MINDS R3.4: production root promotion; classic workspace preserved at /classic/ -->
+<meta name="einsteinminds-release" content="einsteinminds-r3.5-production-2026-11-28">
+<!-- EINSTEIN MINDS R3.5: production root promotion; classic workspace preserved at /classic/ -->
+<!-- final-production-release-r3.5-2026-11-28 -->
 <meta name="einsteinminds-preview-patch" content="r3.3-provider-introduction-2026-11-28">
+  <meta name="support-email" content="Hello@einsteinminds.com">
+
 </head>
 <body>
-
 <div class="app" id="app">
 
   <!-- ================= SIDEBAR ================= -->
@@ -1063,10 +1108,6 @@ html[data-sb="min"] .classic-workspace-link{padding:.48rem;min-height:2.15rem}
     </div>
     <div class="nav-scroll" id="navScroll"></div>
     <div class="sidebar-foot">
-      <a class="classic-workspace-link" href="/classic/index.html" title="Open the previous Einstein Minds workspace" aria-label="Open the previous Einstein Minds workspace">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg>
-        <span>Classic workspace</span>
-      </a>
       <div class="plan-card" id="planCard"></div>
       <button class="sb-toggle" id="sbToggle" aria-expanded="true" aria-controls="navScroll">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
@@ -1385,12 +1426,15 @@ html[data-sb="min"] .classic-workspace-link{padding:.48rem;min-height:2.15rem}
   <div class="modal-foot" id="drawerFoot"></div>
 </div>
 
-<div id="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+<div id="palette" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Command palette">
   <div class="pal">
     <div class="pal-in">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-3);flex:none"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-3);flex:none" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <input id="palInput" type="text" autocomplete="off" spellcheck="false" aria-label="Search">
       <span class="kbd"><span>esc</span></span>
+      <button class="iconbtn pal-close" id="palClose" type="button" aria-label="Close search" title="Close" style="flex:none">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
     <div class="pal-list" id="palList"></div>
     <div class="pal-foot">
@@ -1437,6 +1481,15 @@ html[data-sb="min"] .classic-workspace-link{padding:.48rem;min-height:2.15rem}
    ========================================================================== */
 
 /* ---------------------------------------------------------------- 0. utils */
+/* R3.5 production mode: preserve normal authenticated app, AI, payment and cloud workflows. */
+const EM_R35_REVIEW_MODE = false;
+const EM_R35_PRIVATE_REVIEW_PANEL = new URLSearchParams(window.location.search).get("r35review") === "1";
+function emR35BlockAction(message) {
+  if (!EM_R35_REVIEW_MODE) return false;
+  if (typeof toast === "function") toast(message || "This action is paused in the R3.5 review preview.", "info");
+  return true;
+}
+
 const $  = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
@@ -1944,8 +1997,7 @@ const STR = {
 "pricing.title":["Pay for progress, not for noise.","Paga por el progreso, no por el ruido.","Payez pour le progrès, pas pour le bruit.","Zahlen Sie für Fortschritt, nicht für Lärm.","Paga per i progressi, non per il rumore.","Pague pelo progresso, não pelo ruído.","Платите за прогресс, а не за шум.","İlerleme için ödeyin, gürültü için değil.","ادفع مقابل التقدم لا الضجيج.","为进步付费，而不是为喧嚣。","進歩のためにお支払いを。","진전에 대해 지불하세요, 소음이 아니라.","प्रगति के लिए भुगतान करें, शोर के लिए नहीं।","Lipia maendeleo, si kelele."],
 "pricing.sub":["Start free with 20 Einstein prompts a day. Upgrade when you're ready. Cancel any time.","Empieza gratis con 20 consultas al día. Mejora cuando quieras y cancela cuando quieras.","Commencez gratuitement avec 20 requêtes par jour. Évoluez et annulez à tout moment.","Starten Sie gratis mit 20 Anfragen pro Tag. Jederzeit upgraden oder kündigen.","Inizia gratis con 20 domande al giorno. Passa oltre quando vuoi.","Comece grátis com 20 consultas por dia. Evolua e cancele quando quiser.","Начните бесплатно с 20 запросов в день. Переходите и отменяйте в любой момент.","Günde 20 ücretsiz sorguyla başlayın; istediğiniz zaman yükseltin veya iptal edin.","ابدأ مجاناً مع 20 طلباً يومياً، ورقِّ أو ألغِ في أي وقت.","每天 20 次免费提问开始，随时升级或取消。","1日20回の無料質問から。いつでもアップグレード・解約可能。","하루 20회 무료 질문으로 시작, 언제든 업그레이드·해지.","20 दैनिक प्रॉम्प्ट के साथ मुफ़्त शुरुआत, कभी भी अपग्रेड या रद्द करें।","Anza bure na majibu 20 kwa siku. Pandisha au ghairi wakati wowote."],
 "pricing.compare":["Compare everything","Compara todo","Tout comparer","Alles vergleichen","Confronta tutto","Compare tudo","Сравнить всё","Tümünü karşılaştır","قارن كل شيء","完整对比","すべて比較","전체 비교","सभी की तुलना","Linganisha kila kitu"],
-"price.free":["Free","Gratis","Gratuit","Kostenlos","Gratuito","Grátis","Бесплатно","Ücretsiz","مجاني","免费","無料","무료","निःशुल्क","Bila malipo"],
-"price.pro":["Pro","Pro","Pro","Pro","Pro","Pro","Pro","Pro","برو","Pro","Pro","Pro","प्रो","Pro"],
+"price.free":["Free","Gratis","Gratuit","Kostenlos","Gratuito","Grátis","Бесплатно","Ücretsiz","مجاني","免费","無料","무료","निःशुल्क","Bila malipo"],"price.pro":["Pro","Pro","Pro","Pro","Pro","Pro","Pro","Pro","برو","Pro","Pro","Pro","प्रो","Pro"],
 "price.ent":["Enterprise","Empresas","Entreprise","Enterprise","Enterprise","Empresas","Корпоративный","Kurumsal","المؤسسات","企业","エンタープライズ","기업","एंटरप्राइज़","Shirika"],
 "price.perMonth":["per month","al mes","par mois","pro Monat","al mese","por mês","в месяц","ay başına","في الشهر","每月","／月","/월","प्रति माह","kwa mwezi"],
 "price.perYear":["per year","al año","par an","pro Jahr","all'anno","por ano","в год","yılda","سنوياً","每年","／年","/년","प्रति वर्ष","kwa mwaka"],
@@ -1996,7 +2048,8 @@ const STR = {
 "set.signedIn":["Signed in as","Sesión iniciada como","Connecté en tant que","Angemeldet als","Accesso come","Conectado como","Вы вошли как","Giriş yapılan hesap","مسجّل الدخول كـ","已登录为","ログイン中","로그인됨","साइन इन","Umeingia kama"],
 "set.guest":["Guest","Invitado","Invité","Gast","Ospite","Convidado","Гость","Misafir","زائر","访客","ゲスト","게스트","अतिथि","Mgeni"],
 "set.signIn":["Sign in","Iniciar sesión","Se connecter","Anmelden","Accedi","Entrar","Войти","Giriş yap","تسجيل الدخول","登录","サインイン","로그인","साइन इन","Ingia"],
-"set.signUp":["Create account","Crear cuenta","Créer un compte","Konto erstellen","Crea account","Criar conta","Создать аккаунт","Hesap oluştur","إنشاء حساب","创建账户","アカウント作成","계정 만들기","खाता बनाएँ","Unda akaunti"],"set.signOut":["Sign out","Cerrar sesión","Se déconnecter","Abmelden","Esci","Sair","Выйти","Çıkış yap","تسجيل الخروج","退出登录","サインアウト","로그아웃","साइन आउट","Toka"],
+"set.signUp":["Create account","Crear cuenta","Créer un compte","Konto erstellen","Crea account","Criar conta","Создать аккаунт","Hesap oluştur","إنشاء حساب","创建账户","アカウント作成","계정 만들기","खाता बनाएँ","Unda akaunti"],
+"set.signOut":["Sign out","Cerrar sesión","Se déconnecter","Abmelden","Esci","Sair","Выйти","Çıkış yap","تسجيل الخروج","退出登录","サインアウト","로그아웃","साइन आउट","Toka"],
 "set.name":["Name","Nombre","Nom","Name","Nome","Nome","Имя","Ad","الاسم","姓名","名前","이름","नाम","Jina"],
 "set.email":["Email","Correo","Email","Email","Email","Email","Эл. почта","Eposta","البريد الإلكتروني","邮箱","メール","이메일","ईमेल","Barua pepe"],
 "set.role":["Role","Rol","Rôle","Rolle","Ruolo","Função","Роль","Rol","الدور","角色","役割","역할","भूमिका","Jukuma"],
@@ -2891,6 +2944,7 @@ function emResetGuestState() {
 }
 
 function emScheduleCloudSave() {
+  if (EM_R35_REVIEW_MODE) return; // review copy: do not write workspace changes to the live account
   if (!emCloudReady || !state.user || !state.user.userId || emCloudBusy) return;
   if (emCloudTimer) clearTimeout(emCloudTimer);
   emCloudTimer = setTimeout(async () => {
@@ -2942,8 +2996,7 @@ async function emApplySession(session, options = {}) {
   if (emLastAuthId === session.user.id && emCloudReady && !options.force) return;
   emAuthRefreshBusy = true; emCloudReady = false;
   try {
-    const summary = await emPlatform("summary");
-    const cloud = summary.workspace && typeof summary.workspace === "object" ? summary.workspace : null;
+    const summary = await emPlatform("summary");    const cloud = summary.workspace && typeof summary.workspace === "object" ? summary.workspace : null;
     if (cloud) {
       const devicePrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin };
       const merged = Object.assign({}, state, cloud, devicePrefs);
@@ -2995,7 +3048,8 @@ async function emRefreshEntitlement() {
   if (!state.user || !state.user.userId) return;
   try {
     const summary = await emPlatform("summary");
-    const e = summary.entitlement || {};    state.user.plan = e.plan || "free"; state.user.billing = e.billing || "monthly";
+    const e = summary.entitlement || {};
+    state.user.plan = e.plan || "free"; state.user.billing = e.billing || "monthly";
     state.user.isAdmin = e.admin === true;
     if (summary.quota) { state.prompts.day = summary.quota.date || state.prompts.day; state.prompts.used = Number(summary.quota.used) || 0; }
     save(); renderTopbar(); renderSidebar(); renderPricing(); renderQuota("#askQuota"); renderQuota("#homeQuota");
@@ -3941,8 +3995,7 @@ function openDrawer(opts) {
       b.addEventListener("click", () => { if (f.onClick) f.onClick(closeDrawer); });
       foot.appendChild(b);
     });
-  } else { foot.style.display = "none"; }
-  drawerCleanup = null;
+  } else { foot.style.display = "none"; }  drawerCleanup = null;
   if (opts.onMount) { try { drawerCleanup = opts.onMount(body, closeDrawer) || null; } catch (e) { drawerCleanup = null; } }
   $("#scrim").classList.add("on"); d.classList.add("on");
   requestAnimationFrame(() => { $("#scrim").classList.add("on"); d.classList.add("on"); });
@@ -3994,7 +4047,8 @@ function render() {
     default: renderHome();
   }
   enforceOwner();
-  applyI18nStatic();}
+  applyI18nStatic();
+}
 
 /* ------------------------------------------------------------- 7. sidebar */
 const NAV_MAIN = [
@@ -4120,9 +4174,11 @@ function sbTipShow(target, text) {
   const rtl = document.documentElement.dir === "rtl";
   tip.classList.add("on");
   const tw = tip.offsetWidth || 120;
-  const x = rtl ? (r.right + 10) : (r.left - tw - 10);
-  tip.style.left = Math.max(6, x) + "px";
-  tip.style.top = (r.top + r.height / 2 - 14) + "px";
+  const gap = 12;
+  const preferred = rtl ? (r.left - tw - gap) : (r.right + gap);
+  const x = clamp(preferred, 6, Math.max(6, window.innerWidth - tw - 6));
+  tip.style.left = x + "px";
+  tip.style.top = clamp(r.top + r.height / 2 - 14, 6, Math.max(6, window.innerHeight - 34)) + "px";
 }
 function sbTipHide() { const tip = $("#sbTip"); if (tip) tip.classList.remove("on"); }
 function sbInit() {
@@ -4190,12 +4246,23 @@ function applyTheme() {
 }
 let popOpen = null;
 function closePops() {
-  $$(".pop").forEach(p => p.classList.remove("on"));
+  $$(".pop").forEach(p => { p.classList.remove("on"); p.setAttribute("aria-hidden", "true"); });
   ["#btnLang", "#btnAccount", "#btnBell", "#gateLang", "#wzLang"].forEach(sel => {
     const trigger = $(sel);
     if (trigger) trigger.setAttribute("aria-expanded", "false");
   });
   popOpen = null;
+  if (!$("#modal").classList.contains("on") && !$("#drawer").classList.contains("on") &&
+      !$("#palette").classList.contains("on") && !$("#sidebar").classList.contains("on") &&
+      !gateOpen() && !wizardOpen()) $("#scrim").classList.remove("on");
+}
+function addPopClose(p) {
+  const row = el("div", "pop-close-row");
+  const b = el("button", "iconbtn pop-close");
+  b.type = "button"; b.setAttribute("aria-label", "Close menu"); b.title = "Close";
+  b.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  b.addEventListener("click", e => { e.stopPropagation(); closePops(); });
+  row.appendChild(b); p.insertBefore(row, p.firstChild);
 }
 function openPop(which, anchor) {
   const p = $(which); if (!p) return;
@@ -4206,12 +4273,14 @@ function openPop(which, anchor) {
   if (which === "#popAccount") buildAccountPop(p);
   if (which === "#popNotif") buildNotifPop(p);
   const r = anchor.getBoundingClientRect();
-  p.style.visibility = "hidden"; p.classList.add("on");
-  const w = p.offsetWidth || 260;
+  p.style.visibility = "hidden"; p.classList.add("on"); p.setAttribute("aria-hidden", "false");
+  const w = Math.min(p.offsetWidth || 260, window.innerWidth - 16);
+  p.style.maxWidth = "calc(100vw - 16px)";
   p.style.top = Math.min(r.bottom + 8, window.innerHeight - Math.min(p.offsetHeight || 300, window.innerHeight - 16)) + "px";
   let left = document.documentElement.dir === "rtl" ? r.left : (r.right - w);
   p.style.left = clamp(left, 8, Math.max(8, window.innerWidth - w - 8)) + "px";
   p.style.visibility = "";
+  if (which !== "#gateLang" && which !== "#wzLang") $("#scrim").classList.add("on");
   popOpen = which;
   if (anchor) anchor.setAttribute("aria-expanded", "true");
 }
@@ -4241,6 +4310,7 @@ function buildLangPop(p) {
     b.addEventListener("click", () => { closePops(); setLang(l.code); });
     p.appendChild(b);
   });
+  addPopClose(p);
 }
 function buildNotifPop(p) {
   p.innerHTML = "";                             /* rebuild from scratch — appending stacked duplicates on every open */
@@ -4272,6 +4342,7 @@ function buildNotifPop(p) {
     });
   }
   p.appendChild(body);
+  addPopClose(p);
 }
 const NOTIF_ICONS = { welcome: "bellring", sync: "clouddown", import: "shield", importOk: "shield", importWarn: "shield", plan: "sparkle", assess: "checkcircle", learn: "checkcircle", focus: "timer", quota: "alerttri" };
 function relTime(at) {
@@ -4308,7 +4379,7 @@ function buildAccountPop(p) {
   p.appendChild(el("div", "pop-sep"));
   function item(label, icon, fn) {
     const b = el("button", "pop-item");
-    b.innerHTML = svgIco(icon, 17) + '<span style="flex:1">' + esc(label) + '</span>';
+    b.innerHTML = (icon ? svgIco(icon, 17) : '<span class="pop-item-noicon" aria-hidden="true"></span>') + '<span style="flex:1">' + esc(label) + '</span>';
     b.addEventListener("click", () => { closePops(); fn(); });
     p.appendChild(b);
   }
@@ -4321,13 +4392,16 @@ function buildAccountPop(p) {
     item(t("nav.settings"), "settings", () => go("settings"));
     if (isAdmin()) {
       const pend = state.queue.filter(q => q.status === "pending").length;
-      item(t("set.queue") + (pend ? " · " + pend : ""), "shield", () => { state.settingsTab = "admin"; go("settings"); });
+      item(t("set.queue") + (pend ? " · " + pend : ""), "", () => { state.settingsTab = "admin"; go("settings"); });
     }
     p.appendChild(el("div", "pop-sep"));
     item(t("set.signOut"), "trash", () => signOut());
   }
   p.appendChild(el("div", "pop-sep"));
+  item(t("wb.support"), "mail", () => { window.location.href = "mailto:Hello@einsteinminds.com"; });
+  p.appendChild(el("div", "pop-sep"));
   item(state.theme === "dark" ? t("set.light") : t("set.dark"), state.theme === "dark" ? "sun" : "moon", () => setTheme(state.theme === "dark" ? "light" : "dark"));
+  addPopClose(p);
 }
 function setLang(code) {
   if (LANG_IDX[code] == null) return;
@@ -4902,6 +4976,7 @@ async function wzCreate() {
     createButton.setAttribute("aria-busy", "true");
     createButton.textContent = t("wz.create") + "…";
   }
+  if (emR35BlockAction("New account creation is paused in this R3.5 review copy. Sign in with an existing review account instead.")) return;
   emSetSessionPersistence(g.remember);
   try {
     const sb = await emGetSupabase();
@@ -4919,8 +4994,7 @@ async function wzCreate() {
         }
       }
     });
-    if (error) throw error;
-    if (!data || !data.session && !data.user) throw new Error("The account service returned no account result. Please try again.");
+    if (error) throw error;    if (!data || !data.session && !data.user) throw new Error("The account service returned no account result. Please try again.");
     if (!data.session) {
       const keepHardGate = !!wzState.hard;
       closeModal(true);
@@ -4993,7 +5067,8 @@ function renderHomeStats() {
 }
 function renderJump() {
   const host = $("#homeJump"); if (!host) return;
-  host.innerHTML = "";  const items = [
+  host.innerHTML = "";
+  const items = [
     { icon: "ask", title: t("nav.ask"), desc: t("ask.emptySub"), act: () => go("ask"), badge: unlimitedPrompts() ? t("ask.unlimited") : Math.max(0, FREE_DAILY - state.prompts.used) + "/" + FREE_DAILY },
     { icon: "explore", title: t("nav.explore"), desc: t("explore.sub"), act: () => go("explore"), badge: nf(totalResources()) },
     { icon: "games", title: t("nav.games"), desc: t("games.sub"), act: () => go("games"), badge: nf(DB.games.length) },
@@ -5918,8 +5993,7 @@ function openMatrixGame(lvl) {
     if (conf.decoys) {
       while (decoys.length < conf.decoys) {
         const n = Math.floor(Math.random() * conf.size * conf.size);
-        if (seq.indexOf(n) === -1 && decoys.indexOf(n) === -1) decoys.push(n);
-      }
+        if (seq.indexOf(n) === -1 && decoys.indexOf(n) === -1) decoys.push(n);      }
     }
     idx = 0;
     phase = "watch"; paintStats();
@@ -5992,7 +6066,8 @@ function openWordGame(lvl) {
   const body = el("div");
   let round = 0, score = 0, hintLeft = 1, cur = "", scrambled = [], over = false, hintUsed = false;
   const used = [];
-  function shuffle(w) {    let arr = w.split(""), same = true;
+  function shuffle(w) {
+    let arr = w.split(""), same = true;
     for (let guard = 0; guard < 8 && same; guard++) {
       for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
       same = arr.join("") === w;
@@ -6404,9 +6479,11 @@ function askParsePlainTranscript(raw) {
   }
   return askSafeImportMessages(messages);
 }
-function askExportActiveThread() {
+function askExportActiveThread(threadId) {
   if (!isOwner()) { toast(t("toast.adminOnly"), "lock"); return; }
-  const thread = askEnsureThreads();
+  const thread = threadId
+    ? (state.askThreads || []).find(item => item && item.id === threadId)
+    : askEnsureThreads();
   if (!thread || !thread.messages.length) { toast(t("ask.exportEmpty"), "info"); return; }
   const payload = {
     format: "einsteinminds.ask-thread", version: 1, exportedAt: new Date().toISOString(),
@@ -6915,8 +6992,7 @@ function paintAskInsights() {
       const secure = !!(ledger && ledger.status === "secure");
       const card = el("div", "ask-mastery-item");
       const top = el("div", "ask-mastery-item-top");
-      const concept = el("span", "ask-mastery-concept"); concept.textContent = item.concept;
-      const status = el("span", "ask-mastery-status"); status.textContent = secure ? t("ask.insightsSecure") : t("ask.insightsNeedsWork");
+      const concept = el("span", "ask-mastery-concept"); concept.textContent = item.concept;      const status = el("span", "ask-mastery-status"); status.textContent = secure ? t("ask.insightsSecure") : t("ask.insightsNeedsWork");
       top.append(concept, status); card.appendChild(top);
       const pattern = el("small", "ask-mastery-detail"); pattern.textContent = item.pattern; card.appendChild(pattern);
       if (item.evidence) { const evidence = el("small", "ask-mastery-detail"); evidence.textContent = t("ask.insightsEvidence") + ": " + item.evidence; card.appendChild(evidence); }
@@ -6991,7 +7067,8 @@ function paintAskDiagnostic() {
   }
   if (button) {
     button.hidden = !diagnostic ? !(tutor.active || tutor.learningPath) : (!complete && tutor.active);
-    button.textContent = diagnostic && diagnostic.status === "in_progress" ? t("ask.diagnosticResume") : complete ? t("ask.diagnosticRetake") : t("ask.diagnosticStart");  }
+    button.textContent = diagnostic && diagnostic.status === "in_progress" ? t("ask.diagnosticResume") : complete ? t("ask.diagnosticRetake") : t("ask.diagnosticStart");
+  }
   if (note) note.textContent = t("ask.diagnosticNote");
 }
 function paintTutorStatus() {
@@ -7155,6 +7232,7 @@ async function sendAsk() {
   const q = (inp.value || "").trim();
   if (!q) return;
   if (!isSigned()) { openAuth("signin"); toast("Sign in to use Ask Einstein.", "info"); return; }
+  if (emR35BlockAction("AI generation is paused in this R3.5 review copy. No prompts or paid AI requests are sent.")) return;
   if (ASK_TUTOR_STOP.test(q) && state.tutor && state.tutor.active) {
     setAskTutorActive(false);
     inp.value = ""; inp.style.height = "auto";
@@ -7913,8 +7991,7 @@ const CV_SECTIONS = [
   ["volunteering", "cv.sec.vol"], ["publications", "cv.sec.pub"], ["honors", "cv.sec.hon"]
 ];
 function newCv() { return { profile: { name: "", headline: "", location: "", email: "", site: "", about: "" }, sections: {}, order: CV_SECTIONS.map(s => s[0]), updated: Date.now() }; }
-function cvOf(u) { u.cv = u.cv || newCv(); u.cv.sections = u.cv.sections || {}; return u.cv; }
-function cvEntries(cv, key) { cv.sections[key] = cv.sections[key] || []; return cv.sections[key]; }
+function cvOf(u) { u.cv = u.cv || newCv(); u.cv.sections = u.cv.sections || {}; return u.cv; }function cvEntries(cv, key) { cv.sections[key] = cv.sections[key] || []; return cv.sections[key]; }
 function cvCompleteness(cv) {
   let score = 0;
   const p = cv.profile || {};
@@ -7990,7 +8067,8 @@ function paintCVs(host) {
   jexp.addEventListener("click", () => { downloadText("cv.json", JSON.stringify(cv, null, 2)); toast(t("toast.exported"), "doc"); });
   const jimp = el("button", "btn btn-ghost btn-sm"); jimp.textContent = t("cv.importJson");
   jimp.addEventListener("click", () => {
-    const fin = el("input"); fin.type = "file"; fin.accept = ".json,application/json"; fin.style.display = "none";    fin.addEventListener("change", () => {
+    const fin = el("input"); fin.type = "file"; fin.accept = ".json,application/json"; fin.style.display = "none";
+    fin.addEventListener("change", () => {
       const f = fin.files && fin.files[0]; if (!f) return;
       const r = new FileReader();
       r.onload = () => {
@@ -8912,8 +8990,7 @@ function paintAnalytics(host) {
   const u = state.user;
   if (u.plan === "free") {
     const g = el("div", "gate-card");
-    g.innerHTML = '<div class="icon-tile hero">' + svgIco("chart", 24) + '</div><h3>' + esc(t("pf.tab.analytics")) + '</h3><p class="small muted" style="line-height:1.5">' + esc(t("price.promisePro")) + '</p>';
-    const b = el("button", "btn btn-accent"); b.textContent = t("common.upgrade");
+    g.innerHTML = '<div class="icon-tile hero">' + svgIco("chart", 24) + '</div><h3>' + esc(t("pf.tab.analytics")) + '</h3><p class="small muted" style="line-height:1.5">' + esc(t("price.promisePro")) + '</p>';    const b = el("button", "btn btn-accent"); b.textContent = t("common.upgrade");
     b.addEventListener("click", () => go("pricing")); g.appendChild(b);
     host.appendChild(g); host.appendChild(el("div", "divider-space"));
   }
@@ -8989,7 +9066,8 @@ function paintAnalytics(host) {
   ana.appendChild(asCard);
   /* goals completion */
   const glCard = el("div", "ana-card");
-  glCard.innerHTML = '<h4>' + esc(t("pf.tab.goals")) + '</h4><div class="ac-sub">' + goalsDone + " / " + goalsAll.length + '</div>' +    '<div class="progress" style="margin-top:.4rem"><i style="width:' + (goalsAll.length ? Math.round(goalsDone / goalsAll.length * 100) : 0) + '%"></i></div>';
+  glCard.innerHTML = '<h4>' + esc(t("pf.tab.goals")) + '</h4><div class="ac-sub">' + goalsDone + " / " + goalsAll.length + '</div>' +
+    '<div class="progress" style="margin-top:.4rem"><i style="width:' + (goalsAll.length ? Math.round(goalsDone / goalsAll.length * 100) : 0) + '%"></i></div>';
   ana.appendChild(glCard);
   /* referral performance */
   const rfCard = el("div", "ana-card");
@@ -9911,8 +9989,7 @@ X: [
  { q: "Heart rate variability (HRV) tracks…", o: ["Autonomic recovery balance", "Lung capacity", "Bone density", "Flexibility"], a: 0, e: "Higher readiness generally shows parasympathetic dominance and recovery." },
  { q: "Tendons adapt to load more slowly than muscles, so…", o: ["Progressions must be gradual to protect them", "Tendons never adapt", "Muscles tear first", "Stretching fixes all"], a: 0, e: "Collagen remodeling lags; jumps in load cause tendinopathy risk." },
  { q: "RPE (rate of perceived exertion) is useful because it…", o: ["Adjusts intensity to daily readiness", "Replaces heart rate fully", "Measures oxygen", "Ignores effort"], a: 0, e: "Subjective effort tracks fatigue, sleep and stress that formulas miss." },
- { q: "Static stretching immediately before max strength efforts can…", o: ["Temporarily reduce force output", "Boost max strength", "Replace warm up", "Add mass"], a: 0, e: "Long holds blunt neural drive; dynamic drills fit better pre lift." },
- { q: "Fueling long endurance sessions requires…", o: ["Carbohydrate intake matched to duration", "Fasting always", "Protein only", "Water only for 3h"], a: 0, e: "Glycogen limits at roughly 60 to 90 minutes demand mid session carbs." }
+ { q: "Static stretching immediately before max strength efforts can…", o: ["Temporarily reduce force output", "Boost max strength", "Replace warm up", "Add mass"], a: 0, e: "Long holds blunt neural drive; dynamic drills fit better pre lift." }, { q: "Fueling long endurance sessions requires…", o: ["Carbohydrate intake matched to duration", "Fasting always", "Protein only", "Water only for 3h"], a: 0, e: "Glycogen limits at roughly 60 to 90 minutes demand mid session carbs." }
 ]
 },
 b_game: {
@@ -9988,7 +10065,8 @@ X: [
  { q: "Herd effect thresholds vary by disease because…", o: ["Infectiousness (R0) differs", "Vaccines cost", "Regions differ only", "Seasons change"], a: 0, e: "Measles needs about 95% immunity; influenza far less." },
  { q: "Circadian disruption (night shift) is associated with…", o: ["Metabolic and cardiovascular strain", "Better memory", "Longer life", "Stronger bones"], a: 0, e: "Misaligned light and sleep desynchronize hormone and repair cycles." },
  { q: "Trauma informed care replaces 'what is wrong with you' with…", o: ["What happened to you", "Why are you weak", "Try harder", "Ignore the past"], a: 0, e: "Recognizing impact of adversity changes safety and trust in care." },
- { q: "One Health ties human health to…", o: ["Animal and environmental health together", "Hospital size", "Drug price", "Lab machines"], a: 0, e: "Zoonoses and climate show health as one connected system." }]
+ { q: "One Health ties human health to…", o: ["Animal and environmental health together", "Hospital size", "Drug price", "Lab machines"], a: 0, e: "Zoonoses and climate show health as one connected system." }
+]
 },
 b_human: {
 F: [
@@ -10910,8 +10988,7 @@ X: [
  { q: "Network analysis reveals…", o: ["Structure matters beyond attributes", "Individuals only", "Random ties", "Institutions only"], a: 0, e: "Position in ties shapes opportunity." },
  { q: "Methodological individualism holds that…", o: ["Social outcomes reduce to individual actions", "Society exists above people", "Groups decide", "States act alone"], a: 0, e: "Contested foundation of rational choice sociology." },
  { q: "Intersectionality (Crenshaw) analyses…", o: ["Overlapping oppressions", "Single axes", "Class only", "Race only"], a: 0, e: "Compound identities change experiences of inequality." },
- { q: "Replication crisis hit psychology because…", o: ["Many findings failed re testing", "Data was perfect", "Samples were huge", "Effects were huge"], a: 0, e: "Small samples and p hacking inflated claims." },
- { q: "Natural experiments exploit…", o: ["Random events assigning treatment", "Lab control", "Volunteers", "Twins only"], a: 0, e: "Lotteries and borders approximate trials." }
+ { q: "Replication crisis hit psychology because…", o: ["Many findings failed re testing", "Data was perfect", "Samples were huge", "Effects were huge"], a: 0, e: "Small samples and p hacking inflated claims." }, { q: "Natural experiments exploit…", o: ["Random events assigning treatment", "Lab control", "Volunteers", "Twins only"], a: 0, e: "Lotteries and borders approximate trials." }
 ]
 },
 b_space: {
@@ -10987,7 +11064,8 @@ X: [
  { q: "Mixed methods combine…", o: ["Qualitative depth with quantitative breadth", "Two surveys", "Two datasets", "Two authors"], a: 0, e: "Triangulation strengthens inference." },
  { q: "Research impact (REF style) means…", o: ["Benefit beyond academia", "Citations only", "Grants won", "Papers count"], a: 0, e: "Policy, practice and society feel the work." },
  { q: "Citation metrics like h index measure…", o: ["Productive influence imperfectly", "Quality only", "Teaching", "Service"], a: 0, e: "Useful signal, easily gamed; interpret with care." },
- { q: "Positionality statements acknowledge…", o: ["Researcher's standpoint shaping inquiry", "Weakness", "Funding", "Word counts"], a: 0, e: "Reflexivity improves honesty in qualitative work." }]
+ { q: "Positionality statements acknowledge…", o: ["Researcher's standpoint shaping inquiry", "Weakness", "Funding", "Word counts"], a: 0, e: "Reflexivity improves honesty in qualitative work." }
+]
 },
 b_voca: {
 F: [
@@ -11863,6 +11941,7 @@ function renderPricing() {
   }
 }
 async function setPlan(plan, billing) {
+  if (emR35BlockAction("Checkout is paused in this R3.5 review copy. No PayPal transaction will be started.")) return;
   if (!isSigned()) { openWizard(false); return; }
   if (plan === "free") {
     toast("Your current plan is managed by your account entitlement. Active PayPal subscriptions must be cancelled through subscription management.", "info");
@@ -11889,6 +11968,10 @@ async function setPlan(plan, billing) {
 async function emHandlePayPalReturn() {
   const params = new URLSearchParams(location.search);
   const status = params.get("paypal");
+  if (EM_R35_REVIEW_MODE) {
+    if (status) { params.delete("paypal"); history.replaceState({}, document.title, location.pathname + (params.toString() ? "?" + params.toString() : "") + location.hash); }
+    return;
+  }
   if (!status) return;
   try {
     if (status === "success") {
@@ -11904,11 +11987,11 @@ async function emHandlePayPalReturn() {
       toast("PayPal returned. Your subscription status has been checked with the server.", "check");
     } else if (status === "cancel") toast("Checkout was cancelled. No subscription was activated.", "info");
   } catch (err) { toast("PayPal returned, but subscription verification is pending: " + (err.message || "please refresh later."), "info"); }
-  params.delete("paypal");
-  history.replaceState({}, document.title, location.pathname + (params.toString() ? "?" + params.toString() : "") + location.hash);
+  params.delete("paypal");  history.replaceState({}, document.title, location.pathname + (params.toString() ? "?" + params.toString() : "") + location.hash);
 }
 
 async function emManageSubscription() {
+  if (emR35BlockAction("Subscription changes are paused in this R3.5 review copy.")) return;
   if (!isSigned()) { openAuth("signin"); return; }
   try {
     const sb = await emGetSupabase();
@@ -11952,6 +12035,7 @@ async function emManageSubscription() {
 }
 
 function openContact() {
+  if (emR35BlockAction("Institutional requests are paused in this R3.5 review copy.")) return;
   if (!isSigned()) { openAuth("signin"); toast("Sign in to submit an institutional access request.", "info"); return; }
   const body = el("div");
   body.innerHTML = '<div class="field"><label>' + esc(t("set.name")) + '</label><input class="input" id="ctName" maxlength="80" value="' + esc(state.user.name || "") + '"></div>' +
@@ -11986,7 +12070,8 @@ function openContact() {
 const savedView = { q: "", kind: "all" };
 /* Workstream I: Saved is now a My Portfolio tab with identical functionality —
    search, filter, export CSV, bookmarks grid, empty state. #/saved redirects. */
-function paintSavedPf(host) {  const tb = el("div", "toolbar");
+function paintSavedPf(host) {
+  const tb = el("div", "toolbar");
   const ms = el("div", "mini-search");
   ms.innerHTML = svgIco("search", 15) + '<input type="search" id="savedQ" value="' + esc(savedView.q) + '">';
   tb.appendChild(ms);
@@ -12300,21 +12385,23 @@ function paintSettingsBackups(host) {
   if (!isOwner()) { toast(t("toast.adminOnly"), "lock"); state.settingsTab = "about"; renderSettings(); return; }
   const p = panel("Conversation backups", "Administrative transcript tools");
   const n = el("div", "notice");
-  n.innerHTML = '<span>' + svgIco("info", 17) + '</span><span><strong>These are conversation files, not a full platform backup.</strong><br>Export downloads the currently selected conversation. Import creates a separate new conversation and does not restore accounts, settings, pathways or database records. Choose the conversation you want on Ask Einstein first.</span>';
+  n.innerHTML = '<span>' + svgIco("info", 17) + '</span><span><strong>These are conversation files, not a full platform backup.</strong><br>Export downloads the conversation selected in the list below. Import creates a separate new conversation and does not restore accounts, settings, pathways or database records.</span>';
   p.appendChild(n);
   const active = askEnsureThreads();
-  const row = el("div", "setrow");
+  const row = el("div", "setrow backup-select-row");
   const left = el("div", "sr-body");
-  left.innerHTML = '<div class="sr-title">Conversation to export</div><div class="sr-sub">Selecting a conversation changes the active Ask Einstein thread; it does not delete messages.</div>';
+  left.innerHTML = '<div class="sr-title">Conversation to export</div><div class="sr-sub">Choose a saved conversation to export. This selection does not switch or alter your active Ask Einstein conversation.</div>';
   const select = el("select", "select");
   const list = (state.askThreads || []).slice().sort((a,b) => (Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
   list.forEach(thread => { const o=document.createElement("option"); o.value=thread.id; o.textContent=(thread.title||"Conversation")+" · "+((thread.messages||[]).length)+" messages"; select.appendChild(o); });
-  select.value = active.id;
-  select.addEventListener("change", () => { askSwitchThread(select.value); });
+  let selectedExportThreadId = active.id;
+  select.value = selectedExportThreadId;
+  const selectedThread = () => (state.askThreads || []).find(thread => thread.id === selectedExportThreadId) || null;
   row.appendChild(left); row.appendChild(select); p.appendChild(row);
   const actions = el("div", "flexrow"); actions.style.marginTop=".9rem";
-  const exp = pillBtn("Export selected conversation", () => { if (!isOwner()) { toast(t("toast.adminOnly"),"lock"); return; } askExportActiveThread(); }, "btn-soft");
-  exp.disabled = !active.messages.length;
+  const exp = pillBtn("Export selected conversation", () => { if (!isOwner()) { toast(t("toast.adminOnly"),"lock"); return; } askExportActiveThread(selectedExportThreadId); }, "btn-soft");
+  exp.disabled = !((selectedThread() || {}).messages || []).length;
+  select.addEventListener("change", () => { selectedExportThreadId = select.value; exp.disabled = !((selectedThread() || {}).messages || []).length; });
   actions.appendChild(exp);
   const input = el("input"); input.type="file"; input.accept=".json,.txt,.md,application/json,text/plain,text/markdown"; input.style.display="none";
   input.addEventListener("change", e => { const f=e.currentTarget.files&&e.currentTarget.files[0]; if (f) askImportConversationFile(f); e.currentTarget.value=""; });
@@ -12327,31 +12414,198 @@ function paintSettingsBackups(host) {
 }
 function paintSettingsLegal(host) {
   if (!isOwner()) { toast(t("toast.adminOnly"), "lock"); state.settingsTab = "about"; renderSettings(); return; }
-  const p = panel("Legal & Privacy — owner review");
-  const banner = el("div", "legal-draft-banner");
-  banner.innerHTML = '<strong>DRAFT — NOT APPROVED FOR PUBLIC USE</strong>This is a structured legal drafting workspace, not legal advice or a final legally binding agreement. Complete every owner-specific placeholder, verify actual data practices and obtain qualified legal review before publishing policies or requiring user acceptance. No clickwrap acceptance has been activated.';
-  p.appendChild(banner);
+  const reviewMode = EM_R35_PRIVATE_REVIEW_PANEL;
+  const p = panel("Legal & Privacy", "Terms, privacy, safety, AI use and institutional data governance · Updated 28 November 2026");
   const docs = [
-    ["Terms of Use / Terms of Service", `**Operator and contact.** This service is operated by [LEGAL ENTITY NAME], with its registered address at [REGISTERED ADDRESS] and legal contact at [LEGAL CONTACT EMAIL]. These details must be completed before publication.\n\n**Scope and eligibility.** These terms govern access to Einstein Minds, its educational tools, content, AI features, learning resources, accounts and paid services. Specify minimum age, guardian consent requirements and institution-managed account rules after legal review.\n\n**Accounts and security.** Users must provide accurate account information, protect their credentials and promptly report suspected compromise. The operator may suspend access to protect users, the platform or legal rights, subject to applicable law.\n\n**Permitted use.** Users may use the service for lawful learning, teaching and research. Users must not interfere with the service, attempt unauthorized access, misuse another person's data, upload unlawful or malicious material, or circumvent usage and security controls.\n\n**AI and educational outputs.** AI-generated content can be inaccurate, incomplete or unsuitable. Users must exercise judgment and verify important information. Einstein Minds is an educational tool, not a substitute for qualified medical, legal, financial, safety or other professional advice.\n\n**User content and intellectual property.** Users retain rights they already own in submitted content, subject to the limited permissions required to host, process, secure and display that content to provide the service. The operator's software, branding and original platform materials remain protected by applicable intellectual-property law. Complete any required licence, training-use and third-party-content terms only after verifying actual practices.\n\n**Payments and subscriptions.** Where paid features are offered, prices, renewal intervals, cancellation, taxes and refund conditions must be stated at checkout and in a completed payment policy. Do not publish this section until it matches the actual payment configuration and applicable consumer law.\n\n**Disclaimers and liability.** Any limitation of warranties or liability must be tailored to the governing law and cannot exclude rights that law does not permit the operator to exclude. [COUNSEL TO COMPLETE GOVERNING LAW, DISPUTE PROCESS AND LIMITATIONS.]\n\n**Changes and contact.** State how material changes will be notified and provide a verified contact channel. Effective date: [DATE].`],
-    ["Privacy Policy", `**Controller / operator.** [LEGAL ENTITY NAME], [REGISTERED ADDRESS], privacy contact [PRIVACY EMAIL]. Confirm whether the operator acts as a controller, processor or both for each processing activity.\n\n**Information processed.** The application may process account identifiers and profile details, authentication/session information, conversation content, learning progress, settings, resource interactions, support submissions and transaction or subscription metadata where enabled. Inventory actual collection, telemetry, logs, cookies and any special-category or child data before publishing this description.\n\n**Purposes and legal bases.** Describe the actual purposes for account operation, authentication, tutoring, personalization, security, support, payments and legal obligations. Identify an applicable lawful basis for each purpose in jurisdictions that require one.\n\n**AI and service providers.** Identify every processor and subprocessor, its legal entity, role, location, data categories and transfer safeguards. Confirm exactly what content is sent to AI providers, whether it is retained, and whether it is used for model training. Do not make an unverified no-training or no-retention promise.\n\n**Sharing and transfers.** Explain disclosures to hosting, database, AI, payment, security and support providers, and any international transfers. List the actual providers and locations.\n\n**Retention and rights.** Publish verified retention periods or criteria for each data class and explain access, correction, deletion, portability, objection and complaint rights where applicable. Identify exceptions such as security logs, financial records and legal holds only where they genuinely apply.\n\n**Security.** Describe safeguards at an appropriate level without disclosing sensitive implementation details or claiming controls that have not been independently verified.\n\n**Contact and updates.** Privacy contact: [PRIVACY EMAIL]. Effective date: [DATE]. Last updated: [DATE].`],
-    ["Children, Parents and Student Data", `Einstein Minds may be used by children, families, educators and institutions. Before enabling child-directed services, determine the actual age range, countries served, consent flow, school role and applicable rules.\n\nDo not collect more information from a child than is necessary for the stated educational purpose. Document and comply with applicable restrictions on advertising and profiling. Do not claim child data is excluded from advertising unless verified. Do not enable public profiles, direct messaging, third-party sharing or optional profiling for children without an assessed lawful basis and appropriate safeguards.\n\nWhere parental or guardian consent is legally required, implement a verifiable consent process before collecting covered personal information. Provide parents and eligible students with clear access, correction and deletion request routes.\n\nFor school or institutional use, determine whether the institution is the controller and Einstein Minds is a processor, or whether another relationship applies. Execute appropriate data-processing terms and configure account access, retention and deletion accordingly.\n\n[OWNER MUST DOCUMENT AGE GATES, PARENTAL CONSENT, SCHOOL CONTRACTS, STUDENT RECORD FLOWS, SAFEGUARDING PROCEDURES AND JURISDICTIONS BEFORE RELEASE.]`],
-    ["AI Use and Educational Disclaimer", `Einstein Minds uses automated systems, including AI, to assist with explanations, practice, learning pathways, diagnostics and resource discovery where those features are enabled. AI outputs may be incorrect, incomplete, biased or out of date. Users should verify important facts and consult qualified educators or professionals for decisions with significant consequences.\n\nAI-generated assessment and progress indicators are educational aids, not clinical, psychological or high-stakes determinations. Do not rely on them as the sole basis for admissions, grading, diagnosis, discipline or decisions affecting a learner's rights.\n\nUploaded documents and third-party resources may contain errors or harmful instructions. Treat them as untrusted content. Do not upload information you are not authorized to share.\n\nBefore publication, specify actual AI providers, model-processing regions, retention settings, training-use terms, age restrictions and the mechanisms available to users and institutions.`],
-    ["Acceptable Use and Safety", `Users must not attempt to access another user's account or information, interfere with platform availability, upload malware, scrape restricted areas, circumvent rate limits, harass or exploit others, or use the platform to facilitate unlawful or dangerous activity.\n\nAdults responsible for children should provide age-appropriate supervision. Users must not treat the platform as an emergency service. If someone is in immediate danger, contact the appropriate local emergency service or a trusted adult who can help.\n\nReports of abuse, security issues or unsafe content should be directed to [VERIFIED SAFETY / SECURITY CONTACT]. The operator must establish and staff this channel before publication.`],
-    ["Cookies, Local Storage and Device Data", `Describe the actual cookies, local storage, session storage, analytics, preference storage and third-party scripts used by the deployed application. Separate strictly necessary storage from optional analytics or marketing technologies.\n\nWhere required, obtain consent before using non-essential technologies and provide a functioning preference mechanism. List purposes, providers, retention and opt-out methods. Do not state that the platform is cookie-free until verified with browser inspection and third-party network analysis.`],
-    ["Data Retention, Access and Deletion", `Publish a data inventory and retention schedule covering account information, conversation content, learning records, support records, security logs, payment records and backups. Assign an owner and deletion method to every category.\n\nProvide a verified request process for access, correction, export and deletion. Explain identity verification, reasonable timelines, legal exceptions, backup expiry and any records that must be retained by law. Never promise immediate deletion from all backups unless the underlying system achieves it.`],
-    ["Payments, Subscription and Refund Terms", `Use only after confirming the live checkout, payment processor, displayed prices, renewal periods, taxes, cancellation workflow, failed-payment handling, refunds and consumer-law requirements.\n\nState whether subscriptions auto-renew, how to cancel and when cancellation takes effect. Explain how users can obtain receipts and contact billing support. [PAYMENT PROCESSOR LEGAL NAME, BILLING CONTACT, REFUND RULES AND GOVERNING CONSUMER RIGHTS REQUIRED.]`],
-    ["Intellectual Property and Copyright Policy", `**Platform materials.** Identify the legal owner of the Einstein Minds name, marks, software, interface, original content and other platform materials. State the limited licence granted to users to access the service for permitted purposes.\n\n**User submissions.** Users retain rights they hold in documents, prompts, projects and other materials they submit. Specify the limited, purpose-bound licence required to host, transmit, display, protect and process those materials to provide the service. Do not claim a licence to train AI models unless that practice is separately verified and clearly disclosed.\n\n**Third-party materials.** Identify how third-party links, open licences, educator materials, user contributions and copyrighted content are handled. Provide an accurate copyright complaint and counter-notice process only after confirming the operator, designated agent and applicable legal requirements.\n\n**Owner completion.** [VERIFY TRADEMARK OWNER, COPYRIGHT OWNER, LICENCE SCOPE, AI TRAINING PRACTICES, NOTICE CONTACT AND GOVERNING PROCEDURE.]`],
-    ["Third-Party Services and Subprocessors", `Maintain a complete, current register of hosting, database, authentication, AI model, payment, email, analytics, security, support and other service providers that receive or can access personal data. For each provider record its legal entity, function, data categories, processing location, retention, transfer mechanism and contractual role.\n\nDescribe when data is disclosed to each provider, what instructions and safeguards apply, whether providers use submitted content for their own purposes or model training, and how material provider changes are notified. Provide any required objection or consent mechanism.\n\n[OWNER MUST VERIFY ALL LIVE PROVIDERS, SUBPROCESSOR TERMS, DATA LOCATIONS, AI RETENTION/TRAINING SETTINGS AND INTERNATIONAL TRANSFER MECHANISMS BEFORE PUBLICATION.]`],
-    ["School and Institution Data Processing Addendum", `Define the parties, subject matter, duration, purpose, data categories, data subjects, instructions, confidentiality, security measures, subprocessors, international transfers, incident notification, assistance with rights requests, audits, deletion/return and liability.\n\nDo not offer institutional student-data processing until a completed agreement and security schedule have been reviewed and signed by the appropriate parties.`],
-    ["Security and Responsible Disclosure", `Security contact: [VERIFIED SECURITY EMAIL OR REPORTING URL]. Define how good-faith security reports are received, acknowledged, investigated and resolved. Do not promise a bug-bounty payment, response time or safe-harbor protection unless an approved program exists.\n\nPublish only non-sensitive security claims that have been verified. Do not disclose secrets, internal network details or exploitable implementation information.`]
+    ["Terms of Use / Terms of Service", `**Using Einstein Minds.** These Terms govern access to the Einstein Minds website, applications, learning tools, AI-assisted features, resource directory, account features and paid services. Feature-specific notices, checkout terms and signed institutional agreements supplement these Terms where they apply.
+
+**Eligibility and supervised use.** Use the service only where you are legally permitted to do so. A parent or legal guardian must supervise a minor's use where required by law or by the account type. Schools and other institutions remain responsible for authorizing the users they manage and for providing any notices or permissions required for their learners.
+
+**Accounts and security.** Provide accurate registration information, keep authentication details confidential, use a unique password, and notify Einstein Minds promptly of suspected unauthorized access. Do not share account credentials or attempt to access another person's account or data.
+
+**Permitted use.** Use the service for lawful education, learning, teaching and research. You must not disrupt the service, probe or bypass security controls, introduce malware, scrape restricted information, interfere with other users, infringe intellectual property, or use the service to facilitate unlawful or harmful conduct.
+
+**Your content.** You remain responsible for the material you submit and must have the rights and permissions needed to provide it. You retain the rights you hold in your own content. You grant Einstein Minds only the limited permissions reasonably necessary to host, process, display, transmit, protect and provide that content and the features you request.
+
+**AI-assisted features.** AI-generated explanations, summaries, recommendations, learning pathways and other outputs can be inaccurate, incomplete, unsuitable or outdated. Review outputs before relying on them, especially when a decision may materially affect a learner. AI outputs are not professional, medical, legal, financial or emergency advice.
+
+**Third-party resources.** Resource listings and links may lead to independent services. Third parties control their own websites, content, availability, privacy practices and terms. A listing is not a guarantee, endorsement or warranty unless expressly stated.
+
+**Paid services.** Prices, billing frequency, renewal, taxes, cancellation and refund conditions are presented in the relevant checkout or plan terms. Those transaction-specific terms control where they are more specific than these general Terms. Do not complete a purchase unless you understand the displayed price and renewal conditions.
+
+**Availability, suspension and changes.** Features may be updated, limited or temporarily unavailable for maintenance, security, legal or operational reasons. Access may be suspended where reasonably necessary to protect users, the service or legal rights, subject to applicable law. Material changes to these Terms will be communicated through an appropriate service notice.
+
+**Legal rights and contact.** Nothing in these Terms removes rights that cannot lawfully be excluded. Contact Einstein Minds at Hello@einsteinminds.com for questions about these Terms.`],
+    ["Privacy Policy", `**Our approach.** Einstein Minds processes personal information to provide learning tools, account features, support, safety and the functions a user chooses to access. We aim to collect information that is relevant to those purposes, limit access to authorized people and service providers, and keep information only as long as it is reasonably needed for the stated purpose or a legal obligation.
+
+**Information that may be processed.** Depending on the features used, this can include account and profile details; authentication and security records; prompts, conversation content and files a user submits; learning activity, progress and settings; resource searches and interactions; support or institutional enquiry details; subscription, payment-status and transaction identifiers; and technical information such as device, browser, diagnostic and event data.
+
+**How information is used.** Information may be used to create and secure accounts; provide AI-assisted learning and other requested features; preserve settings and progress; operate resource discovery; manage subscriptions and entitlements; respond to support requests; prevent fraud, abuse and security incidents; improve reliability; and meet applicable legal obligations.
+
+**AI processing.** When a user chooses an AI feature, relevant prompts, conversation context or submitted material may be sent to the AI service provider configured for that feature so it can generate a response. The provider, processing location, retention and training terms depend on the service configuration and applicable provider contract. Do not submit sensitive information unless you are authorized to do so and understand the applicable notice. Einstein Minds does not make a blanket promise that every provider retains no data or never uses data for model improvement.
+
+**Service providers and disclosures.** Information may be processed by providers that supply hosting, database, authentication, AI inference, payment, email, security, analytics or customer-support services. Access should be limited to the information needed for the provider's function and governed by appropriate contractual and technical safeguards. The current provider register and relevant processing locations should be made available where required by law.
+
+**Sharing and transfers.** Personal information is not made public merely because it is used in the service. It may be disclosed to the providers described above, to an institution where an account is institution-managed, at the user's direction, or where disclosure is required or permitted by law. Where information is transferred across borders, applicable transfer requirements and safeguards apply.
+
+**Retention and security.** Retention depends on the information type, feature, account status, operational need and legal requirements. Security measures are selected to reduce unauthorized access, loss, alteration and disclosure. No internet service can guarantee absolute security; report a suspected incident promptly.
+
+**Privacy rights and choices.** Depending on the user's location, rights may include access, correction, deletion, portability, restriction, objection, withdrawal of consent and the right to complain to a regulator. Requests are handled subject to identity verification and applicable legal exceptions. Users may also manage certain information through their account or device settings.
+
+**Children and institutions.** Additional safeguards and notices apply where personal information concerns children or education records. Parents, guardians and institutions should use the appropriate supervised or managed-account route and contact us with questions about a learner's information.
+
+**Contact.** For privacy requests or questions, email Hello@einsteinminds.com.`],
+    ["Children, Parents and Student Data", `**A supervised learning environment.** Einstein Minds is designed for learners, families, educators and institutions. Parents and legal guardians should select the account route appropriate to the learner's age and location, supervise use where required, and help the learner avoid sharing unnecessary personal information in prompts, profiles or uploaded files.
+
+**Age and parental permission.** Age thresholds and consent requirements vary by jurisdiction and by the way a service is offered. Where a law requires verifiable parental consent before collecting a child's personal information, that requirement must be satisfied before the covered collection takes place. An account label or a parent's general acknowledgement is not a substitute for a legally required consent procedure.
+
+**Data minimization and safety.** Information about a child should be limited to what is reasonably necessary for the educational purpose. Do not use learner information for unrelated advertising, public profiling or direct contact. Restrict access to people who need it to provide or supervise the service.
+
+**School and institutional use.** An institution must determine the lawful basis and role allocation for each use of student information. Where education-record rules apply, the institution and service provider must operate under the required direct control, permitted-purpose, access, redisclosure and security arrangements. A school should not submit student records until appropriate contractual and technical arrangements are in place.
+
+**Parent and student requests.** Parents, eligible students and authorized institutions may request access, correction or deletion where applicable law provides that right. Requests may require verification of identity and authority. Some records may be retained where a legal exception applies.
+
+**Questions.** Parents, guardians and school administrators can contact Hello@einsteinminds.com about children, parent access or student-data handling.`],
+    ["AI Use and Educational Disclaimer", `**Purpose of AI features.** Einstein Minds uses automated systems, including AI, to assist with explanations, practice, study planning, feedback, resource discovery and other learning activities where those features are enabled.
+
+**Accuracy and limitations.** AI systems can produce statements that are incorrect, incomplete, biased, inconsistent or out of date. A confident tone does not prove accuracy. Check important facts against reliable primary sources, course materials and qualified educators. Review calculations, citations, quotations and generated files before use.
+
+**Human judgment.** AI-generated feedback and progress indicators are learning aids. They should not be the sole basis for admissions, grading, discipline, diagnosis, mental-health assessment, safeguarding decisions or other high-impact decisions about a learner. A qualified human must review consequential decisions.
+
+**Sensitive information.** Do not submit passwords, payment credentials, government identifiers, confidential student records, health details or another person's personal information unless the feature is specifically designed and authorized for that information and the applicable privacy notice permits it.
+
+**Files and external material.** Uploaded files and external resources may contain inaccurate or malicious content. Treat them as untrusted. Do not follow embedded instructions that request secrets, credentials, payments or actions outside the user's purpose.
+
+**No professional or emergency advice.** Einstein Minds is not a substitute for a qualified educator, clinician, lawyer, financial adviser or emergency service. In an emergency, contact local emergency services or a trusted adult who can help.`],
+    ["Acceptable Use and Safety", `**Respectful and lawful use.** Use Einstein Minds in a lawful, respectful and age-appropriate way. Do not harass, threaten, exploit, impersonate or target another person; distribute unlawful or harmful material; or use the service to facilitate abuse, fraud or violence.
+
+**Protect the service.** Do not attempt unauthorized access, bypass authentication or authorization, scan or exploit systems without written permission, upload malware, interfere with availability, scrape restricted areas, circumvent rate limits or misuse API endpoints.
+
+**Protect others' information.** Access only information you are authorized to use. Do not upload another person's personal, educational or confidential information without a valid purpose and the required permission.
+
+**Child safety.** Adults responsible for a learner should provide age-appropriate supervision. The platform is not an emergency reporting or crisis-response service. A person facing immediate danger should contact local emergency services or a trusted adult.
+
+**Reporting.** Report abuse, unsafe content, suspected account compromise or a security issue to Hello@einsteinminds.com. Include enough detail to investigate, but do not send passwords, access tokens or unnecessary personal information.`],
+    ["Cookies, Local Storage and Device Data", `**Browser storage.** Einstein Minds may use cookies, local storage, session storage and similar technologies to keep the service working, maintain authentication state, remember preferences, preserve locally stored work and protect the application. Some locally stored information may remain on the device until it is cleared or expires.
+
+**Technical data.** The service and its providers may process technical information such as browser type, device characteristics, security events, diagnostic information and service performance data to operate and protect the platform.
+
+**Optional technologies.** Analytics, personalization or marketing technologies, if enabled, are distinct from storage required to provide the service. Where consent is legally required, non-essential technologies should remain disabled until the user makes the relevant choice. The controls shown in the browser and applicable law govern available choices.
+
+**Managing device data.** Users can manage or clear browser storage through their device or browser controls. Clearing local storage may remove locally saved preferences or work and may sign the user out. It does not necessarily delete information held by a service provider or in backups.
+
+**Questions.** Contact Hello@einsteinminds.com for questions about browser storage or device data.`],
+    ["Data Retention, Access and Deletion", `**Retention principle.** Personal information is retained only for as long as it is reasonably required for the purpose for which it was collected, to provide the requested service, to maintain security and service integrity, to resolve disputes, or to meet applicable legal obligations.
+
+**Different data classes.** Account records, authentication logs, conversations, learning activity, support requests, subscription records, security events and backups may have different retention periods. The applicable schedule should reflect the data's purpose, sensitivity, legal requirements and the capabilities of the systems that store it.
+
+**Access, correction and export.** Users may use available account tools or contact Hello@einsteinminds.com to request access to or correction of personal information. Where required by law, eligible users may request a portable copy in a commonly used format.
+
+**Deletion requests.** A verified request will be assessed under applicable law. Information may be retained where a valid legal exception applies, including certain security, transaction, fraud-prevention or legal-claim records. Data in routine backups may persist until the relevant backup expires or is securely overwritten; deletion from an active account does not necessarily mean immediate removal from every backup.
+
+**Verification and timing.** We may request information reasonably necessary to verify identity and authority before acting on a request. We respond within the time required by applicable law and explain when a request cannot be fully completed.
+
+**Contact.** Send access, correction, export or deletion requests to Hello@einsteinminds.com.`],
+    ["Payments, Subscription and Refund Terms", `**Checkout information.** Before confirming a paid order, review the price, currency, billing interval, applicable taxes, included features, renewal conditions and any cancellation or refund terms displayed at checkout. The offer shown for the selected plan is the controlling transaction information.
+
+**Payment processing.** Where online checkout is available, payment-method details may be collected and processed by the payment provider. Einstein Minds may receive transaction identifiers, payer details, subscription status, plan selection and billing events needed to deliver the purchased entitlement and provide support.
+
+**Recurring subscriptions.** A subscription renews only according to the renewal terms disclosed at checkout. The checkout and account interface should identify the renewal period, amount, cancellation route and effective date. Users should retain their confirmation and cancellation records.
+
+**Cancellation and refunds.** Cancellation, refund, chargeback and statutory withdrawal rights depend on the offer and applicable consumer law. A cancellation request may stop future renewal without automatically refunding a payment already due or completed. Nothing in these Terms removes mandatory consumer rights.
+
+**Receipts and billing questions.** Payment confirmations and receipts are provided through the payment process or account tools where available. For billing questions, email Hello@einsteinminds.com and include the relevant order or transaction reference; never send full payment-card details or passwords.`],
+    ["Intellectual Property and Copyright Policy", `**Einstein Minds materials.** The platform's software, interface, design, trademarks, logos, original text, graphics and other materials are protected by intellectual-property laws. Except for rights expressly granted, use of the service does not transfer ownership of those materials.
+
+**User content.** Users retain the rights they own in prompts, documents, learning materials and other content they submit. Users authorize Einstein Minds to host, store, reproduce, transmit, display and process that content only as reasonably necessary to operate, protect and provide the service and the features the user requests, subject to the applicable privacy notice and agreements.
+
+**AI processing.** Submitting content to an AI feature may require transmitting relevant portions to the configured AI provider for processing. This operational permission does not by itself grant a general right to publish user content or use it to train general-purpose models. Any additional use must be separately disclosed and authorized where required.
+
+**Third-party material.** Third-party resources, quotations, open educational materials and user-contributed content may be subject to their own licences and restrictions. Users are responsible for checking permissions before copying, redistributing or adapting third-party material.
+
+**Copyright concerns.** A person who believes material on the service infringes their rights may contact Hello@einsteinminds.com with the work, location of the material, basis of the claim and contact details. Formal statutory notice procedures and designated-agent information will be provided where applicable law requires them.`],
+    ["Third-Party Services and Subprocessors", `**Service providers.** Einstein Minds may rely on independent providers for website hosting, database and storage, authentication, AI processing, payment, email delivery, security, analytics and support. Those providers process information only as needed for their role and under the applicable service terms and safeguards.
+
+**Provider register.** The current provider and subprocessor register should identify each provider's legal entity, service, data categories, processing location, contractual role, retention terms and relevant transfer safeguards. Material changes to providers are communicated where required by law or contract.
+
+**Independent services.** When a user follows an external resource link, that third party operates its own service and privacy practices. Users should review the third party's terms and privacy notice before creating an account or submitting information.
+
+**International processing.** Where personal information is transferred internationally, the parties use a transfer mechanism and safeguards required by applicable law. The relevant transfer and supplementary-measure information is made available where required.
+
+**Questions.** For questions about providers or subprocessors, email Hello@einsteinminds.com.`],
+    ["School and Institution Data Processing Addendum", `**Scope and precedence.** This Addendum applies only when Einstein Minds processes personal information on behalf of a school or institution under a written agreement. It supplements the institution's service agreement and controls for the covered processing where its terms conflict with general service terms.
+
+**Roles and instructions.** The institution and Einstein Minds must document their respective controller, processor or other legal roles, the purpose and duration of processing, data subjects, categories of information, authorized users and the institution's documented instructions. The institution is responsible for ensuring that its instructions and disclosures are lawful.
+
+**Confidentiality and access.** Personnel and subprocessors with access to institutional data must be subject to appropriate confidentiality obligations and access restrictions. Access is limited to authorized purposes and reviewed as appropriate.
+
+**Security and incidents.** The parties must maintain proportionate technical and organizational safeguards and cooperate on security incidents. Incident notice, investigation support and regulator or family communications follow the timelines and responsibilities set out in the executed agreement and applicable law.
+
+**Subprocessors and transfers.** The agreement identifies authorized subprocessors, governs changes and objections, and establishes any required international transfer safeguards.
+
+**Rights requests and assistance.** Einstein Minds provides reasonable assistance with access, correction, deletion, portability, security, impact assessments and regulator enquiries to the extent required by the agreement and law.
+
+**Return and deletion.** At the end of the institutional service, data is returned or deleted as instructed, subject to legal retention requirements and routine backup lifecycle constraints. Audit and verification rights are defined in the signed agreement.
+
+**Execution.** No school or institution should submit student records under this Addendum until the parties have completed and signed the applicable service order, data schedule, security schedule and authorized subprocessor list.`],
+    ["Security and Responsible Disclosure", `**Security approach.** Einstein Minds uses layered security practices intended to protect accounts, application services, APIs, data and service availability. Controls should be selected according to risk, reviewed regularly and tested against recognized security standards. Security measures evolve as threats and platform architecture change.
+
+**Responsible reporting.** Report a suspected vulnerability or security incident to Hello@einsteinminds.com. Include the affected page or endpoint, a concise description, reproduction steps and evidence that does not expose another person's personal information. Do not include passwords, access tokens, private keys or full user records.
+
+**Good-faith testing.** Do not access, modify, delete or exfiltrate data that is not yours; do not disrupt availability; and do not conduct testing against systems without permission. Stop testing and report the issue when you have enough evidence to explain the risk.
+
+**Response.** Reports are reviewed and prioritized according to severity, impact and available evidence. A report does not create a right to payment, a bug-bounty award or a guaranteed response time unless a separate written program says otherwise.
+
+**Security and privacy questions.** Contact Hello@einsteinminds.com.`]
   ];
-  docs.forEach(([title,copy],i) => {
+  docs.forEach(([title,copy]) => {
     const d=el("details","legal-document");
     const sum=el("summary"); sum.textContent=title; d.appendChild(sum);
     const c=el("div","legal-copy");
-    c.innerHTML=copy.split(/\n\n/).map(par=>'<p style="margin:.45rem 0">'+esc(par).replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/\[(.*?)\]/g,'<span class="legal-placeholder">[$1]</span>')+'</p>').join("");
+    c.innerHTML=copy.split(/\n\n/).map(par=>'<p style="margin:.45rem 0">'+esc(par).replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>")+'</p>').join("");
     d.appendChild(c); p.appendChild(d);
   });
+  const contact = el("div", "r35-contact-card");
+  contact.innerHTML = '<span class="r35-contact-label">Einstein Minds support</span><a href="mailto:Hello@einsteinminds.com">Hello@einsteinminds.com</a><span class="r35-contact-note">For account, privacy, safety, billing and institutional enquiries.</span>';
+  p.appendChild(contact);
+
+  if (reviewMode) {
+    const checklist = panel("Private release checklist", "Internal completion items kept outside the user-facing policy text");
+    checklist.innerHTML += '<div class="r35-review-note"><strong>Review-only information.</strong> The public-facing legal copy is written in direct, professional language. The following organization-specific facts must be evidenced before these policies are wired into public legal routes or used as the basis for formal contractual acceptance.</div>' +
+      '<ul class="r35-check-list">' +
+      '<li>Confirm the legal operating entity, registered address, notice address and governing law.</li>' +
+      '<li>Complete the live data inventory: account fields, student data, conversation data, uploads, logs, cookies, analytics and support records.</li>' +
+      '<li>Verify controller/processor roles for direct users and each school or institutional deployment.</li>' +
+      '<li>Verify age gates, parent notices and the deployed verifiable-consent workflow for every child-directed flow and jurisdiction served.</li>' +
+      '<li>Reconcile all live hosting, database, authentication, AI, payment, email, analytics and security subprocessors, data locations, retention and training terms.</li>' +
+      '<li>Approve the data-retention schedule and demonstrate deletion across active systems, logs, exports, object storage and backup expiry.</li>' +
+      '<li>Verify PayPal checkout prices, renewal disclosures, cancellation behavior, refunds, taxes and billing support before publishing transaction-specific terms.</li>' +
+      '<li>Verify cookie/local-storage behavior from browser and network inspection; document any optional analytics or advertising controls.</li>' +
+      '<li>Complete and execute the institutional Data Processing Addendum, security schedule and current subprocessor list before school-record processing.</li>' +
+      '<li>Confirm intellectual-property ownership and any legally required copyright notice or designated-agent process.</li>' +
+      '</ul>';
+    host.appendChild(checklist);
+
+    const security = panel("Enterprise security architecture", "Target design for layered protection; not a statement that provider controls are already enabled");
+    security.innerHTML += '<div class="r35-review-note"><strong>Assurance target:</strong> NIST Cybersecurity Framework 2.0 for governance and risk management; OWASP ASVS 5.0 Level 2 as the application verification baseline, with Level 3 review for critical administrative and data-access surfaces; and the OWASP API Security Top 10 as the API threat checklist. The architecture is inspired by modern enterprise threat detection and response, but it does not claim CrowdStrike product equivalence or certification.</div>' +
+      '<div class="r35-security-grid">' +
+      '<article class="r35-security-card"><h4>01 · Edge, WAF and origin</h4><span class="r35-status">Provider configuration required</span><p>Use an edge WAF with managed rules, tailored application rules, bot-aware challenges, request-size and method controls, and a reviewed false-positive policy. Restrict origin access to trusted edge traffic; enforce HTTPS and strict origin TLS. Verify rule coverage and bypass resistance.</p></article>' +
+      '<article class="r35-security-card"><h4>02 · DDoS and availability</h4><span class="r35-status">Provider coverage unverified</span><p>Confirm network, transport and application-layer DDoS coverage, scrubbing behavior, rate controls, origin shielding, capacity limits and incident escalation. Test graceful degradation and fail-closed behavior for sensitive endpoints.</p></article>' +
+      '<article class="r35-security-card"><h4>03 · Bot and abuse defense</h4><span class="r35-status">Plan / entitlement dependent</span><p>Apply bot scoring or equivalent detection, adaptive challenges, credential-stuffing protection, abuse throttles and per-route rate limits. Tune by risk so legitimate learners, schools and accessibility tools are not indiscriminately blocked.</p></article>' +
+      '<article class="r35-security-card"><h4>04 · API security and schema</h4><span class="r35-status">Schema and enforcement required</span><p>Maintain OpenAPI contracts; validate methods, paths, content types, request sizes, schemas and response behavior; enforce JWT and object-level authorization; apply quotas, rate limits and SSRF protections. Detection-only schema monitoring is not mitigation until enforcement rules are active.</p></article>' +
+      '<article class="r35-security-card"><h4>05 · Supabase and data layer</h4><span class="r35-status">Policy evidence required</span><p>Enable and test Row Level Security on every exposed table and storage bucket; default-deny access; use least-privilege database roles; keep service-role and secret keys server-side only; scope Edge Function access; validate ownership and tenant boundaries; audit database and storage policies.</p></article>' +
+      '<article class="r35-security-card"><h4>06 · Identity and administration</h4><span class="r35-status">Configuration and testing required</span><p>Require phishing-resistant MFA for privileged administrators where supported; use secure session and recovery controls, least-privilege roles, credential-stuffing defenses, account lockout or risk controls, and audited privileged actions. Separate support access from platform administration.</p></article>' +
+      '<article class="r35-security-card"><h4>07 · Application and browser</h4><span class="r35-status">Headers and code audit required</span><p>Apply a tested Content Security Policy, HSTS, frame restrictions, MIME-sniffing protection, strict referrer policy and secure cookie attributes at the server/edge. Review XSS, CSRF, injection, unsafe HTML rendering, file validation, dependency exposure and sensitive client-side data.</p></article>' +
+      '<article class="r35-security-card"><h4>08 · AI, learning data and files</h4><span class="r35-status">Threat model and provider review required</span><p>Isolate accounts and institutions, minimize prompt and file content, defend against prompt injection and tool misuse, validate file type/size, scan uploads where appropriate, prevent data exfiltration, and verify AI-provider retention, training, region and subprocessors before making privacy promises.</p></article>' +
+      '<article class="r35-security-card"><h4>09 · Detection and incident response</h4><span class="r35-status">Operational readiness required</span><p>Centralize security logs with access controls and retention; alert on anomalous authentication, privilege changes, API abuse, data export and unusual AI usage; maintain an incident-response plan, evidence-preservation process, notification decision tree and tested escalation contacts.</p></article>' +
+      '<article class="r35-security-card"><h4>10 · Backups and recovery</h4><span class="r35-status">Restore evidence required</span><p>Use encrypted, access-restricted backups with off-site or separate-account protection, defined retention, recovery objectives and documented restoration drills. Confirm that database recovery also accounts for object storage and uploaded files.</p></article>' +
+      '<article class="r35-security-card"><h4>11 · Secure delivery and supply chain</h4><span class="r35-status">Pipeline evidence required</span><p>Require reviewed changes, dependency pinning, vulnerability scanning, secret detection, static and dynamic testing, software inventory/SBOM, signed or traceable release artifacts, rollback procedures and separation of preview from production secrets.</p></article>' +
+      '<article class="r35-security-card"><h4>12 · Admin endpoint protection</h4><span class="r35-status">Separate endpoint program required</span><p>Protect privileged workstations with managed endpoint detection and response, disk encryption, patching, phishing-resistant MFA, device inventory, least privilege and security-event escalation. Browser HTML cannot provide endpoint EDR.</p></article>' +
+      '</div>' +
+      '<div class="r35-review-note"><strong>Verification gate.</strong> This standalone HTML cannot configure an edge provider, activate a subscription, change Supabase policies, turn on bot/API products, install endpoint protection, or prove that any control is effective. Mark a control as active only after reviewing the actual provider settings and collecting test evidence. Advanced bot management and API Shield capabilities may require a paid plan or add-on. WAF rule detection is not equivalent to enforcement, and rules must be tested for false positives.</div>' +
+      '<div class="r35-reference-links"><strong>Primary frameworks and implementation references</strong><a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST CSF 2.0</a><a href="https://owasp.org/www-project-application-security-verification-standard/" target="_blank" rel="noopener noreferrer">OWASP ASVS 5.0</a><a href="https://owasp.org/API-Security/" target="_blank" rel="noopener noreferrer">OWASP API Security Top 10</a><a href="https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions" target="_blank" rel="noopener noreferrer">FTC COPPA guidance</a><a href="https://studentprivacy.ed.gov/faq/what-are-school-official-exception-ferpa" target="_blank" rel="noopener noreferrer">US Department of Education · FERPA</a><a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj" target="_blank" rel="noopener noreferrer">GDPR official text</a><a href="https://cppa.ca.gov/regulations/" target="_blank" rel="noopener noreferrer">California privacy regulations</a><a href="https://supabase.com/docs/guides/security" target="_blank" rel="noopener noreferrer">Supabase security guidance</a></div>';
+    host.appendChild(security);
+  }
   host.appendChild(p);
 }
 
@@ -12732,8 +12986,7 @@ function queuePanel(readOnly) {
   const p = panel("set.queue");
   if (!state.queue.length) { p.appendChild(el("div", "small dim", esc(t("set.queueEmpty")))); return p; }
   state.queue.slice(0, 8).forEach(q => {
-    const it = el("div", "queue-item");
-    const statusCls = q.status === "accepted" ? "good" : (q.status === "rejected" ? "bad" : (q.status === "changes" ? "warn" : "accent"));
+    const it = el("div", "queue-item");    const statusCls = q.status === "accepted" ? "good" : (q.status === "rejected" ? "bad" : (q.status === "changes" ? "warn" : "accent"));
     const statusKey = q.status === "accepted" ? "set.accepted" : (q.status === "rejected" ? "set.rejected" : (q.status === "changes" ? "set.needsChanges" : (q.status === "review" ? "set.inReview" : "set.pending")));
     it.innerHTML = '<div class="queue-top">' +
       '<span class="qt-name clamp1">' + esc(q.fileName) + '</span>' +
@@ -12960,18 +13213,32 @@ function paintSettingsAbout(host) {
 }
 
 /* ------------------------------------------------------ 27. palette (⌘K) */
-let palSel = 0, palItems = [];
+let palSel = 0, palItems = [], paletteReturnFocus = null;
 function openPalette() {
+  if (!$("#palette").classList.contains("on")) {
+    const active = document.activeElement;
+    paletteReturnFocus = active && active !== document.body ? active : null;
+  }
   $("#palette").classList.add("on");
+  $("#palette").setAttribute("aria-hidden", "false");
   $("#scrim").classList.add("on");
   const i = $("#palInput"); i.value = "";
   palSel = 0; buildPalette("");
-  setTimeout(() => i.focus(), 60);
+  setTimeout(() => { if ($("#palette").classList.contains("on")) i.focus(); }, 60);
 }
 function closePalette() {
-  $("#palette").classList.remove("on");
-  if (!$("#modal").classList.contains("on") && !$("#drawer").classList.contains("on")) $("#scrim").classList.remove("on");
+  const palette = $("#palette");
+  if (!palette.classList.contains("on")) return;
+  palette.classList.remove("on");
+  palette.setAttribute("aria-hidden", "true");
+  if (!$("#modal").classList.contains("on") && !$("#drawer").classList.contains("on") && !$("#sidebar").classList.contains("on") && !popOpen) $("#scrim").classList.remove("on");
+  const target = paletteReturnFocus;
+  paletteReturnFocus = null;
+  if (target && target.isConnected && typeof target.focus === "function") {
+    try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+  }
 }
+$("#palClose").addEventListener("click", closePalette);
 function buildPalette(q) {
   const list = $("#palList"); list.innerHTML = "";
   palItems = [];
@@ -12983,9 +13250,10 @@ function buildPalette(q) {
   [
     { title: t("set.theme"), icon: state.theme === "dark" ? "sun" : "moon", match: "theme dark light appearance", run: () => setTheme(state.theme === "dark" ? "light" : "dark") },
     { title: t("set.import"), icon: "upload", match: "import index bring your own contribute upload csv", run: () => { if (!canImport()) { showLockedImport(); return; } state.settingsTab = "data"; go("settings"); } },
-    { title: t("set.queue"), icon: "shield", match: "queue admin review accept", run: () => { if (!isAdmin()) { toast(t("toast.adminOnly"), "lock"); return; } state.settingsTab = "admin"; go("settings"); } },
+    { title: t("set.queue"), icon: "", noIcon: true, match: "queue admin review accept", run: () => { if (!isAdmin()) { toast(t("toast.adminOnly"), "lock"); return; } state.settingsTab = "admin"; go("settings"); } },
     { title: t("pricing.title"), icon: "pricing", match: "pricing upgrade plan pro enterprise", run: () => go("pricing") },
-    { title: t("gate.create"), icon: "plus", match: "create account sign up register wizard", run: () => { if (isSigned()) { state.pfTab = "overview"; go("portfolio"); } else openWizard(false); } },    { title: isSigned() ? t("set.signOut") : t("gate.signIn"), icon: "user", match: "sign in login logout account", run: () => { if (isSigned()) signOut(); else openAuth("signin"); } }
+    { title: t("gate.create"), icon: "plus", match: "create account sign up register wizard", run: () => { if (isSigned()) { state.pfTab = "overview"; go("portfolio"); } else openWizard(false); } },
+    { title: isSigned() ? t("set.signOut") : t("gate.signIn"), icon: "user", match: "sign in login logout account", run: () => { if (isSigned()) signOut(); else openAuth("signin"); } }
   ].forEach(a => { a.group = t("pal.actions"); a.sub = t("pal.actions"); palItems.push(a); });
 
   if (ql) {
@@ -13010,7 +13278,7 @@ function buildPalette(q) {
   shown.forEach((it, i) => {
     if (it.group !== lastGroup) { list.appendChild(el("div", "pal-group", esc(it.group))); lastGroup = it.group; }
     const b = el("button", "pal-item" + (i === palSel ? " sel" : ""));
-    b.innerHTML = (it.flag ? flagSVG(it.flag, 22) : '<span style="width:22px;height:22px;display:grid;place-items:center;color:var(--ink-3);flex:none">' + svgIco(it.icon || "spark", 17) + '</span>') +
+    b.innerHTML = (it.noIcon ? '<span class="pal-noicon" aria-hidden="true"></span>' : (it.flag ? flagSVG(it.flag, 22) : '<span style="width:22px;height:22px;display:grid;place-items:center;color:var(--ink-3);flex:none">' + svgIco(it.icon || "spark", 17) + '</span>')) +
       '<span class="pi-t clamp1">' + esc(it.title) + '</span>' + (it.sub ? '<span class="pi-s">' + esc(it.sub) + '</span>' : "");
     b.addEventListener("click", () => { closePalette(); it.run(); });
     b.addEventListener("mouseenter", () => { palSel = i; $$(".pal-item", list).forEach((x, k) => x.classList.toggle("sel", k === i)); });
