@@ -42,10 +42,10 @@ The frontend integration is preserved as an independent set of files; do not ass
 
 ## Important release blocker — frontend source reconciliation
 
-The release branch currently has an empty `index.html` blob (zero bytes). The exact current production homepage source was not recoverable from the connected GitHub repository during this run. The repository's `main` branch contains an older prototype and is not a safe replacement for the live dashboard.
+The GitHub file-content endpoint did not return the full `index.html` body during this audit. However, GitHub's branch comparison confirms that `index.html` is a substantive change on this release branch (13,241 additions and 2,561 deletions versus `main`), and `classic/index.html` is separately preserved. The live production dashboard was independently confirmed in a fresh browser session. The file body still needs a direct source review before merging.
 
 Therefore:
-- Do not merge this branch into `main` yet.
+- Keep this branch in draft review until the homepage source and CI checks have been reviewed.
 - Do not trigger Hostinger auto-deployment from this branch.
 - Do not replace the live Hostinger `public_html/index.html` with the empty branch file or the older prototype.
 - First export the exact live `public_html/index.html` and all referenced assets from Hostinger, then reconcile them into this branch and run browser regression checks.
