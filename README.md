@@ -1,33 +1,56 @@
-# Supabase — Einsteinminds
+# Einstein Minds — production release source record
 
-Project ref: `fxxjainrhtdezyzbqynn` (`Einsteinminds`, `us-west-2`).
+Production site: https://einsteinminds.com/
+Supabase project: `fxxjainrhtdezyzbqynn` (`Einsteinminds`, `us-west-2`).
 
-The connected project already contains the resource-network schema, RLS policies, 24 active knowledge domains, 227 published provider records, 231 resource/category mappings and 229 provenance/source records. Verification evidence and reviewed learning-stage assignments are empty at the time of audit.
+## Production state verified 2026-11-28
 
-## Existing tables
+- The live root site is the newer Einstein Minds dashboard. It exposes Home, Explore Knowledge, Learning Games, Ask Einstein, Portfolio, Discover Me, Assessment, Focus & Wellbeing, Plans and Settings. The legacy workspace is linked separately at `/classic/index.html`.
+- The live homepage does not expose a release/build identifier. The live browser check observed the dashboard in guest-preview mode with a 30-second preview gate.
+- Supabase Edge Function `agent` is ACTIVE at version 46 with JWT verification enabled.
+- Production `agent` source fingerprint: `fa735aaed10aab832df633ffb14dcfd7007bd89706fd308eb73eebd78efbd6c7`.
+- `agent-tutor-preview` is ACTIVE at version 34 and has the same source fingerprint as production `agent`.
+- `agent-rollback-v45` is ACTIVE at version 1 with JWT verification enabled. It stores the previous production agent implementation; fingerprint: `dff6f036496bdde1390669a246270cdad9e4ff73a623c077eb342d1ae18aa2f0`.
+- The exact deployed production and rollback source files are archived in this branch under `supabase/functions/agent/index.ts` and `supabase/functions/agent-rollback-v45/index.ts`.
 
-`profiles`, `resource_categories`, `resources`, `resource_category_links`, `resource_sources`, `resource_verification_evidence`, `resource_outbound_events`.
+## Active Edge Functions observed
 
-RLS is enabled for the observed tables. Public reads are scoped to published resources and active categories. Catalogue writes are reserved for roles in `app_metadata` (`admin` / `catalogue_editor`). Outbound event insertion is constrained to a published resource and its stored official domain.
+- `agent` v46 — authenticated adaptive AI tutor, with diagnostic/pathway/misconception-repair and bounded learning-state support.
+- `agent-tutor-preview` v34 — same source fingerprint as production agent at time of verification.
+- `agent-rollback-v45` v1 — preserved rollback copy of the previous production agent.
+- `resource-search` v27.
+- `resource-outbound` v18.
+- `provider-introduction` v17.
+- `platform-api` v8.
+- `paypal-webhook` v11.
+- `paypal-subscriptions` v14.
+- `admin-diagnostics` v2.
 
-## Active Edge Functions
+No database schema or migration changes were made during this source synchronization.
 
-- `agent` v10 — authenticated AI learning assistant; honest scripted fallback if no model provider is configured.
-- `resource-search` v3 — catalogue search, category statistics, and learning-stage filtering.
-- `resource-outbound` v2 — UUID-to-stored-URL resolution, official-host check, minimal event logging, and safe UTM tags.
-- `provider-introduction` v1 — original official-page metadata retrieval and caching.
+## Resource network
 
-The frontend patch uses these existing deployed functions and does not redeploy or modify them. It also does not apply a database migration.
+The project contains the resource-network schema, RLS policies, 24 active knowledge domains, provider records, category mappings and provenance records. The frontend integration files in this release branch are:
 
-## GitHub source-of-truth work still required
+- `einsteinminds-resource-network.js`
+- `resource-network-core.js`
+- `resource-network.css`
+- `auth-route-guard.js`
+- `.htaccess`
 
-The Supabase project has these four migration entries:
+The frontend integration is preserved as an independent set of files; do not assume these files alone reproduce the live dashboard.
 
-- `20261115022622_resource_network_v1`
-- `20261115022922_resource_policy_performance_hardening`
-- `20261115023213_resource_category_counts_rpc`
-- `20261115025852_resource_category_admin_and_count_fix`
+## Important release blocker — frontend source reconciliation
 
-Their SQL source files and the exact currently deployed source for all four Edge Functions have not yet been exported into this repository. Export those exact deployed files from Supabase before changing backend behavior. Do not write guessed replacement migrations or deploy a newly reconstructed function over a working production function.
+The release branch currently has an empty `index.html` blob (zero bytes). The exact current production homepage source was not recoverable from the connected GitHub repository during this run. The repository's `main` branch contains an older prototype and is not a safe replacement for the live dashboard.
 
-Never place `SUPABASE_SERVICE_ROLE_KEY` or any Supabase secret key in client code. The browser uses only the project URL and publishable key; Edge Functions keep server-side keys in Supabase-managed secrets.
+Therefore:
+- Do not merge this branch into `main` yet.
+- Do not trigger Hostinger auto-deployment from this branch.
+- Do not replace the live Hostinger `public_html/index.html` with the empty branch file or the older prototype.
+- First export the exact live `public_html/index.html` and all referenced assets from Hostinger, then reconcile them into this branch and run browser regression checks.
+- Keep production Hostinger files and the Supabase v45 rollback function intact until the complete release has passed acceptance tests.
+
+## Security
+
+The archived Edge Function source reads credentials from Supabase-managed environment variables. Never commit actual secret values, service-role keys, provider API keys, or user credentials. Browser code must use only the Supabase publishable key.
