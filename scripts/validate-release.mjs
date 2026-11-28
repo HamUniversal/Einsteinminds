@@ -24,9 +24,15 @@ for (const file of required) {
 const root = fs.existsSync("index.html") ? fs.readFileSync("index.html", "utf8") : "";
 const classic = fs.existsSync("classic/index.html") ? fs.readFileSync("classic/index.html", "utf8") : "";
 const htaccess = fs.existsSync(".htaccess") ? fs.readFileSync(".htaccess", "utf8") : "";
-if (root && !root.includes("r3.4-production-root-promotion-2026-11-28")) fail.push("Root homepage release marker is missing");
-if (root && !root.includes("final-production-release-r3.4-2026-11-28")) fail.push("Root homepage production release identifier is missing");
-else if (root) pass.push("Root homepage release marker found");
+if (root && !root.includes("r3.5-production-root-promotion-2026-11-28")) fail.push("Root homepage R3.5 release marker is missing");
+if (root && !root.includes("final-production-release-r3.5-2026-11-28")) fail.push("Root homepage R3.5 production release identifier is missing");
+else if (root) pass.push("Root homepage R3.5 release markers found");
+if (root && !root.includes("const EM_R35_REVIEW_MODE = false;")) fail.push("Root homepage is still in review-only mode");
+if (root && root.includes("R3.5 REVIEW COPY")) fail.push("Review-only banner must not be published");
+if (root && !root.includes('id="palClose"')) fail.push("Search palette close control is missing");
+if (root && !root.includes("askExportActiveThread(selectedExportThreadId)")) fail.push("Conversation export selection fix is missing");
+if (root && !root.includes("Hello@einsteinminds.com")) fail.push("Official support email is missing");
+if (root && root.includes("classic-workspace-link")) fail.push("Classic workspace shortcut should be removed from the sidebar");
 if (root && !/https:\/\/fxxjainrhtdezyzbqynn\.supabase\.co/.test(root)) fail.push("Expected Supabase project URL is missing from root homepage");
 if (/service_role|SUPABASE_SERVICE_ROLE_KEY|sb_secret_[A-Za-z0-9_-]+/i.test(root + classic)) fail.push("Potential Supabase service-role/secret key marker found in browser HTML");
 else pass.push("No service-role/secret-key marker in browser HTML");
