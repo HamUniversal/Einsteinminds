@@ -1,126 +1,61 @@
-# Einsteinminds — GitHub + Supabase + Hostinger
+# Einstein Minds — Hostinger production deployment
 
-**Reinventing Education for the Future**
+Production site: https://einsteinminds.com/
 
-This project uses GitHub as the source repository, Supabase for authentication and the live resource catalogue, and Hostinger for `einsteinminds.com` hosting. There is no Netlify deployment path.
+## Current release record (2026-11-28)
 
-## Architecture
+- Frontend release: R3.4 root dashboard promotion.
+- Current homepage: repository-root `index.html`.
+- Previous workspace: `classic/index.html`.
+- Root routing/security: `.htaccess`.
+- Classic workspace support files: `auth-route-guard.js`, `einsteinminds-resource-network.js`, `resource-network-core.js`, and `resource-network.css` at the repository root.
+- Supabase project: `fxxjainrhtdezyzbqynn`.
+- Production AI Tutor Edge Function: `agent` v46, JWT verification enabled.
+- Preview Tutor: `agent-tutor-preview` v34; source fingerprint matched production v46 at the time of release verification.
+- Rollback function: `agent-rollback-v45` v1, JWT verification enabled. Its exact deployed source is archived in `supabase/functions/agent-rollback-v45/index.ts`.
+- Production Tutor source is archived in `supabase/functions/agent/index.ts`.
 
-- **GitHub:** canonical application source and review history.
-- **Supabase:** project `fxxjainrhtdezyzbqynn` (`Einsteinminds`, `us-west-2`); Auth, 24 knowledge domains, resource records, search, provider metadata and controlled outbound links.
-- **Hostinger:** production hosting for `einsteinminds.com`; connect the repository using Hostinger's native GitHub integration from hPanel.
-- **GitHub Actions:** validates syntax, tests and release contents. It does not deploy production.
+## Site layout
 
-## Live catalogue facts — checked 15 November 2026
+The root dashboard is a standalone HTML document with inline application code and a browser-safe Supabase publishable key. It does not depend on the old `assets/` directory.
 
-| Measure | Supabase value |
-|---|---:|
-| Knowledge domains | 24 |
-| Published provider listings | 227 |
-| Category assignments | 231 |
-| Source/provenance records | 229 |
-| Verification-evidence records | 0 |
-| Resources with learning-stage assignment | 0 |
-| Editorially reviewed resources | 0 |
+The classic workspace is served from `/classic/index.html`. It loads the following root-level support files:
 
-The interface must not call the current directory "verified", "top-ranked", "approved" or "recommended". Listings are labelled as not independently reviewed unless later evidence records support a stronger status.
+- `/resource-network.css`
+- `/resource-network-core.js`
+- `/einsteinminds-resource-network.js`
+- `/auth-route-guard.js`
 
-The previous appended v9 patches generated a synthetic 2.4-million-resource catalogue, fabricated titles and ratings, and Google search destinations. The update removes that generator and returns the displayed catalogue total to the actual Supabase count.
+Do not remove these root-level support files while the classic workspace remains available. Do not delete the `classic/` directory unless the user explicitly retires the classic workspace.
 
-## Learning-level filter
+## Hostinger deployment safety
 
-The interface supports:
+The production website has previously been updated by manual File Manager uploads. Hostinger also has a GitHub deployment integration associated with this repository. Before enabling or triggering a Git deployment, confirm in hPanel:
 
-1. Pre-K / Early Years
-2. Kindergarten
-3. Elementary / Primary
-4. Middle School
-5. High School / Upper Secondary
-6. Vocational / Technical
-7. Undergraduate
-8. Graduate / Postgraduate
-9. Doctoral / Research
-10. Professional / Continuing
-11. Entrepreneur / Founder
-12. Lifelong Learning
+1. Which website type is configured (static/PHP or Node.js Web App).
+2. The exact deployment source branch and commit.
+3. The deployment root/destination directory.
+4. Whether automatic deployment is enabled.
+5. Whether the deploy process removes files not present in the repository.
 
-The Supabase `learning_stages` field currently has no reviewed mappings. Therefore, specific stage filters correctly return no results until provider-specific evidence is reviewed and stored. The interface does not infer learner age suitability from a provider name, topic, or marketing claim. "All learning levels" and "Not yet classified" remain available.
+Do not trigger a deployment from an unreviewed branch. Back up the current `public_html` before deployment. The approved frontend root is this repository's `index.html`; preserve the `classic/` folder and the four root-level support files above.
 
-## Existing Supabase functions
+No GitHub Actions FTP deployment is configured by this release. The malformed historical workflow under `.github/workflows/.github/workflows/` is intentionally removed; do not recreate it as a production FTP workflow. Hostinger's own integration, if used, must be explicitly reviewed in hPanel.
 
-The live Supabase project already contains these active Edge Functions:
+## Supabase safety
 
-| Function | Version | Role |
-|---|---:|---|
-| `agent` | 10 | Authenticated learning assistant; reports a scripted fallback when no model is configured |
-| `resource-search` | 3 | Public published-resource search, category counts and stage filters |
-| `resource-outbound` | 2 | Resolves a catalogue UUID, validates its stored HTTPS host, records a minimal click event and applies safe UTM tags |
-| `provider-introduction` | 1 | Retrieves and caches metadata from the provider's official page |
+The browser may contain only the project URL and publishable/anon key. Never commit a service-role key, secret API key, database password, or JWT signing secret. Supabase Edge Function secrets remain managed in Supabase.
 
-The update calls these functions; it does not redeploy or replace them and does not require a database migration. The deployed function source and the four existing migration files still need to be exported into GitHub before GitHub can become the complete reproducible source of truth for the backend. See `supabase/README.md`.
+No database schema migration is included in R3.4. No Edge Function redeployment is required to publish the archived source files; the production Tutor v46 is already active.
 
-## Apply the code update
+## Release verification
 
-1. Create a new branch in `HamUniversal/Einsteinminds` from the current `main` branch. Do not edit production `main` directly.
-2. Extract this update bundle into the repository root, preserving the folder structure.
-3. Run the updater from the repository root:
+Before a production Git deployment:
+- Review the complete pull-request diff.
+- Confirm the homepage, classic workspace, .htaccess and support files are present.
+- Run JavaScript syntax checks on the root-level support files.
+- Confirm the release preview is accessible and browser-tested.
+- Verify the live site after deployment with cache-busting URLs.
+- Keep the v45 rollback function and a copy of the previous Hostinger files.
 
-   ```bash
-   node scripts/apply-update.mjs
-   ```
-
-   It removes the appended legacy v9.0/v9.2 patch blocks, inserts the new UI scripts and stylesheet into `index.html`, replaces the old Netlify-oriented `README.md`, removes stale Netlify deployment files and the malformed nested workflow, and updates the `SECURITY.md` deployment reference if present.
-
-4. Run the checks:
-
-   ```bash
-   node --check assets/resource-network-core.js
-   node --check assets/einsteinminds-resource-network.js
-   node --test tests/*.test.cjs
-   node scripts/validate-release.mjs
-   ```
-
-5. Review the complete Git diff and open a pull request. Merge only after the preview/build and the live Supabase requests have been checked.
-
-## Connect Hostinger to GitHub
-
-For a custom HTML website on an eligible Hostinger Web or Cloud hosting plan:
-
-1. Open Hostinger hPanel → **Websites** → `einsteinminds.com` → **Manage site**.
-2. Open **Advanced → Git**.
-3. Choose **Connect with GitHub** and authorize Hostinger for `HamUniversal/Einsteinminds`.
-4. Select the reviewed deployment branch (normally `main` after the pull request is merged).
-5. Set the deployment root to the repository root containing `index.html`, `assets/`, and `.htaccess`.
-6. Confirm the target website and deployment directory. Back up the existing website files first; changing the connected repository can overwrite files in the target directory.
-7. For the first release, keep automatic deployment paused. After the GitHub validation workflow passes and the pull request is merged, use Hostinger's **Redeploy** action and confirm the deployment history shows the intended commit.
-8. Enable automatic deployment only after `main` is protected by pull-request review and required passing GitHub checks; otherwise Hostinger may deploy a push before the validation workflow finishes.
-
-Hostinger supports this Git integration for custom PHP/HTML websites on eligible Web and Cloud hosting plans. Node.js websites use a separate GitHub deployment flow. Hostinger AI Builder websites do not support this integration. Check the website type shown in hPanel before connecting. Official instructions: [Deploy a website from GitHub in Hostinger](https://www.hostinger.com/support/1583302-how-to-deploy-a-git-repository-in-hostinger/).
-
-**Production safety:** do not connect Hostinger to the update branch while it is still under review unless that branch is deliberately being used as a staging website/root. The production website should follow the approved branch only.
-
-## Browser-side Supabase configuration
-
-The existing browser application uses the Supabase project URL and a publishable key. A publishable key is intended for browser use. Never put a Supabase secret key or `service_role` key in `index.html`, static JavaScript, GitHub, or Hostinger public files.
-
-The interface calls:
-
-- `/functions/v1/resource-search`
-- `/functions/v1/resource-outbound`
-- `/functions/v1/provider-introduction`
-
-No new Hostinger environment variable is required for this static frontend. Server-side Edge Functions continue to read their secrets from Supabase-managed function secrets.
-
-## Rollback
-
-Keep a backup of the current Hostinger files before the first deployment. For rollback, redeploy the last known-good commit in Hostinger's Git deployment history, or revert the GitHub commit and redeploy the selected branch. The update does not change Supabase tables or data, so UI rollback does not require a database rollback.
-
-## Safeguards
-
-- External providers open in a new tab only after an explicit confirmation.
-- The browser passes a catalogue resource UUID, never an arbitrary URL, to the outbound gateway.
-- The gateway resolves the destination from the stored record and checks the stored official host.
-- UTM parameters contain no learner name, email, private search phrase or other personal learner data.
-- Provider-page metadata is labelled as metadata supplied by the provider, not as Einsteinminds editorial review.
-- Learning-stage mappings are not guessed.
-- No synthetic catalogue entries, ratings, reviews or resource counts are generated.
+The Netlify PR preview for this repository may be private and is not the production hosting path. A successful Netlify deployment status alone does not verify Hostinger.
