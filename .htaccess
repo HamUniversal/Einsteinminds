@@ -1,0 +1,50 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Protect repository metadata and local development artifacts everywhere below public_html.
+  RewriteRule (^|/)\.git(?:/|$) - [F,L,NC]
+  RewriteRule (^|/)\.github(?:/|$) - [F,L,NC]
+  RewriteRule (^|/)\.svn(?:/|$) - [F,L,NC]
+  RewriteRule (^|/)\.env(?:\..*)?$ - [F,L,NC]
+  RewriteRule (^|/)\.metadata\.json$ - [F,L,NC]
+  RewriteRule (^|/)package(?:-lock)?\.json$ - [F,L,NC]
+
+  # Prevent direct downloads of source archives, scripts, internal notes and backups.
+  RewriteRule \.(?:zip|tar|tgz|gz|7z|rar|mjs|cjs|sh|ya?ml|toml|sql|log|bak|old|orig|md)$ - [F,L,NC]
+  RewriteRule ^(?:INSTALLATION_INSTRUCTIONS|MERGE_QA_REPORT|HOSTINGER-UPGRADE-INSTRUCTIONS|production-merge\.test)\.(?:txt|md|cjs)$ - [F,L,NC]
+  RewriteRule ^Einsteinminds_R3_3_Preview_2026-11-28\.html$ - [F,L,NC]
+
+  # The old duplicate asset/build folders are not required by either the new root app
+  # or the preserved /classic/ workspace. Keep /upgrade-preview/ accessible for QA.
+  RewriteRule ^(?:assets|assets\.[0-9]+|einsteinminds-groq-ask-hostinger|EinsteinMinds-Complete-Hostinger-6-Files-2026-11-18|Einsteinminds_Safe_Preview_Package)(?:/|$) - [F,L,NC]
+  RewriteRule ^netlify\.toml$ - [F,L,NC]
+
+  # Client-side route fallback. Existing files/folders (including /classic/ and
+  # /upgrade-preview/) are served directly and are not rewritten.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "DENY"
+  Header always set Permissions-Policy "camera=(), geolocation=(), microphone=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+  Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
+
+  <FilesMatch "\.html$">
+    Header always set Cache-Control "no-store, no-cache, must-revalidate"
+    Header always set Pragma "no-cache"
+    Header always set Expires "0"
+  </FilesMatch>
+
+  <FilesMatch "\.(css|js|svg|png|jpg|jpeg|webp|woff2)$">
+    Header always set Cache-Control "public, max-age=3600, must-revalidate"
+  </FilesMatch>
+</IfModule>
+
+DirectoryIndex index.html
