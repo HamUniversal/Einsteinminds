@@ -20,6 +20,8 @@ Options -Indexes
   # or the preserved /classic/ workspace. Keep /upgrade-preview/ accessible for QA.
   RewriteRule ^(?:assets|assets\.[0-9]+|einsteinminds-groq-ask-hostinger|EinsteinMinds-Complete-Hostinger-6-Files-2026-11-18|Einsteinminds_Safe_Preview_Package)(?:/|$) - [F,L,NC]
   RewriteRule ^(?:supabase|scripts|docs|tests)(?:/|$) - [F,L,NC]
+  RewriteRule ^Qwen_[^/]+$ - [F,L,NC]
+  RewriteRule ^[^/]+\.gitignore$ - [F,L,NC]
   RewriteRule ^netlify\.toml$ - [F,L,NC]
 
   # Client-side route fallback. Existing files/folders (including /classic/ and
