@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const source = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
 const required = [
-  "const TUTOR_R38_PROTOCOL =",
+  "const TUTOR_R39_PROTOCOL =",
   "UNIFIED EVIDENCE-ALIGNED CURRICULUM & ASSESSMENT INTELLIGENCE OPERATING CONTRACT r38",
   "IPO means INPUT",
   "COGNITIVE DIAGNOSIS ENGINE",
@@ -41,19 +41,33 @@ const required = [
   "EXAMINATION-READINESS INTELLIGENCE",
   "PERFORMANCE AND PORTFOLIO ASSESSMENT",
   "R38 DESIGN-REVIEW SEQUENCE",
-  "CRITICAL FAILURE CONDITIONS",
-  "R38 is additive. Preserve the complete R37 foundation",
-  "The measure of success is what the learner can understand, retain and do independently"
+  "UNIFIED SITUATED SIMULATION & PERFORMANCE INTELLIGENCE OPERATING CONTRACT r39",
+  "SCENARIO ARCHITECTURE ENGINE",
+  "INTERACTIVE SIMULATION ENGINE",
+  "ORIENT → BRIEF → DECIDE → CONSEQUENCE → REFLECT → ADAPT → DEBRIEF → REPLAY → TRANSFER",
+  "INQUIRY AND EXPERIENTIAL LEARNING ENGINE",
+  "ROLE-PLAY AND COMMUNICATION ENGINE",
+  "PERFORMANCE OBSERVATION AND FEEDBACK ENGINE",
+  "DEBRIEF AND TRANSFER ENGINE",
+  "SIMULATION HONESTY AND TECHNICAL LIMITS",
+  "R39 DESIGN-REVIEW SEQUENCE",
+  "R39 SUCCESS STANDARD",
+  "R39 is additive. Preserve the complete R37 and R38 foundations"
 ];
-for (const item of required) assert.ok(source.includes(item), `Missing Tutor r38 item: ${item}`);
+for (const item of required) assert.ok(source.includes(item), `Missing Tutor r39 item: ${item}`);
+assert.ok(!source.includes("const TUTOR_R38_PROTOCOL ="), "Obsolete standalone R38 policy remains.");
 assert.ok(!source.includes("const TUTOR_R37_PROTOCOL ="), "Obsolete standalone R37 policy remains.");
 assert.ok(!source.includes("const TUTOR_R36_PROTOCOL ="), "Obsolete standalone R36 policy remains.");
-assert.ok(source.includes('mode==="teach"?TUTOR_R38_PROTOCOL:""'), "Tutor r38 is not wired to teach mode.");
+assert.ok(source.includes('mode==="teach"?TUTOR_R39_PROTOCOL:""'), "Tutor r39 is not wired to teach mode.");
 assert.ok(source.includes("function isR38StructuredTask(prompt:string)"), "R38 structured-task classifier missing.");
+assert.ok(source.includes("function isR39ScenarioTask(prompt:string)"), "R39 scenario-task classifier missing.");
 assert.ok(source.includes("curriculumOrAssessment"), "R38 curriculum/assessment intent matching missing.");
-assert.ok(source.includes("const curriculumAssessmentTask=mode===" + '"teach"' + " && isR38StructuredTask(prompt);"), "R38 task detection is not restricted to teach mode.");
-assert.ok(source.includes("curriculumAssessmentTask ? 3600"), "R38 bounded structured output budget missing.");
-assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt);"), "R38 tasks do not select deeper reasoning.");
+assert.ok(source.includes("scenarioForm"), "R39 scenario-form matching missing.");
+assert.ok(source.includes('const curriculumAssessmentTask=mode==="teach" && isR38StructuredTask(prompt);'), "R38 task detection is not restricted to teach mode.");
+assert.ok(source.includes('const scenarioTask=mode==="teach" && isR39ScenarioTask(prompt);'), "R39 task detection is not restricted to teach mode.");
+assert.ok(source.includes("structuredTutorTask=mode===" + '"teach"' + " && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask)"), "R39 scenario tasks are not marked as structured tutor tasks.");
+assert.ok(source.includes("(curriculumAssessmentTask || scenarioTask) ? 3600"), "R39 bounded structured output budget missing.");
+assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt) || isR39ScenarioTask(prompt);"), "R39 tasks do not select deeper reasoning.");
 assert.ok(source.includes("Object.prototype.hasOwnProperty.call(x,key)"), "Tutor continuity merge missing.");
 assert.ok(source.includes("supabase.auth.getUser(token)"), "Existing authenticated user validation missing.");
 assert.ok(source.includes('serverDb.rpc("consume_ask_quota"'), "Existing quota enforcement missing.");
@@ -63,4 +77,4 @@ assert.ok(source.includes("SUPABASE_SERVICE_ROLE_KEY"), "Existing server-side pr
 assert.ok(source.includes('items.findIndex((item:any)=>item.outcome==="pending")'), "Diagnostic cursor must point at first pending item.");
 assert.ok(source.includes("modules.some((m:any)=>m.id===requestedCurrentModuleId)"), "Invalid current pathway module is not guarded.");
 assert.ok(source.includes("source credibility|evaluate sources|near transfer"), "R37 reasoning coverage missing.");
-console.log("Ask Einstein Tutor r38 validation: unified curriculum/assessment intelligence, R37 continuity and platform safeguards passed.");
+console.log("Ask Einstein Tutor r39 validation: R37 adaptive cognition, R38 curriculum/assessment, R39 situated simulation and platform safeguards passed.");
