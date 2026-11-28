@@ -66,7 +66,8 @@ assert.ok(source.includes("scenarioForm"), "R39 scenario-form matching missing."
 assert.ok(source.includes('const curriculumAssessmentTask=mode==="teach" && isR38StructuredTask(prompt);'), "R38 task detection is not restricted to teach mode.");
 assert.ok(source.includes('const scenarioTask=mode==="teach" && isR39ScenarioTask(prompt);'), "R39 task detection is not restricted to teach mode.");
 assert.ok(source.includes("structuredTutorTask=mode===" + '"teach"' + " && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask)"), "R39 scenario tasks are not marked as structured tutor tasks.");
-assert.ok(source.includes("(curriculumAssessmentTask || scenarioTask) ? 3600"), "R39 bounded structured output budget missing.");
+assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : curriculumAssessmentTask ? 3600 : (pathRequest || diagnosticRequest) ? 2400 : scenarioTask ? 3600 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;'), "R39 bounded output budget or existing task-budget precedence changed.");
+assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask ? "medium" : "low"'), "Existing structured-task reasoning effort selection missing.");
 assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt) || isR39ScenarioTask(prompt);"), "R39 tasks do not select deeper reasoning.");
 assert.ok(source.includes("Object.prototype.hasOwnProperty.call(x,key)"), "Tutor continuity merge missing.");
 assert.ok(source.includes("supabase.auth.getUser(token)"), "Existing authenticated user validation missing.");
