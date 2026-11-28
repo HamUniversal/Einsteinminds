@@ -77,7 +77,7 @@ const required = [
   "TUTOR_R40_PROTOCOL",
   "R40 is additive. Preserve the complete R37, R38 and R39 foundations"
 ];
-for (const item of required) assert.ok(source.includes(item), `Missing Tutor r39 item: ${item}`);
+for (const item of required) assert.ok(source.includes(item), `Missing Tutor r40 item: ${item}`);
 assert.ok(!source.includes("const TUTOR_R39_PROTOCOL ="), "Obsolete standalone R39 policy remains.");
 assert.ok(!source.includes("const TUTOR_R38_PROTOCOL ="), "Obsolete standalone R38 policy remains.");
 assert.ok(!source.includes("const TUTOR_R37_PROTOCOL ="), "Obsolete standalone R37 policy remains.");
@@ -89,6 +89,9 @@ assert.ok(source.includes("function isR38StructuredTask(prompt:string)"), "R38 s
 assert.ok(source.includes("function isR39ScenarioTask(prompt:string)"), "R39 scenario-task classifier missing.");
 assert.ok(source.includes("function isR40ComplexProblemTask(prompt:string)"), "R40 complex-problem classifier missing.");
 assert.ok(source.includes("problemSolvingIntent"), "R40 problem-solving intent matching missing.");
+assert.ok(source.includes("root[- ]causes?"), "R40 root-cause singular/plural coverage missing.");
+assert.ok(source.includes("trade[- ]offs?"), "R40 trade-off singular/plural coverage missing.");
+assert.ok(source.includes("school system|education system"), "R40 real system-context matching missing.");
 assert.ok(source.includes("complexitySignal"), "R40 complexity-signal matching missing.");
 assert.ok(source.includes("curriculumOrAssessment"), "R38 curriculum/assessment intent matching missing.");
 assert.ok(source.includes("scenarioForm"), "R39 scenario-form matching missing.");
@@ -98,6 +101,7 @@ assert.ok(source.includes("structuredTutorTask=mode===" + '"teach"' + " && (path
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : curriculumAssessmentTask ? 3600 : (pathRequest || diagnosticRequest) ? 2400 : scenarioTask ? 3600 : complexProblemTask ? 4000 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;'), "R40 bounded output budget or existing task-budget precedence changed.");
 assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask ? "medium" : "low"'), "Existing structured-task reasoning effort selection missing.");
 assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt) || isR39ScenarioTask(prompt) || isR40ComplexProblemTask(prompt);"), "R40 tasks do not select deeper reasoning.");
+assert.ok(source.includes('complexProblemTask?TUTOR_R40_PROTOCOL:TUTOR_R40_PROTOCOL.split("'), "Routine teaching does not include the R40 extension.");
 assert.ok(source.includes("Object.prototype.hasOwnProperty.call(x,key)"), "Tutor continuity merge missing.");
 assert.ok(source.includes("supabase.auth.getUser(token)"), "Existing authenticated user validation missing.");
 assert.ok(source.includes('serverDb.rpc("consume_ask_quota"'), "Existing quota enforcement missing.");
