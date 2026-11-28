@@ -551,7 +551,7 @@ Deno.serve(async(req:Request)=>{
     const curriculumAssessmentTask=mode==="teach" && isR38StructuredTask(prompt);
     const scenarioTask=mode==="teach" && isR39ScenarioTask(prompt);
     const structuredTutorTask=mode==="teach" && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask);
-    const tutorMaxTokens=mode!=="teach" ? 1800 : (curriculumAssessmentTask || scenarioTask) ? 3600 : (pathRequest || diagnosticRequest) ? 2400 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;
+    const tutorMaxTokens=mode!=="teach" ? 1800 : curriculumAssessmentTask ? 3600 : (pathRequest || diagnosticRequest) ? 2400 : scenarioTask ? 3600 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;
     const providerRequest=(targetModel:string)=>fetch(`${base}/chat/completions`,{
       method:"POST",
       headers:{"Content-Type":"application/json",Authorization:`Bearer ${key}`},
