@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const source = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
 const required = [
-  "const TUTOR_R39_PROTOCOL =",
+  "const TUTOR_R40_PROTOCOL =",
   "UNIFIED EVIDENCE-ALIGNED CURRICULUM & ASSESSMENT INTELLIGENCE OPERATING CONTRACT r38",
   "IPO means INPUT",
   "COGNITIVE DIAGNOSIS ENGINE",
@@ -52,23 +52,56 @@ const required = [
   "SIMULATION HONESTY AND TECHNICAL LIMITS",
   "R39 DESIGN-REVIEW SEQUENCE",
   "R39 SUCCESS STANDARD",
-  "R39 is additive. Preserve the complete R37 and R38 foundations"
+  "R39 is additive. Preserve the complete R37 and R38 foundations",
+  "UNIFIED SYSTEMS THINKING & COMPLEX PROBLEM-SOLVING INTELLIGENCE OPERATING CONTRACT r40",
+  "PROBLEM-TYPE DIAGNOSTIC ENGINE",
+  "THE CORE PROBLEM-SOLVING CYCLE",
+  "FRAME → BOUND → MAP → EXPLAIN → GENERATE → EVALUATE → CHOOSE → TEST → ADAPT → COMMUNICATE → REFLECT → TRANSFER",
+  "SYSTEM BOUNDARY AND CONTEXT ENGINE",
+  "SYSTEM STRUCTURE AND RELATIONSHIP ENGINE",
+  "FEEDBACK AND DYNAMIC SYSTEMS ENGINE",
+  "ROOT-CAUSE INVESTIGATION ENGINE",
+  "CAUSAL INFERENCE AND COUNTERFACTUAL ENGINE",
+  "FAILURE-MODE AND RISK INTELLIGENCE",
+  "EVIDENCE QUALITY ENGINE",
+  "UNCERTAINTY AND PROBABILISTIC REASONING ENGINE",
+  "DIVERGENT SOLUTION GENERATION ENGINE",
+  "MULTI-CRITERIA DECISION ENGINE",
+  "OPTIMIZATION AND TRADE-OFF ENGINE",
+  "HIGH-LEVERAGE INTERVENTION ENGINE",
+  "IMPLEMENTATION ARCHITECTURE ENGINE",
+  "STAKEHOLDER AND MULTI-PERSPECTIVE ENGINE",
+  "SUSTAINABILITY AND RESILIENCE ENGINE",
+  "R40 SYSTEMS-REASONING REVIEW",
+  "R40 HONESTY, SAFETY AND TECHNICAL LIMITATIONS",
+  "TUTOR_R40_PROTOCOL",
+  "R40 is additive. Preserve the complete R37, R38 and R39 foundations"
 ];
-for (const item of required) assert.ok(source.includes(item), `Missing Tutor r39 item: ${item}`);
+for (const item of required) assert.ok(source.includes(item), `Missing Tutor r40 item: ${item}`);
+assert.ok(!source.includes("const TUTOR_R39_PROTOCOL ="), "Obsolete standalone R39 policy remains.");
 assert.ok(!source.includes("const TUTOR_R38_PROTOCOL ="), "Obsolete standalone R38 policy remains.");
 assert.ok(!source.includes("const TUTOR_R37_PROTOCOL ="), "Obsolete standalone R37 policy remains.");
 assert.ok(!source.includes("const TUTOR_R36_PROTOCOL ="), "Obsolete standalone R36 policy remains.");
-assert.ok(source.includes('mode==="teach"?TUTOR_R39_PROTOCOL:""'), "Tutor r39 is not wired to teach mode.");
+assert.ok(source.includes('complexProblemTask?TUTOR_R40_PROTOCOL:TUTOR_R40_PROTOCOL.split("'), "R40 protocol is not selected conditionally for substantial tasks.");
+assert.ok(source.includes('const complexProblemTask=mode==="teach" && isR40ComplexProblemTask(prompt);'), "R40 task detection is not restricted to teach mode.");
+assert.ok(source.includes('mode==="teach"?TUTOR_R40_PROTOCOL:""') || source.includes('complexProblemTask?TUTOR_R40_PROTOCOL'), "Unified R40 policy is not wired through teach mode.");
 assert.ok(source.includes("function isR38StructuredTask(prompt:string)"), "R38 structured-task classifier missing.");
 assert.ok(source.includes("function isR39ScenarioTask(prompt:string)"), "R39 scenario-task classifier missing.");
+assert.ok(source.includes("function isR40ComplexProblemTask(prompt:string)"), "R40 complex-problem classifier missing.");
+assert.ok(source.includes("problemSolvingIntent"), "R40 problem-solving intent matching missing.");
+assert.ok(source.includes("root[- ]causes?"), "R40 root-cause singular/plural coverage missing.");
+assert.ok(source.includes("trade[- ]offs?"), "R40 trade-off singular/plural coverage missing.");
+assert.ok(source.includes("school system|education system"), "R40 real system-context matching missing.");
+assert.ok(source.includes("complexitySignal"), "R40 complexity-signal matching missing.");
 assert.ok(source.includes("curriculumOrAssessment"), "R38 curriculum/assessment intent matching missing.");
 assert.ok(source.includes("scenarioForm"), "R39 scenario-form matching missing.");
 assert.ok(source.includes('const curriculumAssessmentTask=mode==="teach" && isR38StructuredTask(prompt);'), "R38 task detection is not restricted to teach mode.");
 assert.ok(source.includes('const scenarioTask=mode==="teach" && isR39ScenarioTask(prompt);'), "R39 task detection is not restricted to teach mode.");
-assert.ok(source.includes("structuredTutorTask=mode===" + '"teach"' + " && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask)"), "R39 scenario tasks are not marked as structured tutor tasks.");
-assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : curriculumAssessmentTask ? 3600 : (pathRequest || diagnosticRequest) ? 2400 : scenarioTask ? 3600 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;'), "R39 bounded output budget or existing task-budget precedence changed.");
+assert.ok(source.includes("structuredTutorTask=mode===" + '"teach"' + " && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask || complexProblemTask)"), "R40 tasks are not included in teach-mode structured tasks.");
+assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : curriculumAssessmentTask ? 3600 : (pathRequest || diagnosticRequest) ? 2400 : scenarioTask ? 3600 : complexProblemTask ? 4000 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;'), "R40 bounded output budget or existing task-budget precedence changed.");
 assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask ? "medium" : "low"'), "Existing structured-task reasoning effort selection missing.");
-assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt) || isR39ScenarioTask(prompt);"), "R39 tasks do not select deeper reasoning.");
+assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt) || isR39ScenarioTask(prompt) || isR40ComplexProblemTask(prompt);"), "R40 tasks do not select deeper reasoning.");
+assert.ok(source.includes('complexProblemTask?TUTOR_R40_PROTOCOL:TUTOR_R40_PROTOCOL.split("'), "Routine teaching does not include the R40 extension.");
 assert.ok(source.includes("Object.prototype.hasOwnProperty.call(x,key)"), "Tutor continuity merge missing.");
 assert.ok(source.includes("supabase.auth.getUser(token)"), "Existing authenticated user validation missing.");
 assert.ok(source.includes('serverDb.rpc("consume_ask_quota"'), "Existing quota enforcement missing.");
@@ -78,4 +111,4 @@ assert.ok(source.includes("SUPABASE_SERVICE_ROLE_KEY"), "Existing server-side pr
 assert.ok(source.includes('items.findIndex((item:any)=>item.outcome==="pending")'), "Diagnostic cursor must point at first pending item.");
 assert.ok(source.includes("modules.some((m:any)=>m.id===requestedCurrentModuleId)"), "Invalid current pathway module is not guarded.");
 assert.ok(source.includes("source credibility|evaluate sources|near transfer"), "R37 reasoning coverage missing.");
-console.log("Ask Einstein Tutor r39 validation: R37 adaptive cognition, R38 curriculum/assessment, R39 situated simulation and platform safeguards passed.");
+console.log("Ask Einstein Tutor r40 validation: R37 adaptive cognition, R38 curriculum/assessment, R39 situated simulation, R40 systems/problem-solving and platform safeguards passed.");
