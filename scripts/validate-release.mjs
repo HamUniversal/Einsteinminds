@@ -25,6 +25,7 @@ const root = fs.existsSync("index.html") ? fs.readFileSync("index.html", "utf8")
 const classic = fs.existsSync("classic/index.html") ? fs.readFileSync("classic/index.html", "utf8") : "";
 const htaccess = fs.existsSync(".htaccess") ? fs.readFileSync(".htaccess", "utf8") : "";
 if (root && !root.includes("r3.4-production-root-promotion-2026-11-28")) fail.push("Root homepage release marker is missing");
+if (root && !root.includes("final-production-release-r3.4-2026-11-28")) fail.push("Root homepage production release identifier is missing");
 else if (root) pass.push("Root homepage release marker found");
 if (root && !/https:\/\/fxxjainrhtdezyzbqynn\.supabase\.co/.test(root)) fail.push("Expected Supabase project URL is missing from root homepage");
 if (/service_role|SUPABASE_SERVICE_ROLE_KEY|sb_secret_[A-Za-z0-9_-]+/i.test(root + classic)) fail.push("Potential Supabase service-role/secret key marker found in browser HTML");
