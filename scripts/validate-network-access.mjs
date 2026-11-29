@@ -25,7 +25,7 @@ const checks = [
   [html.includes("nothing is sent to Einstein Minds") && html.includes("does not store or transmit this report"), "Privacy and no-telemetry disclosures are present"],
   [html.includes("query your ISP") && html.includes("not prove reachability from every country"), "Global/ISP verification limitations are explicit"],
   [html.includes("Hostinger agent reports HTTP 200 for both apex and www") && html.includes("does not prove"), "Latest Hostinger apex/www HTTP 200 evidence is reflected"],
-  [html.includes("compare local DNS with 1.1.1.1 and 8.8.8.8") && html.includes("IPv4 and IPv6"), "Affected-network DNS and IP-family diagnostics are explained"],
+  [html.includes("compare local DNS with public resolvers") && html.includes("IPv4/IPv6"), "Affected-network DNS and IP-family diagnostics are explained"],
   [html.includes("cannot force IPv4 or IPv6 separately"), "Separate-family network testing limitation is explicit"],
   [html.includes("affected network") && html.includes("four curl tests"), "Diagnostics include affected-network instructions"],
   [!/<script\s+src\s*=|<link[^>]+href=["']https?:/i.test(html), "Diagnostics page has no third-party script, font or stylesheet dependency"],
