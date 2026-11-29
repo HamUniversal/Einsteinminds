@@ -42,15 +42,17 @@ code{font-size:.92em;background:var(--bg);padding:2px 5px;border-radius:5px}
   <div class="actions">
     <button class="primary" id="run" type="button">Run checks</button>
     <button id="copy" type="button" disabled>Copy report</button>
+    <a href="https://www.einsteinminds.com/" target="_blank" rel="noopener noreferrer" style="align-self:center">Test www in a new tab</a>
     <a href="/" style="align-self:center">Return to Einstein Minds</a>
   </div>
   <p class="small" id="environment" style="margin:16px 0 0"></p>
+  <p class="small">The www test opens in a separate tab so the browser can report the real page and certificate. A cross-origin script fetch could be blocked by CORS even when the website itself is reachable.</p>
   <div id="results" class="results" aria-live="polite"></div>
 </section>
 <section class="panel">
   <h2>How to read these results</h2>
   <p class="small"><strong>Website / route fails:</strong> the browser could not retrieve the site or the Hostinger rewrite fallback. This points to origin, DNS, TLS, routing, or hosting configuration—not the AI tutor.</p>
-  <p class="small"><strong>www fails while the apex works:</strong> the latest Hostinger account report says the www CNAME exists, but www is not bound to the active website and has no confirmed SSL entry. Have Hostinger bind www to the same application and issue a certificate covering both names. Do not delete the existing CNAME as a shortcut; configure a single www-to-apex redirect only after www HTTPS is valid.</p>
+  <p class="small"><strong>www fails while the apex works:</strong> the Hostinger report shows a separate www vhost/SSL entry is absent, but Hostinger documentation says its CDN edge certificate covers both apex and www when the managed www CNAME is used. The supplied CNAME matches that pattern. Test the hostname by direct browser navigation using the link above; this page does not use cross-origin fetch for www because CORS can make a healthy site look unavailable. If the browser shows a TLS or HTTP error, capture the <code>x-hcdn-request-id</code> header and ask Hostinger to inspect the CDN mapping and edge certificate. Do not add a second site, change DNS, or disable CDN just because the panel omits a separate www entry.</p>
   <p class="small"><strong>IPv4/IPv6 remains unresolved:</strong> this page uses the browser network and cannot force IPv4 or IPv6 separately. Run the four curl tests in the R42 runbook from the affected network before changing AAAA records or CDN settings.</p>
   <p class="small"><strong>Google and Cloudflare DNS disagree:</strong> compare the A, AAAA and NS answers with the nameservers configured at the domain registrar. Do not change records until the authoritative DNS provider and the intended Hostinger origin are confirmed.</p>
   <p class="small"><strong>Supabase Auth fails while the website works:</strong> the domain is reachable but the browser cannot reach the configured backend. This can affect sign-in and cloud features without being a website DNS failure.</p>
@@ -142,6 +144,7 @@ code{font-size:.92em;background:var(--bg);padding:2px 5px;border-radius:5px}
       "Time: "+new Date().toISOString(),
       "Origin: "+location.origin,
       "Browser online hint: "+(navigator.onLine?"online":"offline"),
+      "WWW hostname: manual browser navigation required (open the Test www in a new tab link; cross-origin fetch is not used because of CORS).",
       "Summary: "+pass+" pass · "+warn+" warnings/info · "+fail+" failures",
       ""
     ];
@@ -154,7 +157,6 @@ code{font-size:.92em;background:var(--bg);padding:2px 5px;border-radius:5px}
     const routePath="/__einsteinminds_r42_route_probe__?r42="+Date.now();
     const tasks=[
       runHttpCheck("Website origin","/?r42_origin="+Date.now(),false),
-      runHttpCheck("www hostname","https://www.einsteinminds.com/?r42_www="+Date.now(),false),
       runHttpCheck("Hostinger route fallback",routePath,true),
       (async()=>{
         const start=performance.now();
