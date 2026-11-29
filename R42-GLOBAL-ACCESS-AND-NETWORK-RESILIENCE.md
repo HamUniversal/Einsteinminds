@@ -50,7 +50,7 @@ The snapshot's SOA mailbox was `dns.hostinger.com` and its serial was `202611130
 
 Source: [CuteStat domain and DNS snapshot](https://einsteinminds.com.cutestat.com/). It is a third-party cached observation, not an authoritative DNS query or current Hostinger account record. Treat the values as investigation leads only. The R42 browser check re-queries A/AAAA/NS through public resolvers, but the registrar delegation and authoritative zone still need verification before any edits.
 
-**Updated working diagnosis:** Hostinger's current account report confirms an apex ALIAS and a propagated www CNAME into its CDN, but only the apex is bound to the active website and has an active SSL entry. This makes the www binding/certificate mismatch the leading confirmed configuration defect. It does not prove that all VPN-dependent failures come from www; isolate apex/www and IPv4/IPv6 from the affected network before making DNS or CDN changes.
+**Updated working diagnosis:** Hostinger's account UI reports the apex as connected and shows no separate www vhost/SSL entry, but Hostinger's current CDN documentation says the CDN-managed certificate covers both the apex and `www` when the `www` CNAME is the Hostinger-managed CDN target. The supplied `www` CNAME matches that expected pattern. Therefore, the panel's missing separate vhost/certificate entry is **not by itself proof of a broken www binding or missing edge certificate**. The decisive test is the live HTTPS response and certificate for `https://www.einsteinminds.com/`; if it fails despite the correct CDN-managed CNAME and enabled CDN, Hostinger must investigate the CDN hostname mapping and edge certificate.
 
 ## Hostinger account-side findings (read-only report supplied 29 November 2026)
 
@@ -74,7 +74,7 @@ The Hostinger account agent inspected the live account without changing configur
 | Deployment history | 18 completed deployments; latest completed 15 November 2026 at 07:48:11 UTC |
 | Git/deploy mapping | Repository, branch, commit, and auto-deploy status not available in the account report |
 
-The public `www` CNAME exists and was reported as propagated. **Do not delete or replace it just because Hostinger says the hostname is not connected.** The immediate issue is the mismatch between public DNS and Hostinger's website-binding / certificate state.
+The public `www` CNAME exists and was reported as propagated. **Do not delete or replace it just because Hostinger's website panel does not list a separate www vhost.** Hostinger's CDN documentation states that the CDN serves SSL for both the root domain and `www` when the www record is the CDN-managed CNAME. The reported target `www.einsteinminds.com.cdn.hstgr.net` matches the account-side CDN pattern. The separate website/vhost and origin-SSL view may not expose the CDN edge certificate state; verify the certificate actually presented to visitors before concluding that www has no SSL.
 
 Hostinger reports the apex ALIAS as the zone's website record. Its public resolution produces multiple IPv4 and IPv6 CDN edge addresses which may vary by resolver location. This is not, by itself, evidence that an address is stale or wrong. The older third-party snapshot above showed different direct A/AAAA answers and is therefore a time-bound edge observation, not a source for current DNS edits.
 
@@ -82,9 +82,9 @@ The incomplete Node.js metadata is a separate verification gap, not a proven cau
 
 ## Updated diagnosis and safe correction order
 
-1. **Complete the www website binding.** Ask Hostinger to attach `www.einsteinminds.com` to the same active production application / website as the apex. Keep the existing CNAME unless Hostinger identifies a specific conflict.
-2. **Issue or attach SSL covering both hostnames.** Verify the apex and www TLS handshakes independently before enabling a hostname redirect. A redirect cannot rescue a visitor whose browser cannot establish TLS to the initial HTTPS hostname.
-3. **Choose one canonical hostname.** Keep `einsteinminds.com` as canonical and configure one permanent `www → apex` redirect only after www is bound and its certificate is valid. Avoid competing redirects at the application and hosting layers.
+1. **Verify the existing Hostinger CDN path before trying to create a website alias/subdomain.** Confirm the CDN is still enabled and the `www` CNAME remains the Hostinger-managed target `www.einsteinminds.com.cdn.hstgr.net`. Hostinger's CDN documentation says its edge certificate covers both the apex and `www`; the separate `www` vhost/SSL entry may not be a prerequisite for this CDN path. Do not repeat the rejected alias/subdomain actions unless Hostinger support identifies a specific product-side binding defect.
+2. **Test the actual www edge certificate and route.** Open `https://www.einsteinminds.com/` directly in a fresh browser session and inspect the certificate/hostname result. If it fails while CDN is enabled and the correct managed CNAME is present, capture the exact time, browser error/status, final URL, and the `x-hcdn-request-id` response header (if present) from browser Developer Tools → Network → first document request. Hostinger documents this request ID as the way to identify a CDN-served request. Ask support to inspect the `www` hostname's CDN mapping and edge-certificate provisioning; do not alter DNS to work around an unverified panel status.
+3. **Choose one canonical hostname only after both URLs work over HTTPS.** Keep `einsteinminds.com` as canonical and configure a single permanent `www → apex` redirect only after the www HTTPS path is verified. Avoid competing redirects at the application and hosting layers.
 4. **Test IPv4 and IPv6 separately from a network where the site fails.** The browser diagnostics page cannot force separate IP families. Run:
    ```bash
    curl -4 -Iv --max-time 15 https://einsteinminds.com/
@@ -102,9 +102,12 @@ The incomplete Node.js metadata is a separate verification gap, not a proven cau
 5. **Preserve the current DNS and email zone.** No change is presently justified to the apex ALIAS, www CNAME, nameservers, DNSSEC, CDN edge answers, or MX/SPF/DKIM/DMARC records.
 6. **Reconcile Node.js deployment metadata separately.** Confirm the actual package scripts, server entry point (if any), Hostinger app root, build output, and currently served release before considering any deployment configuration change.
 
-The Hostinger report could not independently verify external HTTPS responses from the affected ISP. Therefore, the www binding/SSL discrepancy is a confirmed configuration defect and the leading repair target, but the VPN-dependent symptom is not declared fixed until the four IPv4/IPv6 tests and hostname tests pass from the affected network.
+The Hostinger report could not independently verify external HTTPS responses from the affected ISP. The panel's missing separate www vhost/SSL entry is a confirmed account-display fact, but not yet a confirmed customer-facing TLS defect because Hostinger's CDN may serve the www certificate independently. The www TLS and HTTP response must be tested directly; the VPN-dependent symptom is not declared fixed until apex/www and IPv4/IPv6 tests pass from the affected network.
 
 ## Interpreting the report
+
+- **WWW shows no separate vhost/SSL row in hPanel:** if the Hostinger CDN is enabled and the `www` CNAME points to the managed `www.<domain>.cdn.hstgr.net` target, this panel display alone does not prove a customer-facing SSL problem. Hostinger documents that the CDN edge serves SSL for both apex and www. Verify the actual browser TLS certificate and request result.
+- **A WWW request returns an HCDN response:** capture the `x-hcdn-request-id` header. Hostinger uses it to identify the specific edge request in support logs. If a correct managed CNAME and enabled CDN still produce TLS or routing failures, escalate the exact hostname and request ID to Hostinger support rather than creating another website or changing the CNAME.
 
 1. **A/NS answers differ between public resolvers:** capture the exact A, AAAA, NS and TTL values. Verify the registrar's authoritative nameservers and the DNS zone at that provider before touching records.
 2. **A record returns NXDOMAIN/SERVFAIL or no address:** inspect the active authoritative zone and DNSSEC delegation. Do not assume Hostinger is the DNS provider solely because it hosts the website.
