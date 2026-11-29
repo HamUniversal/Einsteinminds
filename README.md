@@ -54,3 +54,8 @@ Therefore:
 ## Security
 
 The archived Edge Function source reads credentials from Supabase-managed environment variables. Never commit actual secret values, service-role keys, provider API keys, or user credentials. Browser code must use only the Supabase publishable key.
+
+
+## R42 network diagnostics
+
+The R42 implementation branch adds a standalone read-only connectivity page at `/network-status.html` after deployment. It compares website-origin and route-fallback requests, Supabase Auth reachability, and A/AAAA/NS answers returned by Google and Cloudflare public DNS. It does not change DNS or hosting settings, collect telemetry, or prove access from every ISP. See `R42-GLOBAL-ACCESS-AND-NETWORK-RESILIENCE.md` for the diagnosis and safe infrastructure repair sequence. This page is not live until the R42 branch is reviewed, merged and deployed through the verified Hostinger path.

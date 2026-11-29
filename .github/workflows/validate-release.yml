@@ -19,5 +19,7 @@ jobs:
           node-version: "22"
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
+      - name: Validate R42 Global Access and Network Diagnostics
+        run: node scripts/validate-network-access.mjs
       - name: Validate Ask Einstein Tutor R41 adaptive learning runtime, compact task policies and R37–R40 safeguards
         run: node scripts/validate-tutor.mjs
