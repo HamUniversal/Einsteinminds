@@ -75,7 +75,23 @@ const required = [
   "R40 SYSTEMS-REASONING REVIEW",
   "R40 HONESTY, SAFETY AND TECHNICAL LIMITATIONS",
   "TUTOR_R40_PROTOCOL",
-  "R40 is additive. Preserve the complete R37, R38 and R39 foundations"
+  "R40 is additive. Preserve the complete R37, R38 and R39 foundations",
+  "PART XVIII — R40.1 TARGETED QUALITY REFINEMENTS",
+  "55. ANALYTIC RUBRIC PRECISION",
+  "four-level analytic rubric",
+  "BEGINNING, DEVELOPING, PROFICIENT and ADVANCED",
+  "criterion-specific evidence",
+  "56. ROLE-PLAY EXCHANGE COUNTING AND AUTOMATIC DEBRIEF",
+  "one completed exchange as one learner contribution followed by one corresponding in-character assistant response",
+  "After the requested Nth completed exchange",
+  "57. MULTI-OPTION INTERVENTION AND PILOT DECISION STANDARD",
+  "Three requested options should represent distinct mechanisms or approaches",
+  "baseline evidence",
+  "conditions to stop or adjust",
+  "58. CROSS-DOMAIN TRANSFER WITH STRUCTURAL ANALOGY",
+  "transfer the analytical principles rather than copying the prior domain",
+  "domain-specific mechanism that changes",
+  "59. R40.1 TARGETED QUALITY REVIEW"
 ];
 for (const item of required) assert.ok(source.includes(item), `Missing Tutor r40 item: ${item}`);
 assert.ok(!source.includes("const TUTOR_R39_PROTOCOL ="), "Obsolete standalone R39 policy remains.");
@@ -111,4 +127,17 @@ assert.ok(source.includes("SUPABASE_SERVICE_ROLE_KEY"), "Existing server-side pr
 assert.ok(source.includes('items.findIndex((item:any)=>item.outcome==="pending")'), "Diagnostic cursor must point at first pending item.");
 assert.ok(source.includes("modules.some((m:any)=>m.id===requestedCurrentModuleId)"), "Invalid current pathway module is not guarded.");
 assert.ok(source.includes("source credibility|evaluate sources|near transfer"), "R37 reasoning coverage missing.");
-console.log("Ask Einstein Tutor r40 validation: R37 adaptive cognition, R38 curriculum/assessment, R39 situated simulation, R40 systems/problem-solving and platform safeguards passed.");
+
+const r40ClassifierBody = source.match(/function isR40ComplexProblemTask\(prompt:string\) \{([\s\S]*?)\n\}/);
+assert.ok(r40ClassifierBody, "R40 classifier function missing for fixture checks.");
+const r40Patterns = {};
+for (const match of r40ClassifierBody[1].matchAll(/const (problemSolvingIntent|complexitySignal|substantialContext)=\/(.+?)\/\.test\(p\);/g)) {
+  r40Patterns[match[1]] = new RegExp(match[2]);
+}
+assert.ok(r40Patterns.problemSolvingIntent && r40Patterns.complexitySignal && r40Patterns.substantialContext, "R40 classifier fixture patterns could not be extracted.");
+const classifyR40Fixture = (prompt) => Object.values(r40Patterns).every((pattern) => pattern.test(prompt.toLowerCase()));
+assert.ok(classifyR40Fixture("Apply the same systems-thinking principles to declining fish populations in an ecosystem."), "R40 classifier must route cross-domain systems application.");
+assert.ok(classifyR40Fixture("Propose three interventions for a complex school system with competing stakeholder trade-offs."), "R40 classifier must route substantial intervention and trade-off work.");
+assert.ok(!classifyR40Fixture("What is a feedback loop?"), "R40 classifier must not route a simple definition.");
+
+console.log("Ask Einstein Tutor r40.1 refinement validation: R37 adaptive cognition, R38 curriculum/assessment, R39 situated simulation, R40 systems/problem-solving and platform safeguards passed.");
