@@ -165,6 +165,54 @@ Interpretation:
 
 Do not publish the full `scutil --dns` output or any unrelated terminal history. Only share the command output above; it does not include login credentials.
 
+## User Mac / home-network results (29 November 2026, 14:09:35 UTC)
+
+The user supplied Terminal output from a Mac. The configured resolver shown by `scutil --dns` is the local router `192.168.10.1` (listed twice in the resolver output). This identifies the Mac's immediate DNS forwarder, not necessarily the router's upstream ISP resolver.
+
+### DNS answers captured
+
+| Host / record | Local router resolver | Cloudflare 1.1.1.1 | Google 8.8.8.8 |
+| --- | --- | --- | --- |
+| Apex A | `179.61.189.137`, `77.37.48.242` | `2.57.91.27`, `84.32.84.187` | `179.61.189.75`, `91.108.100.58` |
+| Apex AAAA | `2a02:4780:39:32b:8209:83cb:7280:f64b`, `2a02:4780:16:3908:f5d9:7d4d:5375:dc86` | `2a02:4780:84:4749:b7f8:7fcf:5521:222e`, `2a02:4780:84:8149:2b9c:b9ee:8939:9c96` | `2a02:4780:39:abb8:b4b1:cf18:30ea:7628`, `2a02:4780:38:c556:458e:3d19:9ae3:5082` |
+| WWW A | `191.101.228.101`, `179.61.189.239` | CNAME target `www.einsteinminds.com.cdn.hstgr.net`; A `2.57.91.151`, `84.32.84.219` | CNAME target `www.einsteinminds.com.cdn.hstgr.net`; A `179.61.189.88`, `191.101.228.156` |
+| WWW AAAA | CNAME target plus `2a02:4780:15:e61c:47c2:c5b2:b806:5c48`, `2a02:4780:16:8858:73b:680d:b0ec:1b0e` | CNAME target plus `2a02:4780:84:a3a0:d02:f375:5239:337f`, `2a02:4780:84:33a5:da0a:3315:4ed9:bc23` | CNAME target plus `2a02:4780:38:e0ee:93e1:6ce0:67a5:efba`, `2a02:4780:15:4a51:104f:930c:3f42:764f` |
+
+The resolver answer sets differ, but the returned IPv4 ranges checked against current public routing/registry sources all belong to Hostinger's AS47583:
+- `179.61.189.0/24` — Hostinger network / CDN-associated range.
+- `77.37.48.0/24` — Hostinger network, registry-labelled `HOSTINGER-HOSTING` (not explicitly labelled CDN in the source consulted).
+- `191.101.228.0/24` — announced by AS47583 / Hostinger.
+- `2.57.91.0/24` — `HOSTINGER-CDN`, AS47583.
+- `84.32.84.0/24` — AS47583; published network data associates it with Hostinger CDN.
+- `91.108.100.0/24` — Hostinger-labelled `HOSTINGER-HOSTING`, AS47583.
+
+This does **not** look like an obvious redirection to an unrelated provider or a simple DNS-poisoning result. Different CDN address answers can be legitimate because Hostinger manages CDN A/AAAA/www records and may return different edge addresses. However, this output alone does not prove the exact returned IPs are all currently authorised for this domain. In particular, Hostinger should confirm that `77.37.48.242` is an expected CDN edge/route for this hostname rather than a direct-origin or stale result. Compare against live answers from the authoritative nameservers before any DNS change.
+
+### HTTP evidence from the same Mac
+
+The output includes the beginning of the first HTTPS test only:
+
+- Request: `https://einsteinminds.com/` using `curl -4`.
+- Response: `HTTP/2 200`.
+- Server: `hcdn`.
+- Cache status: `DYNAMIC`.
+- `x-hcdn-request-id`: `d262fad00180c01365819cf575b9eff8-nme-edge14`.
+
+If VPN was disconnected during this test, it confirms that **the apex domain works over IPv4 from this Mac/network at that moment**, through Hostinger CDN. This is important counter-evidence to a complete IPv4 block.
+
+The pasted Terminal output ends before the curl `RESULT` line and before the remaining tests (apex IPv6, www IPv4, www IPv6). Thus TLS verification value, remote IP and the other three HTTP outcomes are not yet available. Do not infer their results.
+
+### Interpretation and next diagnostic step
+
+1. Resolver output differs, but the captured addresses are in Hostinger-announced networks. Treat this as potential CDN resolver/edge selection until authoritative evidence proves a mismatch, not as established DNS hijacking.
+2. Apex IPv4 returned HTTP 200 with an HCDN request ID. The next highest-value distinction is whether apex IPv6 and either www address fail from the same Mac.
+3. If apex IPv4 succeeds but IPv6 fails, investigate IPv6 routing/client preference. Do not remove DNS AAAA records: Hostinger controls them while CDN is enabled.
+4. If www IPv4/IPv6 fail while apex IPv4 works, submit the exact hostname, UTC timestamp, and any HCDN request ID to Hostinger CDN support.
+5. If all four curl tests succeed with VPN off but the browser still fails, focus on browser-specific DNS-over-HTTPS, cached DNS/connection state, extensions/content filters, or HTTP/3/QUIC rather than changing authoritative DNS.
+6. Keep all DNS/CDN/SSL settings unchanged until the missing three tests and authoritative DNS answers are recorded.
+
+Sources consulted for prefix attribution and Hostinger CDN behavior: Hostinger's current CDN DNS article; RIPE-derived / ASN-prefix records for the ranges above. IP geolocation or ASN ownership identifies the network operator but does not by itself establish that an individual address is a valid configured edge for this particular domain.
+
 ## Interpreting the report
 
 - **WWW shows no separate vhost/SSL row in hPanel:** if the Hostinger CDN is enabled and the `www` CNAME points to the managed `www.<domain>.cdn.hstgr.net` target, this panel display alone does not prove a customer-facing SSL problem. Hostinger documents that the CDN edge serves SSL for both apex and www. Verify the actual browser TLS certificate and request result.
