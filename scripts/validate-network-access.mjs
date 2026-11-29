@@ -25,6 +25,7 @@ const checks = [
   [html.includes("Hostinger agent reports HTTP 200 for both apex and www") && html.includes("does not prove"), "Latest Hostinger apex/www HTTP 200 evidence is reflected"],
   [html.includes("compare local DNS with 1.1.1.1 and 8.8.8.8") && html.includes("IPv4 and IPv6"), "Affected-network DNS and IP-family diagnostics are explained"],
   [html.includes("cannot force IPv4 or IPv6 separately"), "Separate-family network testing limitation is explicit"],
+  [html.includes("Mac network") || html.includes("affected-network"), "Diagnostics include affected-network instructions"],
   [!/<script\s+src\s*=|<link[^>]+href=["']https?:/i.test(html), "Diagnostics page has no third-party script, font or stylesheet dependency"],
   [!/(service_role|sb_secret_|SUPABASE_SERVICE_ROLE_KEY)/i.test(html), "No Supabase secret or service-role key appears in the diagnostics page"],
   [/AbortController/.test(html), "Network checks have bounded request timeouts"],
