@@ -178,19 +178,44 @@ for (const item of [
   "TUTOR_R38_ASSESSMENT_RUNTIME","TUTOR_R39_SCENARIO_RUNTIME","TUTOR_R40_SYSTEMS_RUNTIME"
 ]) assert.ok(source.includes(item), `R41 requirement missing: ${item}`);
 
-const r41UniversalMatch = source.match(/const TUTOR_R41_UNIVERSAL_RUNTIME = "((?:\\.|[^"\\])*)";/);
-assert.ok(r41UniversalMatch, "R41 universal runtime is missing.");
-assert.ok(JSON.parse(`"${r41UniversalMatch[1]}"`).length < 5000, "R41 universal runtime exceeds its compact size budget.");
+const readStringConstant = (name) => {
+  const prefix = `const ${name} = `;
+  const start = source.indexOf(prefix);
+  assert.ok(start >= 0, `Missing string constant ${name}`);
+  const quoteStart = start + prefix.length;
+  assert.equal(source[quoteStart], '"', `${name} must be a JSON-compatible string literal`);
+  let escaped = false;
+  let end = quoteStart + 1;
+  for (; end < source.length; end++) {
+    const ch = source[end];
+    if (!escaped && ch === '"') break;
+    if (!escaped && ch === "\\") escaped = true;
+    else escaped = false;
+  }
+  assert.ok(end < source.length, `Unterminated string constant ${name}`);
+  return JSON.parse(source.slice(quoteStart, end + 1));
+};
+assert.ok(readStringConstant("TUTOR_R41_UNIVERSAL_RUNTIME").length < 5000, "R41 universal runtime exceeds its compact size budget.");
 for (const name of ["TUTOR_R38_ASSESSMENT_RUNTIME","TUTOR_R39_SCENARIO_RUNTIME","TUTOR_R40_SYSTEMS_RUNTIME","TUTOR_R41_SELF_REGULATED_RUNTIME","TUTOR_R39_ROLEPLAY_RUNTIME"]) {
-  const match = source.match(new RegExp(`const ${name} = "((?:\\\\.|[^"\\\\])*)";`));
-  assert.ok(match, `${name} is missing.`);
-  assert.ok(JSON.parse(`"${match[1]}"`).length < 2600, `${name} is too large for a task-specific overlay.`);
+  assert.ok(readStringConstant(name).length < 2600, `${name} is too large for a task-specific overlay.`);
 }
-const r41ClassifierBody = source.match(/function isR41SelfRegulatedLearningTask\\(prompt:string\\) \\{([\\s\\S]*?)\\n\\}/);
-assert.ok(r41ClassifierBody, "R41 self-regulated-learning classifier missing.");
-const r41Patterns = {};
-for (const match of r41ClassifierBody[1].matchAll(/const (supportIntent|learningChallenge)=\\/(.+?)\\/\\.test\\(p\\);/g)) r41Patterns[match[1]] = new RegExp(match[2]);
-assert.ok(r41Patterns.supportIntent && r41Patterns.learningChallenge, "R41 classifier fixture patterns could not be extracted.");
+const r41ClassifierStart = source.indexOf("function isR41SelfRegulatedLearningTask(prompt:string)");
+assert.ok(r41ClassifierStart >= 0, "R41 self-regulated-learning classifier missing.");
+const r41ClassifierEnd = source.indexOf("\\n}", r41ClassifierStart);
+assert.ok(r41ClassifierEnd > r41ClassifierStart, "R41 classifier closing brace missing.");
+const r41ClassifierBody = source.slice(r41ClassifierStart, r41ClassifierEnd);
+const extractR41Pattern = (name) => {
+  const line = r41ClassifierBody.split("\\n").find((row) => row.trim().startsWith(`const ${name}=`));
+  assert.ok(line, `R41 classifier pattern ${name} missing.`);
+  const firstSlash = line.indexOf("/");
+  const lastSlash = line.lastIndexOf("/.test(p);");
+  assert.ok(firstSlash >= 0 && lastSlash > firstSlash, `Unable to parse R41 ${name} pattern.`);
+  return new RegExp(line.slice(firstSlash + 1, lastSlash));
+};
+const r41Patterns = {
+  supportIntent: extractR41Pattern("supportIntent"),
+  learningChallenge: extractR41Pattern("learningChallenge")
+};
 const classifyR41Fixture = (prompt) => Object.values(r41Patterns).every((pattern) => pattern.test(prompt.toLowerCase()));
 assert.ok(classifyR41Fixture("Help me create a realistic study schedule and improve my revision habits."), "R41 classifier must route study-planning support.");
 assert.ok(classifyR41Fixture("I can't focus on homework. Help me break the task into manageable steps."), "R41 classifier must route task-initiation and focus support.");
