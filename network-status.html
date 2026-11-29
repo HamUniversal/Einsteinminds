@@ -152,6 +152,7 @@ code{font-size:.92em;background:var(--bg);padding:2px 5px;border-radius:5px}
     const routePath="/__einsteinminds_r42_route_probe__?r42="+Date.now();
     const tasks=[
       runHttpCheck("Website origin","/?r42_origin="+Date.now(),false),
+      runHttpCheck("www hostname","https://www.einsteinminds.com/?r42_www="+Date.now(),false),
       runHttpCheck("Hostinger route fallback",routePath,true),
       (async()=>{
         const start=performance.now();

@@ -15,6 +15,7 @@ const checks = [
   [html.includes('name="r42-network-diagnostics"'), "R42 diagnostics page is version-marked"],
   [html.includes("dns.google/resolve") && html.includes("cloudflare-dns.com/dns-query"), "Google and Cloudflare public DNS-over-HTTPS checks are included"],
   [html.includes("/auth/v1/health"), "Supabase Auth reachability is checked"],
+  [html.includes('runHttpCheck("www hostname","https://www.einsteinminds.com/'), "Apex and www HTTPS entry points are both checked"],
   [html.includes("__einsteinminds_r42_route_probe__"), "Hostinger rewrite fallback is probed without a destructive request"],
   [html.includes("cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0") && html.includes("unpkg.com/@supabase/supabase-js@2.119.0"), "Current SDK and fallback CDN endpoints are checked"],
   [html.includes("navigator.clipboard.writeText") && html.includes("buildReport"), "Diagnostic report can be copied by explicit user action"],

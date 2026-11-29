@@ -31,6 +31,27 @@ This implementation does **not** change:
 
 These controls are outside the connected GitHub/Supabase actions. Changing them without the actual active DNS zone and Hostinger origin values could interrupt the website or email.
 
+## Public DNS and Hostinger serving-layer evidence (third-party snapshot; not authoritative)
+
+A third-party domain snapshot returned during the 29 November 2026 investigation (CuteStat, crawled approximately six days before the lookup) listed the following values:
+
+| Record | Snapshot value | TTL |
+| --- | --- | ---: |
+| NS | `atlas.dns-parking.com` | 86,400 s |
+| NS | `hyperion.dns-parking.com` | 86,400 s |
+| A | `77.37.76.143` | 60 s |
+| A | `147.79.120.111` | 60 s |
+| AAAA | `2a02:4780:4e:8187:dcd1:bbbe:8354:a737` | 60 s |
+| AAAA | `2a02:4780:51:4c24:7f9d:b55e:7842:4d67` | 60 s |
+| www CNAME | `www.einsteinminds.com.cdn.hstgr.net` | 300 s |
+| SOA primary | `atlas.dns-parking.com` | 3,600 s |
+
+The snapshot's SOA mailbox was `dns.hostinger.com` and its serial was `2026111309`. It also captured an HTTP/2 200 response with headers identifying `platform: hostinger`, `panel: hpanel`, `server: hcdn`, `x-hcdn-cache-status: DYNAMIC`, and an edge request identifier ending in `phx-edge10`; the captured HTTP date was 16 November 2026.
+
+Source: [CuteStat domain and DNS snapshot](https://einsteinminds.com.cutestat.com/). It is a third-party cached observation, not an authoritative DNS query or current Hostinger account record. Treat the values as investigation leads only. The R42 browser check re-queries A/AAAA/NS through public resolvers, but the registrar delegation and authoritative zone still need verification before any edits.
+
+**Working hypothesis to test, not a conclusion:** the apex has direct A/AAAA records while `www` points into the Hostinger CDN hostname. R42 now probes HTTPS to both apex and `www` separately, because their routing paths can differ. Compare both against the affected ISP's DNS/TLS results; do not force either hostname to redirect or remove IPv6 until the exact live configuration and intended canonical host are confirmed.
+
 ## Interpreting the report
 
 1. **A/NS answers differ between public resolvers:** capture the exact A, AAAA, NS and TTL values. Verify the registrar's authoritative nameservers and the DNS zone at that provider before touching records.
@@ -66,6 +87,6 @@ These controls are outside the connected GitHub/Supabase actions. Changing them 
 - The web retrieval service successfully fetched the public homepage from its own environment. This is a single vantage point only.
 - The connected Supabase project reported `ACTIVE_HEALTHY`.
 - The isolated execution container could not resolve `einsteinminds.com`; this container-level failure is not attributed to public DNS because it differs from the successful web retrieval and may be caused by the execution environment's resolver.
-- No authoritative NS/A/AAAA answer, target-ISP trace, Hostinger DNS zone, CDN configuration or production deployment was available for direct inspection.
+- A third-party snapshot crawled about six days before this investigation lists Hostinger nameservers, two apex A records, two apex AAAA records, and a www CNAME into Hostinger's CDN hostname; the captured response identifies Hostinger's HCDN layer. These are leads only, not an authoritative current DNS answer.
 
 **Conclusion:** R42 creates the diagnostic layer and release checks. It does not claim that the VPN-only symptom is fixed until the active DNS/hosting path is inspected and the affected networks pass direct tests.
