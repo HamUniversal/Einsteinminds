@@ -252,7 +252,7 @@ Each curl request had a 20-second total time limit. The supplied output shows:
 | WWW curl -4, separate retry | HTTP/2 200, then timed out after 20 seconds | 118,006 bytes; 205ecbffd65cf92159c6e3c65989a30c-nme-edge12 |
 | WWW curl -6, separate retry | SSL connection timeout; no HTTP status | remote IP displayed as ::ffff:77.37.48.250 |
 
-For successful HTTP 200 responses, headers identify server hcdn and cache DYNAMIC; curl reports ssl_verify=0, so certificate verification succeeded for those particular responses. However, curl returned error 28 because the full response had not finished by the 20-second limit. HTTP 200 headers alone do not mean the full page body arrived.
+For successful HTTP 200 responses, headers identify server hcdn and cache DYNAMIC; curl reports ssl_verify=0, so certificate verification succeeded for those particular responses. The apex IPv6 and www IPv4 responses also reported x-hcdn-upstream-rt values of 0.193 and 0.206 seconds respectively. This indicates that HCDN received an upstream response quickly, but does not prove that the entire response was fetched or delivered at that speed. Curl returned error 28 because the full response had not finished by the 20-second limit. HTTP 200 headers alone do not mean the full page body arrived.
 
 Two curl -6 results report IPv4-mapped remote addresses (::ffff:191.101.228.251 and ::ffff:77.37.48.250). This is not clean proof of a native IPv6 edge connection. A failed TLS handshake with no HTTP response is not proof of an invalid certificate; no completed certificate-validation result was obtained for those attempts.
 
