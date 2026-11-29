@@ -135,7 +135,7 @@ assert.ok(source.includes('const curriculumAssessmentTask=mode==="teach" && isR3
 assert.ok(source.includes('const scenarioTask=mode==="teach" && (isR39ScenarioTask(prompt) || rolePlayTask);'), "R39 task detection is not restricted to teach mode.");
 assert.ok(source.includes("structuredTutorTask=mode===" + '"teach"' + " && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask || complexProblemTask || r41SelfRegulatedLearningTask)"), "R41 study-support tasks are not included in structured reasoning.");
 assert.ok(source.includes("deepTutorTask=mode===" + '"teach"' + " && (needsAdvancedTutorReasoning(prompt) || rolePlayTask || r41SelfRegulatedLearningTask)"), "R41 study-support tasks do not receive deeper reasoning.");
-assert.ok(source.includes("rolePlayTask ? 1600 : scenarioTask ? 3600"), "R39 role-play output budget must be bounded independently from longer simulations.");
+assert.ok(source.includes("rolePlayTask ? 1600 : curriculumAssessmentTask ? 2600"), "R39 role-play output budget must stay separately bounded ahead of larger structured tasks.");
 assert.ok(source.includes("const capacityLimited=failedStatus===429 || (failedStatus===413 && !/tokens per minute|TPM/i.test(failedDetail))"), "TPM 413 errors must not trigger a redundant alternate-model retry.");
 const runtimePolicyMatch = source.match(/const TUTOR_R39_ROLEPLAY_RUNTIME = "([^"]*)";/);
 assert.ok(runtimePolicyMatch, "Compact R39 role-play runtime policy is missing.");
