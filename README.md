@@ -59,3 +59,10 @@ The archived Edge Function source reads credentials from Supabase-managed enviro
 ## R42 network diagnostics
 
 The R42 implementation branch adds a standalone read-only connectivity page at `/network-status.html` after deployment. It compares website-origin and route-fallback requests, Supabase Auth reachability, and A/AAAA/NS answers returned by Google and Cloudflare public DNS. It does not change DNS or hosting settings, collect telemetry, or prove access from every ISP. See `R42-GLOBAL-ACCESS-AND-NETWORK-RESILIENCE.md` for the diagnosis and safe infrastructure repair sequence. This page is not live until the R42 branch is reviewed, merged and deployed through the verified Hostinger path.
+
+
+## Hostinger findings and next safe action (29 November 2026)
+
+A read-only Hostinger account report confirms that the apex uses an ALIAS into Hostinger CDN and is connected with active SSL, while the public www CNAME exists but Hostinger reports www as not connected and has no active www SSL entry. The leading repair is to bind www to the same production website and issue SSL covering both names, then configure one www-to-apex redirect after HTTPS works. Preserve the existing apex ALIAS, www CNAME, nameservers, IPv6/CDN answers, DNSSEC state, and email records unless a fresh authoritative test proves a specific record is wrong.
+
+The same report found incomplete Node.js deployment metadata (unset build/entry fields and no visible repository/commit mapping), but did not prove that this is the network-access cause. Do not guess those fields or redeploy until the actual Hostinger application configuration and source entry point are verified. Use the IPv4/IPv6 curl commands in `R42-GLOBAL-ACCESS-AND-NETWORK-RESILIENCE.md` from the affected network to isolate the remaining VPN-dependent behavior.
