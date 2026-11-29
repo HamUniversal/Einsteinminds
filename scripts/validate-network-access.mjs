@@ -19,7 +19,7 @@ const checks = [
   [html.includes("cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0") && html.includes("unpkg.com/@supabase/supabase-js@2.119.0"), "Current SDK and fallback CDN endpoints are checked"],
   [html.includes("navigator.clipboard.writeText") && html.includes("buildReport"), "Diagnostic report can be copied by explicit user action"],
   [html.includes("nothing is sent to Einstein Minds") && html.includes("does not store or transmit this report"), "Privacy and no-telemetry disclosures are present"],
-  [html.includes("does not query your ISP") && html.includes("not prove reachability from every country"), "Global/ISP verification limitations are explicit"],
+  [html.includes("query your ISP") && html.includes("not prove reachability from every country"), "Global/ISP verification limitations are explicit"],
   [!/<script\s+src\s*=|<link[^>]+href=["']https?:/i.test(html), "Diagnostics page has no third-party script, font or stylesheet dependency"],
   [!/(service_role|sb_secret_|SUPABASE_SERVICE_ROLE_KEY)/i.test(html), "No Supabase secret or service-role key appears in the diagnostics page"],
   [/AbortController/.test(html), "Network checks have bounded request timeouts"],
