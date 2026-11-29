@@ -95,7 +95,17 @@ const required = [
   "58. CROSS-DOMAIN TRANSFER WITH STRUCTURAL ANALOGY",
   "transfer the analytical principles rather than copying the prior domain",
   "domain-specific mechanism that changes",
-  "59. R40.1 TARGETED QUALITY REVIEW"
+  "59. R40.1 TARGETED QUALITY REVIEW",
+  "const TUTOR_R39_ROLEPLAY_RUNTIME =",
+  "R37 ADAPTIVE TUTORING:",
+  "R38 EVIDENCE AND FEEDBACK:",
+  "R39 ROLE-PLAY AND PERFORMANCE:",
+  "R40.1 EXCHANGE COUNT:",
+  "function isR39RolePlayTask(prompt:string)",
+  "function isContinuingR39RolePlay(history:any[])",
+  "After the learner answers the requested Nth question",
+  "rolePlayTask?TUTOR_R39_ROLEPLAY_RUNTIME",
+  "This tutoring request exceeded the AI provider's current token capacity"
 ];
 for (const item of required) assert.ok(source.includes(item), `Missing Tutor r40 item: ${item}`);
 assert.ok(!source.includes("const TUTOR_R39_PROTOCOL ="), "Obsolete standalone R39 policy remains.");
@@ -108,6 +118,9 @@ assert.ok(source.includes('const complexProblemTask=mode==="teach" && isR40Compl
 assert.ok(source.includes('mode==="teach"?TUTOR_R40_PROTOCOL:""') || source.includes('complexProblemTask?TUTOR_R40_PROTOCOL'), "Unified R40 policy is not wired through teach mode.");
 assert.ok(source.includes("function isR38StructuredTask(prompt:string)"), "R38 structured-task classifier missing.");
 assert.ok(source.includes("function isR39ScenarioTask(prompt:string)"), "R39 scenario-task classifier missing.");
+assert.ok(source.includes('const rolePlayTask=mode==="teach" && (isR39RolePlayTask(prompt) || isContinuingR39RolePlay(history));'), "R39 role-play classification must persist across short learner replies.");
+assert.ok(source.includes('const scenarioTask=mode==="teach" && (isR39ScenarioTask(prompt) || rolePlayTask);'), "R39 scenario-task classifier missing.");
+assert.ok(source.includes("rolePlayContextCandidate ? 8") && source.includes("rolePlayContextCandidate ? 1000"), "Role-play history bounds are missing.");
 assert.ok(source.includes("function isR40ComplexProblemTask(prompt:string)"), "R40 complex-problem classifier missing.");
 assert.ok(source.includes("problemSolvingIntent"), "R40 problem-solving intent matching missing.");
 assert.ok(source.includes("root[- ]causes?"), "R40 root-cause singular/plural coverage missing.");
@@ -119,6 +132,11 @@ assert.ok(source.includes("scenarioForm"), "R39 scenario-form matching missing."
 assert.ok(source.includes('const curriculumAssessmentTask=mode==="teach" && isR38StructuredTask(prompt);'), "R38 task detection is not restricted to teach mode.");
 assert.ok(source.includes('const scenarioTask=mode==="teach" && isR39ScenarioTask(prompt);'), "R39 task detection is not restricted to teach mode.");
 assert.ok(source.includes("structuredTutorTask=mode===" + '"teach"' + " && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask || complexProblemTask)"), "R40 tasks are not included in teach-mode structured tasks.");
+assert.ok(source.includes("rolePlayTask ? 1600 : scenarioTask ? 3600"), "R39 role-play output budget must be bounded independently from longer simulations.");
+assert.ok(source.includes("const capacityLimited=failedStatus===429 || (failedStatus===413 && !/tokens per minute|TPM/i.test(failedDetail))"), "TPM 413 errors must not trigger a redundant alternate-model retry.");
+const runtimePolicyMatch = source.match(/const TUTOR_R39_ROLEPLAY_RUNTIME = "([^"]*)";/);
+assert.ok(runtimePolicyMatch, "Compact R39 role-play runtime policy is missing.");
+assert.ok(runtimePolicyMatch[1].length < 4000, "Compact R39 role-play runtime policy exceeds its size budget.");
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : curriculumAssessmentTask ? 3600 : (pathRequest || diagnosticRequest) ? 2400 : scenarioTask ? 3600 : complexProblemTask ? 4000 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;'), "R40 bounded output budget or existing task-budget precedence changed.");
 assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask ? "medium" : "low"'), "Existing structured-task reasoning effort selection missing.");
 assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt) || isR39ScenarioTask(prompt) || isR40ComplexProblemTask(prompt);"), "R40 tasks do not select deeper reasoning.");
