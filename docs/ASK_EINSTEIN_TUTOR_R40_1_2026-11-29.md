@@ -38,3 +38,20 @@ One exchange is now defined as a role-player question/prompt plus the learner's 
 - Test 10: PASS — ecological analysis demonstrated genuine cross-domain transfer.
 
 Only Tests 04 and 07 require another live acceptance retest. Tests 09 and 10 should not be repeated unless a regression is observed.
+
+
+## R40.1.2 — Role-play provider-capacity correction (2026-11-29)
+
+### Production log diagnosis
+During the final Test 07 retest, authenticated requests reached production Edge Function agent v60 but Groq rejected role-play requests with HTTP 413. Provider logs reported an 8,000 tokens-per-minute on-demand allowance and approximately 19,800–19,900 requested tokens. The UI had surfaced a generic provider error; this was not evidence that the role-play logic itself had failed.
+
+### Targeted correction
+- Preserve the complete canonical R37–R40 master policy in source.
+- For explicit role-play conversations, select a compact task-specific runtime policy containing R37 adaptive guidance, R38 evidence-based feedback, R39 role-play rules, R40.1 exchange counting, observable feedback and simulation honesty.
+- Classify follow-up learner replies as continuing role-play while the prior assistant turn is still an in-character question. This keeps the compact policy active across the whole exchange sequence.
+- Bound role-play history to eight messages and 1,000 characters per message.
+- Bound role-play output to 1,600 tokens per turn; longer scenario simulations retain their existing output budget.
+- Avoid a redundant alternate-model retry when Groq explicitly reports a TPM 413. Return a clearer capacity error if such a limit is encountered again.
+
+### Safeguards
+No database, schema, RLS, frontend, mode, request-flag, provider, endpoint or persistent-state changes. Authentication, JWT, quota, ownership, entitlement, response and EM_STATE contracts remain unchanged. No extra provider call is added.
