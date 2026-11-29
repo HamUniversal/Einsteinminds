@@ -18,6 +18,8 @@ const checks = [
   [html.includes('href="https://www.einsteinminds.com/"') && html.includes("Test www in a new tab"), "WWW can be tested by direct browser navigation"],
   [html.includes("cross-origin fetch") && html.includes("x-hcdn-request-id"), "WWW test avoids false CORS failures and explains CDN request ID capture"],
   [html.includes("__einsteinminds_r42_route_probe__"), "Hostinger rewrite fallback is probed without a destructive request"],
+  [html.includes("readFullBody") && html.includes("response.body.getReader()") && html.includes("complete response body received"), "Website checks wait for complete response-body transfer"],
+  [html.includes("Response headers arrived, but the full response body did not finish"), "Connection and response-body timeout phases are distinguished"],
   [html.includes("cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0") && html.includes("unpkg.com/@supabase/supabase-js@2.119.0"), "Current SDK and fallback CDN endpoints are checked"],
   [html.includes("navigator.clipboard.writeText") && html.includes("buildReport"), "Diagnostic report can be copied by explicit user action"],
   [html.includes("nothing is sent to Einstein Minds") && html.includes("does not store or transmit this report"), "Privacy and no-telemetry disclosures are present"],
