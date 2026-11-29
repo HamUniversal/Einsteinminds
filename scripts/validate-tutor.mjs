@@ -201,11 +201,11 @@ for (const name of ["TUTOR_R38_ASSESSMENT_RUNTIME","TUTOR_R39_SCENARIO_RUNTIME",
 }
 const r41ClassifierStart = source.indexOf("function isR41SelfRegulatedLearningTask(prompt:string)");
 assert.ok(r41ClassifierStart >= 0, "R41 self-regulated-learning classifier missing.");
-const r41ClassifierEnd = source.indexOf("\\n}", r41ClassifierStart);
+const r41ClassifierEnd = source.indexOf("\n}", r41ClassifierStart);
 assert.ok(r41ClassifierEnd > r41ClassifierStart, "R41 classifier closing brace missing.");
 const r41ClassifierBody = source.slice(r41ClassifierStart, r41ClassifierEnd);
 const extractR41Pattern = (name) => {
-  const line = r41ClassifierBody.split("\\n").find((row) => row.trim().startsWith(`const ${name}=`));
+  const line = r41ClassifierBody.split("\n").find((row) => row.trim().startsWith(`const ${name}=`));
   assert.ok(line, `R41 classifier pattern ${name} missing.`);
   const firstSlash = line.indexOf("/");
   const lastSlash = line.lastIndexOf("/.test(p);");
