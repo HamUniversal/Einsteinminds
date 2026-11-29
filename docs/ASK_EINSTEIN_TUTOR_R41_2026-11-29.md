@@ -16,8 +16,9 @@ Advance the existing Ask Einstein tutor with more inclusive, cognitive-load-awar
 
 ## Runtime architecture upgrade
 
-The full R37–R40.1.2 master policy remains in source as the canonical reference. The live Teach runtime now assembles a compact R41 universal policy plus only the task overlays required by the current request:
+The full R37–R40.1.2 master policy remains in source as the canonical reference. The live Teach runtime assembles a compact R37 adaptive-learning core and R41 universal-learning policy, then adds only the task overlays required by the current request:
 
+- R37 dedicated pathway authoring, diagnostic and misconception-repair policies (only when their explicit request flags are active)
 - R38 curriculum and assessment design/marking
 - R39 situated simulation
 - R39 role-play, including exact exchange counting and automatic debrief after the Nth learner answer

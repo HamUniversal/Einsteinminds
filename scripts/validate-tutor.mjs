@@ -114,7 +114,7 @@ assert.ok(!source.includes("const TUTOR_R37_PROTOCOL ="), "Obsolete standalone R
 assert.ok(!source.includes("const TUTOR_R36_PROTOCOL ="), "Obsolete standalone R36 policy remains.");
 assert.ok(!source.includes("one completed exchange as one learner contribution followed by one corresponding in-character assistant response"), "Obsolete R40.1 role-play exchange definition remains.");
 assert.ok(source.includes('const complexProblemTask=mode==="teach" && isR40ComplexProblemTask(prompt);'), "R40 task detection is not restricted to teach mode.");
-assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R41_UNIVERSAL_RUNTIME'), "R41 compact runtime router is not selected for teach mode.");
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME'), "R37 adaptive core and R41 universal runtime must be active in teach mode.");
 assert.ok(source.includes('content:SYSTEM+(mode==="teach"?tutorRuntime:"")'), "Teach mode does not use the selected compact runtime.");
 assert.ok(!source.includes('content:SYSTEM+(mode==="teach"?(rolePlayTask?TUTOR_R39_ROLEPLAY_RUNTIME'), "Obsolete oversized master-prompt runtime injection remains.");
 assert.ok(source.includes("function isR38StructuredTask(prompt:string)"), "R38 structured-task classifier missing.");
@@ -168,6 +168,10 @@ assert.ok(!classifyR40Fixture("What is a feedback loop?"), "R40 classifier must 
 
 
 for (const item of [
+  "const TUTOR_R37_ADAPTIVE_RUNTIME =","R37 ADAPTIVE LEARNING CORE","const TUTOR_R37_PATHWAY_RUNTIME =","R37 PATHWAY AUTHORING OVERLAY",
+  "const TUTOR_R37_DIAGNOSTIC_RUNTIME =","R37 DIAGNOSTIC OVERLAY","const TUTOR_R37_REPAIR_RUNTIME =","R37 MISCONCEPTION-REPAIR OVERLAY",
+  "const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME",
+  "pathRequest?TUTOR_R37_PATHWAY_RUNTIME","diagnosticRequest?TUTOR_R37_DIAGNOSTIC_RUNTIME","repairRequest?TUTOR_R37_REPAIR_RUNTIME",
   "const TUTOR_R41_UNIVERSAL_RUNTIME =","COGNITIVE-LOAD-AWARE INSTRUCTION","UNIVERSAL DESIGN AND ACCESSIBILITY",
   "LANGUAGE AND LITERACY RESPONSIVENESS","SELF-REGULATION AND LEARNER AGENCY",
   "Study-skills coaching is educational support, not diagnosis or therapy",
@@ -196,7 +200,7 @@ const readStringConstant = (name) => {
   return JSON.parse(source.slice(quoteStart, end + 1));
 };
 assert.ok(readStringConstant("TUTOR_R41_UNIVERSAL_RUNTIME").length < 5000, "R41 universal runtime exceeds its compact size budget.");
-for (const name of ["TUTOR_R38_ASSESSMENT_RUNTIME","TUTOR_R39_SCENARIO_RUNTIME","TUTOR_R40_SYSTEMS_RUNTIME","TUTOR_R41_SELF_REGULATED_RUNTIME","TUTOR_R39_ROLEPLAY_RUNTIME"]) {
+for (const name of ["TUTOR_R37_ADAPTIVE_RUNTIME","TUTOR_R37_PATHWAY_RUNTIME","TUTOR_R37_DIAGNOSTIC_RUNTIME","TUTOR_R37_REPAIR_RUNTIME","TUTOR_R38_ASSESSMENT_RUNTIME","TUTOR_R39_SCENARIO_RUNTIME","TUTOR_R40_SYSTEMS_RUNTIME","TUTOR_R41_SELF_REGULATED_RUNTIME","TUTOR_R39_ROLEPLAY_RUNTIME"]) {
   assert.ok(readStringConstant(name).length < 2600, `${name} is too large for a task-specific overlay.`);
 }
 const r41ClassifierStart = source.indexOf("function isR41SelfRegulatedLearningTask(prompt:string)");
@@ -221,6 +225,7 @@ assert.ok(classifyR41Fixture("Help me create a realistic study schedule and impr
 assert.ok(classifyR41Fixture("I can't focus on homework. Help me break the task into manageable steps."), "R41 classifier must route task-initiation and focus support.");
 assert.ok(!classifyR41Fixture("What is working memory?"), "R41 classifier must not classify a simple definition as coaching.");
 assert.ok(source.includes('const history=historyOf(body?.history, documentContext ? 4 : (rolePlayContextCandidate ? 8 : (structuredTutorContextCandidate ? 6 : (mode==="teach" ? 8 : 14)))'), "R41 task context does not preserve role-play continuity and bound other structured history.");
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME'), "Every teach turn must retain compact R37 adaptive capabilities.");
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "R41 output-token budget is not active.");
 
 console.log("Ask Einstein Tutor R41 validation: inclusive learning design, self-regulation coaching, compact task routing, R37–R40 overlays and platform safeguards passed.");
