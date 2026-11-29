@@ -19,5 +19,5 @@ jobs:
           node-version: "22"
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
-      - name: Validate Ask Einstein Tutor r40.1.1 rubric and role-play timing corrections plus R40 safeguards
+      - name: Validate Ask Einstein Tutor r40.1.2 role-play prompt budget and exchange continuity plus R37–R40 safeguards
         run: node scripts/validate-tutor.mjs
