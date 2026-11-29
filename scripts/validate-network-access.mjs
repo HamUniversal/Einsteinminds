@@ -21,6 +21,8 @@ const checks = [
   [html.includes("navigator.clipboard.writeText") && html.includes("buildReport"), "Diagnostic report can be copied by explicit user action"],
   [html.includes("nothing is sent to Einstein Minds") && html.includes("does not store or transmit this report"), "Privacy and no-telemetry disclosures are present"],
   [html.includes("query your ISP") && html.includes("not prove reachability from every country"), "Global/ISP verification limitations are explicit"],
+  [html.includes("www is not bound to the active website") && html.includes("Do not delete the existing CNAME"), "Hostinger-reported www binding/SSL gap has safe guidance"],
+  [html.includes("cannot force IPv4 or IPv6 separately"), "Separate-family network testing limitation is explicit"],
   [!/<script\s+src\s*=|<link[^>]+href=["']https?:/i.test(html), "Diagnostics page has no third-party script, font or stylesheet dependency"],
   [!/(service_role|sb_secret_|SUPABASE_SERVICE_ROLE_KEY)/i.test(html), "No Supabase secret or service-role key appears in the diagnostics page"],
   [/AbortController/.test(html), "Network checks have bounded request timeouts"],
