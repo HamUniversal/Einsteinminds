@@ -73,3 +73,10 @@ The same report found incomplete Node.js deployment metadata (unset build/entry 
 Hostinger's latest read-only test reports HTTP 200 for both apex and www, same page title/metadata/application content, and the www CDN route enabled. Its hPanel still labels www as not connected and exposes no separate www SSL row, but that control-panel metadata does not establish the cause of the user's VPN-only access problem. The Hostinger test did not expose response headers, so the absence of an `x-hcdn-request-id` in its report is not evidence that the header is absent.
 
 The leading remaining hypothesis is user-network-specific DNS, IPv6 or CDN-edge routing/peering. The runbook now includes a macOS Terminal test to compare the local resolver with Cloudflare and Google public DNS, and to test both hostnames over IPv4 and IPv6 with response/status, edge IP, TLS verification, and HCDN request ID where available. Do not edit authoritative DNS, remove AAAA records, or change CDN settings until the affected-network output identifies the failing layer.
+
+
+## Mac network test results (29 November 2026)
+
+The user-provided Mac Terminal output showed the local router resolver `192.168.10.1` returning different A/AAAA address sets from Cloudflare and Google public DNS. The returned IPv4 prefixes checked in public ASN/registry data belong to Hostinger AS47583 (including Hostinger CDN-labelled ranges); resolver divergence alone therefore does not establish DNS poisoning. Hostinger should specifically confirm whether local answer `77.37.48.242` is an expected CDN address for this domain because its prefix is labelled HOSTINGER-HOSTING in public routing data.
+
+The first HTTP test shown, apex `curl -4`, returned `HTTP/2 200`, `server: hcdn`, `x-hcdn-request-id: d262fad00180c01365819cf575b9eff8-nme-edge14`, and HCDN cache status `DYNAMIC`. If VPN was disconnected, apex IPv4 reached Hostinger CDN successfully from this Mac at that timestamp. The supplied output stops before the curl summary and the remaining apex-IPv6 / www-IPv4 / www-IPv6 tests. Do not infer those results. R42 runbook records the full DNS answers, source limits, and next diagnostic branches.
