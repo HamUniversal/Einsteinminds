@@ -50,7 +50,9 @@ The snapshot's SOA mailbox was `dns.hostinger.com` and its serial was `202611130
 
 Source: [CuteStat domain and DNS snapshot](https://einsteinminds.com.cutestat.com/). It is a third-party cached observation, not an authoritative DNS query or current Hostinger account record. Treat the values as investigation leads only. The R42 browser check re-queries A/AAAA/NS through public resolvers, but the registrar delegation and authoritative zone still need verification before any edits.
 
-**Updated working diagnosis:** Hostinger's account UI reports the apex as connected and shows no separate www vhost/SSL entry, but Hostinger's current CDN documentation says the CDN-managed certificate covers both the apex and `www` when the `www` CNAME is the Hostinger-managed CDN target. The supplied `www` CNAME matches that expected pattern. Therefore, the panel's missing separate vhost/certificate entry is **not by itself proof of a broken www binding or missing edge certificate**. The decisive test is the live HTTPS response and certificate for `https://www.einsteinminds.com/`; if it fails despite the correct CDN-managed CNAME and enabled CDN, Hostinger must investigate the CDN hostname mapping and edge certificate.
+**Updated working diagnosis (29 November 2026 Hostinger follow-up):** Hostinger's agent reports that both `https://einsteinminds.com/` and `https://www.einsteinminds.com/` return HTTP 200 and serve the same page title, metadata, and application content from its test environment. Hostinger also confirms the www CDN route is enabled and the managed CNAME is propagated. This demonstrates that the public apex and www HTTPS paths work from Hostinger's checking vantage point. The hPanel label `www not connected` and lack of a separate www certificate row are therefore a **control-panel metadata discrepancy**, not sufficient evidence of a public binding/SSL defect. The edge certificate SAN list remains unexposed by the account tools, but an HTTP 200 over HTTPS means the checking client completed TLS validation sufficiently to receive the response.
+
+The user's direct connection without VPN still fails. The working hypothesis is now **network-specific access failure between the user's ISP/device and a Hostinger CDN edge**, with local ISP DNS, IPv6 routing, ISP peering/routing, or an edge-specific TLS path as the main candidates. None is proven until the user's failing network is tested. The Hostinger test does not establish which route or resolver the user's ISP selected.
 
 ## Hostinger account-side findings (read-only report supplied 29 November 2026)
 
@@ -103,6 +105,65 @@ The incomplete Node.js metadata is a separate verification gap, not a proven cau
 6. **Reconcile Node.js deployment metadata separately.** Confirm the actual package scripts, server entry point (if any), Hostinger app root, build output, and currently served release before considering any deployment configuration change.
 
 The Hostinger report could not independently verify external HTTPS responses from the affected ISP. The panel's missing separate www vhost/SSL entry is a confirmed account-display fact, but not yet a confirmed customer-facing TLS defect because Hostinger's CDN may serve the www certificate independently. The www TLS and HTTP response must be tested directly; the VPN-dependent symptom is not declared fixed until apex/www and IPv4/IPv6 tests pass from the affected network.
+
+## Hostinger live connectivity follow-up (29 November 2026)
+
+The second Hostinger read-only check reports:
+
+| Test | Result from Hostinger's test environment |
+| --- | --- |
+| `https://einsteinminds.com/` | HTTP 200 |
+| `https://www.einsteinminds.com/` | HTTP 200 |
+| Same page title / metadata / application content | Confirmed |
+| WWW CDN route | Enabled |
+| WWW CNAME | Correct Hostinger-managed CDN target and propagated |
+| Redirect | None |
+| hPanel WWW website/SSL state | Still labelled `not_connected`; no separate www SSL row |
+| Edge certificate SAN list | Not exposed by the Hostinger account tools |
+| `x-hcdn-request-id` | Not returned by the Hostinger page-check tool because it did not expose response headers |
+
+Interpretation: the hostname paths are serving the same production application from Hostinger's check vantage point. The hPanel `not_connected` state is an internal display/control-plane inconsistency, but is not demonstrated to be the cause of the user's VPN-dependent access failure. Hostinger states that CDN-served responses include `x-hcdn-request-id`; a tool that does not expose response headers cannot establish that the header is absent. The user must capture it from their own browser or local curl test.
+
+### Highest-value next test: failing Mac / ISP connection
+
+Run these checks in macOS Terminal **with VPN disconnected, on the same Wi-Fi/network where the website fails**. The tests do not change DNS or hosting settings. They compare the Mac's configured resolver with Cloudflare and Google public DNS, then test apex and www over IPv4 and IPv6 separately.
+
+```bash
+date -u
+echo "=== Mac DNS resolvers ==="
+scutil --dns | grep 'nameserver\[[0-9]*\]' | head -5
+
+for host in einsteinminds.com www.einsteinminds.com; do
+  echo "=== DNS: $host (local resolver) ==="
+  dig +time=3 +tries=1 +short "$host" A
+  dig +time=3 +tries=1 +short "$host" AAAA
+  echo "=== DNS: $host (Cloudflare 1.1.1.1) ==="
+  dig @1.1.1.1 +time=3 +tries=1 +short "$host" A
+  dig @1.1.1.1 +time=3 +tries=1 +short "$host" AAAA
+  echo "=== DNS: $host (Google 8.8.8.8) ==="
+  dig @8.8.8.8 +time=3 +tries=1 +short "$host" A
+  dig @8.8.8.8 +time=3 +tries=1 +short "$host" AAAA
+done
+
+for host in einsteinminds.com www.einsteinminds.com; do
+  for family in -4 -6; do
+    echo "=== HTTPS: $host $family ==="
+    curl "$family" -sS --connect-timeout 8 --max-time 20 \
+      -D - -o /dev/null \
+      -w '\nRESULT http=%{http_code} remote_ip=%{remote_ip} ssl_verify=%{ssl_verify_result} error=%{errormsg}\n' \
+      "https://$host/" 2>&1 | grep -Ei '^(HTTP/|location:|server:|x-hcdn-request-id:|x-hcdn-cache-status:|RESULT |curl:)'
+  done
+done
+```
+
+Interpretation:
+- **Local DNS differs from 1.1.1.1 / 8.8.8.8:** likely local router/ISP resolver or DNS-path issue. Record exact differing A/AAAA results; do not edit authoritative DNS from this alone.
+- **IPv4 succeeds and IPv6 fails for the same hostname:** likely IPv6 connectivity/routing on the device, ISP, or path to the CDN. Do not delete the site's AAAA/CDN records without Hostinger confirming the edge addresses and intended setup.
+- **DNS answers agree, but both IP families time out:** investigate ISP routing/peering or CDN edge reachability. The remote IP and curl error identify the failed stage.
+- **TLS verification fails while DNS and TCP reach the edge:** inspect the certificate error and hostname; give the timestamp, hostname, and edge IP to Hostinger.
+- **HTTP response includes `x-hcdn-request-id`:** copy its full value and the exact UTC timestamp for Hostinger support. Their CDN documentation says the ID identifies the precise CDN request. If there is no response header because TLS never completes or the connection times out, that is expected and does not itself prove the response bypassed CDN.
+
+Do not publish the full `scutil --dns` output or any unrelated terminal history. Only share the command output above; it does not include login credentials.
 
 ## Interpreting the report
 
