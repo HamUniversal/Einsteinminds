@@ -200,7 +200,7 @@ The output includes the beginning of the first HTTPS test only:
 
 If VPN was disconnected during this test, it confirms that **the apex domain works over IPv4 from this Mac/network at that moment**, through Hostinger CDN. This is important counter-evidence to a complete IPv4 block.
 
-The pasted Terminal output ends before the curl `RESULT` line and before the remaining tests (apex IPv6, www IPv4, www IPv6). Thus TLS verification value, remote IP and the other three HTTP outcomes are not yet available. Do not infer their results.
+The earlier 29 November 14:09 Terminal output ended before the remaining tests. The later 14:23–14:25 output is recorded in the complete results section below; it contains HTTP 200 headers on some requests but incomplete body transfers and intermittent TLS/connect timeouts.
 
 ### Interpretation and next diagnostic step
 
@@ -212,6 +212,80 @@ The pasted Terminal output ends before the curl `RESULT` line and before the rem
 6. Keep all DNS/CDN/SSL settings unchanged until the missing three tests and authoritative DNS answers are recorded.
 
 Sources consulted for prefix attribution and Hostinger CDN behavior: Hostinger's current CDN DNS article; RIPE-derived / ASN-prefix records for the ranges above. IP geolocation or ASN ownership identifies the network operator but does not by itself establish that an individual address is a valid configured edge for this particular domain.
+
+## Complete Mac / home-network test results (29 November 2026, 14:23–14:25 UTC)
+
+The second Mac Terminal run contains decisive transport evidence.
+
+### DNS results
+
+The Mac's configured DNS forwarder remained 192.168.10.1. Resolver answers varied:
+
+| Host / type | Local router | Cloudflare | Google |
+| --- | --- | --- | --- |
+| Apex A | 77.37.48.25, 191.101.228.251 | 88.222.222.135, 2.57.91.176 | 191.101.228.174, 179.61.189.222 |
+| Apex AAAA | 2a02:4780:38:286b:b502:dbf2:3d12:7dda; 2a02:4780:39:9024:3be8:fc5a:1519:1e5e | 2a02:4780:84:9fa4:d7a0:37cb:531f:b291; 2a02:4780:84:d8b2:18c2:598:43f2:7452 | 2a02:4780:38:bf24:b80a:e878:6eca:a113; 2a02:4780:16:8470:9f6:22e5:c6c5:45d6 |
+| WWW A | 191.101.228.217, 77.37.48.250 | CNAME plus 91.108.100.116, 191.101.228.80 | Query timed out; no usable answer |
+| WWW AAAA | 2a02:4780:16:8858:73b:680d:b0ec:1b0e; 2a02:4780:15:e61c:47c2:b806:5c48 | CNAME plus 2a02:4780:38:f42e:9d16:4e96:182:709a; 2a02:4780:39:b90a:999d:65fe:4bc6:3148 | CNAME plus 2a02:4780:39:ada4:8609:843a:f32f:dbcc; 2a02:4780:16:7860:ef4a:875e:4ec1:612a |
+
+The user transcript displays an escaped dot in some WWW command/output strings. This may simply be shell escaping, but the next test should use the exact quoted hostname www.einsteinminds.com with no backslash before dots to remove ambiguity. Google's WWW A query timed out; that is not an NXDOMAIN or proof the record is missing.
+
+Public routing/registry sources associate the observed IPv4 ranges with Hostinger AS47583:
+- 77.37.48.0/24 — Hostinger-hosting-labelled; not explicitly CDN-labelled, so Hostinger should confirm whether it is an expected CDN edge for this domain.
+- 191.101.228.0/24 — AS47583 / Hostinger.
+- 88.222.222.0/24 — HOSTINGER-CDN, AS47583.
+- 2.57.91.0/24 — Hostinger CDN.
+- 91.108.100.0/24 — Hostinger-announced.
+These differences are consistent with resolver/location-dependent Hostinger CDN answers and do not establish DNS poisoning. ASN ownership does not prove that every individual IP is authorised for this particular domain.
+
+### HTTPS transport results
+
+Each curl request had a 20-second total time limit. The supplied output shows:
+
+| Request | Result | Bytes / request ID |
+| --- | --- | --- |
+| Apex curl -4, first attempt | SSL connection timeout; no HTTP status | remote IP 191.101.228.251 |
+| Apex curl -6, first loop attempt | Connection timeout after 8 seconds; no HTTP status | no remote IP |
+| WWW curl -4, first loop attempt | SSL connection timeout; no HTTP status | remote IP 77.37.48.250 |
+| WWW curl -6, first loop attempt | HTTP/2 200, then timed out after 20 seconds | 4,895 bytes; 8065e3cb512071afb36eef94f60fd18f-nme-edge15 |
+| Apex curl -6, separate retry | HTTP/2 200, then timed out after 20 seconds | 25,027 bytes; 17c5501f7fb79d30ade72f796fd3ca30-nme-edge12 |
+| WWW curl -4, separate retry | HTTP/2 200, then timed out after 20 seconds | 118,006 bytes; 205ecbffd65cf92159c6e3c65989a30c-nme-edge12 |
+| WWW curl -6, separate retry | SSL connection timeout; no HTTP status | remote IP displayed as ::ffff:77.37.48.250 |
+
+For successful HTTP 200 responses, headers identify server hcdn and cache DYNAMIC; curl reports ssl_verify=0, so certificate verification succeeded for those particular responses. However, curl returned error 28 because the full response had not finished by the 20-second limit. HTTP 200 headers alone do not mean the full page body arrived.
+
+Two curl -6 results report IPv4-mapped remote addresses (::ffff:191.101.228.251 and ::ffff:77.37.48.250). This is not clean proof of a native IPv6 edge connection. A failed TLS handshake with no HTTP response is not proof of an invalid certificate; no completed certificate-validation result was obtained for those attempts.
+
+### Updated diagnosis
+
+This is not merely DNS lookup failure or a WWW binding issue. The concrete symptom is intermittent connection/TLS setup and incomplete response-body transfer, including requests that receive HTTP 200 headers from HCDN. The leading investigation area is the network path from this Mac/router/ISP to Hostinger CDN edges: resolver-selected edge, routing/peering, IPv4/IPv6 translation, and possibly HTTP/2 behavior. None is isolated yet. The request IDs allow Hostinger to trace the successful-header/stalled-body attempts.
+
+### Clean next test
+
+To remove ambiguity around the WWW hostname and compare HTTP/1.1 against earlier HTTP/2 attempts, run this from the same Mac/network with VPN disabled:
+
+```bash
+for host in "einsteinminds.com" "www.einsteinminds.com"; do
+  for family in "-4" "-6"; do
+    echo "=== $host $family HTTP/1.1 ==="
+    curl "$family" --http1.1 -sS --connect-timeout 10 --max-time 60 \
+      -D - -o /dev/null \
+      -w '\nRESULT http=%{http_code} remote_ip=%{remote_ip} ssl_verify=%{ssl_verify_result} downloaded=%{size_download} speed=%{speed_download} start=%{time_starttransfer} total=%{time_total} error=%{errormsg}\n' \
+      "https://$host/"
+  done
+done
+```
+
+Use this exact www.einsteinminds.com hostname; do not insert a backslash before its dots. The 60-second limit allows a slow transfer to finish, while --http1.1 helps distinguish an HTTP/2-specific problem from general connection/transfer trouble.
+
+### Hostinger CDN support evidence
+
+Ask Hostinger to inspect the exact request IDs:
+- 8065e3cb512071afb36eef94f60fd18f-nme-edge15 — WWW, HTTP/2 200 headers, then incomplete 20-second transfer.
+- 17c5501f7fb79d30ade72f796fd3ca30-nme-edge12 — apex, HTTP/2 200 headers, then incomplete transfer.
+- 205ecbffd65cf92159c6e3c65989a30c-nme-edge12 — WWW, HTTP/2 200 headers, then incomplete transfer.
+
+Provide the UTC window 29 Nov 2026 14:23–14:25, domain, hostname, request ID, and explain that some requests time out before TLS while others return HTTP 200 headers but stall before full-body completion. Ask Hostinger to confirm whether 77.37.48.0/24 is an authorised CDN edge for Einstein Minds and inspect edge logs for resets, slow origin fetches, flow-control problems, or peering-related retries. Keep DNS/CDN/SSL settings unchanged until support traces and the clean HTTP/1.1 test identify the failing layer.
 
 ## Interpreting the report
 
