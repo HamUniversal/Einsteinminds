@@ -82,7 +82,11 @@ const required = [
   "BEGINNING, DEVELOPING, PROFICIENT and ADVANCED",
   "criterion-specific evidence",
   "56. ROLE-PLAY EXCHANGE COUNTING AND AUTOMATIC DEBRIEF",
-  "one completed exchange as one learner contribution followed by one corresponding in-character assistant response",
+  "one completed exchange as one in-character question or prompt from the role-player followed by the learner's corresponding answer",
+  "The initial role-play instruction or setup is not an exchange",
+  "After the learner answers the Nth in-character question, stop adding role-play questions",
+  "A points-only total or answer key is not sufficient when the learner explicitly requests a rubric",
+  "simplicity means brief, not descriptor-free",
   "After the requested Nth completed exchange",
   "57. MULTI-OPTION INTERVENTION AND PILOT DECISION STANDARD",
   "Three requested options should represent distinct mechanisms or approaches",
@@ -98,6 +102,7 @@ assert.ok(!source.includes("const TUTOR_R39_PROTOCOL ="), "Obsolete standalone R
 assert.ok(!source.includes("const TUTOR_R38_PROTOCOL ="), "Obsolete standalone R38 policy remains.");
 assert.ok(!source.includes("const TUTOR_R37_PROTOCOL ="), "Obsolete standalone R37 policy remains.");
 assert.ok(!source.includes("const TUTOR_R36_PROTOCOL ="), "Obsolete standalone R36 policy remains.");
+assert.ok(!source.includes("one completed exchange as one learner contribution followed by one corresponding in-character assistant response"), "Obsolete R40.1 role-play exchange definition remains.");
 assert.ok(source.includes('complexProblemTask?TUTOR_R40_PROTOCOL:TUTOR_R40_PROTOCOL.split("'), "R40 protocol is not selected conditionally for substantial tasks.");
 assert.ok(source.includes('const complexProblemTask=mode==="teach" && isR40ComplexProblemTask(prompt);'), "R40 task detection is not restricted to teach mode.");
 assert.ok(source.includes('mode==="teach"?TUTOR_R40_PROTOCOL:""') || source.includes('complexProblemTask?TUTOR_R40_PROTOCOL'), "Unified R40 policy is not wired through teach mode.");
