@@ -50,7 +50,59 @@ The snapshot's SOA mailbox was `dns.hostinger.com` and its serial was `202611130
 
 Source: [CuteStat domain and DNS snapshot](https://einsteinminds.com.cutestat.com/). It is a third-party cached observation, not an authoritative DNS query or current Hostinger account record. Treat the values as investigation leads only. The R42 browser check re-queries A/AAAA/NS through public resolvers, but the registrar delegation and authoritative zone still need verification before any edits.
 
-**Working hypothesis to test, not a conclusion:** the apex has direct A/AAAA records while `www` points into the Hostinger CDN hostname. R42 now probes HTTPS to both apex and `www` separately, because their routing paths can differ. Compare both against the affected ISP's DNS/TLS results; do not force either hostname to redirect or remove IPv6 until the exact live configuration and intended canonical host are confirmed.
+**Updated working diagnosis:** Hostinger's current account report confirms an apex ALIAS and a propagated www CNAME into its CDN, but only the apex is bound to the active website and has an active SSL entry. This makes the www binding/certificate mismatch the leading confirmed configuration defect. It does not prove that all VPN-dependent failures come from www; isolate apex/www and IPv4/IPv6 from the affected network before making DNS or CDN changes.
+
+## Hostinger account-side findings (read-only report supplied 29 November 2026)
+
+The Hostinger account agent inspected the live account without changing configuration. These account-side findings are more current and more authoritative for the Hostinger zone and website binding than the older public snapshot above:
+
+| Item | Hostinger account report |
+| --- | --- |
+| Authoritative nameservers | `atlas.dns-parking.com`, `hyperion.dns-parking.com` |
+| Apex DNS-zone record | `@ ALIAS einsteinminds.com.cdn.hstgr.net`, TTL 300 |
+| www DNS-zone record | `www CNAME www.einsteinminds.com.cdn.hstgr.net`, TTL 300 |
+| Apex website binding | Connected; active vhost |
+| www website binding | **Not connected**; not listed as a separate vhost |
+| Apex SSL | Active lifetime certificate; HTTPS redirect enabled |
+| www SSL | No active SSL entry / Hostinger returned no SSL status |
+| CDN | Enabled |
+| WAF / country / IP / challenge restrictions | Disabled or empty |
+| Hosting status | Active; performance normal; no account suspension or hosting restriction reported |
+| Node.js version / type | Node.js 22 / `other`; npm package manager; node runtime |
+| Node.js root / output / build / entry fields | Reported as unset |
+| Application directory | `/home/u715692369/domains/einsteinminds.com/public_html` |
+| Deployment history | 18 completed deployments; latest completed 15 November 2026 at 07:48:11 UTC |
+| Git/deploy mapping | Repository, branch, commit, and auto-deploy status not available in the account report |
+
+The public `www` CNAME exists and was reported as propagated. **Do not delete or replace it just because Hostinger says the hostname is not connected.** The immediate issue is the mismatch between public DNS and Hostinger's website-binding / certificate state.
+
+Hostinger reports the apex ALIAS as the zone's website record. Its public resolution produces multiple IPv4 and IPv6 CDN edge addresses which may vary by resolver location. This is not, by itself, evidence that an address is stale or wrong. The older third-party snapshot above showed different direct A/AAAA answers and is therefore a time-bound edge observation, not a source for current DNS edits.
+
+The incomplete Node.js metadata is a separate verification gap, not a proven cause of VPN-dependent access. The report does not establish that a missing build or entry field is breaking the running application; a deployment mechanism may serve the current artifact without those fields. Do not populate them by guesswork or trigger a rebuild until the actual deployed package, entry point, environment variables, and Hostinger deployment model are reconciled.
+
+## Updated diagnosis and safe correction order
+
+1. **Complete the www website binding.** Ask Hostinger to attach `www.einsteinminds.com` to the same active production application / website as the apex. Keep the existing CNAME unless Hostinger identifies a specific conflict.
+2. **Issue or attach SSL covering both hostnames.** Verify the apex and www TLS handshakes independently before enabling a hostname redirect. A redirect cannot rescue a visitor whose browser cannot establish TLS to the initial HTTPS hostname.
+3. **Choose one canonical hostname.** Keep `einsteinminds.com` as canonical and configure one permanent `www → apex` redirect only after www is bound and its certificate is valid. Avoid competing redirects at the application and hosting layers.
+4. **Test IPv4 and IPv6 separately from a network where the site fails.** The browser diagnostics page cannot force separate IP families. Run:
+   ```bash
+   curl -4 -Iv --max-time 15 https://einsteinminds.com/
+   curl -6 -Iv --max-time 15 https://einsteinminds.com/
+   curl -4 -Iv --max-time 15 https://www.einsteinminds.com/
+   curl -6 -Iv --max-time 15 https://www.einsteinminds.com/
+   ```
+   Then compare the affected network's own resolver answers:
+   ```bash
+   dig A einsteinminds.com
+   dig AAAA einsteinminds.com
+   dig CNAME www.einsteinminds.com
+   ```
+   A successful IPv4 test and failed IPv6 test would justify investigating IPv6 routing/CDN behavior; it does not justify deleting AAAA records without confirming the intended CDN configuration.
+5. **Preserve the current DNS and email zone.** No change is presently justified to the apex ALIAS, www CNAME, nameservers, DNSSEC, CDN edge answers, or MX/SPF/DKIM/DMARC records.
+6. **Reconcile Node.js deployment metadata separately.** Confirm the actual package scripts, server entry point (if any), Hostinger app root, build output, and currently served release before considering any deployment configuration change.
+
+The Hostinger report could not independently verify external HTTPS responses from the affected ISP. Therefore, the www binding/SSL discrepancy is a confirmed configuration defect and the leading repair target, but the VPN-dependent symptom is not declared fixed until the four IPv4/IPv6 tests and hostname tests pass from the affected network.
 
 ## Interpreting the report
 
