@@ -87,7 +87,7 @@ const required = [
   "After the learner answers the Nth in-character question, stop adding role-play questions",
   "A points-only total or answer key is not sufficient when the learner explicitly requests a rubric",
   "simplicity means brief, not descriptor-free",
-  "After the requested Nth completed exchange",
+  "After the learner answers the Nth in-character question, stop adding role-play questions",
   "57. MULTI-OPTION INTERVENTION AND PILOT DECISION STANDARD",
   "Three requested options should represent distinct mechanisms or approaches",
   "baseline evidence",
