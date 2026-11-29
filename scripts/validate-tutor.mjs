@@ -130,14 +130,14 @@ assert.ok(source.includes("complexitySignal"), "R40 complexity-signal matching m
 assert.ok(source.includes("curriculumOrAssessment"), "R38 curriculum/assessment intent matching missing.");
 assert.ok(source.includes("scenarioForm"), "R39 scenario-form matching missing.");
 assert.ok(source.includes('const curriculumAssessmentTask=mode==="teach" && isR38StructuredTask(prompt);'), "R38 task detection is not restricted to teach mode.");
-assert.ok(source.includes('const scenarioTask=mode==="teach" && isR39ScenarioTask(prompt);'), "R39 task detection is not restricted to teach mode.");
+assert.ok(source.includes('const scenarioTask=mode==="teach" && (isR39ScenarioTask(prompt) || rolePlayTask);'), "R39 task detection is not restricted to teach mode.");
 assert.ok(source.includes("structuredTutorTask=mode===" + '"teach"' + " && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask || complexProblemTask)"), "R40 tasks are not included in teach-mode structured tasks.");
 assert.ok(source.includes("rolePlayTask ? 1600 : scenarioTask ? 3600"), "R39 role-play output budget must be bounded independently from longer simulations.");
 assert.ok(source.includes("const capacityLimited=failedStatus===429 || (failedStatus===413 && !/tokens per minute|TPM/i.test(failedDetail))"), "TPM 413 errors must not trigger a redundant alternate-model retry.");
 const runtimePolicyMatch = source.match(/const TUTOR_R39_ROLEPLAY_RUNTIME = "([^"]*)";/);
 assert.ok(runtimePolicyMatch, "Compact R39 role-play runtime policy is missing.");
 assert.ok(runtimePolicyMatch[1].length < 4000, "Compact R39 role-play runtime policy exceeds its size budget.");
-assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : curriculumAssessmentTask ? 3600 : (pathRequest || diagnosticRequest) ? 2400 : scenarioTask ? 3600 : complexProblemTask ? 4000 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;'), "R40 bounded output budget or existing task-budget precedence changed.");
+assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : curriculumAssessmentTask ? 3600 : (pathRequest || diagnosticRequest) ? 2400 : rolePlayTask ? 1600 : scenarioTask ? 3600 : complexProblemTask ? 4000 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;'), "R40 bounded output budget or existing task-budget precedence changed.");
 assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask ? "medium" : "low"'), "Existing structured-task reasoning effort selection missing.");
 assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt) || isR39ScenarioTask(prompt) || isR40ComplexProblemTask(prompt);"), "R40 tasks do not select deeper reasoning.");
 assert.ok(source.includes('complexProblemTask?TUTOR_R40_PROTOCOL:TUTOR_R40_PROTOCOL.split("'), "Routine teaching does not include the R40 extension.");
