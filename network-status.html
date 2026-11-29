@@ -53,7 +53,8 @@ code{font-size:.92em;background:var(--bg);padding:2px 5px;border-radius:5px}
   <h2>How to read these results</h2>
   <p class="small"><strong>Website / route fails:</strong> the browser could not retrieve the site or the Hostinger rewrite fallback. This points to origin, DNS, TLS, routing, or hosting configuration—not the AI tutor.</p>
   <p class="small"><strong>Latest Hostinger test (29 Nov 2026):</strong> the Hostinger agent reports HTTP 200 for both apex and www, with the same application content and the www CDN route enabled. Its hPanel still labels www not connected, but that panel state alone does not explain the failure on your network. The Hostinger page-check tool did not expose response headers; this does not prove <code>x-hcdn-request-id</code> is missing.</p>
-  <p class="small"><strong>Still fails without VPN:</strong> the failure must be isolated from the affected device/network. This page cannot force separate IPv4 and IPv6 connections. Use the macOS Terminal test in the R42 runbook to compare local DNS with 1.1.1.1 and 8.8.8.8, and test each hostname over IPv4 and IPv6. Share only that command output. Do not change DNS or delete AAAA records based on a guess.</p>
+  <p class="small"><strong>Latest Mac evidence:</strong> some requests received HTTP 200 headers from Hostinger CDN, but the full response did not finish within the 20-second curl limit; other attempts timed out during TLS/connect. HTTP 200 headers alone do not prove that a browser can download the complete page.</p>
+  <p class="small"><strong>Still fails without VPN:</strong> compare local DNS with public resolvers and test apex/www over IPv4/IPv6 from the affected network. The R42 runbook includes the latest exact results and a clean follow-up test using the literal hostnames without backslash escapes. Do not change DNS, remove AAAA records, or disable CDN based on a guess.</p>
   <p class="small"><strong>IPv4/IPv6 remains unresolved:</strong> this page uses the browser network and cannot force IPv4 or IPv6 separately. Run the four curl tests in the R42 runbook from the affected network before changing AAAA records or CDN settings.</p>
   <p class="small"><strong>Google and Cloudflare DNS disagree:</strong> compare the A, AAAA and NS answers with the nameservers configured at the domain registrar. Do not change records until the authoritative DNS provider and the intended Hostinger origin are confirmed.</p>
   <p class="small"><strong>Supabase Auth fails while the website works:</strong> the domain is reachable but the browser cannot reach the configured backend. This can affect sign-in and cloud features without being a website DNS failure.</p>
@@ -86,33 +87,57 @@ code{font-size:.92em;background:var(--bg);padding:2px 5px;border-radius:5px}
     const text=document.createElement("div"); text.className="detail"; text.textContent=detail+(row.ms===null?"":" · "+row.ms+" ms");
     body.append(heading,text); item.append(badge,body); $("results").append(item);
   }
-  async function request(url,options,timeoutMs){
+  async function readFullBody(response){
+    if(!response.body)return {bytes:0,sample:""};
+    const reader=response.body.getReader();
+    const decoder=new TextDecoder();
+    let bytes=0,sample="";
+    try{
+      while(true){
+        const part=await reader.read();
+        if(part.done)break;
+        bytes+=part.value.byteLength;
+        if(sample.length<65536)sample+=decoder.decode(part.value,{stream:true}).slice(0,65536-sample.length);
+      }
+      sample+=decoder.decode();
+      return {bytes,sample};
+    }finally{reader.releaseLock();}
+  }
+  async function request(url,options,timeoutMs,consumeBody){
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),timeoutMs||6500);
     const start=performance.now();
+    let responseReceived=false;
     try{
       const response=await fetch(url,Object.assign({cache:"no-store",redirect:"follow"},options||{},{signal:controller.signal}));
-      return {response,ms:performance.now()-start};
+      responseReceived=true;
+      const body=consumeBody?await readFullBody(response):null;
+      return {response,body,ms:performance.now()-start};
+    }catch(error){
+      error.requestStage=responseReceived?"response-body":"connection-or-headers";
+      throw error;
     }finally{clearTimeout(timer);}
   }
-  async function runHttpCheck(title,url,acceptBody){
+  async function runHttpCheck(title,url,checkReleaseMarker){
     try{
-      const {response,ms}=await request(url,{method:"GET"},7000);
+      const {response,body,ms}=await request(url,{method:"GET"},25000,true);
       if(!response.ok){add("FAIL",title,"HTTP "+response.status+" "+response.statusText,ms);return;}
-      if(acceptBody){
-        const body=await response.text();
-        if(!body.includes('name="einsteinminds-root-release"')){add("FAIL",title,"The server returned HTML, but the R3.5 homepage release marker was not found.",ms);return;}
+      if(checkReleaseMarker&&!body.sample.includes('name="einsteinminds-root-release"')){
+        add("FAIL",title,"The complete response arrived ("+body.bytes+" bytes), but the R3.5 homepage release marker was not found in its first 64 KB.",ms);return;
       }
-      add("PASS",title,"HTTP "+response.status+" · "+new URL(response.url).host,ms);
-    }catch(error){add("FAIL",title,(error.name==="AbortError"?"Request timed out. ":"Request failed or was blocked by DNS, TLS, routing, or browser CORS. ")+(error.message||""),null);}
+      add("PASS",title,"HTTP "+response.status+" · complete response body received ("+body.bytes+" bytes) · "+new URL(response.url).host,ms);
+    }catch(error){
+      const stage=error.requestStage==="response-body"?"Response headers arrived, but the full response body did not finish before timeout. ":"Connection/TLS/response headers did not complete before timeout or were blocked. ";
+      add("FAIL",title,stage+(error.message||""),null);
+    }
   }
   async function dnsLookup(provider,domain,type){
     const endpoint=provider==="Google"?"https://dns.google/resolve":"https://cloudflare-dns.com/dns-query";
     const url=endpoint+"?"+new URLSearchParams({name:domain,type});
     const headers=provider==="Cloudflare"?{"accept":"application/dns-json"}:{"accept":"application/json"};
-    const {response,ms}=await request(url,{method:"GET",headers},6500);
+    const {response,body,ms}=await request(url,{method:"GET",headers},6500,true);
     if(!response.ok)throw new Error("HTTP "+response.status);
-    const data=await response.json();
+    const data=JSON.parse(body.sample);
     const code=Number(data.Status);
     const answers=Array.isArray(data.Answer)?data.Answer:[];
     if(code===3)return {status:"FAIL",detail:"NXDOMAIN — this public resolver reports that the hostname does not exist.",ms};
@@ -147,6 +172,7 @@ code{font-size:.92em;background:var(--bg);padding:2px 5px;border-radius:5px}
       "Browser online hint: "+(navigator.onLine?"online":"offline"),
       "WWW hostname: manual browser navigation required (open the Test www in a new tab link; cross-origin fetch is not used because of CORS).",
       "Summary: "+pass+" pass · "+warn+" warnings/info · "+fail+" failures",
+      "Website origin and rewrite checks consume the complete response body (25-second limit), not just HTTP headers.",
       ""
     ];
     for(const item of records)lines.push(item.status+" | "+item.title+" | "+item.detail+(item.ms===null?"":" | "+Math.round(item.ms)+" ms"));
