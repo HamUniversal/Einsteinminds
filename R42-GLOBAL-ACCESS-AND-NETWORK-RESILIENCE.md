@@ -109,6 +109,11 @@ The Hostinger report could not independently verify external HTTPS responses fro
 - **WWW shows no separate vhost/SSL row in hPanel:** if the Hostinger CDN is enabled and the `www` CNAME points to the managed `www.<domain>.cdn.hstgr.net` target, this panel display alone does not prove a customer-facing SSL problem. Hostinger documents that the CDN edge serves SSL for both apex and www. Verify the actual browser TLS certificate and request result.
 - **A WWW request returns an HCDN response:** capture the `x-hcdn-request-id` header. Hostinger uses it to identify the specific edge request in support logs. If a correct managed CNAME and enabled CDN still produce TLS or routing failures, escalate the exact hostname and request ID to Hostinger support rather than creating another website or changing the CNAME.
 
+Official Hostinger documentation used for this interpretation:
+- [Hostinger CDN and your DNS records](https://www.hostinger.com/support/hostinger-cdn-and-your-dns-records/) — explains that the CDN manages the `www` CNAME and serves SSL for both the root domain and `www`.
+- [Domain does not work with www at Hostinger](https://www.hostinger.com/support/1583410-domain-does-not-work-with-www-at-hostinger/) — says the `www` CNAME should point to the root domain or the CDN record when CDN is enabled.
+- [Hostinger CDN: Troubleshooting website errors](https://www.hostinger.com/support/hostinger-cdn-troubleshooting-website-errors/) — explains how to identify CDN-served requests using `x-hcdn-request-id` and escalate the exact edge request.
+
 1. **A/NS answers differ between public resolvers:** capture the exact A, AAAA, NS and TTL values. Verify the registrar's authoritative nameservers and the DNS zone at that provider before touching records.
 2. **A record returns NXDOMAIN/SERVFAIL or no address:** inspect the active authoritative zone and DNSSEC delegation. Do not assume Hostinger is the DNS provider solely because it hosts the website.
 3. **AAAA differs or points to an old origin:** verify whether the current Hostinger plan supports the published IPv6 address. Remove or correct an invalid AAAA only after confirming the authoritative record and impact.
