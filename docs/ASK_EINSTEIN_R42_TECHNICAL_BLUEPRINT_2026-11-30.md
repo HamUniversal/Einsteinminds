@@ -415,7 +415,7 @@ Create migration using the Supabase migration workflow. Only additive tables/ind
 
 ### Phase D — Edge Function
 
-Implement `learning-record` with strict JWT validation, server-derived owner, bounded action schema, idempotency and tests. Deploy only to the preview project/function environment and verify JWT settings and source hash.
+Implement `learning-record` and `learning-record-consent` with strict JWT validation, server-derived owner/actor, bounded action schemas, idempotency, a server-only append-only consent ledger, grant/withdraw handling and tests. Deploy only to an isolated preview environment after migration and verify JWT settings and exact source hashes.
 
 ### Phase E — Deterministic projection
 
@@ -466,7 +466,10 @@ Rollback should disable new event writes or switch the UI to read-only summary m
 
 ### Integration tests
 
-- JWT-authenticated event append and server-derived `user_id`.
+- JWT-authenticated consent grant/withdraw and evidence append with server-derived user/actor identity.
+- Consent notice version/hash, trusted eligibility reference, UUID idempotency and repeated-request handling.
+- Withdrawal deny-marker behavior when the audit append fails, plus stale idempotent replay after a newer grant.
+- Authenticated evidence append and server-derived `user_id`.
 - Cross-user isolation for reads, appends, exports and deletion requests.
 - Thread ownership and bounded concept/event fields.
 - Summary retrieval, pagination and review queue.
@@ -527,8 +530,9 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 | R42-001 | Production/source parity report | None | **Complete 2026-11-30:** live agent/preview versions and source fingerprints reconciled |
 | R42-002 | Supabase schema/policy inventory | R42-001 | **Complete 2026-11-30:** workspace state, existing tutor ledger, migrations and RLS mapped read-only |
 | R42-003 | Minimal event contract | R42-002 | **Design documented:** one append-only evidence table; no duplicate goals/path/diagnostic/mastery tables |
-| R42-004 | Additive migration (preview only) | R42-003 | **SQL proposal committed** at `supabase/r42/learning_evidence_events.sql`; proper CLI migration generation and isolated database validation are pending |
-| R42-005 | Learning-record Edge Function | R42-004 | **Source committed** at `supabase/functions/learning-record/index.ts`; JWT/RLS-scoped summary, review and export actions; full-history pagination, strict Bearer parsing and fail-closed server-trusted consent gate added; Deno type-check passes; not deployed |
+| R42-004 | Additive migration (preview only) | R42-003 | **SQL proposal committed** at `supabase/r42/learning_evidence_events.sql`, including the server-only append-only consent-event ledger; proper CLI migration generation and isolated database validation are pending |
+| R42-005 | Learning-record Edge Function | R42-004 | **Source committed** at `supabase/functions/learning-record/index.ts`; JWT/RLS-scoped summary, review and export actions; reader checks the latest consent ledger event through a separate server-side client while evidence rows remain read through caller JWT/RLS; not deployed |
+| R42-013 | Consent ledger and server-side workflow | R42-004 | **Branch source committed** at `supabase/functions/learning-record-consent/index.ts`; authenticated status/grant/withdraw actions, idempotency, policy/notice-hash gate, trusted eligibility reference, append-only ledger and withdrawal deny-marker fail-safe; CI type-check added; enrollment switch and notice hash are not configured; not deployed |
 | R42-006 | Cross-thread mastery projection | R42-003 | **Shared deterministic projection committed**; stable tie-breaking uses assessment time, server-created time and event ID; full-history reader pages 500 rows at a time against a fixed snapshot; projections fail closed above 5,000 events |
 | R42-007 | Review scheduler | R42-006 | **Existing R41 schedule preserved** in the projection; no interval changes |
 | R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and patched** to send the active thread ID; exact Hostinger file/hash parity remains a pre-deployment gate |
@@ -538,7 +542,7 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 | R42-012 | Production release proposal | R42-011 | Not started; separate approval package required |
 
 
-**Preview environment gate:** the user approved the disclosed **US$0.01344/hour** branch rate, but Supabase rejected branch creation because development branching is available only on the Pro plan or above. No preview branch or branch charge was created. Do not apply the SQL proposal or deploy the Edge Function to production as a substitute.
+**Preview environment gate:** the Supabase organization is confirmed on the **Free** plan and its project lists only the existing `main` branch. No isolated preview branch was created and no branch charge was started. Do not apply the SQL proposal or deploy either new Edge Function to production as a substitute.
 
 ---
 
@@ -611,67 +615,64 @@ The R42.1 isolated branch received a follow-up correctness pass after identifyin
 
 ---
 
-## 15. Child privacy and server-trusted consent gate — 2026-11-30
+## 15. Current privacy, eligibility and consent enforcement — 2026-11-30
 
-A further security review identified that the application currently marks parent-managed learner accounts using Supabase `user_metadata.account_type`. That field is user-editable and must not be used as authorization evidence. The frontend already keeps parent-managed child Ask conversations and tutor state on-device rather than synchronizing them to the cloud.
+A source review confirmed that the existing parent-managed account classification in Supabase `user_metadata` is user-editable. It must never grant consent or eligibility. Parent-managed child Ask conversations and tutor state retain their existing on-device-only privacy boundary.
 
-R42.1 therefore now fails closed for all new learning-record persistence and retrieval unless the authenticated Supabase user has these **server-controlled `app_metadata`** claims:
+### 15.1 Server-side eligibility
 
-- `account_type` is exactly `learner_minimum_age` or `adult_role_minimum_age`.
-- `learning_record_enabled` is boolean `true`.
-- `learning_record_consent` is boolean `true`.
+The shared helper `hasTrustedLearningRecordEligibility(user)` requires:
 
-Any parent-managed-child signal in the trusted account type or the user-editable metadata/age band vetoes access. User-editable metadata can veto but can never grant consent or eligibility. The tutor's normal answer continues when the record is not enabled; only the optional evidence write is skipped. The learning-record read endpoint returns `403 LEARNING_RECORD_NOT_ENABLED` before querying the evidence table.
+- `account_type` to be exactly `learner_minimum_age` or `adult_role_minimum_age` in server-controlled `app_metadata`.
+- `learning_record_eligibility_verified === true`.
+- `learning_record_eligibility_policy_version === "r42-eligibility-v1"`.
+- A canonical server timestamp in `learning_record_eligibility_verified_at`.
+- A UUID `learning_record_eligibility_reference`.
 
-**Important operational consequence:** these trusted app-metadata claims are not currently provisioned by the existing account creation flow. Therefore the R42 evidence feature is intentionally disabled for all current accounts until a separate server-side, reviewed eligibility/consent process is designed and approved. Do not manually set these claims on production accounts as a workaround. Guardian consent, child-data governance and applicable legal review remain prerequisites before any parent-managed child records can be enabled.
+A parent-managed-child signal in either trusted account metadata or user-editable metadata/age band vetoes eligibility. The independent eligibility-provisioning workflow is not implemented, so no current account should satisfy this path. Do not manually set these values on production accounts.
 
-The automated tests now cover:
-- A trusted, explicitly enabled and consented adult/learner account.
-- Rejection of consent flags placed only in user-editable metadata.
-- Veto of parent-managed-child metadata even when trusted adult flags are present.
-- Rejection of parent-managed account type.
-- Rejection when consent is missing.
-- Consent verification before any learner-record query.
+### 15.2 Append-only consent ledger
 
-A review also found that the new reader Edge Function's Authorization-header regular expression had an over-escaped whitespace token. This is corrected to parse standard `Bearer <token>` headers and is protected by a regression assertion.
+Consent itself is not granted by Auth metadata booleans. The newest event in `public.learning_record_consent_events` is authoritative. A grant must match the authenticated account, actor type `self`, fixed purpose `longitudinal_learning_evidence`, supported consent policy version, server-configured notice SHA-256, current eligibility policy and exact eligibility reference. A newer withdrawal disables access.
 
-### Deno CI type-checking
+The SQL proposal keeps the consent ledger behind RLS with no `anon` or `authenticated` grants. The service role receives only SELECT and INSERT; update/delete/truncate privileges are revoked. The evidence table is similarly insert-only for the service role, while authenticated reads remain scoped by `auth.uid() = user_id`. Tutor writes now use INSERT and ignore only duplicate-key conflicts; an update permission is not required.
 
-The release-validation workflow installs Deno 2 through the official `denoland/setup-deno@v2` action and runs `deno check --no-config` against the new `learning-record` Edge Function, which imports the shared evidence helper. This is a source/type check only; it does not deploy functions or contact the production database.
+### 15.3 Consent Edge Function
 
-The current CI run (#63) passes this new-endpoint type check. A separate attempt to type-check the full pre-existing `agent` function reported 29 TypeScript diagnostics, mainly longstanding response-helper arity and catch-value typing issues, plus the state-union access addressed in R42. The workflow intentionally does not make this R42 PR responsible for rewriting the existing tutor runtime; a follow-up cleanup should be handled separately.
+The new `learning-record-consent` Edge Function:
 
+- Validates the bearer JWT with Supabase Auth and fetches fresh user metadata by authenticated user ID.
+- Accepts `status`, `grant`, and `withdraw`; it does not accept a client-supplied owner/actor ID.
+- Requires a UUID `Idempotency-Key` for grant and withdrawal operations.
+- Allows grant only when trusted eligibility passes, the user explicitly confirms the current policy version, the supplied notice hash matches the server-configured hash, and `LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED=true`.
+- Allows the authenticated owner to withdraw even if eligibility has since expired.
+- Sets the trusted `learning_record_consent_blocked` deny marker before writing a withdrawal event. If the audit insert fails after the marker succeeds, the account stays blocked and the endpoint reports the audit failure rather than a false success.
+- Clears the deny marker only after a new grant event has been inserted. The latest ledger event must still be a valid grant for the feature to become active.
 
-### Latest verified CI and branch status
+The consent switch must remain unset/false and the notice hash unconfigured until the consent notice, eligibility verification process, and preview acceptance have been approved. The consent endpoint does not itself determine age or guardian authority.
 
-- Current code/test checkpoint: `8dee1f5b8e71fb9ca8decc2fa8c81aa02ee9ca6d`.
-- GitHub Actions run **#63** completed successfully. Deno check of the new learning-record Edge Function/shared helper, release validation, existing R41 regression and R42 evidence/consent/pagination tests all passed.
-- The Netlify deploy-preview check is successful on the current PR head.
-- PR #18 remains Draft/Open/Unmerged. The R42 branch is 50 commits ahead of `main`, 0 behind, with 11 changed files.
-- The R42 consent gate remains default-off: no current account is automatically enabled, and no new learner-record data is being stored until the separate server-controlled consent/eligibility process exists.
+### 15.4 End-to-end authorization path
+
+- The existing `agent` Edge Function checks trusted eligibility and reads the latest consent event using its service-role server client before appending evidence. Any consent lookup error skips the optional evidence write while preserving the tutor response.
+- The `learning-record` Edge Function validates the user JWT and eligibility, checks the latest consent event using a separate server-only client, then reads the actual evidence rows through the user's JWT/RLS-scoped database client.
+- Missing consent ledger, invalid eligibility, withdrawal, deny marker, or service failure does not produce a mastery/review conclusion.
+
+### 15.5 Verification status
+
+Automated source-level tests cover valid self-consent, missing consent, withdrawal, mismatched owner/actor, obsolete policy, invalid notice hash, wrong eligibility reference, invalid timestamp, child veto, blocked-account override, latest-event ordering, DB query failure, insert-only grants and idempotency. GitHub Actions type-checks both new Edge Functions and runs existing R41 plus R42 regression assertions.
+
+These are **unit/static CI tests**. They do not replace migration execution, real JWT/RLS checks, service-role tests, multiple test users, browser testing or screen-reader acceptance against a real preview project.
 
 ---
 
-## 16. Latest branch continuation — 2026-11-30
+## 16. Current implementation and release checkpoint
 
-- Trusted consent and eligibility now gate both the server-side evidence writer and the learner-record read endpoint. User-editable metadata cannot grant access; a supervised-child signal vetoes it. Current accounts remain disabled until an approved provisioning and consent process exists.
-- The learning-record endpoint passes Deno 2 type checking in CI, including its shared helper. The broader legacy `agent` type check was attempted and reported 29 existing diagnostics; that wider cleanup is not folded into R42.
-- The latest completed CI before the final malformed-concept guard is run #64. The final guard rejects concept values that normalize to an empty canonical key, with dedicated regression coverage; its resulting CI run is pending.
-- R42-009 compact Ask workspace UI remains intentionally deferred until the record service can be tested with a properly consented account in an isolated Supabase database.
-- Current branch state at this addendum: PR #18 remains Draft/Open/Unmerged, branch is 51 commits ahead and 0 behind `main`, 11 changed files. Production and the live database remain untouched.
----
+- R42 branch includes the evidence writer, reader, shared projection helper, proposed evidence and consent-ledger SQL, and the new consent status/grant/withdraw Edge Function.
+- The consent enrollment switch is not configured; the approved notice hash is not configured; trusted eligibility provisioning and the user-facing consent UX are not implemented. All current accounts remain disabled.
+- The root Ask frontend sends the active thread ID and preserves the existing compact learning-tools layout. R42 summary/review data is not wired into the UI.
+- The Supabase organization is on the Free plan. Only the existing `main` branch is available; no isolated R42 database exists.
+- No migration has been applied, no new Edge Function has been deployed, no authenticated database/RLS end-to-end acceptance has been run, and no production systems have been changed.
+- The release-validation workflow type-checks both `learning-record` and `learning-record-consent` under Deno 2 and runs R41/R42 source regression scripts. The full pre-existing `agent` type check still reports unrelated legacy diagnostics and is intentionally not broadened in this R42 change.
+- PR #18 must remain Draft/Open/Unmerged. No merge or production release is authorized by this blueprint.
 
-## 17. Final GitHub-only validation closeout — 2026-11-30
-
-- GitHub Actions [run #76](https://github.com/HamUniversal/Einsteinminds/actions/runs/46364868392) passed on the current branch checkpoint, including Deno check for the new learning-record endpoint/shared helper, release validation, R41 Tutor regressions, R42 evidence/consent/pagination tests, and compact Ask layout assertions.
-- Netlify deploy-preview passed on the same branch checkpoint.
-- PR #18 remains Draft/Open/Unmerged. The branch is 63 commits ahead of `main`, 0 behind, with 11 changed files.
-- The compact Ask learning-tools shell already exists in the current frontend (expandable learning insights, pathway, diagnostic and mastery panels; responsive two-column/one-column grid). The R42-specific evidence summary/review service is not wired to it yet.
-- That wiring is intentionally held until the trusted consent/eligibility workflow is established and the new service is validated against an isolated Supabase database. All current accounts remain default-off.
-- No migration was applied, no Edge Function was deployed, and no production systems were modified. The PR must remain Draft until the isolated database, consent, authenticated end-to-end and full product regression gates pass.
-- Current validated PR head: `9879ef299f7cf38a8b0e3b145ee7e6a60267ecf2`.
-- The Netlify deploy-preview status is green on that head. The preview remains a frontend branch build, not evidence that the new database-backed endpoints are live.
-- The new static UI assertions protect the existing compact Ask shell's structure: progress/insights/pathway/diagnostic remain inside the bounded learning-tools grid, while chat log and composer remain outside it; the responsive CSS keeps one column on mobile.
-- Manual keyboard, screen reader, touch, real-device and authenticated database-backed UI checks remain pending and are not claimed by the static CI checks.
-- Validation report was refreshed after run #74; see `docs/ASK_EINSTEIN_R42_1_GITHUB_VALIDATION_2026-11-30.md` for the latest CI/preview checkpoint.
-- No production deployment, merge, schema change, function deployment or paid branch creation occurred in this work session.
+**Next gate:** complete approved eligibility and consent UX/policy, provision an isolated Supabase preview environment, generate a proper CLI migration, apply and inspect it only in preview, run security advisors and authenticated RLS/service-role integration tests, then wire the data into the compact Ask workspace and complete manual accessibility/product acceptance.
