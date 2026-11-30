@@ -120,7 +120,7 @@ export async function buildTutorEvidenceEvent({ userId, threadId, prompt, priorQ
   const thread = safeText(threadId, 128);
   const conceptKey = normalizeConceptKey(subject, concept);
   if (!userId || !thread || !concept || !conceptKey || !question || !ALLOWED_SUBJECTS.has(subject) || !ALLOWED_OUTCOMES.has(outcome)) return null;
-  const independent = outcome === "correct" && learningState?.independentCheck === true;
+  const independent = learningState?.independentCheck === true;
   const questionFingerprint = await sha256(question.toLowerCase().replace(/\s+/g, " "));
   const assessmentKey = await sha256(subject + "|" + concept.toLowerCase() + "|" + questionFingerprint);
   const contextKey = questionFingerprint;

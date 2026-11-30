@@ -162,7 +162,11 @@ assert.equal(await buildTutorEvidenceEvent({
 assert.equal(await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, lastCheck: "not_assessed" } }), null);
 
 const partial = await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, lastCheck: "partial", independentCheck: true } });
-assert.equal(partial.independence, "unknown", "A partial result can never be independent evidence.");
+assert.equal(partial.independence, "independent", "Independence is separate from correctness, including a partial result.");
+assert.equal(partial.support_level, "none");
+const independentIncorrect = await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, lastCheck: "incorrect", independentCheck: true } });
+assert.equal(independentIncorrect.independence, "independent", "An unaided incorrect response remains independent evidence of the current learning state.");
+assert.equal(independentIncorrect.support_level, "none");
 const supported = await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, independentCheck: false } });
 assert.equal(supported.independence, "unknown", "Unknown support is not silently upgraded to supported or independent.");
 
@@ -371,6 +375,9 @@ assert.ok(evidenceSource.includes("!conceptKey"), "Events with empty canonical c
 assert.ok(evidenceSource.includes('{ count: "exact" }'));
 assert.ok(evidenceSource.includes('.order("created_at", { ascending: false })'));
 assert.ok(schemaProposal.includes("enable row level security"));
+assert.ok(schemaProposal.includes("learning_evidence_events_independent_no_support"));
+assert.ok(schemaProposal.includes("independence <> 'independent' or support_level = 'none'"));
+assert.ok(!schemaProposal.includes("outcome = 'correct' and support_level = 'none'"), "Independent evidence must not be restricted to correct outcomes.");
 assert.ok(schemaProposal.includes("learning_record_consent_events"));
 assert.ok(schemaProposal.includes("grant select, insert on public.learning_evidence_events to service_role"));
 assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_evidence_events from service_role"));

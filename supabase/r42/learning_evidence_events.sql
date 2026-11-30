@@ -28,8 +28,8 @@ create table if not exists public.learning_evidence_events (
   evidence_note text check (evidence_note is null or char_length(evidence_note) <= 240),
   created_at timestamptz not null default now(),
   constraint learning_evidence_events_attempt_unique unique (user_id, attempt_key),
-  constraint learning_evidence_events_independent_correct check (
-    independence <> 'independent' or (outcome = 'correct' and support_level = 'none')
+  constraint learning_evidence_events_independent_no_support check (
+    independence <> 'independent' or support_level = 'none'
   )
 );
 create index if not exists learning_evidence_events_user_subject_concept_time_idx
