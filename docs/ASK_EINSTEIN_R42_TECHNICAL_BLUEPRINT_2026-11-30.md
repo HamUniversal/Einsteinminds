@@ -450,27 +450,31 @@ Rollback should disable new event writes or switch the UI to read-only summary m
 
 ### Unit tests
 
-- Event payload validation and allowlists.
-- Idempotency and retry.
-- Independence classification.
-- Distinct assessment/context recognition.
-- Two-independent-check secure threshold.
-- Contradictory and later evidence.
-- Delayed retention timestamp requirement.
-- Review schedule and postponement.
-- Mastery recomputation determinism.
-- Existing `EM_STATE` normalization and marker cleaning.
+- Event payload validation, size limits and allowlists.
+- Idempotency: a retried network request creates no duplicate attempt.
+- A genuine retry on the same assessment is stored but does not count as a second distinct check.
+- Same wording in a genuinely changed context produces a distinct context fingerprint.
+- Same assessment repeated across two threads is not counted twice.
+- Independence classification: hints, scaffolds, examples and answer reveals never count as independent.
+- Two distinct, consecutive independent correct checks are required for secure status.
+- A later partial/incorrect result changes the current projection without deleting prior evidence.
+- Delayed retention is never claimed without an actual later attempt and timestamp.
+- Existing 4h/18h/24h/72h/168h/336h review schedule is preserved in the first R42 release.
+- Mastery recomputation is deterministic and versioned.
+- Legacy per-thread ledger aggregation is bounded, deduplicated and backward-compatible.
+- Existing `EM_STATE` normalization and marker cleaning remain unchanged.
 
 ### Integration tests
 
-- JWT-authenticated event append.
-- Server-derived `user_id`.
-- Owner/goal/concept relationship checks.
-- Summary retrieval and pagination.
-- Review queue retrieval.
+- JWT-authenticated event append and server-derived `user_id`.
+- Cross-user isolation for reads, appends, exports and deletion requests.
+- Thread ownership and bounded concept/event fields.
+- Summary retrieval, pagination and review queue.
 - Export and deletion flows.
 - Database unavailable/service unavailable behavior.
-- Event-write failure does not invalidate a successful tutor response.
+- Event-write failure does not invalidate a successful tutor response or lose the assistant reply.
+- Parent-managed child accounts do not send Ask transcripts or tutor records to the cloud evidence service without the separately approved guardian-consent design.
+- Cloud sync failure and retry do not silently discard Ask thread state.
 
 ### Regression tests
 
@@ -479,21 +483,26 @@ Rollback should disable new event writes or switch the UI to read-only summary m
 - Learning pathway object and cursor.
 - Diagnostic item/status normalization.
 - Misconception merge behavior.
+- Per-thread tutor state, conversation switching and resume after refresh.
+- Existing import/export and backup behavior.
 - Role-play exchange counting and debrief.
 - R40 task detection.
 - R41 self-regulation task detection.
 - Provider capacity and fallback handling.
 - Resource search statuses and provider metadata enrichment.
 - Document context boundaries.
-- Quota, entitlement, authentication and CORS protections.
+- Quota, entitlement, authentication, JWT and CORS protections.
+- Existing PayPal, account, settings and non-Ask routes remain untouched.
 
 ### UX acceptance
 
-- No learning panel obstructs the chat composer.
-- Mobile chat remains scrollable with keyboard open.
+- Existing panels are reorganized into a compact, consistent learning-tools surface.
+- No learning panel obstructs the chat composer or hides the active conversation.
+- Mobile chat remains scrollable with keyboard open and panels become compact sheets or inline disclosures.
+- Keyboard, focus, Escape, outside-click, reduced-motion and screen-reader behavior work.
 - Empty, loading, error, stale and offline states are understandable.
 - A learner can dismiss a recommendation and continue another subject.
-- Status explains the evidence and does not imply a formal grade.
+- Status explains the evidence and does not imply a formal grade or durable retention without evidence.
 - Export/delete controls are accessible and scoped to the authenticated account.
 
 ### Performance acceptance
@@ -507,7 +516,7 @@ Record before/after:
 - Mobile/desktop layout regressions.
 - Provider calls and tokens per task.
 
-No 100/100 PageSpeed score is guaranteed. Optimize measured bottlenecks and preserve functionality.
+Do not add a provider call to calculate mastery or validate routine responses. No 100/100 PageSpeed score is guaranteed. Optimize measured bottlenecks and preserve functionality.
 
 ---
 
