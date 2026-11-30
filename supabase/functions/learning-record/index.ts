@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   fetchProjectionHistory,
+  hasTrustedLearningRecordConsent,
   MAX_PROJECTION_EVENTS,
   projectConcepts,
   reviewDueAt,
@@ -42,7 +43,7 @@ Deno.serve(async (req: Request) => {
   if (!allowedOrigin(origin)) return response({ error: "Origin not allowed.", code: "ORIGIN_NOT_ALLOWED" }, 403, origin, requestId);
   if (req.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
   if (req.method !== "POST") return response({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405, origin, requestId);
-  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) return response({ error: "Sign in to view your learning record.", code: "AUTH_REQUIRED" }, 401, origin, requestId);
   try {
     const url = Deno.env.get("SUPABASE_URL") || "";
@@ -57,6 +58,12 @@ Deno.serve(async (req: Request) => {
     });
     const { data: { user }, error: authError } = await db.auth.getUser(token);
     if (authError || !user) return response({ error: "Your session is invalid or expired.", code: "INVALID_SESSION" }, 401, origin, requestId);
+    if (!hasTrustedLearningRecordConsent(user)) {
+      return response({
+        error: "Learning records are not enabled for this account.",
+        code: "LEARNING_RECORD_NOT_ENABLED",
+      }, 403, origin, requestId);
+    }
     const raw = await req.text();
     if (raw.length > 8000) return response({ error: "Request is too large.", code: "PAYLOAD_TOO_LARGE" }, 413, origin, requestId);
     let body: any;
