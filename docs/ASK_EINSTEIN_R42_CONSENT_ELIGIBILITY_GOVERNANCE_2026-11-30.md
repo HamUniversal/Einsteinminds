@@ -107,13 +107,19 @@ An email address, shared device, payment relationship, user-editable `account_ty
 
 ## 6. Trusted server-side state
 
-The existing R42 helper currently expects these server-controlled `app_metadata` values for the non-child path:
+The R42 helper requires the following server-controlled `app_metadata` for the non-child path:
 
-- `account_type`: an approved eligible account class.
-- `learning_record_enabled`: exactly `true`.
-- `learning_record_consent`: exactly `true`.
+- `account_type`: `learner_minimum_age` or `adult_role_minimum_age`.
+- `learning_record_enabled === true` and `learning_record_consent === true`.
+- `learning_record_consent_state === "active"`.
+- A UUID `learning_record_consent_record_id` referencing the durable consent audit event.
+- `learning_record_consent_policy_version === "r42-learning-record-v1"`.
+- Canonical ISO `learning_record_consent_at`.
+- `learning_record_consent_actor === "self"` and `learning_record_consent_actor_user_id` matching the authenticated user ID.
+- `learning_record_eligibility_verified === true`.
+- `learning_record_eligibility_policy_version === "r42-eligibility-v1"` and canonical ISO `learning_record_eligibility_verified_at`.
 
-These flags are a runtime gate, not a complete consent system. They do not by themselves prove who consented, which policy was shown, how eligibility was established, or whether the decision was later withdrawn.
+These claims are a minimum runtime gate, not a complete consent system and not proof by themselves that the referenced audit event exists. The future server workflow must verify and write the durable consent/eligibility record before setting the claims. Missing, malformed, mismatched, revoked, or unrecognized provenance fails closed. The exact policy versions are implementation identifiers that must be updated through reviewed versioned notices and eligibility rules—not changed ad hoc.
 
 Future provisioning must be performed only by a dedicated server-side workflow after the required checks. The client must never call an admin Auth API, write `app_metadata`, or submit arbitrary eligibility/guardian claims.
 
