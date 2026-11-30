@@ -9,14 +9,40 @@ import {
 } from "../supabase/functions/_shared/learning-evidence.js";
 
 const consentedAdult = {
+  id: "11111111-1111-4111-8111-111111111111",
   app_metadata: {
     account_type: "learner_minimum_age",
     learning_record_enabled: true,
     learning_record_consent: true,
+    learning_record_consent_state: "active",
+    learning_record_consent_record_id: "22222222-2222-4222-8222-222222222222",
+    learning_record_consent_policy_version: "r42-learning-record-v1",
+    learning_record_consent_at: "2026-11-30T00:00:00.000Z",
+    learning_record_consent_actor: "self",
+    learning_record_consent_actor_user_id: "11111111-1111-4111-8111-111111111111",
+    learning_record_eligibility_verified: true,
+    learning_record_eligibility_policy_version: "r42-eligibility-v1",
+    learning_record_eligibility_verified_at: "2026-11-29T00:00:00.000Z",
   },
   user_metadata: { account_type: "learner_minimum_age" },
 };
-assert.equal(hasTrustedLearningRecordConsent(consentedAdult), true, "Only a server-enabled, consented eligible account may use the learning record.");
+assert.equal(hasTrustedLearningRecordConsent(consentedAdult), true, "Only a server-enabled, eligible, self-consented account with matching provenance may use the learning record.");
+assert.equal(hasTrustedLearningRecordConsent({
+  ...consentedAdult,
+  app_metadata: { ...consentedAdult.app_metadata, learning_record_consent_state: "revoked" },
+}), false, "Withdrawn consent must fail closed.");
+assert.equal(hasTrustedLearningRecordConsent({
+  ...consentedAdult,
+  app_metadata: { ...consentedAdult.app_metadata, learning_record_consent_actor_user_id: "33333333-3333-4333-8333-333333333333" },
+}), false, "Consent must be attributable to the authenticated account.");
+assert.equal(hasTrustedLearningRecordConsent({
+  ...consentedAdult,
+  app_metadata: { ...consentedAdult.app_metadata, learning_record_consent_policy_version: "obsolete" },
+}), false, "An unrecognized consent notice version must fail closed.");
+assert.equal(hasTrustedLearningRecordConsent({
+  ...consentedAdult,
+  app_metadata: { ...consentedAdult.app_metadata, learning_record_consent_record_id: "not-a-uuid" },
+}), false, "A missing or malformed consent audit reference must fail closed.");
 assert.equal(hasTrustedLearningRecordConsent({
   user_metadata: {
     account_type: "learner_minimum_age",
@@ -40,8 +66,13 @@ assert.equal(hasTrustedLearningRecordConsent({
   },
 }), false, "Parent-managed child accounts are never enabled by the adult/learner gate.");
 assert.equal(hasTrustedLearningRecordConsent({
-  app_metadata: { account_type: "adult_role_minimum_age", learning_record_enabled: true },
-}), false, "Missing explicit consent fails closed.");
+  id: "44444444-4444-4444-8444-444444444444",
+  app_metadata: {
+    account_type: "adult_role_minimum_age",
+    learning_record_enabled: true,
+    learning_record_consent: true,
+  },
+}), false, "Boolean flags without eligibility and consent provenance fail closed.");
 
 const base = {
   userId: "user-1",
