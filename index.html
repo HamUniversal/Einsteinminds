@@ -3055,8 +3055,12 @@ async function emR42FetchReviewQueue(force) {
   return emR42ReviewPromise;
 }
 async function emR42ChangeConsent(action) {
-  if (!isSigned() || !emR42Consent.consentAvailable || !emR42Consent.noticeHash || !emR42Consent.policyVersion) {
+  if (!isSigned()) throw new Error("Sign in to manage your learning record.");
+  if (action === "grant" && (!emR42Consent.consentAvailable || !emR42Consent.noticeHash || !emR42Consent.policyVersion)) {
     throw new Error("The approved consent notice is not currently available.");
+  }
+  if (action === "withdraw" && !(emR42Consent.enabled || emR42Consent.decision === "granted")) {
+    throw new Error("There is no active learning-record grant to withdraw.");
   }
   const data = await emR42Invoke("learning-record-consent", {
     action,
@@ -3187,6 +3191,10 @@ function emR42PaintAskMastery() {
   if (old) old.remove();
   if (!emR42Consent.enabled || !emR42Summary || emR42Consent.unavailable) return;
   const data = emR42Summary;
+  const panel = $("#askMasteryPanel"); if (panel) panel.hidden = false;
+  const title = $("#askMasteryTitle"); if (title) title.textContent = "Learning progress";
+  const summary = $("#askMasterySummary");
+  if (summary) summary.textContent = (Number(data.concept_count) || 0) + " concepts across your learning sessions";
   const block = el("div", "ask-mastery-item");
   block.id = "askR42EvidenceBlock";
   const heading = el("div", "ask-mastery-item-top");

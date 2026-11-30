@@ -83,12 +83,12 @@ async function invoke(slug, user, body, idempotencyKey) {
   });
 }
 
-async function consent(user, action, idempotencyKey) {
+async function consent(user, action, idempotencyKey, suppliedNoticeHash = noticeHash) {
   const body = { action };
   if (action === "grant") {
     body.confirmed = true;
     body.policy_version = policyVersion;
-    body.notice_sha256 = noticeHash;
+    body.notice_sha256 = suppliedNoticeHash;
   }
   return invoke("learning-record-consent", user, body, idempotencyKey);
 }
@@ -179,6 +179,11 @@ assert.equal(forgedGrant.data.code, "ELIGIBILITY_NOT_VERIFIED");
 const supervisedGrant = await consent(supervised, "grant", randomUUID());
 assertHttp(supervisedGrant, 403, "Parent-managed account grant");
 assert.equal(supervisedGrant.data.code, "ELIGIBILITY_NOT_VERIFIED");
+
+const wrongNoticeUser = await createTestUser("wrong-notice");
+const wrongNoticeGrant = await consent(wrongNoticeUser, "grant", randomUUID(), "0".repeat(64));
+assertHttp(wrongNoticeGrant, 503, "Mismatched notice hash grant");
+assert.equal(wrongNoticeGrant.data.code, "CONSENT_NOTICE_NOT_CONFIGURED");
 
 // An explicit, server-configured local-only notice and consent event enable the test account.
 const grantKey = randomUUID();

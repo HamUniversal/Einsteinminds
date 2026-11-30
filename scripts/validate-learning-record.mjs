@@ -349,6 +349,14 @@ assert.ok(agentSource.includes('serverDb.from("learning_evidence_events")'));
 assert.ok(agentSource.includes('.from("learning_evidence_events").insert(evidenceEvent)'), "Tutor writes use insert-only permissions.");
 assert.ok(agentSource.includes('evidenceError.code !== "23505"'), "Duplicate attempts are safely ignored without UPDATE permission.");
 assert.ok(frontendSource.includes('thread_id: tutoring ? state.activeAskThreadId : undefined'));
+assert.ok(frontendSource.includes('consent_available:') === false, "The browser must not decide enrollment availability by authoring server response fields.");
+assert.ok(frontendSource.includes('data.consent_available === true'), "The Settings enrollment UI must be gated by the server consent-availability decision.");
+assert.ok(frontendSource.includes('emR42Consent.noticeText'), "The UI must render the exact notice text returned by the server.");
+assert.ok(frontendSource.includes('checkbox.checked = false'), "The consent checkbox must never be preselected.");
+assert.ok(frontendSource.includes('emR42IsSupervised()'), "Supervised child sessions must be excluded from R42 UI and requests.");
+assert.ok(frontendSource.includes('askR42EvidenceBlock'), "Ask must render the cross-session record only in the gated mastery panel.");
+assert.ok(frontendSource.includes('learning-record-consent'), "The frontend must call the server consent workflow rather than writing consent directly.");
+assert.ok(frontendSource.includes('learning-record'), "The frontend must read summaries and review items through the dedicated service.");
 
 const toolsPanelIndex = frontendSource.indexOf('<details class="ask-tools-panel" id="askToolsPanel"');
 const toolsGridIndex = frontendSource.indexOf('<div class="ask-tools-grid">', toolsPanelIndex);
