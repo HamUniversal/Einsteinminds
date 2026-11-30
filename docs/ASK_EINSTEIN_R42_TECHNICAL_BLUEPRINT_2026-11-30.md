@@ -100,153 +100,116 @@ The GitHub source is now sufficient for isolated R42 frontend development. Howev
 
 ---
 
-## 3. Proposed data model
+## 3. R42.1 minimal data model decision
 
-The names below are proposed logical names. During schema reconciliation, map them to existing tables where safe or choose a collision-free versioned name. Do not create duplicates.
+R42.0 found that Ask Einstein already stores per-thread tutor state and a bounded per-thread mastery ledger inside `user_workspaces.state.askThreads[].tutor`. The current root frontend has working pathway, diagnostic, misconception and review behavior. R42 must extend that system rather than recreate it.
 
-### 3.1 `learning_goals`
+**Initial R42.1 schema scope: one new append-only table only — `learning_evidence_events`.**
 
-One learner-owned learning objective.
+Do not create separate `learning_goals`, `learning_concepts`, `learning_goal_concepts`, `learning_mastery_snapshots` or `learning_reviews` tables in the first R42 migration. Those are deferred options, not initial requirements:
+- Goals and pathways remain in the existing per-thread `learningPath` object.
+- Diagnostics and misconceptions remain in their existing per-thread objects.
+- Concept names are captured as bounded canonical text plus a deterministic concept key; a shared taxonomy is deferred until it has real reviewed content and provenance.
+- Mastery and review status are deterministic projections from events, not independently editable records.
+- Review queue entries are derived from evidence timestamps and the approved scheduler, not stored as duplicate rows.
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | uuid | Primary key |
-| `user_id` | uuid | Owner; derived from authenticated user on writes |
-| `title` | text | Required, bounded |
-| `subject_area` | text | Existing allowed subject key where possible |
-| `learner_level` | text | Optional; explicit learner-supplied value |
-| `objective` | text | Outcome statement, bounded |
-| `curriculum_ref` | text nullable | Only a verified identifier; no implied official alignment |
-| `status` | text | active, paused, completed, archived |
-| `created_at`, `updated_at` | timestamptz | Server-set |
-
-Indexes: owner/status/updated time. Enforce bounded text lengths and valid status values. A goal must not require a diagnosis, birth date or school identity.
-
-### 3.2 `learning_concepts` (shared taxonomy)
-
-A controlled concept catalogue with stable concept keys, subject area, canonical title, concise description and optional aliases/prerequisite relationships. This is not user data. Keep provenance and version explicit. Do not pretend an internally authored concept map is an official curriculum.
-
-### 3.3 `learning_goal_concepts`
-
-Associates a goal with concepts in a meaningful order.
-
-Suggested fields: `id`, `user_id`, `goal_id`, `concept_id`, `sequence`, `relationship_type`, `status`, `created_at`.
-
-Relationship examples: prerequisite, target, related, transfer. Enforce that a goal-concept association belongs to the same user as the goal.
-
-### 3.4 `learning_evidence_events` (append-only)
-
-This is the source of truth for assessed activity.
+### 3.1 `learning_evidence_events` (append-only source of assessed evidence)
 
 | Field | Type | Notes |
 |---|---|---|
-| `id` | uuid | Event ID |
-| `user_id` | uuid | Owner |
-| `goal_id` | uuid nullable | Must be owner's goal |
-| `concept_id` | uuid nullable | Controlled concept, when known |
-| `event_type` | text | Controlled event vocabulary |
-| `outcome` | text | Correct, partial, incorrect, not_assessed |
+| `id` | uuid | Server-generated primary key |
+| `user_id` | uuid | Derived from validated authenticated user; never trusted from request body |
+| `thread_id` | text | Existing Ask thread identifier; bounded, opaque |
+| `path_id` | text nullable | Existing `learningPath.pathId` when present; no new goal table |
+| `subject_area` | text | Existing allowed subject key |
+| `concept_key` | text | Server-normalized stable key derived from subject and canonical concept |
+| `concept` | text | Bounded canonical concept label |
+| `event_type` | text | check_assessed, diagnostic_item_assessed, review_attempt_assessed, transfer_check_assessed, learner_output_assessed |
+| `outcome` | text | correct, partial, incorrect |
 | `independence` | text | independent, supported, unknown |
 | `support_level` | text | none, cue, hint, scaffold, worked_example, full_solution, unknown |
-| `assessment_key` | text nullable | Stable assessment identity |
-| `context_key` | text nullable | Distinguishes meaningful changed contexts |
-| `occurred_at` | timestamptz | Event time supplied only within allowed bounds; otherwise server time |
-| `source` | text | tutor_check, diagnostic, pathway, review, learner_output |
-| `schema_version` | integer | Event contract |
-| `idempotency_key` | text | Unique per user and logical event |
-| `metadata` | jsonb | Strict allowlist; no raw chat/document text by default |
+| `assessment_key` | text | Stable fingerprint for the distinct check; not raw question text |
+| `context_key` | text nullable | Fingerprint for a meaningful changed problem/context |
+| `attempt_key` | text | Unique identity for this learner attempt; retries of the same network request reuse it |
+| `occurred_at` | timestamptz | Server timestamp; do not trust arbitrary client timestamps |
+| `source` | text | tutor_check, diagnostic, review, transfer, learner_output |
+| `schema_version` | integer | Starts at 1 |
+| `evidence_note` | text nullable | Optional short non-sensitive note; never raw transcript or document extract |
 | `created_at` | timestamptz | Server-set |
 
 Required constraints:
+- Unique `(user_id, attempt_key)` for request idempotency.
+- Index `(user_id, subject_area, concept_key, occurred_at DESC)` for cross-thread projections.
+- Index `(user_id, occurred_at DESC)` for bounded learner history/export.
+- Strict allowlists for subject, event type, outcome, independence, support and source.
+- Bounded thread, concept, key and evidence-note lengths.
+- No raw learner answers, full questions, transcripts, uploaded documents, provider tokens, API keys or secrets.
+- Events are append-only to application clients. Corrections are represented by a superseding event or controlled server-side correction flow.
+- No client-supplied `user_id` or role can override authenticated identity.
 
-- Unique `(user_id, idempotency_key)`.
-- Outcome, independence, support and source use explicit allowlists.
-- Event ownership is always validated against the JWT-derived user.
-- No client-supplied user ID may override the authenticated identity.
-- Events are append-only to application clients; corrections use a superseding event or a controlled server-side correction flow.
-- No full conversation transcript, raw document extract, provider token, API key or secret in metadata.
-- Keep metadata size bounded and reject unknown sensitive fields.
+### 3.2 Deferred logical projections — no additional tables
 
-### 3.5 `learning_mastery_snapshots` (derived projection)
+The deterministic service returns:
+- **Concept mastery:** current evidence status, distinct independent correct count, recent outcomes, evidence timestamps and explanation.
+- **Review queue:** due/upcoming concepts, due reason, last outcome and next recommended action.
+- **Pathway progress:** existing pathway modules reconciled against the cross-thread concept projection where concept keys match.
+- **Learning summary:** a compact cross-thread view that does not conflate chat activity with learning evidence.
 
-A recomputable view of the learner's current evidence for a concept.
+These projections are recomputable from the event table. They may be cached in memory per request; do not add snapshot/review tables unless measured performance or product requirements justify them.
 
-Suggested fields:
+### 3.3 Compatibility with existing state
 
-- `user_id`, `goal_id`, `concept_id`
-- `status` (unassessed, introduced, emerging, developing, secure)
-- `independent_correct_count`
-- `independent_partial_count`
-- `independent_incorrect_count`
-- `supported_attempt_count`
-- `last_independent_evidence_at`
-- `last_any_evidence_at`
-- `last_assessment_key`
-- `last_context_key`
-- `next_review_at`
-- `calculation_version`
-- `updated_at`
-
-Use a unique key over owner, goal and concept. Store source evidence IDs or expose them through a bounded query so each status is explainable. This is derived state; the event log remains authoritative.
-
-### 3.6 `learning_reviews`
-
-Represents a scheduled retrieval/review opportunity.
-
-Suggested fields: `id`, `user_id`, `goal_id`, `concept_id`, `due_at`, `status` (due, completed, postponed, dismissed, superseded), `reason_code`, `source_snapshot_version`, `created_at`, `completed_at`.
-
-Enforce owner consistency. Review completion must point to a new evidence event. Dismissal/postponement must not alter past mastery evidence.
-
-### 3.7 Do not duplicate existing path/diagnostic state
-
-The existing `EM_STATE` nested shapes for `learningPath`, `diagnostic` and `misconceptions` must remain exactly compatible. Existing application-owned storage may already persist these. The R42 schema must link to them or coexist until a deliberate migration is approved. Do not create another pathway or diagnostic table before the inventory proves it is needed.
+- Preserve the exact 14-field `EM_STATE` contract and all current `learningPath`, `diagnostic`, `misconceptions`, `masteryLedger` and `masterySeen` structures.
+- Keep per-thread ledgers readable and writable during the transition. They remain the compatibility/fallback source for existing threads.
+- New evidence events are emitted only for meaningful assessed learner responses, not for every message, lesson start, AI explanation or click.
+- Do not automatically backfill raw chat as evidence. Any later migration of legacy `questionHistory` entries requires a documented mapping and a dry-run comparison; unknown support/assessment semantics must remain unknown.
+- Preserve the parent-managed-child rule: Ask transcripts and tutor records are not cloud-synchronized for that account type without a separately reviewed guardian-consent and data-governance design.
 
 ---
 
 ## 4. Event contract
 
+Only assessed learner performance becomes an evidence event. A message, lesson start, AI explanation, click, confidence statement or pathway view is not evidence of learning by itself.
+
 Initial event vocabulary:
+- `check_assessed`
+- `diagnostic_item_assessed`
+- `review_attempt_assessed`
+- `transfer_check_assessed`
+- `learner_output_assessed`
 
-- `goal_created`
-- `lesson_started`
-- `concept_introduced`
-- `check_presented`
-- `answer_assessed`
-- `support_used`
-- `misconception_observed`
-- `misconception_repaired`
-- `independent_check_passed`
-- `pathway_module_evidenced`
-- `review_scheduled`
-- `review_completed`
-- `review_postponed`
-- `goal_status_changed`
-
-Not every UI event is a learning event. A message without an assessment should not become an assessed evidence event.
+Each event must carry a controlled outcome, independence state and support level. If no response was assessed, do not create an event.
 
 ### Example event (illustrative only)
 
 ```json
 {
-  "event_type": "answer_assessed",
-  "goal_id": "server-validated-uuid",
-  "concept_key": "physics.newtons-second-law",
+  "thread_id": "opaque-ask-thread-id",
+  "path_id": "existing-path-id-or-null",
+  "subject_area": "physics",
+  "concept": "Newton's second law",
+  "event_type": "check_assessed",
   "outcome": "correct",
   "independence": "independent",
   "support_level": "none",
-  "assessment_key": "assessment-item-uuid",
-  "context_key": "changed-values-applied-problem",
+  "assessment_key": "stable-check-fingerprint",
+  "context_key": "changed-values-problem-fingerprint",
+  "attempt_key": "unique-attempt-id",
   "source": "tutor_check",
-  "schema_version": 1,
-  "idempotency_key": "client-generated-unique-event-token"
+  "schema_version": 1
 }
 ```
 
-This example must not be copied as production data or treated as a valid UUID. The server maps a trusted concept key to an approved concept record and verifies goal ownership.
+The example is illustrative, not production data. The server validates the subject and event vocabulary, normalizes the concept key, derives the user ID and sets the event timestamp. The assessment/context keys are fingerprints; never persist raw prompt or learner-answer text merely to establish distinctness.
 
-### Idempotency
+### Idempotency and distinctness
 
-The frontend creates a unique idempotency key for one logical assessment event. Retries reuse that same key. The database unique constraint prevents duplicate evidence if the client retries after a network timeout.
+- A network retry of the same learner attempt reuses `attempt_key`; the unique constraint makes it idempotent.
+- A genuine new attempt gets a new `attempt_key`.
+- A retry on the same assessment may create a new event for audit purposes but does not count as a second distinct check.
+- A distinct independent check requires a different `assessment_key` and a meaningfully different question/context fingerprint.
+- The current frontend fingerprints the prior assistant question text alone. R42 should strengthen this with a context fingerprint so a repeated generic wording cannot accidentally collapse or inflate evidence across different tasks.
+- Do not store raw learner responses or full assistant questions in the event table by default.
 
 ---
 
@@ -260,30 +223,26 @@ This is a proposed new function, not deployed.
 - Validate the token with Supabase Auth `getUser(token)`.
 - Derive `user_id` from the returned authenticated user.
 - Never trust `user_id` or role values in the request body.
+- Prefer a JWT-scoped database client so RLS applies; if a service-role client is used, explicitly re-check the authenticated owner for every operation.
 - Keep service-role credentials server-side only.
-- Recheck ownership for every referenced goal and record.
 - Enforce request-size, batch-size and rate limits.
 - Return minimal data and no secret values.
-- Use the existing CORS allowlist pattern only after it is reviewed against current app origins.
-- Do not weaken JWT verification.
+- Review the existing app-origin CORS allowlist before deployment; do not weaken JWT verification.
 
 ### Proposed actions
 
 Use a single POST endpoint with a strict action allowlist:
-
-1. `summary` — bounded learner summary and active goal.
+1. `summary` — compact cross-thread concept summary and evidence counts.
 2. `append_events` — batch append of validated evidence events; idempotent.
-3. `review_queue` — bounded due/upcoming review items.
-4. `goal_upsert` — create/update an owned goal with a strict field allowlist.
-5. `export` — prepare an authenticated export of the requesting user's data.
-6. `delete_request` — initiate a scoped, confirmed deletion flow.
+3. `review_queue` — bounded due/upcoming review items derived from evidence.
+4. `export` — authenticated export of the requesting user's evidence records.
+5. `delete_request` — initiate a scoped, confirmed deletion flow.
 
-This action list is a design proposal. Implement only what the approved R42 phase needs. Export and deletion may warrant their own explicit endpoints and audit controls.
+No `goal_upsert` action is needed in the first R42 release because the existing pathway object remains the goal/path source. Export and deletion must be scoped, auditable and tested independently. A learning-record outage must not invalidate or discard a successful tutor response.
 
 ### Error contract
 
 Use stable error codes, including:
-
 - `AUTH_REQUIRED`
 - `INVALID_SESSION`
 - `INVALID_ACTION`
@@ -295,7 +254,7 @@ Use stable error codes, including:
 - `EXPORT_NOT_READY`
 - `DELETION_CONFIRMATION_REQUIRED`
 
-Never collapse all failures into a generic AI-provider error. A learning-record outage must not be reported as a tutor-generation failure.
+Never collapse all failures into a generic AI-provider error.
 
 ### Example summary response (illustrative)
 
@@ -303,11 +262,6 @@ Never collapse all failures into a generic AI-provider error. A learning-record 
 {
   "ok": true,
   "schema_version": 1,
-  "active_goal": {
-    "id": "goal-uuid",
-    "title": "Understand Newton's laws",
-    "subject_area": "physics"
-  },
   "concept_summary": {
     "introduced": 3,
     "developing": 1,
@@ -321,7 +275,7 @@ Never collapse all failures into a generic AI-provider error. A learning-record 
 }
 ```
 
-This response is illustrative, not a claim about any live learner's records. Real responses must include enough evidence references to explain a displayed status.
+This response is illustrative, not a claim about any live learner's records. Real responses must include bounded evidence references and a plain-language reason for each displayed status.
 
 ---
 
@@ -329,37 +283,48 @@ This response is illustrative, not a claim about any live learner's records. Rea
 
 ### 6.1 Deterministic projection
 
-The initial calculation must be a pure, testable function over an ordered list of validated events. Pin the calculation to a `calculation_version`.
+The initial calculation must be a pure, testable function over ordered, validated events. Pin the calculation to a `calculation_version`.
 
-Suggested initial policy:
+Preserve the current application standard:
+- No meaningful learning evidence: `unassessed`.
+- Concept introduced but not assessed: `introduced`.
+- Some correct evidence without repeatable independent checks: `developing`.
+- At least two distinct, consecutive independent correct checks for the exact concept: `secure`.
+- A later incorrect or partial independent attempt may change the current status according to the documented sequence; it must never delete earlier evidence.
+- `secure` is not a formal grade or a claim of long-term retention.
+- Delayed retention is reported only when an actual later attempt exists and its timestamp proves the delay.
 
-- No meaningful learning event: `unassessed`.
-- Concept was introduced but no assessment exists: `introduced`.
-- Some correct evidence exists but independence/repeatability criteria are not met: `emerging` or `developing`, depending on the documented rule.
-- At least two distinct independent correct checks for the exact concept, with no unresolved contradictory evidence under the approved policy: `secure`.
-- A due review is represented separately as review status; do not silently erase the secure history.
-
-Define exactly how partial/incorrect later attempts affect current status before implementation. Preserve all events and do not rewrite historical evidence.
+Do not use chat volume, completion count, confidence, AI-generated explanations or supported success as mastery evidence.
 
 ### 6.2 Independence
 
-A correct response is not independent if it follows a material hint, scaffold, answer disclosure or worked solution for that same check. Unknown support state must not be upgraded to independent.
+A correct response is not independent if it follows a material hint, scaffold, answer disclosure or worked solution for that same check. Unknown support state must not be upgraded to independent. Only a correct response with the existing tutor's explicit `independentCheck === true` can qualify as independent evidence.
 
 ### 6.3 Distinctness
 
-An assessment is distinct only if the assessment key differs and the content/context is meaningfully different. Avoid duplicate questions being counted as two independent checks. Record the rule version used to determine distinctness.
+A distinct check must have a different assessment fingerprint and meaningfully different task/context. The current frontend hashes the concept and prior assistant question text; it stores only the hash, outcome, independence flag and timestamp in the bounded question history. R42 adds a context fingerprint so repeated generic wording cannot accidentally count as separate evidence, while genuine changed-value or changed-context problems can.
+
+A repeated attempt on the same assessment can be stored as a separate append-only attempt event, but it must not count as another distinct check.
 
 ### 6.4 Review algorithm
 
-Start with a transparent, rules-based scheduler. Candidate intervals such as 1, 3, 7 and 14 days are initial configurable product parameters only. Tune them through measured outcomes and appropriate educational evaluation; do not describe them as scientifically optimal.
+Preserve the current review schedule as the R42.1 baseline rather than introducing arbitrary new intervals:
+- Incorrect: 4 hours.
+- Partial: 18 hours.
+- Independent correct streak 1: 24 hours.
+- Independent correct streak 2: 72 hours.
+- Independent correct streak 3: 168 hours.
+- Independent correct streak 4 or more: 336 hours.
+
+These are existing product parameters, not scientifically optimal intervals. Keep them configurable and versioned. Do not change them in the first migration. Any later tuning requires measured outcomes and appropriate educational evaluation.
 
 - Independent correct: consider a longer interval.
-- Partial or supported correct: maintain or shorten interval and choose a fresh check.
+- Partial or supported correct: maintain or shorten the interval and choose a fresh check.
 - Independent incorrect: schedule earlier repair/re-teaching.
 - No attempt: leave due and let the learner postpone.
 - Dismissed: remove from the active queue without changing mastery.
 
-Store `reason_code`, due date and policy version so the learner can inspect why something is suggested.
+Return the reason code, due date and policy version so the learner can inspect why something is suggested.
 
 ---
 
