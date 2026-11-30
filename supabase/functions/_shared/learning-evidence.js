@@ -62,12 +62,27 @@ export async function buildTutorEvidenceEvent({ userId, threadId, prompt, priorQ
     schema_version: LEARNING_SCHEMA_VERSION,
   };
 }
+
+function eventTimestamp(value) {
+  const parsed = Date.parse(value || "");
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+function compareLearningEvents(a, b) {
+  const occurred = eventTimestamp(a.occurred_at) - eventTimestamp(b.occurred_at);
+  if (occurred) return occurred;
+  const created = eventTimestamp(a.created_at || a.occurred_at) - eventTimestamp(b.created_at || b.occurred_at);
+  if (created) return created;
+  return String(a.id || "").localeCompare(String(b.id || ""));
+}
+
 export function projectConcepts(events) {
+  // Establish a stable chronological order even when multiple events share a timestamp.
+  const chronological = [...events].sort(compareLearningEvents);
   const unique = new Map();
-  for (const event of [...events].sort((a,b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))) {
+  for (const event of chronological) {
     const key = [event.subject_area, event.concept_key, event.assessment_key, event.context_key || ""].join("|");
     const previous = unique.get(key);
-    if (!previous || Date.parse(event.occurred_at) > Date.parse(previous.occurred_at)) unique.set(key, event);
+    if (!previous || compareLearningEvents(event, previous) > 0) unique.set(key, event);
   }
   const grouped = new Map();
   for (const event of unique.values()) {
@@ -76,7 +91,7 @@ export function projectConcepts(events) {
     grouped.get(key).push(event);
   }
   return [...grouped.values()].map(items => {
-    items.sort((a,b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at));
+    items.sort(compareLearningEvents);
     let streak = 0;
     for (const event of items) {
       if (event.outcome === "correct" && event.independence === "independent" && event.support_level === "none") streak += 1;
@@ -97,7 +112,7 @@ export function projectConcepts(events) {
       last_evidence_at: latest.occurred_at,
       last_event: latest,
     };
-  }).sort((a,b) => Date.parse(b.last_evidence_at) - Date.parse(a.last_evidence_at));
+  }).sort((a,b) => eventTimestamp(b.last_evidence_at) - eventTimestamp(a.last_evidence_at));
 }
 export function reviewDueAt(concept) {
   const latest = concept.last_event;
