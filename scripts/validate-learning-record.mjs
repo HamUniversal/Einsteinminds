@@ -81,3 +81,22 @@ const partialConcept = projectConcepts([make("5", "q5", "partial", "unknown")])[
 assert.equal(reviewDueAt(partialConcept), "2026-11-30T18:00:00.000Z");
 assert.equal(normalizeConceptKey("unknown", "test"), "");
 console.log("R42 learning evidence tests passed: privacy, idempotency, distinctness, mastery threshold, resets and review intervals.");
+
+import fs from "node:fs";
+const agentSource = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
+const frontendSource = fs.readFileSync("index.html", "utf8");
+const recordFunction = fs.readFileSync("supabase/functions/learning-record/index.ts", "utf8");
+const schemaProposal = fs.readFileSync("supabase/r42/learning_evidence_events.sql", "utf8");
+assert.ok(agentSource.includes('import { buildTutorEvidenceEvent } from "../_shared/learning-evidence.js";'));
+assert.ok(agentSource.includes('threadId:body?.thread_id'));
+assert.ok(agentSource.includes('serverDb.from("learning_evidence_events")'));
+assert.ok(agentSource.includes('upsert(evidenceEvent,{onConflict:"user_id,attempt_key",ignoreDuplicates:true})'));
+assert.ok(frontendSource.includes('thread_id: tutoring ? state.activeAskThreadId : undefined'));
+assert.ok(recordFunction.includes('db.auth.getUser(token)'));
+assert.ok(recordFunction.includes('.eq("user_id", user.id)'));
+assert.ok(recordFunction.includes('["summary", "review_queue", "export"]'));
+assert.ok(!recordFunction.includes('SUPABASE_SERVICE_ROLE_KEY'), "Learner-facing record reads must remain JWT/RLS scoped.");
+assert.ok(schemaProposal.includes("enable row level security"));
+assert.ok(schemaProposal.includes("using ((select auth.uid()) = user_id)"));
+assert.ok(schemaProposal.includes("revoke insert, update, delete on public.learning_evidence_events from anon, authenticated"));
+console.log("R42 integration guards passed: agent-side writes, per-thread identity, JWT/RLS reads and append-only access.");
