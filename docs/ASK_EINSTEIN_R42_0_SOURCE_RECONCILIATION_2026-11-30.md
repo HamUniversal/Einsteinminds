@@ -86,6 +86,10 @@ The root GitHub frontend already implements:
 - A secure status only after at least two consecutive independent correct checks.
 - Review scheduling currently coded as 4 hours after an incorrect response, 18 hours after a partial response, then 24/72/168/336 hours as independent correct streaks increase. These are existing application parameters, not universal or scientifically validated intervals.
 - A compact `mastery_context` sent to the agent containing at most four due or needs-practice concept summaries.
+- A concept is marked `secure` only when its streak and independent-correct count both reach at least two; a correct response counts as independent only when the backend state explicitly sets `independentCheck === true`.
+- The existing scheduler uses 4 hours after an incorrect response, 18 hours after a partial response, then 24, 72, 168 and 336 hours as consecutive independent-correct streaks increase. These are existing product settings, not scientifically optimal intervals.
+- Each concept's question history is capped at 12 entries; each thread's concept ledger is capped at 24 entries. The existing question fingerprint is based on subject, concept and the prior assistant question text. R42 should add a meaningful context fingerprint to avoid conflating repeated generic wording with distinct changed-context checks.
+- The current per-thread ledger is not a global learner record. The cross-thread R42 summary should aggregate existing thread ledgers and new evidence events without counting the same assessment fingerprint twice.
 
 The separate top-level `mastery` object contains reward/progress-style fields (`amount`, `awardedAt`, `mb`, `mm`, `ws`). It is not the tutor's concept-evidence ledger.
 
