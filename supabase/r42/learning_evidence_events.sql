@@ -1,0 +1,47 @@
+-- R42.1 preview-only schema proposal. Apply only to the isolated Supabase preview branch.
+create table if not exists public.learning_evidence_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  thread_id text not null check (char_length(thread_id) between 1 and 128),
+  path_id text check (path_id is null or char_length(path_id) <= 128),
+  subject_area text not null check (subject_area in (
+    'mathematics','physics','chemistry','biology','earth-science','computer-science',
+    'robotics-engineering','languages','history-civics','social-sciences','literature',
+    'arts-design','economics-business','health-education','law-finance','vocational',
+    'reading-literacy','interdisciplinary','unspecified'
+  )),
+  concept_key text not null check (char_length(concept_key) between 1 and 160),
+  concept text not null check (char_length(concept) between 1 and 160),
+  event_type text not null check (event_type in (
+    'check_assessed','diagnostic_item_assessed','review_attempt_assessed',
+    'transfer_check_assessed','learner_output_assessed'
+  )),
+  outcome text not null check (outcome in ('correct','partial','incorrect')),
+  independence text not null check (independence in ('independent','supported','unknown')),
+  support_level text not null check (support_level in ('none','cue','hint','scaffold','worked_example','full_solution','unknown')),
+  assessment_key text not null check (char_length(assessment_key) between 1 and 128),
+  context_key text check (context_key is null or char_length(context_key) <= 128),
+  attempt_key text not null check (char_length(attempt_key) between 1 and 128),
+  occurred_at timestamptz not null default now(),
+  source text not null check (source in ('tutor_check','diagnostic','review','transfer','learner_output')),
+  schema_version integer not null default 1 check (schema_version = 1),
+  evidence_note text check (evidence_note is null or char_length(evidence_note) <= 240),
+  created_at timestamptz not null default now(),
+  constraint learning_evidence_events_attempt_unique unique (user_id, attempt_key),
+  constraint learning_evidence_events_independent_correct check (
+    independence <> 'independent' or (outcome = 'correct' and support_level = 'none')
+  )
+);
+create index if not exists learning_evidence_events_user_subject_concept_time_idx
+  on public.learning_evidence_events (user_id, subject_area, concept_key, occurred_at desc);
+create index if not exists learning_evidence_events_user_time_idx
+  on public.learning_evidence_events (user_id, occurred_at desc);
+alter table public.learning_evidence_events enable row level security;
+drop policy if exists learning_evidence_events_select_own on public.learning_evidence_events;
+create policy learning_evidence_events_select_own
+  on public.learning_evidence_events for select to authenticated
+  using ((select auth.uid()) = user_id);
+revoke all on public.learning_evidence_events from anon, authenticated;
+grant select on public.learning_evidence_events to authenticated;
+revoke insert, update, delete on public.learning_evidence_events from anon, authenticated;
+grant all on public.learning_evidence_events to service_role;
