@@ -122,16 +122,19 @@ Deno.serve(async (req: Request) => {
     const concepts = projectConcepts(history.rows);
     if (action === "review_queue") {
       const now = Date.now();
-      const queue = concepts.map(item => ({
-        subject_area: item.subject_area,
-        concept_key: item.concept_key,
-        concept: item.concept,
-        status: item.status,
-        last_outcome: item.last_outcome,
-        last_evidence_at: item.last_evidence_at,
-        due_at: reviewDueAt(item),
-      })).filter(item => item.due_at && Date.parse(item.due_at) <= now)
-        .sort((a,b) => Date.parse(a.due_at) - Date.parse(b.due_at)).slice(0, 40);
+      const queue = concepts.flatMap(item => {
+        const dueAt = reviewDueAt(item);
+        if (!dueAt || Date.parse(dueAt) > now) return [];
+        return [{
+          subject_area: item.subject_area,
+          concept_key: item.concept_key,
+          concept: item.concept,
+          status: item.status,
+          last_outcome: item.last_outcome,
+          last_evidence_at: item.last_evidence_at,
+          due_at: dueAt,
+        }];
+      }).sort((a,b) => Date.parse(a.due_at) - Date.parse(b.due_at)).slice(0, 40);
       return response({
         ok: true,
         review_policy: "r42-baseline-v1",
@@ -142,8 +145,14 @@ Deno.serve(async (req: Request) => {
       }, 200, origin, requestId);
     }
 
-    const counts = { secure: 0, developing: 0, unassessed: 0 };
-    for (const item of concepts) counts[item.status] = (counts[item.status] || 0) + 1;
+    const counts: Record<"secure" | "developing" | "unassessed", number> = {
+      secure: 0, developing: 0, unassessed: 0,
+    };
+    for (const item of concepts) {
+      if (item.status === "secure" || item.status === "developing" || item.status === "unassessed") {
+        counts[item.status] += 1;
+      }
+    }
     return response({
       ok: true,
       schema_version: 1,
