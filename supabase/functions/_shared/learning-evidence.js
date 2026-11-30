@@ -34,6 +34,7 @@ const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
 const isServerTimestamp = value => typeof value === "string"
   && Number.isFinite(Date.parse(value))
   && new Date(value).toISOString() === value;
+const isDatabaseTimestamp = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 
 /**
  * Only a server-verified eligibility decision may pass this check. Consent is
@@ -81,7 +82,7 @@ export function hasTrustedLearningRecordConsent(user, consentEvent) {
     && consentEvent.eligibility_policy_version === LEARNING_RECORD_ELIGIBILITY_POLICY_VERSION
     && safeText(consentEvent.eligibility_reference_id, 64).toLowerCase() === eligibilityReference
     && consentEvent.schema_version === 1
-    && isServerTimestamp(consentEvent.created_at);
+    && isDatabaseTimestamp(consentEvent.created_at);
 }
 
 export async function getLatestLearningRecordConsent(db, user) {
