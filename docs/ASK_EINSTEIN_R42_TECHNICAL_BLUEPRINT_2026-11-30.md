@@ -528,7 +528,7 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 | R42-002 | Supabase schema/policy inventory | R42-001 | **Complete 2026-11-30:** workspace state, existing tutor ledger, migrations and RLS mapped read-only |
 | R42-003 | Minimal event contract | R42-002 | **Design documented:** one append-only evidence table; no duplicate goals/path/diagnostic/mastery tables |
 | R42-004 | Additive migration (preview only) | R42-003 | **SQL proposal committed** at `supabase/r42/learning_evidence_events.sql`; proper CLI migration generation and isolated database validation are pending |
-| R42-005 | Learning-record Edge Function | R42-004 | **Source committed** at `supabase/functions/learning-record/index.ts`; JWT/RLS-scoped summary, review and export actions; full-history pagination added; not deployed |
+| R42-005 | Learning-record Edge Function | R42-004 | **Source committed** at `supabase/functions/learning-record/index.ts`; JWT/RLS-scoped summary, review and export actions; full-history pagination and fail-closed server-trusted consent gate added; not deployed |
 | R42-006 | Cross-thread mastery projection | R42-003 | **Shared deterministic projection committed**; stable tie-breaking uses assessment time, server-created time and event ID; full-history reader pages 500 rows at a time against a fixed snapshot; projections fail closed above 5,000 events |
 | R42-007 | Review scheduler | R42-006 | **Existing R41 schedule preserved** in the projection; no interval changes |
 | R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and patched** to send the active thread ID; exact Hostinger file/hash parity remains a pre-deployment gate |
@@ -607,3 +607,34 @@ The R42.1 isolated branch received a follow-up correctness pass after identifyin
 - The PR is still **Draft / Open / Unmerged**. It has not been released to production.
 - Current remaining gates: isolated Supabase migration/RLS/Edge Function integration (Pro plan required for the development branch), Deno type checking, authenticated end-to-end learner tests, and manual product/UI regression.
 
+
+
+---
+
+## 15. Child privacy and server-trusted consent gate — 2026-11-30
+
+A further security review identified that the application currently marks parent-managed learner accounts using Supabase `user_metadata.account_type`. That field is user-editable and must not be used as authorization evidence. The frontend already keeps parent-managed child Ask conversations and tutor state on-device rather than synchronizing them to the cloud.
+
+R42.1 therefore now fails closed for all new learning-record persistence and retrieval unless the authenticated Supabase user has these **server-controlled `app_metadata`** claims:
+
+- `account_type` is exactly `learner_minimum_age` or `adult_role_minimum_age`.
+- `learning_record_enabled` is boolean `true`.
+- `learning_record_consent` is boolean `true`.
+
+Any parent-managed-child signal in the trusted account type or the user-editable metadata/age band vetoes access. User-editable metadata can veto but can never grant consent or eligibility. The tutor's normal answer continues when the record is not enabled; only the optional evidence write is skipped. The learning-record read endpoint returns `403 LEARNING_RECORD_NOT_ENABLED` before querying the evidence table.
+
+**Important operational consequence:** these trusted app-metadata claims are not currently provisioned by the existing account creation flow. Therefore the R42 evidence feature is intentionally disabled for all current accounts until a separate server-side, reviewed eligibility/consent process is designed and approved. Do not manually set these claims on production accounts as a workaround. Guardian consent, child-data governance and applicable legal review remain prerequisites before any parent-managed child records can be enabled.
+
+The automated tests now cover:
+- A trusted, explicitly enabled and consented adult/learner account.
+- Rejection of consent flags placed only in user-editable metadata.
+- Veto of parent-managed-child metadata even when trusted adult flags are present.
+- Rejection of parent-managed account type.
+- Rejection when consent is missing.
+- Consent verification before any learner-record query.
+
+A review also found that the new reader Edge Function's Authorization-header regular expression had an over-escaped whitespace token. This is corrected to parse standard `Bearer <token>` headers and is protected by a regression assertion.
+
+### Deno CI type-checking
+
+The release-validation workflow now installs Deno 2 through the official `denoland/setup-deno@v2` action and runs `deno check --no-config` against both the existing `agent` Edge Function and the new `learning-record` function. This is a source/type check only; it does not deploy functions or contact the production database. The first workflow run with this step is the verification gate for the new setup.
