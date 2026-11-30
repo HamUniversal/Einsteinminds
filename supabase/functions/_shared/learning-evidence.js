@@ -4,6 +4,9 @@ export const REVIEW_INTERVALS_HOURS = {
   partial: 18,
   independentCorrect: [24, 72, 168, 336],
 };
+export const LEARNING_PROJECTION_PAGE_SIZE = 500;
+export const MAX_PROJECTION_EVENTS = 5000;
+const LEARNING_EVENT_COLUMNS = "id,thread_id,path_id,subject_area,concept_key,concept,event_type,outcome,independence,support_level,assessment_key,context_key,source,schema_version,evidence_note,occurred_at,created_at";
 export const ALLOWED_SUBJECTS = new Set([
   "mathematics","physics","chemistry","biology","earth-science","computer-science",
   "robotics-engineering","languages","history-civics","social-sciences","literature",
@@ -73,6 +76,56 @@ function compareLearningEvents(a, b) {
   const created = eventTimestamp(a.created_at || a.occurred_at) - eventTimestamp(b.created_at || b.occurred_at);
   if (created) return created;
   return String(a.id || "").localeCompare(String(b.id || ""));
+}
+
+/**
+ * Read a stable, bounded snapshot of a learner's complete evidence history.
+ * created_at is server-generated; freezing it at request start prevents rows
+ * added while the pages are being read from shifting offset pagination.
+ * The newest records are fetched first when the safety bound is exceeded.
+ */
+export async function fetchProjectionHistory(db, userId, options = {}) {
+  const pageSize = Math.max(1, Math.floor(Number(options.pageSize) || LEARNING_PROJECTION_PAGE_SIZE));
+  const maxRecords = Math.max(1, Math.floor(Number(options.maxRecords) || MAX_PROJECTION_EVENTS));
+  const snapshotAt = typeof options.snapshotAt === "string" ? options.snapshotAt : new Date().toISOString();
+  const rows = [];
+  let totalRecords = 0;
+  let offset = 0;
+
+  while (offset < maxRecords) {
+    const requested = Math.min(pageSize, maxRecords - offset);
+    const selection = offset === 0
+      ? db.from("learning_evidence_events").select(LEARNING_EVENT_COLUMNS, { count: "exact" })
+      : db.from("learning_evidence_events").select(LEARNING_EVENT_COLUMNS);
+    const { data, error, count } = await selection
+      .eq("user_id", userId)
+      .lte("created_at", snapshotAt)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + requested - 1);
+
+    if (error) return { rows: [], totalRecords, complete: false, snapshotAt, error };
+    const page = data || [];
+    if (offset === 0) {
+      if (!Number.isInteger(count)) {
+        return { rows: [], totalRecords: 0, complete: false, snapshotAt, error: { code: "COUNT_UNAVAILABLE" } };
+      }
+      totalRecords = count;
+    }
+    rows.push(...page);
+    offset += page.length;
+
+    if (rows.length >= totalRecords || page.length < requested) break;
+    if (!page.length) break;
+  }
+
+  return {
+    rows,
+    totalRecords,
+    complete: rows.length >= totalRecords,
+    snapshotAt,
+    error: null,
+  };
 }
 
 export function projectConcepts(events) {
