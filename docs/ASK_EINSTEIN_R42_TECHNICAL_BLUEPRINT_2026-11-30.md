@@ -528,17 +528,17 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 | R42-002 | Supabase schema/policy inventory | R42-001 | **Complete 2026-11-30:** workspace state, existing tutor ledger, migrations and RLS mapped read-only |
 | R42-003 | Minimal event contract | R42-002 | **Design documented:** one append-only evidence table; no duplicate goals/path/diagnostic/mastery tables |
 | R42-004 | Additive migration (preview only) | R42-003 | **SQL proposal committed** at `supabase/r42/learning_evidence_events.sql`; proper CLI migration generation and isolated database validation are pending |
-| R42-005 | Learning-record Edge Function | R42-004 | **Source committed** at `supabase/functions/learning-record/index.ts`; JWT/RLS read-only summary, review and export actions; not deployed |
-| R42-006 | Cross-thread mastery projection | R42-003 | **Shared deterministic projection committed** at `supabase/functions/_shared/learning-evidence.js`; fixture coverage added |
+| R42-005 | Learning-record Edge Function | R42-004 | **Source committed** at `supabase/functions/learning-record/index.ts`; JWT/RLS-scoped summary, review and export actions; full-history pagination added; not deployed |
+| R42-006 | Cross-thread mastery projection | R42-003 | **Shared deterministic projection committed**; stable tie-breaking uses assessment time, server-created time and event ID; full-history reader pages 500 rows at a time against a fixed snapshot; projections fail closed above 5,000 events |
 | R42-007 | Review scheduler | R42-006 | **Existing R41 schedule preserved** in the projection; no interval changes |
 | R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and patched** to send the active thread ID; exact Hostinger file/hash parity remains a pre-deployment gate |
 | R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | Not started; API/UI integration and desktop/mobile acceptance required |
-| R42-010 | Export and deletion | R42-004, R42-005 | **Read-only evidence export endpoint implemented**; account-level deletion flow deferred pending retention/consent policy |
-| R42-011 | Full regression and preview acceptance | R42-001–010 | **Core Node fixture assertions passed in an isolated local harness**; the committed CI script (including source guards) and Supabase preview integration tests have not yet been run |
+| R42-010 | Export and deletion | R42-004, R42-005 | **Read-only evidence export implemented** with stable `snapshot_at` pagination; account-level deletion remains deferred pending retention/consent policy |
+| R42-011 | Full regression and preview acceptance | R42-001–010 | **Expanded Node 22 harness passed locally** for privacy, idempotency, distinctness, deterministic ordering, mastery/review rules, multi-page reads, snapshot filters, page failures, missing counts and cap handling. Committed integration guards and GitHub Actions still require a PR run; Supabase preview integration remains blocked by the current plan |
 | R42-012 | Production release proposal | R42-011 | Not started; separate approval package required |
 
 
-**Preview environment gate:** Supabase reports that creating a development branch costs **US$0.01344 per hour** while it exists. The preview branch has not been created because explicit cost approval is required. Do not apply the SQL proposal or deploy the Edge Function to production as a substitute.
+**Preview environment gate:** the user approved the disclosed **US$0.01344/hour** branch rate, but Supabase rejected branch creation because development branching is available only on the Pro plan or above. No preview branch or branch charge was created. Do not apply the SQL proposal or deploy the Edge Function to production as a substitute.
 
 ---
 
@@ -579,3 +579,21 @@ This blueprint does not authorize or implement:
 The first engineering action after this planning branch is a read-only source, schema and deployment reconciliation report. The migration and code phases start only after that report resolves the existing state and compatibility assumptions.
 
 **Technical definition of done:** every displayed learning status can be traced to authenticated, deduplicated evidence; every write is owner-scoped; the tutor remains compatible; the interface remains usable; and the entire release can be previewed and rolled back without deleting prior learner history.
+
+
+---
+
+## 14. R42.1 GitHub-only validation addendum — 2026-11-30
+
+The R42.1 isolated branch received a follow-up correctness pass after identifying that the initial read endpoint calculated projections from a single 500-row page. The implementation now:
+
+- Loads the learner's entire as-of evidence history in deterministic pages of 500, up to a hard limit of 5,000 events.
+- Filters every page to the same server-created `created_at` snapshot and orders by `created_at DESC, id DESC`, so rows added during pagination cannot shift the page boundaries.
+- Requires an exact count on the first page. Missing counts, query errors or an exceeded history limit cannot produce a partial mastery or review result.
+- Returns an explicit `HISTORY_LIMIT_EXCEEDED` response rather than presenting a partial projection when the complete history exceeds the 5,000-event bound.
+- Uses deterministic event ordering by assessment timestamp, server-created timestamp and event ID when multiple events share a timestamp.
+- Adds stable `snapshot_at` to export pagination; clients should pass the returned value unchanged when requesting the next offset.
+
+**Local verification:** the helper and pagination behavior were exercised in a temporary Node.js 22 harness. The tested cases passed: privacy minimization, idempotency, cross-thread distinctness/deduplication, mastery threshold, streak reset, review intervals, timestamp tie ordering, multi-page reads, frozen snapshot filters, read failures, missing exact counts and fail-closed cap handling. This is not a claim that GitHub Actions or a Supabase deployment test has run.
+
+**Still pending:** run the committed validation script in GitHub Actions; run Deno/Edge Function type checks; generate a proper Supabase CLI migration; validate RLS and server-side writes against an isolated Supabase database; and test authenticated summary/review/export calls end to end. The Supabase development branch gate remains blocked by the current project plan. Production remains untouched.
