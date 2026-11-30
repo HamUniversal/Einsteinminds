@@ -536,7 +536,7 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 | R42-006 | Cross-thread mastery projection | R42-003 | **Shared deterministic projection committed**; stable tie-breaking uses assessment time, server-created time and event ID; full-history reader pages 500 rows at a time against a fixed snapshot; projections fail closed above 5,000 events |
 | R42-007 | Review scheduler | R42-006 | **Existing R41 schedule preserved** in the projection; no interval changes |
 | R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and patched** to send the active thread ID; exact Hostinger file/hash parity remains a pre-deployment gate |
-| R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | Existing Ask already has compact expandable Insights/Pathway/Diagnostic tools and a responsive grid. **R42 evidence-summary/review data integration deferred** until trusted consent provisioning and isolated Supabase validation; do not expose a disabled or unverified panel |
+| R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | **Gated branch UI integration committed:** Settings exposes an explicit, unchecked consent action only when the server returns verified eligibility plus a notice text/hash match and enabled enrollment flag; Ask fetches cross-thread summary only for active consent and review queue only when its mastery panel is opened. Ineligible, unconfigured, unavailable and supervised-child cases remain hidden. Hosted preview and manual accessibility acceptance remain pending |
 | R42-010 | Export and deletion | R42-004, R42-005 | **Read-only evidence export implemented** with stable `snapshot_at` pagination; account-level deletion remains deferred pending retention/consent policy |
 | R42-011 | Full regression and preview acceptance | R42-001–010 | **GitHub Actions validation passed on PR #18 (run #64, 2026-11-30):** Deno check of the new learning-record Edge Function/shared helper, release-file/JavaScript validation, R41 tutor regression and expanded R42 evidence/consent/pagination tests all succeeded. Netlify deploy-preview status also succeeded. Full type-check of the existing `agent` file is not clean due unrelated legacy diagnostics; the R42 state-union access was safely narrowed. Supabase preview integration remains blocked by the current plan |
 | R42-012 | Production release proposal | R42-011 | Not started; separate approval package required |
@@ -678,3 +678,33 @@ The PostgreSQL harness is a real database execution using Supabase-compatible fi
 - PR #18 must remain Draft/Open/Unmerged. No merge or production release is authorized by this blueprint.
 
 **Next gate:** complete approved eligibility and consent UX/policy, provision an isolated Supabase preview environment, generate a proper CLI migration, apply and inspect it only in preview, run security advisors and authenticated RLS/service-role integration tests, then wire the data into the compact Ask workspace and complete manual accessibility/product acceptance.
+
+
+---
+
+## 17. Server-gated Settings and Ask workspace integration — 2026-11-30
+
+The R42 branch now includes client plumbing for the previously deferred consent and learner-record interface, behind server-authoritative gates.
+
+### 17.1 Consent notice handoff
+- `learning-record-consent` status reports `eligibility_verified` and `consent_available`.
+- It returns the exact notice text, policy version and notice hash only when the authenticated account passes trusted eligibility, the workflow environment flag is enabled, a bounded notice text is configured, and SHA-256 of that exact text matches the configured hash.
+- The grant action independently recomputes the configured text hash and compares the client-supplied hash. A missing or mismatched notice fails closed.
+- The client checkbox defaults unchecked and requires an affirmative action. The notice is inserted with textContent, not interpreted as HTML.
+- Withdrawal remains available for a previously granted account even when the enrollment notice/configuration is no longer available.
+
+### 17.2 Ask integration
+- Ask checks the consent status on entry; only an active server-confirmed consent loads the R42 summary.
+- The existing compact Learning progress panel receives a separate, clearly labeled cross-session evidence block. Existing per-thread mastery remains intact and is not overwritten.
+- Detailed review items are fetched only when the learner opens the mastery panel.
+- A due review offers a learner-initiated fresh question; it does not start automatically.
+- After a successful interactive-tutor turn, the summary refreshes without an additional AI/provider call.
+- Record-service failure does not replace, remove or invalidate a successful tutor response.
+- Supervised/parent-managed sessions are excluded from R42 UI requests, in addition to the server-side eligibility veto.
+
+### 17.3 Visibility and current operating state
+The Settings section is not rendered unless the backend explicitly returns a valid consent notice handoff or a previously granted decision that can be withdrawn. If the Edge Function/table is unavailable, eligibility is unverified, the workflow flag is off, the notice text/hash pair is absent or mismatched, or the account is supervised, the enrollment UI remains hidden. Ask remains usable independently.
+
+The local Supabase CI test uses an explicitly synthetic notice fixture to validate notice delivery and hash enforcement. It is not approved product copy and is not present in any hosted secret. Production eligibility, notice, hash and enrollment configuration remain unset. No R42 table or Edge Function is deployed to the hosted project.
+
+**Still pending:** hosted isolated Supabase environment, approved production eligibility and notice processes, hosted project integration, retention/deletion controls, child/guardian pathway, manual responsive/accessibility testing, and separate release approval.

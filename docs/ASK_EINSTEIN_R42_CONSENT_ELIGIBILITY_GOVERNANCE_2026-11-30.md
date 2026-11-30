@@ -31,12 +31,16 @@ The R42.1 branch currently contains source for:
 
 The following are **not implemented or validated**:
 
-- User-facing consent and withdrawal screens or integration from account Settings.
 - The trusted eligibility/age-verification process that provisions the required eligibility marker and reference.
-- An approved final consent notice and its configured SHA-256 environment value.
-- An approved environment setting to enable enrollment; the workflow switch must remain unset/false.
+- An approved final consent notice and its production SHA-256 environment value.
+- Production authorization to enable enrollment; the production workflow switch must remain unset/false.
 - A verifiable guardian-authorization process for a child.
-- Authenticated database, RLS, service-role, or end-to-end acceptance tests against an isolated preview database.
+- A hosted Supabase preview project and hosted project-specific Auth/RLS/service-role acceptance.
+- Reviewed retention/deletion behavior and manual desktop/mobile/accessibility acceptance.
+
+The branch now contains a **server-gated Settings/Ask integration scaffold**. The Settings grant control is rendered only when the server confirms trusted eligibility and returns the exact notice text with a matching configured SHA-256 hash while the enrollment flag is enabled. The checkbox starts unchecked. The Ask cross-session mastery and review display is loaded only when the server confirms active consent. Parent-managed/supervised sessions are excluded on the client and remain vetoed server-side. If the endpoint, schema, notice or eligibility is unavailable, the panel stays hidden and ordinary tutoring continues.
+
+The local Supabase integration harness uses a clearly marked CI-only notice fixture to exercise this workflow. That fixture is not the product's approved consent notice and is never deployed to the hosted Einstein Minds project.
 
 The Supabase organization is on the Free plan and the project has no isolated development branch; only its existing `main` branch is listed. The SQL remains a preview-only proposal and neither new Edge Function is deployed.
 
@@ -131,7 +135,7 @@ The `learning-record-consent` Edge Function:
 - Allows the authenticated owner to withdraw. It sets the trusted `learning_record_consent_blocked` deny marker before appending a withdrawal event. The deny marker only blocks access; it never grants consent.
 - Does not use an Auth metadata consent flag to grant access. The durable ledger event remains authoritative.
 
-The consent enrollment switch must remain unset/false and the approved notice hash must remain unconfigured until the actual notice, eligibility process, database migration, security tests, and user-facing experience have been reviewed. The code's policy-version constants are implementation identifiers, not proof that a legal notice has been approved.
+The production consent enrollment switch must remain unset/false and the approved notice text/hash must remain unconfigured until the actual notice, eligibility process, hosted preview migration, security tests, and user-facing experience have been reviewed. The Settings endpoint now exposes notice text only when `LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED=true`, `LEARNING_RECORD_CONSENT_NOTICE_TEXT` is present, and its SHA-256 equals `LEARNING_RECORD_CONSENT_NOTICE_SHA256`. The grant endpoint independently recomputes and verifies that same text/hash pair. This is a technical gate, not proof that a legal notice has been approved. The CI-only fixture must not be copied to production.
 
 Only a reviewed server-side eligibility process may set eligibility metadata. Only the authenticated consent function may set the withdrawal deny marker. Never manually enable production eligibility or consent metadata to unblock tests.
 
