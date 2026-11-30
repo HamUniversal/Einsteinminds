@@ -228,8 +228,9 @@ const schemaProposal = fs.readFileSync("supabase/r42/learning_evidence_events.sq
 const workflowSource = fs.readFileSync(".github/workflows/validate-release.yml", "utf8");
 assert.ok(agentSource.includes("hasTrustedLearningRecordConsent(user)"), "Agent event writes require server-trusted consent.");
 assert.ok(recordFunction.includes("hasTrustedLearningRecordConsent(user)"), "Learning-record reads require server-trusted consent.");
+assert.ok(recordFunction.indexOf("hasTrustedLearningRecordConsent(user)") < recordFunction.indexOf('db.from("learning_evidence_events")'), "Consent must be verified before a learner-record query.");
 assert.ok(recordFunction.includes(String.raw`replace(/^Bearer\s+/i, "")`), "Bearer token parsing must match normal Authorization headers.");
-assert.ok(agentSource.includes('import { buildTutorEvidenceEvent } from "../_shared/learning-evidence.js";'));
+assert.ok(agentSource.includes('import { buildTutorEvidenceEvent, hasTrustedLearningRecordConsent } from "../_shared/learning-evidence.js";'));
 assert.ok(agentSource.includes("threadId:body?.thread_id"));
 assert.ok(agentSource.includes('serverDb.from("learning_evidence_events")'));
 assert.ok(agentSource.includes('upsert(evidenceEvent,{onConflict:"user_id,attempt_key",ignoreDuplicates:true})'));
