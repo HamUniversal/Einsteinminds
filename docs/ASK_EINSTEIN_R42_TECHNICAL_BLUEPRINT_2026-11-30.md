@@ -659,9 +659,11 @@ The consent switch must remain unset/false and the notice hash unconfigured unti
 
 ### 15.5 Verification status
 
-Automated source-level tests cover valid self-consent, missing consent, withdrawal, mismatched owner/actor, obsolete policy, invalid notice hash, wrong eligibility reference, invalid timestamp, child veto, blocked-account override, latest-event ordering, DB query failure, insert-only grants and idempotency. GitHub Actions type-checks both new Edge Functions and runs existing R41 plus R42 regression assertions.
+Automated tests cover valid self-consent, missing consent, withdrawal, mismatched owner/actor, obsolete policy, invalid notice hash, wrong eligibility reference, invalid timestamp, child veto, blocked-account override, latest-event ordering, DB query failure, insert-only grants and idempotency.
 
-These are **unit/static CI tests**. They do not replace migration execution, real JWT/RLS checks, service-role tests, multiple test users, browser testing or screen-reader acceptance against a real preview project.
+GitHub Actions now also starts a disposable PostgreSQL 17 service, applies the R42 SQL proposal and validates RLS, explicit role grants, cross-user evidence visibility, client write denial, service-role append-only privileges, server-only consent-sequence access, and latest-consent event ordering. Run #117 passed this database harness alongside both Edge Function Deno type checks, release validation, R41 tutor regressions and the R42 test suite.
+
+The PostgreSQL harness is a real database execution using Supabase-compatible fixture roles and an `auth.uid()` shim. It does **not** validate Supabase Auth JWT issuance/refresh, Supabase Data API settings, real Edge Function secrets, or deployed service-role/API behavior. It does not replace migration execution and authenticated integration testing against an isolated Supabase preview project, nor browser, screen-reader and real-device acceptance.
 
 ---
 
@@ -672,7 +674,7 @@ These are **unit/static CI tests**. They do not replace migration execution, rea
 - The root Ask frontend sends the active thread ID and preserves the existing compact learning-tools layout. R42 summary/review data is not wired into the UI.
 - The Supabase organization is on the Free plan. Only the existing `main` branch is available; no isolated R42 database exists.
 - No migration has been applied, no new Edge Function has been deployed, no authenticated database/RLS end-to-end acceptance has been run, and no production systems have been changed.
-- The release-validation workflow type-checks both `learning-record` and `learning-record-consent` under Deno 2 and runs R41/R42 source regression scripts. The full pre-existing `agent` type check still reports unrelated legacy diagnostics and is intentionally not broadened in this R42 change.
+- The release-validation workflow type-checks both `learning-record` and `learning-record-consent` under Deno 2; runs R41/R42 source regression scripts; and creates a disposable PostgreSQL 17 service to execute the proposed DDL, RLS, grants, user-isolation and append-only checks (run #117 passed). The full pre-existing `agent` type check still reports unrelated legacy diagnostics and is intentionally not broadened in this R42 change.
 - PR #18 must remain Draft/Open/Unmerged. No merge or production release is authorized by this blueprint.
 
 **Next gate:** complete approved eligibility and consent UX/policy, provision an isolated Supabase preview environment, generate a proper CLI migration, apply and inspect it only in preview, run security advisors and authenticated RLS/service-role integration tests, then wire the data into the compact Ask workspace and complete manual accessibility/product acceptance.
