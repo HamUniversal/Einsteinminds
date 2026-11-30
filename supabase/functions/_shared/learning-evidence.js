@@ -24,6 +24,31 @@ const ALLOWED_SOURCES = new Set(["tutor_check","diagnostic","review","transfer",
 export const safeText = (value, max = 160) => typeof value === "string"
   ? value.replace(/\u0000/g, "").replace(/\s+/g, " ").trim().slice(0, max)
   : "";
+
+const TRUSTED_RECORD_ACCOUNT_TYPES = new Set(["learner_minimum_age", "adult_role_minimum_age"]);
+
+/**
+ * Learning-record persistence is disabled unless an administrator has set
+ * explicit server-controlled app_metadata flags after the relevant consent
+ * and account-eligibility checks. User-editable user_metadata can only veto
+ * access for a supervised-child signal; it can never grant access.
+ */
+export function hasTrustedLearningRecordConsent(user) {
+  const appMetadata = user?.app_metadata && typeof user.app_metadata === "object"
+    ? user.app_metadata : {};
+  const userMetadata = user?.user_metadata && typeof user.user_metadata === "object"
+    ? user.user_metadata : {};
+  const trustedAccountType = safeText(appMetadata.account_type, 64).toLowerCase();
+  const userAccountType = safeText(userMetadata.account_type, 64).toLowerCase();
+  const userAgeBand = safeText(userMetadata.age_band, 64).toLowerCase();
+  const supervisedChildSignal = trustedAccountType === "parent_managed_child"
+    || userAccountType === "parent_managed_child"
+    || userAgeBand === "parent_managed";
+  return appMetadata.learning_record_enabled === true
+    && appMetadata.learning_record_consent === true
+    && TRUSTED_RECORD_ACCOUNT_TYPES.has(trustedAccountType)
+    && !supervisedChildSignal;
+}
 export const normalizeConceptKey = (subject, concept) => {
   const s = safeText(subject, 40).toLowerCase();
   const c = safeText(concept, 160).normalize("NFKC").toLowerCase()
