@@ -240,6 +240,21 @@ assert.ok(agentSource.includes("threadId:body?.thread_id"));
 assert.ok(agentSource.includes('serverDb.from("learning_evidence_events")'));
 assert.ok(agentSource.includes('upsert(evidenceEvent,{onConflict:"user_id,attempt_key",ignoreDuplicates:true})'));
 assert.ok(frontendSource.includes('thread_id: tutoring ? state.activeAskThreadId : undefined'));
+
+const toolsPanelIndex = frontendSource.indexOf('<details class="ask-tools-panel" id="askToolsPanel"');
+const toolsGridIndex = frontendSource.indexOf('<div class="ask-tools-grid">', toolsPanelIndex);
+const askLogIndex = frontendSource.indexOf('<div class="ask-log" id="askLog">', toolsPanelIndex);
+const composerIndex = frontendSource.indexOf('<div class="composer">', askLogIndex);
+assert.ok(toolsPanelIndex >= 0 && toolsGridIndex > toolsPanelIndex, "Compact learning-tools shell must exist.");
+for (const panelId of ["askMasteryPanel", "askInsightsPanel", "askPathwayPanel", "askDiagnosticPanel"]) {
+  const panelIndex = frontendSource.indexOf('id="' + panelId + '"', toolsGridIndex);
+  assert.ok(panelIndex > toolsGridIndex && panelIndex < askLogIndex, panelId + " must remain inside the learning-tools shell before the chat log.");
+}
+assert.ok(askLogIndex > toolsGridIndex && composerIndex > askLogIndex, "Chat log and composer must remain outside and after the bounded learning-tools grid.");
+assert.ok(frontendSource.includes(".ask-tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"), "Learning tools use the compact desktop grid.");
+assert.ok(frontendSource.includes("max-height:min(34vh,18rem)"), "The learning-tools grid must stay vertically bounded.");
+assert.ok(frontendSource.includes("@media(max-width:700px){.ask-tools-grid{grid-template-columns:minmax(0,1fr)"), "Learning tools collapse to one column on mobile.");
+
 assert.ok(recordFunction.includes("db.auth.getUser(token)"));
 assert.ok(evidenceSource.includes('.eq("user_id", userId)'));
 assert.ok(recordFunction.includes("fetchProjectionHistory(db, user.id)"));
