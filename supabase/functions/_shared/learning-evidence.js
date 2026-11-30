@@ -34,9 +34,6 @@ const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
 const isServerTimestamp = value => typeof value === "string"
   && Number.isFinite(Date.parse(value))
   && new Date(value).toISOString() === value;
-const isServerTimestamp = value => typeof value === "string"
-  && Number.isFinite(Date.parse(value))
-  && new Date(value).toISOString() === value;
 
 /**
  * Only a server-verified eligibility decision may pass this check. Consent is
