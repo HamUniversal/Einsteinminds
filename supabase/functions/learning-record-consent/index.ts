@@ -1,0 +1,211 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  getLatestLearningRecordConsent,
+  hasTrustedLearningRecordEligibility,
+  LEARNING_RECORD_CONSENT_POLICY_VERSION,
+  LEARNING_RECORD_PURPOSE,
+  UUID_PATTERN,
+} from "../_shared/learning-evidence.js";
+
+const ALLOWED_ORIGINS = new Set([
+  "https://einsteinminds.com",
+  "https://www.einsteinminds.com",
+  "http://localhost:8888",
+]);
+const CONSENT_COLUMNS = "id,user_id,actor_user_id,actor_type,decision,purpose,consent_policy_version,notice_sha256,eligibility_policy_version,eligibility_reference_id,idempotency_key,schema_version,created_at";
+
+function allowedOrigin(origin: string | null) {
+  if (!origin || ALLOWED_ORIGINS.has(origin)) return true;
+  try {
+    const url = new URL(origin);
+    return url.protocol === "https:" && !url.port && url.hostname.endsWith(".hostingersite.com");
+  } catch { return false; }
+}
+function headers(origin: string | null) {
+  return {
+    "Access-Control-Allow-Origin": origin && allowedOrigin(origin) ? origin : "https://einsteinminds.com",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, idempotency-key",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  };
+}
+function response(data: Record<string, unknown>, status: number, origin: string | null, requestId: string) {
+  return new Response(JSON.stringify({ ...data, request_id: requestId }), { status, headers: headers(origin) });
+}
+function fail(error: string, code: string, status: number, origin: string | null, requestId: string) {
+  return response({ ok: false, error, code }, status, origin, requestId);
+}
+function validHash(value: string) {
+  return /^[0-9a-f]{64}$/i.test(value);
+}
+
+Deno.serve(async (req: Request) => {
+  const requestId = crypto.randomUUID();
+  const origin = req.headers.get("Origin");
+  if (!allowedOrigin(origin)) return fail("Origin not allowed.", "ORIGIN_NOT_ALLOWED", 403, origin, requestId);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
+  if (req.method !== "POST") return fail("Method not allowed.", "METHOD_NOT_ALLOWED", 405, origin, requestId);
+
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  if (!token) return fail("Sign in to manage your learning-record permission.", "AUTH_REQUIRED", 401, origin, requestId);
+  const idempotencyKey = (req.headers.get("Idempotency-Key") || "").trim();
+  let raw = "";
+  try { raw = await req.text(); } catch {
+    return fail("Request body could not be read.", "INVALID_BODY", 400, origin, requestId);
+  }
+  if (raw.length > 4000) return fail("Request is too large.", "PAYLOAD_TOO_LARGE", 413, origin, requestId);
+  let body: any;
+  try { body = JSON.parse(raw); } catch {
+    return fail("Invalid JSON.", "INVALID_JSON", 400, origin, requestId);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return fail("Invalid request.", "INVALID_REQUEST", 400, origin, requestId);
+  }
+  const allowedKeys = new Set(["action", "confirmed", "policy_version", "notice_sha256"]);
+  if (Object.keys(body).some(key => !allowedKeys.has(key))) {
+    return fail("Unsupported request fields.", "INVALID_REQUEST_FIELDS", 400, origin, requestId);
+  }
+  const action = typeof body.action === "string" ? body.action.trim().toLowerCase() : "";
+  if (!["status", "grant", "withdraw"].includes(action)) {
+    return fail("Unsupported consent action.", "INVALID_ACTION", 400, origin, requestId);
+  }
+  if (action !== "status" && !UUID_PATTERN.test(idempotencyKey)) {
+    return fail("A valid Idempotency-Key is required.", "IDEMPOTENCY_KEY_REQUIRED", 400, origin, requestId);
+  }
+
+  const url = Deno.env.get("SUPABASE_URL") || "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!url || !serviceKey) {
+    return fail("Consent service is not configured.", "SERVICE_CONFIG", 503, origin, requestId);
+  }
+
+  try {
+    const adminDb = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: authData, error: authError } = await adminDb.auth.getUser(token);
+    if (authError || !authData?.user) {
+      return fail("Your session is invalid or expired.", "INVALID_SESSION", 401, origin, requestId);
+    }
+    const userId = authData.user.id;
+    const { data: freshData, error: freshError } = await adminDb.auth.admin.getUserById(userId);
+    if (freshError || !freshData?.user) {
+      return fail("Your account eligibility could not be verified.", "ELIGIBILITY_LOOKUP_FAILED", 503, origin, requestId);
+    }
+    const user = freshData.user;
+    const latest = await getLatestLearningRecordConsent(adminDb, user);
+    if (latest.error) {
+      console.error("Consent status lookup failed", { requestId, code: latest.error.code });
+      return fail("Your learning-record permission could not be verified.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
+    }
+
+    if (action === "status") {
+      return response({
+        ok: true,
+        enabled: latest.enabled,
+        decision: latest.event?.decision || "none",
+        reason: !hasTrustedLearningRecordEligibility(user)
+          ? "ELIGIBILITY_NOT_VERIFIED"
+          : latest.enabled ? "CONSENT_ACTIVE" : "CONSENT_NOT_ACTIVE",
+      }, 200, origin, requestId);
+    }
+
+    const { data: priorRequest, error: priorError } = await adminDb
+      .from("learning_record_consent_events")
+      .select(CONSENT_COLUMNS)
+      .eq("user_id", userId)
+      .eq("idempotency_key", idempotencyKey)
+      .maybeSingle();
+    if (priorError) {
+      console.error("Consent idempotency lookup failed", { requestId, code: priorError.code });
+      return fail("Your consent request could not be verified.", "CONSENT_LOOKUP_FAILED", 503, origin, requestId);
+    }
+    if (priorRequest) {
+      if (priorRequest.decision !== (action === "grant" ? "granted" : "withdrawn")) {
+        return fail("This Idempotency-Key was already used for a different action.", "IDEMPOTENCY_KEY_REUSED", 409, origin, requestId);
+      }
+      const replay = await getLatestLearningRecordConsent(adminDb, user);
+      if (replay.error) return fail("Your learning-record permission could not be verified.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
+      return response({ ok: true, replayed: true, enabled: replay.enabled, decision: replay.event?.decision || "none" }, 200, origin, requestId);
+    }
+
+    if (action === "grant") {
+      if (Deno.env.get("LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED") !== "true") {
+        return fail("Consent enrollment has not been enabled by the administrator.", "CONSENT_ENROLLMENT_DISABLED", 503, origin, requestId);
+      }
+      if (!hasTrustedLearningRecordEligibility(user)) {
+        return fail("This account has not completed the required eligibility checks.", "ELIGIBILITY_NOT_VERIFIED", 403, origin, requestId);
+      }
+      if (latest.enabled) {
+        return response({ ok: true, enabled: true, already_enabled: true }, 200, origin, requestId);
+      }
+      const expectedNoticeHash = (Deno.env.get("LEARNING_RECORD_CONSENT_NOTICE_SHA256") || "").trim().toLowerCase();
+      const suppliedNoticeHash = typeof body.notice_sha256 === "string" ? body.notice_sha256.trim().toLowerCase() : "";
+      if (!validHash(expectedNoticeHash) || suppliedNoticeHash !== expectedNoticeHash) {
+        return fail("The approved consent notice is not configured or does not match.", "CONSENT_NOTICE_NOT_CONFIGURED", 503, origin, requestId);
+      }
+      if (body.confirmed !== true || body.policy_version !== LEARNING_RECORD_CONSENT_POLICY_VERSION) {
+        return fail("Explicit consent to the current notice is required.", "CONSENT_CONFIRMATION_REQUIRED", 400, origin, requestId);
+      }
+      const event = {
+        user_id: userId,
+        actor_user_id: userId,
+        actor_type: "self",
+        decision: "granted",
+        purpose: LEARNING_RECORD_PURPOSE,
+        consent_policy_version: LEARNING_RECORD_CONSENT_POLICY_VERSION,
+        notice_sha256: expectedNoticeHash,
+        eligibility_policy_version: user.app_metadata.learning_record_eligibility_policy_version,
+        eligibility_reference_id: user.app_metadata.learning_record_eligibility_reference,
+        idempotency_key: idempotencyKey,
+        schema_version: 1,
+      };
+      const { error: insertError } = await adminDb
+        .from("learning_record_consent_events")
+        .insert(event);
+      if (insertError) {
+        console.error("Consent grant append failed", { requestId, code: insertError.code });
+        return fail("Your consent could not be recorded. Learning records remain disabled.", "CONSENT_WRITE_FAILED", 503, origin, requestId);
+      }
+      const after = await getLatestLearningRecordConsent(adminDb, user);
+      if (after.error) return fail("Consent was recorded but its status could not be verified. Please retry status.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
+      return response({ ok: true, enabled: after.enabled, decision: after.event?.decision || "none" }, 200, origin, requestId);
+    }
+
+    // Withdrawal does not depend on current eligibility or the current notice
+    // hash. It is allowed for the authenticated owner whenever a grant exists.
+    const latestEvent = latest.event;
+    if (!latestEvent || latestEvent.decision !== "granted"
+      || latestEvent.user_id !== userId || latestEvent.actor_user_id !== userId) {
+      return response({ ok: true, enabled: false, already_withdrawn: true }, 200, origin, requestId);
+    }
+    const withdrawal = {
+      user_id: userId,
+      actor_user_id: userId,
+      actor_type: "self",
+      decision: "withdrawn",
+      purpose: LEARNING_RECORD_PURPOSE,
+      consent_policy_version: latestEvent.consent_policy_version,
+      notice_sha256: latestEvent.notice_sha256,
+      eligibility_policy_version: latestEvent.eligibility_policy_version,
+      eligibility_reference_id: latestEvent.eligibility_reference_id,
+      idempotency_key: idempotencyKey,
+      schema_version: 1,
+    };
+    const { error: withdrawError } = await adminDb
+      .from("learning_record_consent_events")
+      .insert(withdrawal);
+    if (withdrawError) {
+      console.error("Consent withdrawal append failed", { requestId, code: withdrawError.code });
+      return fail("Your withdrawal could not be recorded. Please retry; the system has not confirmed a change.", "CONSENT_WITHDRAWAL_FAILED", 503, origin, requestId);
+    }
+    const after = await getLatestLearningRecordConsent(adminDb, user);
+    if (after.error) return fail("Withdrawal was recorded but its status could not be verified. Please retry status.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
+    return response({ ok: true, enabled: after.enabled, decision: after.event?.decision || "none" }, 200, origin, requestId);
+  } catch (error) {
+    console.error("Learning-record consent request failed", { requestId, error: String(error).slice(0, 240) });
+    return fail("Consent service temporarily unavailable.", "INTERNAL_ERROR", 500, origin, requestId);
+  }
+});
