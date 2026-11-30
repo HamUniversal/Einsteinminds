@@ -527,15 +527,18 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 | R42-001 | Production/source parity report | None | **Complete 2026-11-30:** live agent/preview versions and source fingerprints reconciled |
 | R42-002 | Supabase schema/policy inventory | R42-001 | **Complete 2026-11-30:** workspace state, existing tutor ledger, migrations and RLS mapped read-only |
 | R42-003 | Minimal event contract | R42-002 | **Design documented:** one append-only evidence table; no duplicate goals/path/diagnostic/mastery tables |
-| R42-004 | Additive migration (preview only) | R42-003 | Not started; requires local migration generation and preview validation |
-| R42-005 | Learning-record Edge Function | R42-004 | Not started; JWT/ownership/idempotency tests required |
-| R42-006 | Cross-thread mastery projection | R42-003 | Not started; legacy per-thread ledger compatibility required |
-| R42-007 | Review scheduler | R42-006 | Not started; preserve existing intervals initially |
-| R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and reviewed:** exact Hostinger file/hash parity remains a pre-deployment gate |
-| R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | Not started; desktop/mobile acceptance required |
-| R42-010 | Export and deletion | R42-004, R42-005 | Not started; scope, audit and privacy tests required |
-| R42-011 | Full regression and preview acceptance | R42-001–010 | Not started; release checklist required |
+| R42-004 | Additive migration (preview only) | R42-003 | **SQL proposal committed** at `supabase/r42/learning_evidence_events.sql`; proper CLI migration generation and isolated database validation are pending |
+| R42-005 | Learning-record Edge Function | R42-004 | **Source committed** at `supabase/functions/learning-record/index.ts`; JWT/RLS read-only summary, review and export actions; not deployed |
+| R42-006 | Cross-thread mastery projection | R42-003 | **Shared deterministic projection committed** at `supabase/functions/_shared/learning-evidence.js`; fixture coverage added |
+| R42-007 | Review scheduler | R42-006 | **Existing R41 schedule preserved** in the projection; no interval changes |
+| R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and patched** to send the active thread ID; exact Hostinger file/hash parity remains a pre-deployment gate |
+| R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | Not started; API/UI integration and desktop/mobile acceptance required |
+| R42-010 | Export and deletion | R42-004, R42-005 | **Read-only evidence export endpoint implemented**; account-level deletion flow deferred pending retention/consent policy |
+| R42-011 | Full regression and preview acceptance | R42-001–010 | **Node fixture tests pass locally**; CI and Supabase preview integration tests pending |
 | R42-012 | Production release proposal | R42-011 | Not started; separate approval package required |
+
+
+**Preview environment gate:** Supabase reports that creating a development branch costs **US$0.01344 per hour** while it exists. The preview branch has not been created because explicit cost approval is required. Do not apply the SQL proposal or deploy the Edge Function to production as a substitute.
 
 ---
 
