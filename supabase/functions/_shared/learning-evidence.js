@@ -26,6 +26,12 @@ export const safeText = (value, max = 160) => typeof value === "string"
   : "";
 
 const TRUSTED_RECORD_ACCOUNT_TYPES = new Set(["learner_minimum_age", "adult_role_minimum_age"]);
+const LEARNING_RECORD_CONSENT_POLICY_VERSION = "r42-learning-record-v1";
+const LEARNING_RECORD_ELIGIBILITY_POLICY_VERSION = "r42-eligibility-v1";
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const isServerTimestamp = value => typeof value === "string"
+  && Number.isFinite(Date.parse(value))
+  && new Date(value).toISOString() === value;
 
 /**
  * Learning-record persistence is disabled unless an administrator has set
@@ -44,9 +50,26 @@ export function hasTrustedLearningRecordConsent(user) {
   const supervisedChildSignal = trustedAccountType === "parent_managed_child"
     || userAccountType === "parent_managed_child"
     || userAgeBand === "parent_managed";
+  const consentRecordId = safeText(appMetadata.learning_record_consent_record_id, 64);
+  const consentActorId = safeText(appMetadata.learning_record_consent_actor_user_id, 64);
+  const userId = safeText(user?.id, 64);
+  // These provenance claims are a minimum runtime gate, not a substitute for
+  // the durable consent ledger. Only a reviewed server-side workflow may set them.
+  const consentProvenanceValid = UUID_PATTERN.test(consentRecordId)
+    && appMetadata.learning_record_consent_state === "active"
+    && appMetadata.learning_record_consent_policy_version === LEARNING_RECORD_CONSENT_POLICY_VERSION
+    && isServerTimestamp(appMetadata.learning_record_consent_at)
+    && appMetadata.learning_record_consent_actor === "self"
+    && !!userId
+    && consentActorId.toLowerCase() === userId.toLowerCase();
+  const eligibilityProvenanceValid = appMetadata.learning_record_eligibility_verified === true
+    && appMetadata.learning_record_eligibility_policy_version === LEARNING_RECORD_ELIGIBILITY_POLICY_VERSION
+    && isServerTimestamp(appMetadata.learning_record_eligibility_verified_at);
   return appMetadata.learning_record_enabled === true
     && appMetadata.learning_record_consent === true
     && TRUSTED_RECORD_ACCOUNT_TYPES.has(trustedAccountType)
+    && consentProvenanceValid
+    && eligibilityProvenanceValid
     && !supervisedChildSignal;
 }
 export const normalizeConceptKey = (subject, concept) => {
