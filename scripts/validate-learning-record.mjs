@@ -2,10 +2,46 @@ import assert from "node:assert/strict";
 import {
   buildTutorEvidenceEvent,
   fetchProjectionHistory,
+  hasTrustedLearningRecordConsent,
   projectConcepts,
   reviewDueAt,
   normalizeConceptKey,
 } from "../supabase/functions/_shared/learning-evidence.js";
+
+const consentedAdult = {
+  app_metadata: {
+    account_type: "learner_minimum_age",
+    learning_record_enabled: true,
+    learning_record_consent: true,
+  },
+  user_metadata: { account_type: "learner_minimum_age" },
+};
+assert.equal(hasTrustedLearningRecordConsent(consentedAdult), true, "Only a server-enabled, consented eligible account may use the learning record.");
+assert.equal(hasTrustedLearningRecordConsent({
+  user_metadata: {
+    account_type: "learner_minimum_age",
+    learning_record_enabled: true,
+    learning_record_consent: true,
+  },
+}), false, "User-editable metadata cannot grant learning-record consent.");
+assert.equal(hasTrustedLearningRecordConsent({
+  app_metadata: {
+    account_type: "learner_minimum_age",
+    learning_record_enabled: true,
+    learning_record_consent: true,
+  },
+  user_metadata: { account_type: "parent_managed_child", age_band: "parent_managed" },
+}), false, "A supervised-child signal vetoes persistence even when trusted metadata is otherwise eligible.");
+assert.equal(hasTrustedLearningRecordConsent({
+  app_metadata: {
+    account_type: "parent_managed_child",
+    learning_record_enabled: true,
+    learning_record_consent: true,
+  },
+}), false, "Parent-managed child accounts are never enabled by the adult/learner gate.");
+assert.equal(hasTrustedLearningRecordConsent({
+  app_metadata: { account_type: "adult_role_minimum_age", learning_record_enabled: true },
+}), false, "Missing explicit consent fails closed.");
 
 const base = {
   userId: "user-1",
@@ -190,6 +226,9 @@ const recordFunction = fs.readFileSync("supabase/functions/learning-record/index
 const evidenceSource = fs.readFileSync("supabase/functions/_shared/learning-evidence.js", "utf8");
 const schemaProposal = fs.readFileSync("supabase/r42/learning_evidence_events.sql", "utf8");
 const workflowSource = fs.readFileSync(".github/workflows/validate-release.yml", "utf8");
+assert.ok(agentSource.includes("hasTrustedLearningRecordConsent(user)"), "Agent event writes require server-trusted consent.");
+assert.ok(recordFunction.includes("hasTrustedLearningRecordConsent(user)"), "Learning-record reads require server-trusted consent.");
+assert.ok(recordFunction.includes(String.raw`replace(/^Bearer\s+/i, "")`), "Bearer token parsing must match normal Authorization headers.");
 assert.ok(agentSource.includes('import { buildTutorEvidenceEvent } from "../_shared/learning-evidence.js";'));
 assert.ok(agentSource.includes("threadId:body?.thread_id"));
 assert.ok(agentSource.includes('serverDb.from("learning_evidence_events")'));
