@@ -372,6 +372,8 @@ assert.ok(schemaProposal.includes("learning_record_consent_events"));
 assert.ok(schemaProposal.includes("grant select, insert on public.learning_evidence_events to service_role"));
 assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_evidence_events from service_role"));
 assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_record_consent_events from service_role"));
+assert.ok(schemaProposal.includes("grant usage on sequence public.learning_record_consent_events_event_sequence_seq to service_role"), "Only the server role can allocate consent event sequence values.");
+assert.ok(evidenceSource.includes('.order("event_sequence", { ascending: false })'), "Latest consent is ordered by the server-assigned event sequence.");
 assert.ok(schemaProposal.includes("grant select, insert on public.learning_record_consent_events to service_role"));
 assert.ok(schemaProposal.includes("grant select, insert on public.learning_evidence_events to service_role"));
 assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_evidence_events from service_role"));
