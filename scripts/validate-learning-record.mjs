@@ -227,6 +227,7 @@ const evidenceSource = fs.readFileSync("supabase/functions/_shared/learning-evid
 const schemaProposal = fs.readFileSync("supabase/r42/learning_evidence_events.sql", "utf8");
 const workflowSource = fs.readFileSync(".github/workflows/validate-release.yml", "utf8");
 assert.ok(agentSource.includes("hasTrustedLearningRecordConsent(user)"), "Agent event writes require server-trusted consent.");
+assert.ok(agentSource.includes('const learningStateUpdated = "updated" in extracted'), "Tutor update flag must be safely narrowed for TypeScript.");
 assert.ok(recordFunction.includes("hasTrustedLearningRecordConsent(user)"), "Learning-record reads require server-trusted consent.");
 assert.ok(recordFunction.indexOf("hasTrustedLearningRecordConsent(user)") < recordFunction.indexOf('db.from("learning_evidence_events")'), "Consent must be verified before a learner-record query.");
 assert.ok(recordFunction.includes('replace(/^Bearer\\s+/i, "")'), "Bearer token parsing must match normal Authorization headers.");
