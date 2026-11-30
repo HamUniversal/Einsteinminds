@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildTutorEvidenceEvent } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -693,6 +694,25 @@ Deno.serve(async(req:Request)=>{
     const extracted=mode==="teach" ? extractTutorLearningState(rawReply,tutorState) : {reply:rawReply,learningState:null};
     const reply=cleanTutorReply(extracted.reply);
     if(!reply) return respond({error:"The AI provider returned an empty answer. Please try again.",code:"EMPTY_COMPLETION",demo:false},502,requestId);
+    if(mode==="teach" && extracted.updated===true && extracted.learningState){
+      try{
+        const priorQuestion=[...history].reverse().find((item:any)=>item.role==="assistant")?.content||"";
+        const evidenceEvent=await buildTutorEvidenceEvent({
+          userId:user.id,
+          threadId:body?.thread_id,
+          prompt,
+          priorQuestion,
+          learningState:extracted.learningState
+        });
+        if(evidenceEvent){
+          const {error:evidenceError}=await serverDb.from("learning_evidence_events")
+            .upsert(evidenceEvent,{onConflict:"user_id,attempt_key",ignoreDuplicates:true});
+          if(evidenceError) console.warn("Tutor evidence append skipped",{requestId,code:evidenceError.code});
+        }
+      }catch(evidenceFailure){
+        console.warn("Tutor evidence append failed; preserving tutor response",{requestId,error:String(evidenceFailure).slice(0,160)});
+      }
+    }
     return respond({demo:false,provider:"groq",model:modelUsed,reply,learning_state:extracted.learningState,learning_state_updated:extracted.updated===true,resources,resource_search_status:searchStatus||undefined,account:quotaInfo,usage:payload?.usage?{
       prompt_tokens:payload.usage.prompt_tokens,completion_tokens:payload.usage.completion_tokens,total_tokens:payload.usage.total_tokens
     }:undefined},200,requestId);
