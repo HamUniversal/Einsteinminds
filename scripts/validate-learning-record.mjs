@@ -327,7 +327,7 @@ assert.ok(consentFunction.includes("auth.admin.updateUserById"), "Only the serve
 assert.ok(consentFunction.includes("id: crypto.randomUUID()"), "Consent grant events receive a server-generated event ID.");
 assert.ok(consentFunction.includes("priorRequest.consent_policy_version !== body.policy_version"), "An idempotency replay cannot change the consent policy version.");
 assert.ok(consentFunction.includes("priorRequest.notice_sha256 !== suppliedNoticeHash"), "An idempotency replay cannot change the consent notice hash.");
-assert.ok(consentFunction.includes("latest.event?.id === event.id"), "A grant can clear a deny marker only when that exact grant is still the latest event.");
+assert.ok(consentFunction.includes("after.event?.id === event.id"), "A grant can clear a deny marker only when that exact grant is still the latest event.");
 assert.ok(consentFunction.includes("refreshedAfterWrite"), "Consent state is re-read from Auth after the append before access is enabled.");
 assert.ok(evidenceSource.includes("learning_record_consent_blocked !== true"), "The consent gate honors the server-controlled withdrawal deny marker.");
 assert.ok(consentFunction.includes("CONSENT_WITHDRAWAL_AUDIT_FAILED"), "If the withdrawal event insert fails after blocking access, the response reports the blocked state.");
