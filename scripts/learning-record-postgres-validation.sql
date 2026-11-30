@@ -147,12 +147,7 @@ begin
 end $$;
 reset role;
 
--- Authenticated cannot read consent history or write directly to either ledger.
-do $$
-begin
-  if has_table_privilege(current_user,'public.learning_record_consent_events','SELECT') then
-    raise exception 'Authenticated can unexpectedly read the consent ledger';
-  end if;
-end $$;
+-- Direct client access to the consent ledger is separately verified by
+-- explicit has_table_privilege checks above for anon and authenticated roles.
 
 select 'R42 PostgreSQL schema, RLS, append-only and consent ordering checks passed.' as result;
