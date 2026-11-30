@@ -532,7 +532,7 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 | R42-006 | Cross-thread mastery projection | R42-003 | **Shared deterministic projection committed**; stable tie-breaking uses assessment time, server-created time and event ID; full-history reader pages 500 rows at a time against a fixed snapshot; projections fail closed above 5,000 events |
 | R42-007 | Review scheduler | R42-006 | **Existing R41 schedule preserved** in the projection; no interval changes |
 | R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and patched** to send the active thread ID; exact Hostinger file/hash parity remains a pre-deployment gate |
-| R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | **Deferred intentionally:** new record service is default-off pending trusted consent/eligibility provisioning and isolated Supabase validation; integrating a permanently disabled panel now would add noise and could encourage unsafe manual enablement |
+| R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | Existing Ask already has compact expandable Insights/Pathway/Diagnostic tools and a responsive grid. **R42 evidence-summary/review data integration deferred** until trusted consent provisioning and isolated Supabase validation; do not expose a disabled or unverified panel |
 | R42-010 | Export and deletion | R42-004, R42-005 | **Read-only evidence export implemented** with stable `snapshot_at` pagination; account-level deletion remains deferred pending retention/consent policy |
 | R42-011 | Full regression and preview acceptance | R42-001–010 | **GitHub Actions validation passed on PR #18 (run #64, 2026-11-30):** Deno check of the new learning-record Edge Function/shared helper, release-file/JavaScript validation, R41 tutor regression and expanded R42 evidence/consent/pagination tests all succeeded. Netlify deploy-preview status also succeeded. Full type-check of the existing `agent` file is not clean due unrelated legacy diagnostics; the R42 state-union access was safely narrowed. Supabase preview integration remains blocked by the current plan |
 | R42-012 | Production release proposal | R42-011 | Not started; separate approval package required |
@@ -659,3 +659,13 @@ The current CI run (#63) passes this new-endpoint type check. A separate attempt
 - The latest completed CI before the final malformed-concept guard is run #64. The final guard rejects concept values that normalize to an empty canonical key, with dedicated regression coverage; its resulting CI run is pending.
 - R42-009 compact Ask workspace UI remains intentionally deferred until the record service can be tested with a properly consented account in an isolated Supabase database.
 - Current branch state at this addendum: PR #18 remains Draft/Open/Unmerged, branch is 51 commits ahead and 0 behind `main`, 11 changed files. Production and the live database remain untouched.
+---
+
+## 17. Final GitHub-only validation closeout — 2026-11-30
+
+- GitHub Actions [run #69](https://github.com/HamUniversal/Einsteinminds/actions/runs/46364533201) passed on the full implementation checkpoint, including Deno check for the new learning-record endpoint/shared helper, release validation, R41 Tutor regressions, and R42 evidence/consent/pagination tests.
+- Netlify deploy-preview passed on the same branch checkpoint.
+- PR #18 remains Draft/Open/Unmerged. The branch is 56 commits ahead of `main`, 0 behind, with 11 changed files.
+- The compact Ask learning-tools shell already exists in the current frontend (expandable learning insights, pathway, diagnostic and mastery panels; responsive two-column/one-column grid). The R42-specific evidence summary/review service is not wired to it yet.
+- That wiring is intentionally held until the trusted consent/eligibility workflow is established and the new service is validated against an isolated Supabase database. All current accounts remain default-off.
+- No migration was applied, no Edge Function was deployed, and no production systems were modified. The PR must remain Draft until the isolated database, consent, authenticated end-to-end and full product regression gates pass.
