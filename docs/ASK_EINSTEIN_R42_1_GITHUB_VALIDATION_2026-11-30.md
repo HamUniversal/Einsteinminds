@@ -193,3 +193,35 @@ The committed CI suite now protects the existing compact Ask learning-tools stru
 Run #76 passed on current PR head `9879ef299f7cf38a8b0e3b145ee7e6a60267ecf2`: Deno type check of the new learning-record endpoint/shared helper, release validation, existing R41 tutor regression, R42 evidence/consent/history tests and compact Ask layout assertions. Netlify deploy-preview is also successful on this exact head.
 
 PR #18 remains Draft/Open/Unmerged. The branch is 63 commits ahead of `main`, 0 behind, with 11 changed files. There has been no merge, production deployment, live database change or paid Supabase development branch creation.
+
+---
+
+## 9. Latest continuation checkpoint — 2026-11-30
+
+**Current PR head:** `954c1162ff7a6725b1980637488aa842ca804033`  
+**Draft PR:** [#18 — Ask Einstein R42.1](https://github.com/HamUniversal/Einsteinminds/pull/18)  
+**Current branch shape:** 69 commits; 12 changed files; Draft/Open/Unmerged
+
+### Consent and eligibility hardening
+
+- Added [R42 consent, eligibility and learner-record governance](ASK_EINSTEIN_R42_CONSENT_ELIGIBILITY_GOVERNANCE_2026-11-30.md), defining the optional-purpose consent boundary, account eligibility states, child/guardian release gates, withdrawal/deletion requirements, audit provenance, abuse tests and staged implementation sequence.
+- Strengthened `hasTrustedLearningRecordConsent(user)`. The former boolean flags are no longer sufficient. Runtime enablement now also requires an active consent state, a UUID consent-audit reference, recognized versioned consent and eligibility policies, canonical server timestamps, a self-consent actor matching the authenticated account ID, and a server-verified eligibility marker.
+- Added regression assertions for withdrawn consent, actor/account mismatch, obsolete policy version, malformed audit reference and missing provenance.
+- User-editable metadata remains incapable of granting consent. A supervised-child signal continues to veto the adult/learner path. The future server workflow must write and verify the durable audit record before provisioning trusted claims; the claims alone are not treated as the audit record.
+
+### Latest automated validation
+
+- **GitHub Actions run #81:** success on the exact current PR head above. Deno type-check, production release/JavaScript validation, R41 tutor regression validation, and R42 evidence/consent/pagination/layout tests all completed successfully.
+- **Netlify deploy-preview:** success on the same commit.
+- **Hostinger PR preview:** the PR preview bot reports the same commit as its current preview target. This is a preview deployment notification, not manual browser or accessibility acceptance.
+
+### Current environment and release boundary
+
+- The Supabase organization is confirmed on the **Free** plan.
+- The project currently has only its existing `main` branch; no isolated development branch or database exists.
+- No R42 SQL has been applied. No R42 Edge Function has been deployed. No authenticated database/RLS end-to-end acceptance test has been run.
+- The consent UI, trusted eligibility verification, guardian pathway and durable consent provisioning workflow are not implemented.
+- R42 summary/review data is not yet wired into the Ask UI. Existing compact learning panels and their source-level layout assertions remain preserved.
+- Manual desktop, mobile, keyboard, screen-reader and product acceptance remain pending.
+
+**Disposition:** Keep PR #18 Draft and unmerged. All current evidence-record access remains default-off. No changes were made to `main`, production Supabase, Hostinger production, PayPal, billing, authentication, quotas, DNS, SSL or CDN. The next implementation gate requires an isolated Supabase environment plus an approved server-side consent/eligibility workflow; do not use production as a substitute for either.
