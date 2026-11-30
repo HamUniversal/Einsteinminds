@@ -375,3 +375,28 @@ It is **not** a real Supabase project test. It does not validate Supabase Auth J
 - No trusted eligibility workflow, approved consent notice/hash, enrollment switch, user-facing Settings consent UI, child/guardian path or R42 Ask data wiring is live.
 
 **Disposition:** The GitHub-side source, unit/static tests and disposable PostgreSQL schema/privilege validation are now passing. Keep PR #18 Draft. Do not apply the SQL to production or deploy the Edge Functions until an isolated Supabase preview database, approved consent/eligibility UX, authenticated Supabase integration and independent product release gates are complete.
+
+
+---
+
+## 14. Documentation-synchronized PR-head confirmation — 2026-11-30
+
+**Exact PR head:** `91dc1deb751b7ba062ebbaccfa77ebaf1746ebdf`  
+**GitHub Actions:** [run #119](https://github.com/HamUniversal/Einsteinminds/actions/runs/46370159323) — success  
+**Netlify deploy preview:** success on the exact head  
+**Hostinger PR preview:** bot reports `91dc1de` as current  
+**PR #18:** Draft / Open / Unmerged; 111 commits; 16 changed files
+
+Run #119 completed every job successfully:
+1. Deno type-check for `learning-record`.
+2. Deno type-check for `learning-record-consent`.
+3. Release-file and JavaScript validation.
+4. Existing R41 Tutor regression validation.
+5. R42 consent/evidence, privacy, idempotency, projection, pagination and compact layout assertions.
+6. Disposable PostgreSQL 17 schema, RLS, cross-user evidence visibility, role grants, insert-only service privileges, sequence access and consent-ordering test.
+
+The PostgreSQL schema test is repeatable in CI and applies the SQL proposal only to a disposable runner database. It does not connect to the user's Supabase project. No Supabase plan change, preview branch creation, migration apply, Edge Function deployment, Auth metadata change, notice-hash configuration or enrollment activation occurred.
+
+**Current disposition:** Source and GitHub-side automated testing are passing, including a real PostgreSQL DDL/RLS execution. PR #18 remains Draft. The outstanding gates remain an isolated Supabase project/branch, proper CLI migration generation, real Supabase JWT/RLS/service-role integration, verified eligibility workflow, approved consent notice and user-facing Settings UI, guardian/child governance, Ask UI evidence/review data integration, manual accessibility/product acceptance, and separate release approval.
+
+Do not merge, apply the SQL proposal to production or deploy the new Edge Functions until the outstanding preview, consent, integration and product gates have been completed.
