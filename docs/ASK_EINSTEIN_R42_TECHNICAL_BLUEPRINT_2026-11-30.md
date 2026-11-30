@@ -663,13 +663,13 @@ The current CI run (#63) passes this new-endpoint type check. A separate attempt
 
 ## 17. Final GitHub-only validation closeout — 2026-11-30
 
-- GitHub Actions [run #74](https://github.com/HamUniversal/Einsteinminds/actions/runs/46364793638) passed on the current branch checkpoint, including Deno check for the new learning-record endpoint/shared helper, release validation, R41 Tutor regressions, R42 evidence/consent/pagination tests, and compact Ask layout assertions.
+- GitHub Actions [run #76](https://github.com/HamUniversal/Einsteinminds/actions/runs/46364868392) passed on the current branch checkpoint, including Deno check for the new learning-record endpoint/shared helper, release validation, R41 Tutor regressions, R42 evidence/consent/pagination tests, and compact Ask layout assertions.
 - Netlify deploy-preview passed on the same branch checkpoint.
-- PR #18 remains Draft/Open/Unmerged. The branch is 61 commits ahead of `main`, 0 behind, with 11 changed files.
+- PR #18 remains Draft/Open/Unmerged. The branch is 63 commits ahead of `main`, 0 behind, with 11 changed files.
 - The compact Ask learning-tools shell already exists in the current frontend (expandable learning insights, pathway, diagnostic and mastery panels; responsive two-column/one-column grid). The R42-specific evidence summary/review service is not wired to it yet.
 - That wiring is intentionally held until the trusted consent/eligibility workflow is established and the new service is validated against an isolated Supabase database. All current accounts remain default-off.
 - No migration was applied, no Edge Function was deployed, and no production systems were modified. The PR must remain Draft until the isolated database, consent, authenticated end-to-end and full product regression gates pass.
-- Current validated PR head: `30fed2b9620148c0d13dcc745c3489f1bd3dba92`.
+- Current validated PR head: `9879ef299f7cf38a8b0e3b145ee7e6a60267ecf2`.
 - The Netlify deploy-preview status is green on that head. The preview remains a frontend branch build, not evidence that the new database-backed endpoints are live.
 - The new static UI assertions protect the existing compact Ask shell's structure: progress/insights/pathway/diagnostic remain inside the bounded learning-tools grid, while chat log and composer remain outside it; the responsive CSS keeps one column on mobile.
 - Manual keyboard, screen reader, touch, real-device and authenticated database-backed UI checks remain pending and are not claimed by the static CI checks.
