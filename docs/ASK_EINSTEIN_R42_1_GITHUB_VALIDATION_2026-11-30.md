@@ -96,3 +96,29 @@ No SQL was applied to any database. No Edge Function was deployed. No production
 5. Require a separate review and release approval before any production deployment.
 
 **Checkpoint conclusion:** R42.1's GitHub-side code and automated regression validation are in good shape. It is not a production-ready release until isolated database and authenticated integration validation are completed.
+
+
+---
+
+## 6. Security hardening follow-up — 2026-11-30
+
+A follow-up review found that the product's supervised-child account classification is currently read from Supabase `user_metadata`, which is user-editable. That classification is suitable for frontend behavior but not sufficient as a server-side authorization grant.
+
+R42.1 now adds a fail-closed helper, `hasTrustedLearningRecordConsent(user)`, which permits learner-record writes and reads only when authenticated server-returned Supabase `app_metadata` contains all of the following:
+- `account_type` is `learner_minimum_age` or `adult_role_minimum_age`;
+- `learning_record_enabled === true`;
+- `learning_record_consent === true`.
+
+Any `parent_managed_child` signal in app metadata or user metadata, or `age_band === "parent_managed"`, vetoes the permission. User-editable metadata can never enable the feature. The agent continues returning a valid tutor answer even when evidence storage is disabled; only the optional event write is skipped. The reader returns `403 LEARNING_RECORD_NOT_ENABLED` before any table query.
+
+**This is intentionally off by default for every current account.** The current account provisioning flow does not populate the new trusted app-metadata claims. A separate approved server-side consent/eligibility process must be designed before any adult/learner account is enabled. Do not manually enable production users or enable parent-managed child records as part of this branch.
+
+The reader's Authorization header parsing was also corrected to match ordinary Bearer tokens. A committed regression assertion protects the correct whitespace handling.
+
+### CI type-check addition
+
+The GitHub Actions workflow now installs Deno 2 using the official `denoland/setup-deno@v2` action and runs a source-only `deno check --no-config` for both `agent` and `learning-record`. The first CI run after this addition must pass before these files are considered type-checked. This step performs no deployment and no database writes.
+
+## 7. Current checkpoint after security hardening
+
+The latest branch head includes the consent gate, Bearer-token parsing correction, consent-policy test fixtures, and Deno CI type-check step. The earlier Actions runs (#42–#47) passed before these latest changes; they do **not** validate this follow-up. The next GitHub Actions run is authoritative for the updated code. Supabase preview integration remains blocked by the current project plan, and no SQL or Edge Function has been deployed.
