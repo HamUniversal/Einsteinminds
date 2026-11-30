@@ -522,20 +522,20 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 
 ## 11. Implementation task map
 
-| ID | Task | Dependency | Done when |
+| ID | Task | Dependency | Done when / current state |
 |---|---|---|---|
-| R42-001 | Production/source parity report | None | Live versions and hashes reconciled |
-| R42-002 | Supabase schema/policy inventory | R42-001 | Existing records and RLS mapped |
-| R42-003 | Event vocabulary/schema design | R42-002 | Approved data contract |
-| R42-004 | Additive migration (preview only) | R42-003 | Constraints/RLS tests pass |
-| R42-005 | Learning-record Edge Function | R42-004 | JWT/ownership/idempotency pass |
-| R42-006 | Mastery projection library | R42-003 | Deterministic fixtures pass |
-| R42-007 | Review scheduler | R42-006 | Transparent rule/version tests pass |
-| R42-008 | Frontend source reconciliation | R42-001 | Full root app source reviewed |
-| R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | Desktop/mobile acceptance passes |
-| R42-010 | Export and deletion | R42-004, R42-005 | Scope, audit and privacy tests pass |
-| R42-011 | Full regression and preview acceptance | R42-001–010 | Release checklist passes |
-| R42-012 | Production release proposal | R42-011 | Separate approval package ready |
+| R42-001 | Production/source parity report | None | **Complete 2026-11-30:** live agent/preview versions and source fingerprints reconciled |
+| R42-002 | Supabase schema/policy inventory | R42-001 | **Complete 2026-11-30:** workspace state, existing tutor ledger, migrations and RLS mapped read-only |
+| R42-003 | Minimal event contract | R42-002 | **Design documented:** one append-only evidence table; no duplicate goals/path/diagnostic/mastery tables |
+| R42-004 | Additive migration (preview only) | R42-003 | Not started; requires local migration generation and preview validation |
+| R42-005 | Learning-record Edge Function | R42-004 | Not started; JWT/ownership/idempotency tests required |
+| R42-006 | Cross-thread mastery projection | R42-003 | Not started; legacy per-thread ledger compatibility required |
+| R42-007 | Review scheduler | R42-006 | Not started; preserve existing intervals initially |
+| R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and reviewed:** exact Hostinger file/hash parity remains a pre-deployment gate |
+| R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | Not started; desktop/mobile acceptance required |
+| R42-010 | Export and deletion | R42-004, R42-005 | Not started; scope, audit and privacy tests required |
+| R42-011 | Full regression and preview acceptance | R42-001–010 | Not started; release checklist required |
+| R42-012 | Production release proposal | R42-011 | Not started; separate approval package required |
 
 ---
 
