@@ -331,3 +331,47 @@ The only changes after the prior code checkpoint were documentation synchronizat
 **Remaining boundary:** no isolated Supabase database; no SQL applied; no new Edge Function deployed; no trusted eligibility process; no consent notice/hash or enrollment switch configured; no consent UI; no guardian/child pathway; no authenticated DB/RLS/service-role integration or manual accessibility acceptance; no R42 UI data wiring; no production merge or deployment.
 
 The branch is source-complete only for the GitHub-side proposal and CI stage of the consent workflow. It is not a live or production-ready feature. Keep PR #18 Draft and all learner-record reads/writes disabled until preview database, approved eligibility/consent UX, authenticated integration and independent release gates are complete.
+
+
+---
+
+## 13. PostgreSQL 17 schema and privilege harness — 2026-11-30
+
+**Validated code/test head:** `f81f4879577cc58a99800f312703cb373a326a57`  
+**GitHub Actions:** [run #117](https://github.com/HamUniversal/Einsteinminds/actions/runs/46369959512) — success  
+**PR #18:** Draft / Open / Unmerged
+
+### New disposable database validation
+
+The workflow now starts a fresh PostgreSQL 17 service container in GitHub Actions and applies the proposed R42 SQL only to that disposable database. The fixture creates minimal `anon`, `authenticated`, and `service_role` roles plus an isolated `auth.users` table and `auth.uid()` function.
+
+Run #117 successfully completed:
+
+- Both new Edge Function Deno type checks.
+- Production release-file and JavaScript validation.
+- Existing R41 Tutor regression validation.
+- R42 evidence, consent provenance, withdrawal, idempotency, privacy, projection, review and pagination tests.
+- PostgreSQL 17 creation of both R42 tables, indexes and RLS policies.
+- Evidence-row owner isolation: two authenticated fixture users each see exactly their own evidence rows.
+- Client permission checks: authenticated users can SELECT their own evidence only; anon cannot read or write; neither client role can access the consent ledger or directly insert evidence.
+- Server-role append-only checks: service role can SELECT/INSERT evidence and consent events but cannot UPDATE, DELETE or TRUNCATE them.
+- Consent sequence checks: only service_role has USAGE on the server-generated event sequence; latest consent is resolved by monotonic sequence order and the test withdrawal supersedes the preceding grant.
+
+The SQL harness prints: **“R42 PostgreSQL schema, RLS, append-only and consent ordering checks passed.”**
+
+### What this proves — and what it does not
+
+This is a real PostgreSQL execution of the proposed schema and database privileges using Supabase-compatible role and Auth fixtures. It materially improves confidence in DDL, grants, RLS policy behavior, sequence isolation and event ordering.
+
+It is **not** a real Supabase project test. It does not validate Supabase Auth JWT issuance/refresh, deployed Edge Function environment secrets, Supabase Data API configuration, project-specific default privileges, actual service-role API behavior, or full authenticated browser-to-function flows. Those still require the isolated Supabase preview project and real test accounts.
+
+### Current exact branch state at validation
+
+- PR #18 remains Draft/Open/Unmerged.
+- Code/test head `f81f4879577cc58a99800f312703cb373a326a57` passed run #117.
+- Netlify deploy preview is green on that head.
+- The Hostinger preview bot tracks the PR branch preview, not production.
+- No production Supabase migration or Edge Function deployment occurred. The SQL is still a proposal; both new functions remain branch source only.
+- No trusted eligibility workflow, approved consent notice/hash, enrollment switch, user-facing Settings consent UI, child/guardian path or R42 Ask data wiring is live.
+
+**Disposition:** The GitHub-side source, unit/static tests and disposable PostgreSQL schema/privilege validation are now passing. Keep PR #18 Draft. Do not apply the SQL to production or deploy the Edge Functions until an isolated Supabase preview database, approved consent/eligibility UX, authenticated Supabase integration and independent product release gates are complete.
