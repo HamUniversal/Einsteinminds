@@ -534,7 +534,7 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 | R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and patched** to send the active thread ID; exact Hostinger file/hash parity remains a pre-deployment gate |
 | R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | Not started; API/UI integration and desktop/mobile acceptance required |
 | R42-010 | Export and deletion | R42-004, R42-005 | **Read-only evidence export endpoint implemented**; account-level deletion flow deferred pending retention/consent policy |
-| R42-011 | Full regression and preview acceptance | R42-001–010 | **Node fixture tests pass locally**; CI and Supabase preview integration tests pending |
+| R42-011 | Full regression and preview acceptance | R42-001–010 | **Core Node fixture assertions passed in an isolated local harness**; the committed CI script (including source guards) and Supabase preview integration tests have not yet been run |
 | R42-012 | Production release proposal | R42-011 | Not started; separate approval package required |
 
 
