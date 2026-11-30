@@ -692,9 +692,10 @@ Deno.serve(async(req:Request)=>{
       }
     }
     const extracted=mode==="teach" ? extractTutorLearningState(rawReply,tutorState) : {reply:rawReply,learningState:null};
+    const learningStateUpdated = "updated" in extracted && extracted.updated === true;
     const reply=cleanTutorReply(extracted.reply);
     if(!reply) return respond({error:"The AI provider returned an empty answer. Please try again.",code:"EMPTY_COMPLETION",demo:false},502,requestId);
-    if(mode==="teach" && extracted.updated===true && extracted.learningState && hasTrustedLearningRecordConsent(user)){
+    if(mode==="teach" && learningStateUpdated && extracted.learningState && hasTrustedLearningRecordConsent(user)){
       try{
         const priorQuestion=[...history].reverse().find((item:any)=>item.role==="assistant")?.content||"";
         const evidenceEvent=await buildTutorEvidenceEvent({
@@ -713,7 +714,7 @@ Deno.serve(async(req:Request)=>{
         console.warn("Tutor evidence append failed; preserving tutor response",{requestId,error:String(evidenceFailure).slice(0,160)});
       }
     }
-    return respond({demo:false,provider:"groq",model:modelUsed,reply,learning_state:extracted.learningState,learning_state_updated:extracted.updated===true,resources,resource_search_status:searchStatus||undefined,account:quotaInfo,usage:payload?.usage?{
+    return respond({demo:false,provider:"groq",model:modelUsed,reply,learning_state:extracted.learningState,learning_state_updated:learningStateUpdated,resources,resource_search_status:searchStatus||undefined,account:quotaInfo,usage:payload?.usage?{
       prompt_tokens:payload.usage.prompt_tokens,completion_tokens:payload.usage.completion_tokens,total_tokens:payload.usage.total_tokens
     }:undefined},200,requestId);
   } catch(error) {
