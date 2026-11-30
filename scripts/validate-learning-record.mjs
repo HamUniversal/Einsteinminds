@@ -56,7 +56,7 @@ const make = (id, question, outcome, independence = "independent", thread = "thr
 });
 const secure = projectConcepts([
   make("1", "q1", "correct"),
-  make("2", "q2", "correct", "independent", "thread-b", 24),
+  make("2", "q2", "correct", "independent", "thread-b", 0),
 ]);
 assert.equal(secure[0].status, "secure", "Two distinct independent correct checks secure the concept.");
 assert.equal(secure[0].current_independent_streak, 2);
