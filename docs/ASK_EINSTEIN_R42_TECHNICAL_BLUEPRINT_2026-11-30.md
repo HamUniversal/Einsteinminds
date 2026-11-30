@@ -59,13 +59,35 @@ The current GitHub source is not a complete schema inventory. Before writing SQL
 
 Use a read-only inventory first. No table should be created merely because this blueprint proposes a name. Reuse or extend a current table only if its semantics and security model genuinely match.
 
-### Deployment-parity blocker
+### R42.0 deployment parity — verified 2026-11-30
 
-Repository records identify a production `agent` v46 in the November 28 release snapshot, while R40.1.2 acceptance notes refer to another production agent version. Confirm live function metadata and source hashes before changing either environment. Do not infer the live version from GitHub `main`.
+The live Supabase project `fxxjainrhtdezyzbqynn` was queried read-only on 2026-11-30.
+
+- Production Edge Function `agent`: ACTIVE, version **62**, `verify_jwt=true`.
+- Preview Edge Function `agent-tutor-preview`: ACTIVE, version **50**, `verify_jwt=true`.
+- Both report the same deployed source fingerprint: `5f9bb5e79751acc2d518b0a6462634a78d2a3e84e548372cac52e4429366af45`.
+- Both deployed `index.ts` files were retrieved; their 302,305-character source contents are identical.
+- The deployed source is byte-for-byte identical to `supabase/functions/agent/index.ts` on GitHub `main` and on this R42 branch. The file's Git blob SHA is `590dfeaf239428caaa37b73c995df446f6b7eaf0`.
+- The deployed source contains the R41 runtime and does not contain R42 implementation code.
+- The active rollback function `agent-rollback-v45` is version 8, has JWT verification enabled, and retains the previously recorded rollback fingerprint `dff6f036496bdde1390669a246270cdad9e4ff73a623c077eb342d1ae18aa2f0`.
+
+The November 28 v46 release record and the later v60 acceptance note are historical snapshots, not current deployment metadata. Treat the live version and source fingerprint above as authoritative until a later read-only check supersedes them. Version numbers alone are not source-parity evidence.
+
+### R42.0 database inventory — verified read-only
+
+- The project is ACTIVE_HEALTHY and runs PostgreSQL 17.
+- The public schema currently has the existing platform tables, including `user_workspaces`; no dedicated `learning_goals`, `learning_concepts`, `learning_evidence_events`, `learning_mastery_snapshots` or `learning_reviews` tables were found.
+- The current `user_workspaces` record contains existing Ask/tutor state keys, including `askThreads`, `tutor`, and `mastery`. The `tutor` object includes `learningPath`, `diagnostic`, `misconceptions`, `masteryLedger`, and `masterySeen`. In the inspected workspace, `masteryLedger` and `masterySeen` are empty arrays; `askThreads` is an array. No message content or learner answers were read for this inventory.
+- The separate top-level `mastery` object has reward/progress-style fields (`amount`, `awardedAt`, `mb`, `mm`, `ws`). Do not mistake it for the tutor's concept-evidence ledger.
+- `user_workspaces` has RLS enabled and authenticated-user SELECT/INSERT/UPDATE/DELETE policies scoped to `auth.uid() = user_id`. The UPDATE policy includes both `USING` and `WITH CHECK`.
+- Existing migrations include the user-workspace migration and the platform's other current migrations; no dedicated R42 learning-evidence migration exists.
+- The live tutor accepts a bounded `mastery_context` input and returns normalized `learning_state`, but the `agent` function itself does not write learner evidence events to a dedicated evidence table.
+
+**Architecture consequence:** do not create a second pathway, diagnostic, misconception, workspace, or mastery ledger before the full frontend persistence path and existing `tutor.masteryLedger` semantics are understood. R42 should first map and reuse compatible existing state. A normalized append-only evidence table remains a candidate only if the frontend/source audit proves the current JSON workspace ledger cannot meet R42's queryability, integrity, retention, concurrency or audit requirements. Any migration must preserve existing workspace data and be preview-only until separately approved.
 
 ### Frontend source blocker
 
-The GitHub file-content interface did not return the complete body of the 1.59 MB root `index.html` in this planning session. The file must be inspected through a reliable source retrieval method or the exact deployed file before UI edits. Do not write speculative DOM patches or replace the production homepage with an incomplete retrieval.
+GitHub confirms the root `index.html` blob exists (blob SHA `e766a8abeaa1a1e5d376aba700050f9d3bd39609`), but the repository file-content interface still returns zero characters for that 1.59 MB file, including bounded line-range requests. This is a retrieval limitation, not evidence that the file is empty. The exact deployed root `public_html/index.html` and its referenced assets must be obtained through a reliable export before any frontend modification. Do not write speculative DOM patches, replace the production homepage, or assume `classic/index.html` is the live dashboard source.
 
 ---
 
