@@ -7,7 +7,7 @@
 **Branch:** `feature/ask-einstein-r42-learning-intelligence`  
 **Release target:** Not scheduled; production deployment is not authorized by this document.
 
-> This branch initially contains planning documents only. It does not change the live frontend, Supabase database, Edge Functions, authentication, billing, provider settings, Hostinger configuration, or deployment.
+> This branch contains isolated R42 implementation source, SQL migration proposals, tests, and technical documents. It does not change the production database, deployed Edge Functions, production authentication, billing, provider settings, Hostinger production configuration, or production deployment. All R42 learner-record access remains disabled; no migration or function has been deployed.
 
 ---
 
@@ -312,8 +312,10 @@ R42 does not claim psychometric validity, a formal grade, an IQ score, a percent
 
 ## 7. Privacy, safety and trust requirements
 
-- All learner records are private by default and scoped to the authenticated user.
+- All learner records are disabled by default and scoped to the authenticated user.
 - The authenticated identity must be derived server-side from a validated JWT, never trusted from a client-supplied `user_id`.
+- Consent is purpose-specific and stored as append-only server-side grant/withdraw events; it is not inferred from ordinary Terms acceptance or user-editable metadata.
+- A server-verified eligibility decision and current self-consent event must both be present before evidence writes or reads are authorized. Parent-managed child accounts remain excluded pending a separate reviewed guardian pathway.
 - Never place service-role credentials, provider API keys or secrets in browser code or exported learning data.
 - Do not store full chat transcripts or raw document text as learning evidence by default.
 - Prefer compact structured evidence. Any optional storage of learner response excerpts needs an explicit product purpose, retention rule and user-facing disclosure.
@@ -348,6 +350,8 @@ R42 is not releasable until all of the following are demonstrated.
 - Interactive lessons, pathway, diagnostic and misconception repair preserve their contracts.
 - Evidence is created only for meaningful learning events.
 - Duplicate events are idempotently rejected.
+- Consent grant/withdraw actions are authenticated, server-derived, idempotent and recorded append-only with notice version/hash and eligibility reference.
+- The newest consent event and trusted withdrawal deny marker gate both event writes and learner-record reads.
 - Supported and independent attempts remain distinguishable.
 - Secure mastery requires two distinct independent correct checks for the same concept.
 - A delayed-retention claim requires a genuinely later assessment.
@@ -418,8 +422,8 @@ Do not use engagement volume as the primary success measure. Do not advertise le
 |---|---|---|
 | R42.0 | Source/deployment reconciliation and baseline | Production source parity documented |
 | R42.1 | Schema inventory and additive data model | Existing tables and ownership rules reconciled |
-| R42.2 | Authenticated learning-record service | RLS/ownership and idempotency tests pass |
-| R42.3 | Event capture and state projection | Existing tutor contracts unchanged |
+| R42.2 | Authenticated learning-record and consent services | Append-only consent ledger, explicit self-consent, withdrawal, eligibility gate, RLS/ownership and idempotency tests pass |
+| R42.3 | Event capture and state projection | Existing tutor contracts unchanged; consent is checked server-side on each optional write/read |
 | R42.4 | Mastery and review engine | Independent-evidence rules pass fixtures |
 | R42.5 | Compact Ask workspace integration | Responsive and accessibility acceptance |
 | R42.6 | Export, deletion and operational safeguards | Privacy and account-isolation tests pass |
@@ -431,7 +435,7 @@ No phase may silently skip a gate. If a phase reveals that a required current fe
 
 ## 12. Change-control decision
 
-This document authorizes planning and implementation preparation on the isolated R42 branch only. It does not authorize:
+This document authorizes planning and implementation on the isolated R42 branch only. It does not authorize:
 
 - Production merges or deployments.
 - Live Supabase schema changes or function deployments.
