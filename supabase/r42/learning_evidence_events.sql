@@ -75,6 +75,8 @@ create table if not exists public.learning_record_consent_events (
 );
 create index if not exists learning_record_consent_events_latest_idx
   on public.learning_record_consent_events (user_id, event_sequence desc);
+-- Identity sequence access is server-only, matching the table's service-role insert path.
+grant usage on sequence public.learning_record_consent_events_event_sequence_seq to service_role;
 alter table public.learning_record_consent_events enable row level security;
 revoke all on public.learning_record_consent_events from public, anon, authenticated;
 grant select, insert on public.learning_record_consent_events to service_role;
