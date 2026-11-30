@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildTutorEvidenceEvent, hasTrustedLearningRecordConsent } from "../_shared/learning-evidence.js";
+import { buildTutorEvidenceEvent, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -695,20 +695,25 @@ Deno.serve(async(req:Request)=>{
     const learningStateUpdated = "updated" in extracted && extracted.updated === true;
     const reply=cleanTutorReply(extracted.reply);
     if(!reply) return respond({error:"The AI provider returned an empty answer. Please try again.",code:"EMPTY_COMPLETION",demo:false},502,requestId);
-    if(mode==="teach" && learningStateUpdated && extracted.learningState && hasTrustedLearningRecordConsent(user)){
+    if(mode==="teach" && learningStateUpdated && extracted.learningState && hasTrustedLearningRecordEligibility(user)){
       try{
-        const priorQuestion=[...history].reverse().find((item:any)=>item.role==="assistant")?.content||"";
-        const evidenceEvent=await buildTutorEvidenceEvent({
-          userId:user.id,
-          threadId:body?.thread_id,
-          prompt,
-          priorQuestion,
-          learningState:extracted.learningState
-        });
-        if(evidenceEvent){
-          const {error:evidenceError}=await serverDb.from("learning_evidence_events")
-            .upsert(evidenceEvent,{onConflict:"user_id,attempt_key",ignoreDuplicates:true});
-          if(evidenceError) console.warn("Tutor evidence append skipped",{requestId,code:evidenceError.code});
+        const consentState=await getLatestLearningRecordConsent(serverDb,user);
+        if(consentState.error){
+          console.warn("Tutor evidence append skipped; consent status unavailable",{requestId,code:consentState.error.code});
+        }else if(consentState.enabled){
+          const priorQuestion=[...history].reverse().find((item:any)=>item.role==="assistant")?.content||"";
+          const evidenceEvent=await buildTutorEvidenceEvent({
+            userId:user.id,
+            threadId:body?.thread_id,
+            prompt,
+            priorQuestion,
+            learningState:extracted.learningState
+          });
+          if(evidenceEvent){
+            const {error:evidenceError}=await serverDb.from("learning_evidence_events")
+              .upsert(evidenceEvent,{onConflict:"user_id,attempt_key",ignoreDuplicates:true});
+            if(evidenceError) console.warn("Tutor evidence append skipped",{requestId,code:evidenceError.code});
+          }
         }
       }catch(evidenceFailure){
         console.warn("Tutor evidence append failed; preserving tutor response",{requestId,error:String(evidenceFailure).slice(0,160)});
