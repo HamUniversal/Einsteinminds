@@ -75,12 +75,12 @@ Files touched by the branch remain limited to:
 | GitHub Actions release/R41/R42 validation | Passed |
 | Source-level integration review | Passed, 19/19 |
 | Netlify branch preview build/deploy status | Passed |
-| Deno / Edge Function type check | Pending; Deno is not installed in the available runner |
+| Deno / Edge Function type check | Passed for the new `learning-record` Edge Function and its imported shared helper in GitHub Actions run #63; the legacy `agent` function is not included because a broad check exposed unrelated pre-existing diagnostics |
 | Supabase CLI migration generation | Pending; Supabase CLI is not installed |
 | Isolated Supabase development branch | Blocked by current plan; Supabase requires Pro or above |
 | SQL execution, RLS verification, service-role write integration | Not run |
 | Authenticated end-to-end learner-record tests | Not run |
-| Ask Einstein UI integration and manual desktop/mobile regression | Not started |
+| Ask Einstein UI integration and manual desktop/mobile regression | Deferred: the record service is intentionally default-off until the consent/eligibility workflow is implemented and validated; no live database is available for end-to-end UI integration |
 | Production deployment | Not authorized or attempted |
 
 The user approved the previously disclosed Supabase branch rate of **US$0.01344/hour**, but Supabase rejected branch creation with the plan restriction: development branching is available only on Pro or above. The branch list was checked afterward; no preview branch was created and no branch compute charge was started.
@@ -91,9 +91,9 @@ No SQL was applied to any database. No Edge Function was deployed. No production
 
 1. Keep PR #18 Draft and unmerged.
 2. When an isolated Supabase preview database is available, create a proper CLI migration, apply the schema only to that branch, run Supabase security/performance advisors, and validate RLS and service-role writes.
-3. Run Deno type checks and authenticated integration tests for summary, review queue and export pagination.
-4. Only after those gates pass, continue R42-009 compact Ask workspace integration and full responsive UI regression.
-5. Require a separate review and release approval before any production deployment.
+3. Complete a reviewed server-side consent/eligibility workflow; then provision only approved trusted app-metadata claims and run authenticated summary/review/export tests against an isolated Supabase database.
+4. Only then integrate the compact R42 learning record into Ask and complete desktop/mobile/accessibility regression.
+5. Require a separate release review and explicit production approval before deployment.
 
 **Checkpoint conclusion:** R42.1's GitHub-side code and automated regression validation are in good shape. It is not a production-ready release until isolated database and authenticated integration validation are completed.
 
@@ -122,3 +122,48 @@ The GitHub Actions workflow now installs Deno 2 using the official `denoland/set
 ## 7. Current checkpoint after security hardening
 
 The latest branch head includes the consent gate, Bearer-token parsing correction, consent-policy test fixtures, and Deno CI type-check step. The earlier Actions runs (#42–#47) passed before these latest changes; they do **not** validate this follow-up. The next GitHub Actions run is authoritative for the updated code. Supabase preview integration remains blocked by the current project plan, and no SQL or Edge Function has been deployed.
+
+---
+
+## 8. Latest R42 continuation checkpoint — 2026-11-30
+
+**Current PR head:** `9829068b92b0b1c7f4ed25e90b64fae687527903`  
+**Most recent fully validated code checkpoint before the final data-integrity addition:** `8dee1f5b8e71fb9ca8decc2fa8c81aa02ee9ca6d`  
+**Most recent full workflow:** [GitHub Actions run #64](https://github.com/HamUniversal/Einsteinminds/actions/runs/46364358190) — success  
+**Draft PR:** [#18](https://github.com/HamUniversal/Einsteinminds/pull/18)
+
+### Additional completed work
+
+- Added a server-trusted consent and eligibility gate for both evidence writes and learner-record reads.
+- Corrected Bearer-token parsing in the learning-record function.
+- Added Deno 2 to CI and successfully type-checked the new learning-record Edge Function and its shared helper.
+- Safely narrowed the existing tutor state's discriminated union when reading the optional update flag.
+- Fixed strict TypeScript errors in the new learner-record function's review queue and mastery counts.
+- Added a data-integrity guard to reject assessed concepts that normalize to an empty canonical key. Its unit/static regression assertions are committed; the next workflow run validates this final guard.
+- Added explicit tests proving user-editable metadata cannot enable learner-record access and that a parent-managed-child signal vetoes it.
+
+### Exact validation status
+
+GitHub Actions run #64 passed all steps on the immediately preceding report/documentation checkpoint:
+1. Deno type-check for `supabase/functions/learning-record/index.ts` and imported shared helper.
+2. Production release file and JavaScript validation.
+3. Existing Ask Einstein Tutor R41 regression validation.
+4. R42 evidence, consent, history pagination and integration-guard script.
+
+The current head adds only the final malformed-concept rejection and its regression checks after that run; a new workflow run is pending and will be treated as the final gate for this source change.
+
+The current Netlify deploy-preview check passed on the preceding branch head. The preview validates the existing frontend build, not the new database-backed learner-record functionality.
+
+### Deliberate R42-009 deferral
+
+The compact Ask workspace integration is not being enabled yet. The new service correctly returns a disabled response for all current accounts because the existing account provisioning flow does not establish the required trusted `app_metadata` consent claims. There is no approved server-side consent workflow and no isolated Supabase database on the current plan. Adding a frontend panel now would either show a permanently disabled feature or encourage unsafe manual enabling. The safe sequence is consent/eligibility governance, isolated database tests, then UI integration.
+
+### Unresolved release gates
+
+- Supabase development branch is unavailable under the current plan; no branch charge or plan upgrade has occurred.
+- No SQL has been applied. No Edge Function has been deployed.
+- No authenticated end-to-end read/write/RLS test has been run against a Supabase preview database.
+- No production deployment or merge has occurred.
+- The full pre-existing `agent` Edge Function has 29 existing Deno diagnostics when checked in isolation (primarily legacy response helper arity and catch-value typing). The R42 workflow checks the new endpoint only, so these unrelated legacy diagnostics do not block the new function's own type check. A broader agent cleanup should be a separate reviewed change.
+
+**Checkpoint conclusion:** all safe GitHub-only work for R42.1 has been advanced and the new endpoint is type-checked. The product feature remains default-off. R42 is not ready to merge or deploy until the remaining consent, database, authenticated integration and UI acceptance gates are complete.
