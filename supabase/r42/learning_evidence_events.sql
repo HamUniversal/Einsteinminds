@@ -43,10 +43,11 @@ drop policy if exists learning_evidence_events_select_own on public.learning_evi
 create policy learning_evidence_events_select_own
   on public.learning_evidence_events for select to authenticated
   using ((select auth.uid()) = user_id);
-revoke all on public.learning_evidence_events from anon, authenticated;
+revoke all on public.learning_evidence_events from public, anon, authenticated;
 grant select on public.learning_evidence_events to authenticated;
-revoke insert, update, delete on public.learning_evidence_events from anon, authenticated;
-grant all on public.learning_evidence_events to service_role;
+revoke insert, update, delete on public.learning_evidence_events from public, anon, authenticated;
+grant select, insert on public.learning_evidence_events to service_role;
+revoke update, delete, truncate, references, trigger on public.learning_evidence_events from service_role;
 
 
 -- Consent is a separate purpose and an append-only decision ledger.
