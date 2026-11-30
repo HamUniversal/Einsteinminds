@@ -710,9 +710,10 @@ Deno.serve(async(req:Request)=>{
             learningState:extracted.learningState
           });
           if(evidenceEvent){
-            const {error:evidenceError}=await serverDb.from("learning_evidence_events")
-              .upsert(evidenceEvent,{onConflict:"user_id,attempt_key",ignoreDuplicates:true});
-            if(evidenceError) console.warn("Tutor evidence append skipped",{requestId,code:evidenceError.code});
+            const {error:evidenceError}=await serverDb.from("learning_evidence_events").insert(evidenceEvent);
+            if(evidenceError && evidenceError.code !== "23505"){
+              console.warn("Tutor evidence append skipped",{requestId,code:evidenceError.code});
+            }
           }
         }
       }catch(evidenceFailure){
