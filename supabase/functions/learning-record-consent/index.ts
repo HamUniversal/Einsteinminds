@@ -143,6 +143,14 @@ Deno.serve(async (req: Request) => {
       if (priorRequest.decision !== (action === "grant" ? "granted" : "withdrawn")) {
         return fail("This Idempotency-Key was already used for a different action.", "IDEMPOTENCY_KEY_REUSED", 409, origin, requestId);
       }
+      if (action === "grant") {
+        const suppliedNoticeHash = typeof body.notice_sha256 === "string" ? body.notice_sha256.trim().toLowerCase() : "";
+        if (priorRequest.consent_policy_version !== body.policy_version
+          || priorRequest.notice_sha256 !== suppliedNoticeHash
+          || body.confirmed !== true) {
+          return fail("This Idempotency-Key was reused with different consent details.", "IDEMPOTENCY_KEY_REUSED", 409, origin, requestId);
+        }
+      }
       if (action === "withdraw" && latest.event?.id === priorRequest.id
         && latest.event?.decision === "withdrawn"
         && user.app_metadata?.learning_record_consent_blocked !== true) {
@@ -183,6 +191,7 @@ Deno.serve(async (req: Request) => {
         return fail("Explicit consent to the current notice is required.", "CONSENT_CONFIRMATION_REQUIRED", 400, origin, requestId);
       }
       const event = {
+        id: crypto.randomUUID(),
         user_id: userId,
         actor_user_id: userId,
         actor_type: "self",
@@ -202,7 +211,15 @@ Deno.serve(async (req: Request) => {
         console.error("Consent grant append failed", { requestId, code: insertError.code });
         return fail("Your consent could not be recorded. Learning records remain disabled.", "CONSENT_WRITE_FAILED", 503, origin, requestId);
       }
-      if (user.app_metadata?.learning_record_consent_blocked === true) {
+      const { data: refreshedAfterWrite, error: refreshAfterWriteError } = await adminDb.auth.admin.getUserById(userId);
+      if (refreshAfterWriteError || !refreshedAfterWrite?.user) {
+        return fail("Consent was recorded, but account status could not be refreshed. Please retry status.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
+      }
+      user = refreshedAfterWrite.user;
+      let after = await getLatestLearningRecordConsent(adminDb, user);
+      if (after.error) return fail("Consent was recorded but its status could not be verified. Please retry status.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
+      if (after.event?.id === event.id && after.event?.decision === "granted"
+        && user.app_metadata?.learning_record_consent_blocked === true) {
         const unblocked = await setConsentBlock(adminDb, userId, false);
         if (unblocked.error) {
           return response({
@@ -212,11 +229,13 @@ Deno.serve(async (req: Request) => {
           }, 503, origin, requestId);
         }
         const { data: refreshed, error: refreshError } = await adminDb.auth.admin.getUserById(userId);
-        if (refreshError || !refreshed?.user) return fail("Consent is recorded, but its status could not be refreshed. Please retry status.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
+        if (refreshError || !refreshed?.user) {
+          return fail("Consent is recorded, but its status could not be refreshed. Please retry status.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
+        }
         user = refreshed.user;
+        after = await getLatestLearningRecordConsent(adminDb, user);
+        if (after.error) return fail("Consent is recorded but its status could not be verified. Please retry status.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
       }
-      const after = await getLatestLearningRecordConsent(adminDb, user);
-      if (after.error) return fail("Consent was recorded but its status could not be verified. Please retry status.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
       return response({ ok: true, enabled: after.enabled, decision: after.event?.decision || "none" }, 200, origin, requestId);
     }
 
