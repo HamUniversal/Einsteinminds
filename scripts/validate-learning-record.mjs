@@ -310,6 +310,9 @@ const consentFunction = fs.readFileSync("supabase/functions/learning-record-cons
 const evidenceSource = fs.readFileSync("supabase/functions/_shared/learning-evidence.js", "utf8");
 const schemaProposal = fs.readFileSync("supabase/r42/learning_evidence_events.sql", "utf8");
 const workflowSource = fs.readFileSync(".github/workflows/validate-release.yml", "utf8");
+const postgresSetup = fs.readFileSync("scripts/learning-record-postgres-setup.sql", "utf8");
+const postgresValidation = fs.readFileSync("scripts/learning-record-postgres-validation.sql", "utf8");
+const postgresRunner = fs.readFileSync("scripts/test-learning-record-postgres.sh", "utf8");
 assert.ok(agentSource.includes("hasTrustedLearningRecordEligibility(user)"), "Agent event writes require server-trusted eligibility.");
 assert.ok(agentSource.includes("getLatestLearningRecordConsent(serverDb,user)"), "Agent event writes read the latest consent ledger event.");
 assert.ok(agentSource.includes('const learningStateUpdated = "updated" in extracted'), "Tutor update flag must be safely narrowed for TypeScript.");
@@ -385,4 +388,12 @@ assert.ok(schemaProposal.includes("revoke insert, update, delete on public.learn
 assert.ok(workflowSource.includes("node scripts/validate-learning-record.mjs"));
 assert.ok(workflowSource.includes("deno check --no-config supabase/functions/learning-record/index.ts"), "CI must type-check the new learning-record Edge Function.");
 assert.ok(workflowSource.includes("deno check --no-config supabase/functions/learning-record-consent/index.ts"), "CI must type-check the server-side consent Edge Function.");
+assert.ok(workflowSource.includes("image: postgres:17"), "CI must use an isolated PostgreSQL 17 service for migration tests.");
+assert.ok(workflowSource.includes("bash scripts/test-learning-record-postgres.sh"), "CI must execute the real PostgreSQL schema/RLS validation harness.");
+assert.ok(postgresSetup.includes("create role service_role nologin bypassrls"), "The local harness must model the Supabase service role.");
+assert.ok(postgresSetup.includes("create function auth.uid()"), "The local harness must supply the minimal Supabase Auth UID function.");
+assert.ok(postgresValidation.includes("order by event_sequence desc"), "The local harness must verify newest consent-event ordering.");
+assert.ok(postgresValidation.includes("authenticated must have evidence SELECT only"), "The local harness must verify learner evidence is read-only for clients.");
+assert.ok(postgresValidation.includes("service role consent privileges are not append-only"), "The local harness must verify server-side consent writes are append-only.");
+assert.ok(postgresRunner.includes("ON_ERROR_STOP=1"), "PostgreSQL harness errors must fail CI.");
 console.log("R42 integration guards passed: agent writes, thread identity, complete-history projection, stable export snapshots, JWT/RLS reads, append-only access and CI wiring.");
