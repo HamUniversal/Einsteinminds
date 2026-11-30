@@ -60,7 +60,6 @@ export async function buildTutorEvidenceEvent({ userId, threadId, prompt, priorQ
     attempt_key: attemptKey,
     source: "tutor_check",
     schema_version: LEARNING_SCHEMA_VERSION,
-    evidence_note: safeText(learningState?.evidence, 240) || null,
   };
 }
 export function projectConcepts(events) {
