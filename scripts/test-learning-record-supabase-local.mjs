@@ -5,12 +5,14 @@ const baseUrl = process.env.SUPABASE_LOCAL_URL;
 const anonKey = process.env.SUPABASE_LOCAL_ANON_KEY;
 const serviceKey = process.env.SUPABASE_LOCAL_SERVICE_ROLE_KEY;
 const noticeHash = process.env.R42_LOCAL_NOTICE_SHA256;
+const noticeText = process.env.R42_LOCAL_NOTICE_TEXT;
 
 for (const [name, value] of Object.entries({
   SUPABASE_LOCAL_URL: baseUrl,
   SUPABASE_LOCAL_ANON_KEY: anonKey,
   SUPABASE_LOCAL_SERVICE_ROLE_KEY: serviceKey,
   R42_LOCAL_NOTICE_SHA256: noticeHash,
+  R42_LOCAL_NOTICE_TEXT: noticeText,
 })) {
   assert.ok(value, name + " is required for isolated Supabase integration tests.");
 }
@@ -157,11 +159,19 @@ let status = await consent(owner, "status");
 assertHttp(status, 200, "Initial consent status");
 assert.equal(status.data.enabled, false);
 assert.equal(status.data.decision, "none");
+assert.equal(status.data.eligibility_verified, true);
+assert.equal(status.data.consent_available, true);
+assert.equal(status.data.consent_notice_text, noticeText);
+assert.equal(status.data.consent_notice_sha256, noticeHash);
+assert.equal(status.data.consent_policy_version, policyVersion);
 
 const forgedStatus = await consent(forgedMetadata, "status");
 assertHttp(forgedStatus, 200, "Forged user-metadata status");
 assert.equal(forgedStatus.data.enabled, false);
 assert.equal(forgedStatus.data.reason, "ELIGIBILITY_NOT_VERIFIED");
+assert.equal(forgedStatus.data.eligibility_verified, false);
+assert.equal(forgedStatus.data.consent_available, false);
+assert.equal(forgedStatus.data.consent_notice_text, undefined);
 const forgedGrant = await consent(forgedMetadata, "grant", randomUUID());
 assertHttp(forgedGrant, 403, "Forged user-metadata grant");
 assert.equal(forgedGrant.data.code, "ELIGIBILITY_NOT_VERIFIED");

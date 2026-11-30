@@ -70,13 +70,15 @@ jobs:
           test -n "$API_URL"
           test -n "$ANON_KEY"
           test -n "$SERVICE_ROLE_KEY"
-          NOTICE_HASH="$(node -e 'process.stdout.write(require("node:crypto").createHash("sha256").update("R42 local CI-only consent notice fixture; not an approved production notice").digest("hex"))')"
+          NOTICE_TEXT="R42 local CI-only consent notice fixture; not an approved production notice"
+          NOTICE_HASH="$(NOTICE_TEXT="$NOTICE_TEXT" node -e 'process.stdout.write(require("node:crypto").createHash("sha256").update(process.env.NOTICE_TEXT).digest("hex"))')"
           cat > supabase/functions/.env <<EOF
           SUPABASE_URL=$API_URL
           SUPABASE_ANON_KEY=$ANON_KEY
           SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
           LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED=true
           LEARNING_RECORD_CONSENT_NOTICE_SHA256=$NOTICE_HASH
+          LEARNING_RECORD_CONSENT_NOTICE_TEXT=$NOTICE_TEXT
           EOF
           chmod 600 supabase/functions/.env
           {
@@ -84,6 +86,7 @@ jobs:
             echo "SUPABASE_LOCAL_ANON_KEY=$ANON_KEY"
             echo "SUPABASE_LOCAL_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
             echo "R42_LOCAL_NOTICE_SHA256=$NOTICE_HASH"
+            echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
         run: |
@@ -110,6 +113,7 @@ jobs:
           SUPABASE_LOCAL_ANON_KEY: ${{ env.SUPABASE_LOCAL_ANON_KEY }}
           SUPABASE_LOCAL_SERVICE_ROLE_KEY: ${{ env.SUPABASE_LOCAL_SERVICE_ROLE_KEY }}
           R42_LOCAL_NOTICE_SHA256: ${{ env.R42_LOCAL_NOTICE_SHA256 }}
+          R42_LOCAL_NOTICE_TEXT: ${{ env.R42_LOCAL_NOTICE_TEXT }}
       - name: Stop isolated local Supabase stack
         if: always()
         run: supabase stop --no-backup || true

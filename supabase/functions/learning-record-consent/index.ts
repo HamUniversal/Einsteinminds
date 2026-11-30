@@ -5,6 +5,7 @@ import {
   LEARNING_RECORD_CONSENT_POLICY_VERSION,
   LEARNING_RECORD_PURPOSE,
   UUID_PATTERN,
+  sha256,
 } from "../_shared/learning-evidence.js";
 
 const ALLOWED_ORIGINS = new Set([
@@ -117,13 +118,26 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "status") {
+      const eligible = hasTrustedLearningRecordEligibility(user);
+      const noticeText = Deno.env.get("LEARNING_RECORD_CONSENT_NOTICE_TEXT") || "";
+      const configuredNoticeHash = (Deno.env.get("LEARNING_RECORD_CONSENT_NOTICE_SHA256") || "").trim().toLowerCase();
+      const noticeTextHash = noticeText && noticeText.length <= 8000 ? await sha256(noticeText) : "";
+      const consentAvailable = eligible
+        && Deno.env.get("LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED") === "true"
+        && validHash(configuredNoticeHash)
+        && noticeTextHash === configuredNoticeHash;
       return response({
         ok: true,
         enabled: latest.enabled,
         decision: latest.event?.decision || "none",
+        eligibility_verified: eligible,
+        consent_available: consentAvailable,
+        consent_notice_text: consentAvailable ? noticeText : undefined,
+        consent_notice_sha256: consentAvailable ? configuredNoticeHash : undefined,
+        consent_policy_version: consentAvailable ? LEARNING_RECORD_CONSENT_POLICY_VERSION : undefined,
         reason: user.app_metadata?.learning_record_consent_blocked === true
           ? "CONSENT_BLOCKED"
-          : !hasTrustedLearningRecordEligibility(user)
+          : !eligible
             ? "ELIGIBILITY_NOT_VERIFIED"
             : latest.enabled ? "CONSENT_ACTIVE" : "CONSENT_NOT_ACTIVE",
       }, 200, origin, requestId);
@@ -182,9 +196,11 @@ Deno.serve(async (req: Request) => {
       if (latest.enabled) {
         return response({ ok: true, enabled: true, already_enabled: true }, 200, origin, requestId);
       }
+      const noticeText = Deno.env.get("LEARNING_RECORD_CONSENT_NOTICE_TEXT") || "";
       const expectedNoticeHash = (Deno.env.get("LEARNING_RECORD_CONSENT_NOTICE_SHA256") || "").trim().toLowerCase();
       const suppliedNoticeHash = typeof body.notice_sha256 === "string" ? body.notice_sha256.trim().toLowerCase() : "";
-      if (!validHash(expectedNoticeHash) || suppliedNoticeHash !== expectedNoticeHash) {
+      const actualNoticeHash = noticeText && noticeText.length <= 8000 ? await sha256(noticeText) : "";
+      if (!validHash(expectedNoticeHash) || actualNoticeHash !== expectedNoticeHash || suppliedNoticeHash !== expectedNoticeHash) {
         return fail("The approved consent notice is not configured or does not match.", "CONSENT_NOTICE_NOT_CONFIGURED", 503, origin, requestId);
       }
       if (body.confirmed !== true || body.policy_version !== LEARNING_RECORD_CONSENT_POLICY_VERSION) {
