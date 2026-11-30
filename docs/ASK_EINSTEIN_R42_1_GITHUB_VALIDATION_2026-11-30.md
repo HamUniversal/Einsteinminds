@@ -456,3 +456,64 @@ It is **not** a hosted Supabase preview branch or project. The Einstein Minds or
 **Remaining release gates:** implement and review a trusted eligibility-verification process; approve and configure the production consent notice; build the user-facing Settings grant/withdraw journey; design the separate parent/guardian pathway before adding supervised child data; implement reviewed retention/deletion behavior; wire the R42 summary/review service into the compact Ask panels; and complete authenticated hosted-preview plus manual desktop/mobile/accessibility acceptance.
 
 Keep PR #18 Draft. Do not merge, apply the SQL to the hosted production project, deploy either new function, set production eligibility metadata, configure the production notice hash or enable enrollment before the remaining gates and separate release approval are complete.
+
+
+---
+
+## 18. Server-gated Settings and Ask integration — 2026-11-30
+
+**Validated source/documentation head:** `5ce2fcf584d5881cfe08681b1229d10546122c4e`  
+**GitHub Actions run #129:** [success](https://github.com/HamUniversal/Einsteinminds/actions/runs/46379511146) — all 21 job steps succeeded  
+**Netlify deploy preview:** [success](https://deploy-preview-18--einsteinminds.netlify.app)  
+**PR #18:** Draft / Open / Unmerged
+
+### Branch implementation
+
+The R42 branch now includes a server-gated client integration for the existing Settings Data and Ask Learning progress UI.
+
+- The consent Edge Function's `status` action exposes enrollment availability only when the authenticated account passes the trusted server-side eligibility check, the enrollment switch is enabled, bounded notice text is configured, and SHA-256 of the exact server notice equals the configured notice hash.
+- The status response returns the exact notice text, hash and policy version only on that valid path. The grant endpoint independently re-hashes the configured notice text and rejects a missing or mismatched hash.
+- Settings renders the optional learning-record notice and unchecked opt-in checkbox only when the server supplies a valid notice handoff. It uses text rendering, not HTML. A prior grant can be withdrawn even if new-enrollment notice configuration has subsequently been disabled.
+- The checkbox is never preselected. Declining has no effect on ordinary tutoring.
+- Supervised/parent-managed sessions are excluded from the R42 UI and client calls; the server's trusted eligibility veto remains authoritative.
+- The existing Ask Learning progress panel can display a clearly labeled cross-session evidence summary alongside the existing per-thread ledger, without replacing the older thread state.
+- Detailed review items are fetched only when the learner opens the mastery panel. A due item offers a learner-initiated fresh review question; nothing starts automatically.
+- After a successful tutor turn, the cross-session summary refresh is a database operation and does not add a model/provider call. A record-service failure does not remove or invalidate the tutor response.
+- Sign-out resets the local R42 UI cache. Ineligible, supervised, unavailable, unconfigured, withdrawn and default-off cases keep the new UI hidden.
+
+### Validation details
+
+Run #129 completed every job step successfully, including:
+1. Deno type checks for both new Edge Functions.
+2. Release-file and JavaScript validation: **20 passed, 0 failed**.
+3. Existing R41 Tutor runtime/regression checks.
+4. R42 evidence/consent/mastery/history/review unit and static integration guards.
+5. PostgreSQL 17 DDL, RLS, cross-user visibility, role grant, append-only privilege and consent-sequence checks.
+6. Supabase CLI local stack boot and generated timestamped R42 migration application.
+7. Real local Supabase Auth user creation/sign-in and JWT validation.
+8. Trusted eligibility checks, user-editable metadata rejection and parent-managed-child veto.
+9. Exact server notice text/hash handoff to the eligible test account, no notice returned to the ineligible account, and rejection of a deliberately mismatched notice hash.
+10. Consent grant/idempotency/withdrawal/re-grant plus authenticated summary, review queue, export, cross-account isolation and client-write denial.
+11. Ephemeral Supabase stack teardown.
+
+The local integration harness reported:
+
+**“R42 local Supabase integration passed: Auth/JWT, trusted eligibility, explicit consent, idempotency, append-only evidence, RLS isolation, summary, review queue, export, withdrawal and re-grant.”**
+
+The CI notice string is explicitly synthetic and marked **not an approved product notice**. It exists only in the disposable GitHub Actions environment so the test can verify the handoff/hash behavior. It is not configured in hosted Supabase or production.
+
+### What remains before any release
+
+- Trusted eligibility verification and provisioning for real accounts.
+- Review and approval of the actual consent notice/policy, then controlled provisioning of the production text/hash/flag.
+- Hosted isolated Supabase project/branch for project-specific settings and remote validation. Free-plan branching and the organization's two-active-free-project limit still block this.
+- Separate guardian authority, notice and child-data pathway. Supervised child records remain excluded.
+- Retention/deletion implementation and policy.
+- Manual desktop/mobile/keyboard/screen-reader/accessibility and real-device testing.
+- Exact Hostinger production source and asset hash parity, a verified backup, rollback rehearsal and separate production release approval.
+
+### Production boundary
+
+No production migration, function deployment, Auth metadata, eligibility decision, notice text/hash, enrollment switch, billing/quota/PayPal, Hostinger production, DNS, SSL or CDN setting was changed. The hosted Einsteinminds project remains on its existing `main` database branch, with no R42 tables or new R42 functions. Learner-record access remains **OFF** for current production accounts.
+
+**Disposition:** Keep PR #18 Draft. The branch UI and local integration implementation are validated, but this does not constitute legal notice approval, real-user eligibility provisioning, hosted project acceptance, manual product acceptance, or production release approval.
