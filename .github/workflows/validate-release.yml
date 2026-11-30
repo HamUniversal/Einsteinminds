@@ -37,6 +37,8 @@ jobs:
         with:
           deno-version: v2.x
           cache: true
+      - name: Validate Free-tier backup helper syntax
+        run: bash -n scripts/backup-supabase-free-tier.sh
       - name: Type-check Ask Einstein learning-record Edge Function
         run: deno check --no-config supabase/functions/learning-record/index.ts
       - name: Type-check Ask Einstein consent Edge Function

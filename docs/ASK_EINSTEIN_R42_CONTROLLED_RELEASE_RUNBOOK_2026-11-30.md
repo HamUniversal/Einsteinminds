@@ -1,11 +1,12 @@
 # Ask Einstein R42.1 — Controlled Release Runbook
 
 **Prepared:** 2026-11-30  
+**Free-tier execution update:** 2026-11-30  
 **Disposition:** PREPARED — **NO-GO / NOT AUTHORIZED FOR PRODUCTION**  
 **Pull request:** [#18 — Draft, open, unmerged](https://github.com/HamUniversal/Einsteinminds/pull/18)  
 **Branch:** `feature/ask-einstein-r42-learning-intelligence`  
-**Preparation baseline:** `b992e61938dac7eacb010888865b57e5be43c1a5`  
-**Latest completed validation at preparation:** GitHub Actions run [#130](https://github.com/HamUniversal/Einsteinminds/actions/runs/46379953095), all 21 job steps successful; Netlify deploy-preview status successful.
+**Preparation baseline before Free-tier update:** `df55428fbe28893618794bc63c9527a78ea41488`  
+**Latest completed validation before this update:** GitHub Actions run [#131](https://github.com/HamUniversal/Einsteinminds/actions/runs/46381027681), all 21 job steps successful; Netlify deploy-preview status successful.
 
 This document prepares a controlled release process. It is not an approval, deployment instruction, production change request, or waiver of any gate below. The PR must remain Draft and unmerged until the hard gates are independently evidenced and a separate production authorization is recorded.
 
@@ -176,3 +177,71 @@ Complete this record only after the evidence exists:
 **Current decision: NO-GO.** The source and CI stages are validated, but the hosted preview, trusted real-account eligibility, approved notice, retention/deletion, manual acceptance, production parity, backup/rollback rehearsal and final production authorization are not complete.
 
 **Current operational instruction:** Keep PR #18 Draft and unmerged; leave production learner-record access OFF; do not apply the proposed SQL, deploy R42 functions, configure production consent secrets, alter production metadata, upgrade Supabase, or deploy Hostinger files until the applicable gates and separate production authorization are complete.
+
+
+---
+
+## 8. Free-tier-first execution addendum — 2026-11-30
+
+**This addendum supersedes the hosted-development-branch requirement in Sections 3 and 4 for the approved Free-tier path.** A Pro subscription or hosted Supabase development branch is not required for continued R42.1 engineering. Do not upgrade the organization or create another paid project for this plan.
+
+### 8.1 Free-tier validation model
+
+1. Use the disposable Supabase stack in GitHub Actions as the repeatable isolated integration environment. It runs real local Auth/JWT and the local Edge Functions against a generated timestamped migration.
+2. Use PostgreSQL 17 schema/RLS/append-only tests and Deno checks on every PR update.
+3. Keep the CI synthetic consent notice only in the temporary local CI environment. Never configure it in the hosted Einstein Minds project.
+4. Before any live database change, take a manual logical backup with `scripts/backup-supabase-free-tier.sh`, review its SHA-256 manifest, preserve a second encrypted/off-device copy and complete the separate Auth/Storage/hosting protection steps below.
+5. Rehearse restore into a disposable local environment. Do not restore to the linked production project.
+6. The live Free-tier project may be used only for a **default-off installation/smoke stage** after backup, review and explicit change authorization. It is not a substitute for the isolated integration tests.
+7. Keep production enrollment disabled until actual trusted eligibility, the approved production notice/hash, retention/deletion and manual acceptance are complete.
+
+### 8.2 Logical backup helper and limitations
+
+Run from the repository root on a trusted Mac/Linux workstation with Docker and the Supabase CLI installed:
+
+```bash
+bash scripts/backup-supabase-free-tier.sh
+```
+
+The helper prompts for the Einstein Minds PostgreSQL connection string without echoing it, stores the backup in a private timestamped folder under `~/Einsteinminds-backups/` by default, writes separate custom-role/schema/data dumps, and verifies SHA-256 checksums. Do not commit, email, or upload this folder to a GitHub artifact. Keep an encrypted off-device copy.
+
+**Important scope limitation:** Supabase CLI database dumps exclude Supabase-managed `auth` and `storage` schemas and extension-created schemas. A logical dump does not contain Storage object bytes, Edge Function source/configuration, project secrets, Auth provider settings or Hostinger files. This helper is therefore an application-database logical backup, not a complete platform backup. Those other assets must be inventoried and separately protected. Official guidance: [Supabase database backups](https://supabase.com/docs/guides/platform/backups), [CLI db dump](https://supabase.com/docs/reference/cli/supabase-db-dump), and [CLI backup/restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
+
+### 8.3 Staged Free-tier production installation
+
+**Stage 1 — Default-off infrastructure installation (separate production change authorization required):**
+
+1. Freeze the exact approved commit and inspect all SQL/function/frontend hashes.
+2. Complete the logical backup, separate Auth/Storage/Hostinger inventory and restore rehearsal.
+3. Verify local CI is green on the exact SHA and run the local Supabase migration/auth integration successfully.
+4. Review the R42 migration as additive only. Verify it creates only the intended new objects and does not alter existing learner workspace, billing, PayPal, resource data, roles or unrelated policies.
+5. Apply the migration to the existing Free project only after explicit change authorization and backup confirmation. Verify the resulting tables, RLS, grants, append-only permissions and migration history.
+6. Deploy `learning-record` and `learning-record-consent` with JWT verification enabled, after reviewing their exact source and dependencies. Verify deployed versions and source hashes.
+7. Keep `LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED` unset/false; keep notice text/hash unset; do not set real account eligibility or grant consent.
+8. Test only fail-closed status, missing-configuration and unauthorized paths with an authenticated internal test account. Confirm ordinary Ask Tutor remains unchanged. Do not attempt a real enrollment or learner evidence write.
+9. Keep the frontend R42 feature hidden while these gates remain open. No learner records are to be collected at this stage.
+
+**Stage 2 — Controlled feature activation (separate go/no-go authorization required):**
+
+1. Complete trusted server-side eligibility provisioning and approve the exact production notice/policy text and SHA-256 hash.
+2. Complete retention/deletion governance and implementation, manual desktop/mobile/accessibility/localization acceptance, and the child/guardian exclusion review.
+3. Verify the production consent endpoint returns the exact approved notice only to verified eligible adults/learners when the workflow switch is enabled; confirm all other accounts are denied and supervised accounts are excluded.
+4. Begin with a tiny allowlisted internal/adult test cohort only. Require affirmative unchecked-by-default consent. Validate grant, summary, review, export, withdrawal and post-withdrawal denial.
+5. Expand only after observed data integrity, performance and Tutor-regression acceptance.
+
+### 8.4 Operational efficiency on Free
+
+- Do not make extra model-provider calls for record synchronization; evidence writes and summary reads must remain database operations.
+- Fetch the summary on the relevant panel/route and the review queue only when the learner opens it.
+- Keep history queries bounded and indexed; do not store raw chat text or historical conversation backfills.
+- Monitor database size, Edge Function invocation volume, latency, and Auth/REST errors. Apply an approved retention policy before allowing durable record volume to grow.
+- Keep all CI fixtures and backups out of the production browser bundle and Git repository.
+- Preserve existing Ask Tutor and lesson progress behavior if an R42 request fails.
+
+### 8.5 Updated release decision
+
+A hosted Supabase development branch is **not a hard gate** for this Free-tier path. The following remain mandatory before Stage 1: exact-source review, green CI, verified backup scope, local restore rehearsal, additive migration review, and explicit production change authorization.
+
+The following remain mandatory before Stage 2: trusted eligibility, approved notice/hash, retention/deletion, supervised-child exclusion, real user-flow acceptance, manual accessibility/localization acceptance, monitoring and a separate explicit feature-activation authorization.
+
+**Current decision remains NO-GO for production changes and NO-GO for learner-record activation.** This addendum authorizes continued Free-tier preparation only; it does not apply SQL, deploy functions, change metadata/secrets, or upload Hostinger files.
