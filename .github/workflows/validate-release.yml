@@ -21,3 +21,5 @@ jobs:
         run: node scripts/validate-release.mjs
       - name: Validate Ask Einstein Tutor R41 adaptive learning runtime, compact task policies and R37–R40 safeguards
         run: node scripts/validate-tutor.mjs
+      - name: Validate R42 evidence, mastery and review projections
+        run: node scripts/validate-learning-record.mjs
