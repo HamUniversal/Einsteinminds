@@ -71,7 +71,8 @@ export function hasTrustedLearningRecordConsent(user, consentEvent) {
   if (!hasTrustedLearningRecordEligibility(user) || !consentEvent) return false;
   const userId = safeText(user?.id, 64).toLowerCase();
   const eligibilityReference = safeText(user?.app_metadata?.learning_record_eligibility_reference, 64).toLowerCase();
-  return UUID_PATTERN.test(safeText(consentEvent.id, 64))
+  return user?.app_metadata?.learning_record_consent_blocked !== true
+    && UUID_PATTERN.test(safeText(consentEvent.id, 64))
     && safeText(consentEvent.user_id, 64).toLowerCase() === userId
     && safeText(consentEvent.actor_user_id, 64).toLowerCase() === userId
     && consentEvent.actor_type === "self"
