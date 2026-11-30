@@ -325,6 +325,7 @@ assert.ok(recordFunction.includes("getLatestLearningRecordConsent(consentDb, use
 assert.ok(recordFunction.includes('replace(/^Bearer\\s+/i, "")'), "Bearer token parsing must match normal Authorization headers.");
 assert.ok(agentSource.includes("getLatestLearningRecordConsent"));
 assert.ok(recordFunction.includes("getLatestLearningRecordConsent"));
+assert.ok(consentFunction.includes('replace(/^Bearer\\s+/i, "")'), "Consent endpoint must strip the Bearer scheme before validating the session JWT.");
 assert.ok(consentFunction.includes("adminDb.auth.getUser(token)"));
 assert.ok(consentFunction.includes("adminDb.auth.admin.getUserById(userId)"));
 assert.ok(consentFunction.includes('Deno.env.get("LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED") !== "true"'), "Consent grants remain disabled until an administrator enables the reviewed workflow.");
