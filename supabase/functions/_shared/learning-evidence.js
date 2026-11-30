@@ -1,0 +1,114 @@
+export const LEARNING_SCHEMA_VERSION = 1;
+export const REVIEW_INTERVALS_HOURS = {
+  incorrect: 4,
+  partial: 18,
+  independentCorrect: [24, 72, 168, 336],
+};
+export const ALLOWED_SUBJECTS = new Set([
+  "mathematics","physics","chemistry","biology","earth-science","computer-science",
+  "robotics-engineering","languages","history-civics","social-sciences","literature",
+  "arts-design","economics-business","health-education","law-finance","vocational",
+  "reading-literacy","interdisciplinary","unspecified",
+]);
+export const ALLOWED_EVENT_TYPES = new Set([
+  "check_assessed","diagnostic_item_assessed","review_attempt_assessed",
+  "transfer_check_assessed","learner_output_assessed",
+]);
+const ALLOWED_OUTCOMES = new Set(["correct","partial","incorrect"]);
+const ALLOWED_INDEPENDENCE = new Set(["independent","supported","unknown"]);
+const ALLOWED_SUPPORT = new Set(["none","cue","hint","scaffold","worked_example","full_solution","unknown"]);
+const ALLOWED_SOURCES = new Set(["tutor_check","diagnostic","review","transfer","learner_output"]);
+export const safeText = (value, max = 160) => typeof value === "string"
+  ? value.replace(/\u0000/g, "").replace(/\s+/g, " ").trim().slice(0, max)
+  : "";
+export const normalizeConceptKey = (subject, concept) => {
+  const s = safeText(subject, 40).toLowerCase();
+  const c = safeText(concept, 160).normalize("NFKC").toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/g, "-").slice(0, 120);
+  return ALLOWED_SUBJECTS.has(s) && c ? s + ":" + c : "";
+};
+export async function sha256(value) {
+  const bytes = new TextEncoder().encode(String(value));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+export async function buildTutorEvidenceEvent({ userId, threadId, prompt, priorQuestion, learningState }) {
+  const concept = safeText(learningState?.assessedConcept, 160);
+  const subject = safeText(learningState?.subjectArea, 40).toLowerCase();
+  const outcome = safeText(learningState?.lastCheck, 16).toLowerCase();
+  const question = safeText(priorQuestion, 1800);
+  const thread = safeText(threadId, 128);
+  if (!userId || !thread || !concept || !question || !ALLOWED_SUBJECTS.has(subject) || !ALLOWED_OUTCOMES.has(outcome)) return null;
+  const independent = outcome === "correct" && learningState?.independentCheck === true;
+  const questionFingerprint = await sha256(question.toLowerCase().replace(/\s+/g, " "));
+  const assessmentKey = await sha256(subject + "|" + concept.toLowerCase() + "|" + questionFingerprint);
+  const contextKey = questionFingerprint;
+  const attemptKey = await sha256(String(userId) + "|" + thread + "|" + assessmentKey + "|" + outcome + "|" + safeText(prompt, 1800).toLowerCase());
+  return {
+    user_id: userId,
+    thread_id: thread,
+    path_id: safeText(learningState?.learningPath?.pathId, 128) || null,
+    subject_area: subject,
+    concept_key: normalizeConceptKey(subject, concept),
+    concept,
+    event_type: "check_assessed",
+    outcome,
+    independence: independent ? "independent" : "unknown",
+    support_level: independent ? "none" : "unknown",
+    assessment_key: assessmentKey,
+    context_key: contextKey,
+    attempt_key: attemptKey,
+    source: "tutor_check",
+    schema_version: LEARNING_SCHEMA_VERSION,
+    evidence_note: safeText(learningState?.evidence, 240) || null,
+  };
+}
+export function projectConcepts(events) {
+  const unique = new Map();
+  for (const event of [...events].sort((a,b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))) {
+    const key = [event.subject_area, event.concept_key, event.assessment_key, event.context_key || ""].join("|");
+    const previous = unique.get(key);
+    if (!previous || Date.parse(event.occurred_at) > Date.parse(previous.occurred_at)) unique.set(key, event);
+  }
+  const grouped = new Map();
+  for (const event of unique.values()) {
+    const key = event.subject_area + "|" + event.concept_key;
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(event);
+  }
+  return [...grouped.values()].map(items => {
+    items.sort((a,b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at));
+    let streak = 0;
+    for (const event of items) {
+      if (event.outcome === "correct" && event.independence === "independent" && event.support_level === "none") streak += 1;
+      else streak = 0;
+    }
+    const latest = items[items.length - 1];
+    const independentCorrect = items.filter(e => e.outcome === "correct" && e.independence === "independent" && e.support_level === "none").length;
+    const status = streak >= 2 ? "secure" : items.length ? "developing" : "unassessed";
+    return {
+      subject_area: latest.subject_area,
+      concept_key: latest.concept_key,
+      concept: latest.concept,
+      status,
+      attempts: items.length,
+      independent_correct_checks: independentCorrect,
+      current_independent_streak: streak,
+      last_outcome: latest.outcome,
+      last_evidence_at: latest.occurred_at,
+      last_event: latest,
+    };
+  }).sort((a,b) => Date.parse(b.last_evidence_at) - Date.parse(a.last_evidence_at));
+}
+export function reviewDueAt(concept) {
+  const latest = concept.last_event;
+  if (!latest) return null;
+  let hours;
+  if (latest.outcome === "incorrect") hours = REVIEW_INTERVALS_HOURS.incorrect;
+  else if (latest.outcome === "partial") hours = REVIEW_INTERVALS_HOURS.partial;
+  else if (latest.outcome === "correct" && latest.independence === "independent" && latest.support_level === "none") {
+    const streak = Math.max(1, concept.current_independent_streak || 1);
+    hours = REVIEW_INTERVALS_HOURS.independentCorrect[Math.min(streak, 4) - 1];
+  } else hours = REVIEW_INTERVALS_HOURS.partial;
+  return new Date(Date.parse(latest.occurred_at) + hours * 3600000).toISOString();
+}
