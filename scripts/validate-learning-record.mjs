@@ -76,6 +76,10 @@ assert.notEqual(otherThread.attempt_key, event.attempt_key, "A separate thread h
 assert.equal(otherThread.assessment_key, event.assessment_key, "The same check is recognisable across threads.");
 assert.equal(await buildTutorEvidenceEvent({ ...base, threadId: "" }), null, "Thread identity is required.");
 assert.equal(await buildTutorEvidenceEvent({ ...base, priorQuestion: "" }), null, "A previous tutor question is required.");
+assert.equal(await buildTutorEvidenceEvent({
+  ...base,
+  learningState: { ...base.learningState, assessedConcept: "— / !!!" },
+}), null, "A concept that normalizes to an empty canonical key must be rejected.");
 assert.equal(await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, lastCheck: "not_assessed" } }), null);
 
 const partial = await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, lastCheck: "partial", independentCheck: true } });
@@ -247,6 +251,7 @@ assert.ok(recordFunction.includes("snapshot_at: snapshotAt"));
 assert.ok(recordFunction.includes("snapshot_at: history.snapshotAt"));
 assert.ok(!recordFunction.includes("SUPABASE_SERVICE_ROLE_KEY"), "Learner-facing record reads must remain JWT/RLS scoped.");
 assert.ok(evidenceSource.includes("while (offset < maxRecords)"));
+assert.ok(evidenceSource.includes("!conceptKey"), "Events with empty canonical concept keys must be rejected before insert.");
 assert.ok(evidenceSource.includes('{ count: "exact" }'));
 assert.ok(evidenceSource.includes('.order("created_at", { ascending: false })'));
 assert.ok(schemaProposal.includes("enable row level security"));
