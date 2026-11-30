@@ -37,6 +37,10 @@ const activeConsentEvent = {
 };
 assert.equal(hasTrustedLearningRecordEligibility(consentedAdult), true, "Only a server-verified eligible account may request consent.");
 assert.equal(hasTrustedLearningRecordConsent(consentedAdult, activeConsentEvent), true, "An authenticated self-grant with matching consent and eligibility provenance enables the feature.");
+assert.equal(hasTrustedLearningRecordConsent({
+  ...consentedAdult,
+  app_metadata: { ...consentedAdult.app_metadata, learning_record_consent_blocked: true },
+}, activeConsentEvent), false, "A server-side withdrawal deny marker overrides an earlier grant.");
 assert.equal(hasTrustedLearningRecordConsent(consentedAdult, null), false, "Missing consent ledger event keeps the feature disabled.");
 assert.equal(hasTrustedLearningRecordConsent(consentedAdult, {
   ...activeConsentEvent, decision: "withdrawn",
@@ -318,7 +322,10 @@ assert.ok(consentFunction.includes("adminDb.auth.admin.getUserById(userId)"));
 assert.ok(consentFunction.includes('Deno.env.get("LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED") !== "true"'), "Consent grants remain disabled until an administrator enables the reviewed workflow.");
 assert.ok(consentFunction.includes('Deno.env.get("LEARNING_RECORD_CONSENT_NOTICE_SHA256")'), "Grant requests must match the server-configured notice hash.");
 assert.ok(consentFunction.includes('decision: "withdrawn"'), "The authenticated owner can append a withdrawal event.");
-assert.ok(!consentFunction.includes("updateUserById"), "Consent events, not stale Auth metadata flags, are the source of truth.");
+assert.ok(consentFunction.includes("learning_record_consent_blocked: blocked"), "Auth metadata is used only for a fail-safe withdrawal deny marker.");
+assert.ok(consentFunction.includes("auth.admin.updateUserById"), "Only the server-side consent function can write the fail-safe deny marker.");
+assert.ok(evidenceSource.includes("learning_record_consent_blocked !== true"), "The consent gate honors the server-controlled withdrawal deny marker.");
+assert.ok(consentFunction.includes("CONSENT_WITHDRAWAL_AUDIT_FAILED"), "If the withdrawal event insert fails after blocking access, the response reports the blocked state.");
 assert.ok(agentSource.includes("threadId:body?.thread_id"));
 assert.ok(agentSource.includes('serverDb.from("learning_evidence_events")'));
 assert.ok(agentSource.includes('.from("learning_evidence_events").insert(evidenceEvent)'), "Tutor writes use insert-only permissions.");
@@ -356,6 +363,9 @@ assert.ok(evidenceSource.includes('{ count: "exact" }'));
 assert.ok(evidenceSource.includes('.order("created_at", { ascending: false })'));
 assert.ok(schemaProposal.includes("enable row level security"));
 assert.ok(schemaProposal.includes("learning_record_consent_events"));
+assert.ok(schemaProposal.includes("grant select, insert on public.learning_evidence_events to service_role"));
+assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_evidence_events from service_role"));
+assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_record_consent_events from service_role"));
 assert.ok(schemaProposal.includes("grant select, insert on public.learning_record_consent_events to service_role"));
 assert.ok(schemaProposal.includes("grant select, insert on public.learning_evidence_events to service_role"));
 assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_evidence_events from service_role"));
