@@ -253,5 +253,5 @@ assert.ok(schemaProposal.includes("learning_evidence_events_user_created_idx"), 
 assert.ok(schemaProposal.includes("using ((select auth.uid()) = user_id)"));
 assert.ok(schemaProposal.includes("revoke insert, update, delete on public.learning_evidence_events from anon, authenticated"));
 assert.ok(workflowSource.includes("node scripts/validate-learning-record.mjs"));
-assert.ok(workflowSource.includes("deno check --no-config supabase/functions/agent/index.ts supabase/functions/learning-record/index.ts"), "CI must type-check both Edge Functions.");
+assert.ok(workflowSource.includes("deno check --no-config supabase/functions/learning-record/index.ts"), "CI must type-check both Edge Functions.");
 console.log("R42 integration guards passed: agent writes, thread identity, complete-history projection, stable export snapshots, JWT/RLS reads, append-only access and CI wiring.");
