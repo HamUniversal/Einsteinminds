@@ -1,7 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   fetchProjectionHistory,
-  hasTrustedLearningRecordConsent,
+  getLatestLearningRecordConsent,
+  hasTrustedLearningRecordEligibility,
   MAX_PROJECTION_EVENTS,
   projectConcepts,
   reviewDueAt,
@@ -58,7 +59,29 @@ Deno.serve(async (req: Request) => {
     });
     const { data: { user }, error: authError } = await db.auth.getUser(token);
     if (authError || !user) return response({ error: "Your session is invalid or expired.", code: "INVALID_SESSION" }, 401, origin, requestId);
-    if (!hasTrustedLearningRecordConsent(user)) {
+    if (!hasTrustedLearningRecordEligibility(user)) {
+      return response({
+        error: "This account has not completed the required eligibility checks.",
+        code: "LEARNING_RECORD_NOT_ELIGIBLE",
+      }, 403, origin, requestId);
+    }
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    if (!serviceKey) return response({
+      error: "Learning record authorization is not configured.",
+      code: "CONSENT_SERVICE_CONFIG",
+    }, 503, origin, requestId);
+    const consentDb = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const consentState = await getLatestLearningRecordConsent(consentDb, user);
+    if (consentState.error) {
+      console.error("Learning record consent lookup failed", { requestId, code: consentState.error.code });
+      return response({
+        error: "Your learning-record permission could not be verified.",
+        code: "CONSENT_STATUS_UNAVAILABLE",
+      }, 503, origin, requestId);
+    }
+    if (!consentState.enabled) {
       return response({
         error: "Learning records are not enabled for this account.",
         code: "LEARNING_RECORD_NOT_ENABLED",
