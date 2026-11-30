@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildTutorEvidenceEvent } from "../_shared/learning-evidence.js";
+import { buildTutorEvidenceEvent, hasTrustedLearningRecordConsent } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -694,7 +694,7 @@ Deno.serve(async(req:Request)=>{
     const extracted=mode==="teach" ? extractTutorLearningState(rawReply,tutorState) : {reply:rawReply,learningState:null};
     const reply=cleanTutorReply(extracted.reply);
     if(!reply) return respond({error:"The AI provider returned an empty answer. Please try again.",code:"EMPTY_COMPLETION",demo:false},502,requestId);
-    if(mode==="teach" && extracted.updated===true && extracted.learningState){
+    if(mode==="teach" && extracted.updated===true && extracted.learningState && hasTrustedLearningRecordConsent(user)){
       try{
         const priorQuestion=[...history].reverse().find((item:any)=>item.role==="assistant")?.content||"";
         const evidenceEvent=await buildTutorEvidenceEvent({
