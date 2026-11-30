@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import {
   buildTutorEvidenceEvent,
   fetchProjectionHistory,
+  getLatestLearningRecordConsent,
   hasTrustedLearningRecordConsent,
+  hasTrustedLearningRecordEligibility,
   projectConcepts,
   reviewDueAt,
   normalizeConceptKey,
@@ -12,67 +14,108 @@ const consentedAdult = {
   id: "11111111-1111-4111-8111-111111111111",
   app_metadata: {
     account_type: "learner_minimum_age",
-    learning_record_enabled: true,
-    learning_record_consent: true,
-    learning_record_consent_state: "active",
-    learning_record_consent_record_id: "22222222-2222-4222-8222-222222222222",
-    learning_record_consent_policy_version: "r42-learning-record-v1",
-    learning_record_consent_at: "2026-11-30T00:00:00.000Z",
-    learning_record_consent_actor: "self",
-    learning_record_consent_actor_user_id: "11111111-1111-4111-8111-111111111111",
     learning_record_eligibility_verified: true,
     learning_record_eligibility_policy_version: "r42-eligibility-v1",
     learning_record_eligibility_verified_at: "2026-11-29T00:00:00.000Z",
+    learning_record_eligibility_reference: "33333333-3333-4333-8333-333333333333",
   },
   user_metadata: { account_type: "learner_minimum_age" },
 };
-assert.equal(hasTrustedLearningRecordConsent(consentedAdult), true, "Only a server-enabled, eligible, self-consented account with matching provenance may use the learning record.");
-assert.equal(hasTrustedLearningRecordConsent({
-  ...consentedAdult,
-  app_metadata: { ...consentedAdult.app_metadata, learning_record_consent_state: "revoked" },
-}), false, "Withdrawn consent must fail closed.");
-assert.equal(hasTrustedLearningRecordConsent({
-  ...consentedAdult,
-  app_metadata: { ...consentedAdult.app_metadata, learning_record_consent_actor_user_id: "33333333-3333-4333-8333-333333333333" },
-}), false, "Consent must be attributable to the authenticated account.");
-assert.equal(hasTrustedLearningRecordConsent({
-  ...consentedAdult,
-  app_metadata: { ...consentedAdult.app_metadata, learning_record_consent_policy_version: "obsolete" },
-}), false, "An unrecognized consent notice version must fail closed.");
-assert.equal(hasTrustedLearningRecordConsent({
-  ...consentedAdult,
-  app_metadata: { ...consentedAdult.app_metadata, learning_record_consent_record_id: "not-a-uuid" },
-}), false, "A missing or malformed consent audit reference must fail closed.");
-assert.equal(hasTrustedLearningRecordConsent({
+const activeConsentEvent = {
+  id: "22222222-2222-4222-8222-222222222222",
+  user_id: consentedAdult.id,
+  actor_user_id: consentedAdult.id,
+  actor_type: "self",
+  decision: "granted",
+  purpose: "longitudinal_learning_evidence",
+  consent_policy_version: "r42-learning-record-v1",
+  notice_sha256: "a".repeat(64),
+  eligibility_policy_version: "r42-eligibility-v1",
+  eligibility_reference_id: consentedAdult.app_metadata.learning_record_eligibility_reference,
+  schema_version: 1,
+  created_at: "2026-11-30T00:00:00.000Z",
+};
+assert.equal(hasTrustedLearningRecordEligibility(consentedAdult), true, "Only a server-verified eligible account may request consent.");
+assert.equal(hasTrustedLearningRecordConsent(consentedAdult, activeConsentEvent), true, "An authenticated self-grant with matching consent and eligibility provenance enables the feature.");
+assert.equal(hasTrustedLearningRecordConsent(consentedAdult, null), false, "Missing consent ledger event keeps the feature disabled.");
+assert.equal(hasTrustedLearningRecordConsent(consentedAdult, {
+  ...activeConsentEvent, decision: "withdrawn",
+}), false, "A later withdrawal disables the feature.");
+assert.equal(hasTrustedLearningRecordConsent(consentedAdult, {
+  ...activeConsentEvent, user_id: "44444444-4444-4444-8444-444444444444",
+}), false, "A consent event for another account cannot grant access.");
+assert.equal(hasTrustedLearningRecordConsent(consentedAdult, {
+  ...activeConsentEvent, actor_user_id: "44444444-4444-4444-8444-444444444444",
+}), false, "A mismatched actor cannot grant access.");
+assert.equal(hasTrustedLearningRecordConsent(consentedAdult, {
+  ...activeConsentEvent, consent_policy_version: "obsolete",
+}), false, "An obsolete consent notice version fails closed.");
+assert.equal(hasTrustedLearningRecordConsent(consentedAdult, {
+  ...activeConsentEvent, notice_sha256: "invalid",
+}), false, "A malformed consent notice hash fails closed.");
+assert.equal(hasTrustedLearningRecordConsent(consentedAdult, {
+  ...activeConsentEvent, eligibility_reference_id: "44444444-4444-4444-8444-444444444444",
+}), false, "Consent must reference the exact server-verified eligibility decision.");
+assert.equal(hasTrustedLearningRecordConsent(consentedAdult, {
+  ...activeConsentEvent, created_at: "not-a-timestamp",
+}), false, "Consent timestamps must be valid server timestamps.");
+assert.equal(hasTrustedLearningRecordEligibility({
+  id: consentedAdult.id,
   user_metadata: {
     account_type: "learner_minimum_age",
-    learning_record_enabled: true,
-    learning_record_consent: true,
+    learning_record_eligibility_verified: true,
   },
-}), false, "User-editable metadata cannot grant learning-record consent.");
+}), false, "User-editable metadata cannot grant eligibility.");
 assert.equal(hasTrustedLearningRecordConsent({
-  app_metadata: {
-    account_type: "learner_minimum_age",
-    learning_record_enabled: true,
-    learning_record_consent: true,
-  },
+  ...consentedAdult,
   user_metadata: { account_type: "parent_managed_child", age_band: "parent_managed" },
-}), false, "A supervised-child signal vetoes persistence even when trusted metadata is otherwise eligible.");
-assert.equal(hasTrustedLearningRecordConsent({
-  app_metadata: {
-    account_type: "parent_managed_child",
-    learning_record_enabled: true,
-    learning_record_consent: true,
-  },
-}), false, "Parent-managed child accounts are never enabled by the adult/learner gate.");
-assert.equal(hasTrustedLearningRecordConsent({
-  id: "44444444-4444-4444-8444-444444444444",
-  app_metadata: {
-    account_type: "adult_role_minimum_age",
-    learning_record_enabled: true,
-    learning_record_consent: true,
-  },
-}), false, "Boolean flags without eligibility and consent provenance fail closed.");
+}, activeConsentEvent), false, "A supervised-child signal vetoes consent.");
+assert.equal(hasTrustedLearningRecordEligibility({
+  ...consentedAdult,
+  app_metadata: { ...consentedAdult.app_metadata, account_type: "parent_managed_child" },
+}), false, "Parent-managed child accounts are never enabled by the adult/learner path.");
+assert.equal(hasTrustedLearningRecordEligibility({
+  ...consentedAdult,
+  app_metadata: { ...consentedAdult.app_metadata, learning_record_eligibility_verified: false },
+}), false, "Missing eligibility verification fails closed.");
+
+function mockLatestConsentDb(event, error = null) {
+  const calls = [];
+  const db = {
+    from(table) {
+      assert.equal(table, "learning_record_consent_events");
+      return {
+        select(columns) {
+          assert.ok(columns.includes("eligibility_reference_id"));
+          return {
+            userId: null,
+            orders: [],
+            eq(field, value) { assert.equal(field, "user_id"); this.userId = value; return this; },
+            order(field, options) { this.orders.push({ field, ascending: options.ascending }); return this; },
+            limit(value) { assert.equal(value, 1); return this; },
+            maybeSingle() {
+              calls.push({ userId: this.userId, orders: this.orders });
+              return Promise.resolve({ data: event, error });
+            },
+          };
+        },
+      };
+    },
+  };
+  return { db, calls };
+}
+const activeConsentDb = mockLatestConsentDb(activeConsentEvent);
+const activeConsentState = await getLatestLearningRecordConsent(activeConsentDb.db, consentedAdult);
+assert.equal(activeConsentState.enabled, true, "Latest active ledger grant enables evidence.");
+assert.equal(activeConsentDb.calls[0].userId, consentedAdult.id, "Consent history is scoped to the authenticated user.");
+assert.deepEqual(activeConsentDb.calls[0].orders.map(item => item.field), ["created_at", "id"]);
+const withdrawnConsentDb = mockLatestConsentDb({ ...activeConsentEvent, decision: "withdrawn" });
+const withdrawnConsentState = await getLatestLearningRecordConsent(withdrawnConsentDb.db, consentedAdult);
+assert.equal(withdrawnConsentState.enabled, false, "The latest withdrawal wins.");
+const failedConsentDb = mockLatestConsentDb(null, { code: "MOCK_CONSENT_DB_ERROR" });
+const failedConsentState = await getLatestLearningRecordConsent(failedConsentDb.db, consentedAdult);
+assert.equal(failedConsentState.enabled, false);
+assert.equal(failedConsentState.error.code, "MOCK_CONSENT_DB_ERROR");
 
 const base = {
   userId: "user-1",
@@ -252,21 +295,30 @@ const noCount = await fetchProjectionHistory(noCountDb.db, "user-1", {
 assert.equal(noCount.complete, false, "Missing exact counts fail closed.");
 assert.equal(noCount.error.code, "COUNT_UNAVAILABLE");
 
-console.log("R42 learning evidence tests passed: privacy, idempotency, distinctness, deterministic ordering, mastery, review intervals, multi-page history, snapshot isolation and fail-closed limits.");
+console.log("R42 learning evidence tests passed: consent provenance, withdrawal, account isolation, privacy, idempotency, distinctness, mastery, review intervals, history pagination and fail-closed limits.");
 
 import fs from "node:fs";
 const agentSource = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
 const frontendSource = fs.readFileSync("index.html", "utf8");
 const recordFunction = fs.readFileSync("supabase/functions/learning-record/index.ts", "utf8");
+const consentFunction = fs.readFileSync("supabase/functions/learning-record-consent/index.ts", "utf8");
 const evidenceSource = fs.readFileSync("supabase/functions/_shared/learning-evidence.js", "utf8");
 const schemaProposal = fs.readFileSync("supabase/r42/learning_evidence_events.sql", "utf8");
 const workflowSource = fs.readFileSync(".github/workflows/validate-release.yml", "utf8");
-assert.ok(agentSource.includes("hasTrustedLearningRecordConsent(user)"), "Agent event writes require server-trusted consent.");
+assert.ok(agentSource.includes("hasTrustedLearningRecordEligibility(user)"), "Agent event writes require server-trusted eligibility.");
+assert.ok(agentSource.includes("getLatestLearningRecordConsent(serverDb,user)"), "Agent event writes read the latest consent ledger event.");
 assert.ok(agentSource.includes('const learningStateUpdated = "updated" in extracted'), "Tutor update flag must be safely narrowed for TypeScript.");
-assert.ok(recordFunction.includes("hasTrustedLearningRecordConsent(user)"), "Learning-record reads require server-trusted consent.");
-assert.ok(recordFunction.indexOf("hasTrustedLearningRecordConsent(user)") < recordFunction.indexOf('db.from("learning_evidence_events")'), "Consent must be verified before a learner-record query.");
+assert.ok(recordFunction.includes("hasTrustedLearningRecordEligibility(user)"), "Learning-record reads require server-trusted eligibility.");
+assert.ok(recordFunction.includes("getLatestLearningRecordConsent(consentDb, user)"), "Learning-record reads verify the latest server-side consent event before querying learner evidence.");
 assert.ok(recordFunction.includes('replace(/^Bearer\\s+/i, "")'), "Bearer token parsing must match normal Authorization headers.");
-assert.ok(agentSource.includes('import { buildTutorEvidenceEvent, hasTrustedLearningRecordConsent } from "../_shared/learning-evidence.js";'));
+assert.ok(agentSource.includes("getLatestLearningRecordConsent"));
+assert.ok(recordFunction.includes("getLatestLearningRecordConsent"));
+assert.ok(consentFunction.includes("adminDb.auth.getUser(token)"));
+assert.ok(consentFunction.includes("adminDb.auth.admin.getUserById(userId)"));
+assert.ok(consentFunction.includes('Deno.env.get("LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED") !== "true"'), "Consent grants remain disabled until an administrator enables the reviewed workflow.");
+assert.ok(consentFunction.includes('Deno.env.get("LEARNING_RECORD_CONSENT_NOTICE_SHA256")'), "Grant requests must match the server-configured notice hash.");
+assert.ok(consentFunction.includes('decision: "withdrawn"'), "The authenticated owner can append a withdrawal event.");
+assert.ok(!consentFunction.includes("updateUserById"), "Consent events, not stale Auth metadata flags, are the source of truth.");
 assert.ok(agentSource.includes("threadId:body?.thread_id"));
 assert.ok(agentSource.includes('serverDb.from("learning_evidence_events")'));
 assert.ok(agentSource.includes('upsert(evidenceEvent,{onConflict:"user_id,attempt_key",ignoreDuplicates:true})'));
@@ -295,15 +347,20 @@ assert.ok(recordFunction.includes('code: "HISTORY_LIMIT_EXCEEDED"'));
 assert.ok(recordFunction.includes('.lte("created_at", snapshotAt)'));
 assert.ok(recordFunction.includes("snapshot_at: snapshotAt"));
 assert.ok(recordFunction.includes("snapshot_at: history.snapshotAt"));
-assert.ok(!recordFunction.includes("SUPABASE_SERVICE_ROLE_KEY"), "Learner-facing record reads must remain JWT/RLS scoped.");
+assert.ok(recordFunction.includes('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")'), "A separate server client checks consent ledger permissions.");
+assert.ok(recordFunction.includes('db.from("learning_evidence_events")'), "Actual learner evidence rows are still read through the caller's JWT/RLS-scoped client.");
 assert.ok(evidenceSource.includes("while (offset < maxRecords)"));
 assert.ok(evidenceSource.includes("!conceptKey"), "Events with empty canonical concept keys must be rejected before insert.");
 assert.ok(evidenceSource.includes('{ count: "exact" }'));
 assert.ok(evidenceSource.includes('.order("created_at", { ascending: false })'));
 assert.ok(schemaProposal.includes("enable row level security"));
+assert.ok(schemaProposal.includes("learning_record_consent_events"));
+assert.ok(schemaProposal.includes("grant select, insert on public.learning_record_consent_events to service_role"));
+assert.ok(schemaProposal.includes("revoke all on public.learning_record_consent_events from public, anon, authenticated"));
 assert.ok(schemaProposal.includes("learning_evidence_events_user_created_idx"), "History pagination must have a matching created_at index.");
 assert.ok(schemaProposal.includes("using ((select auth.uid()) = user_id)"));
 assert.ok(schemaProposal.includes("revoke insert, update, delete on public.learning_evidence_events from anon, authenticated"));
 assert.ok(workflowSource.includes("node scripts/validate-learning-record.mjs"));
 assert.ok(workflowSource.includes("deno check --no-config supabase/functions/learning-record/index.ts"), "CI must type-check the new learning-record Edge Function.");
+assert.ok(workflowSource.includes("deno check --no-config supabase/functions/learning-record-consent/index.ts"), "CI must type-check the server-side consent Edge Function.");
 console.log("R42 integration guards passed: agent writes, thread identity, complete-history projection, stable export snapshots, JWT/RLS reads, append-only access and CI wiring.");
