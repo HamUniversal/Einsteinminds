@@ -42,7 +42,7 @@ This makes the projected latest result and current independent streak independen
 
 ## 2. Validation results
 
-<badge>Automated checks passed</badge>
+**Automated checks passed.**
 
 - **GitHub Actions run #45:** success on the code/test checkpoint above. All substantive workflow steps passed: release-file and JavaScript validation, the existing R41 tutor regression checks, and the R42 evidence/mastery/review/pagination/index validation script.
 - **Source-level integration review:** 19 of 19 checks passed against the branch's current GitHub files. Checks cover active thread identity, server-only evidence writes, idempotent upsert, JWT verification, per-user ownership filters, fail-closed history behavior, export snapshots, RLS and client write restrictions.
@@ -60,6 +60,7 @@ Files touched by the branch remain limited to:
 - `docs/ASK_EINSTEIN_R42_0_SOURCE_RECONCILIATION_2026-11-30.md`
 - `docs/ASK_EINSTEIN_R42_MASTER_SPEC_2026-11-30.md`
 - `docs/ASK_EINSTEIN_R42_TECHNICAL_BLUEPRINT_2026-11-30.md`
+- `docs/ASK_EINSTEIN_R42_1_GITHUB_VALIDATION_2026-11-30.md`
 - `index.html` (one additive active-thread ID field in the tutor request)
 - `scripts/validate-learning-record.mjs`
 - `supabase/functions/_shared/learning-evidence.js`
