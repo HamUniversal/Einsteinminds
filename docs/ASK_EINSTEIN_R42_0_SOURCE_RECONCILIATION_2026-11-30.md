@@ -12,7 +12,7 @@ R42.0 resolves the tutor deployment-version discrepancy and confirms source pari
 
 The database inventory also finds existing learner state inside `public.user_workspaces.state`, including a tutor object with pathway, diagnostic, misconception and mastery-ledger fields. Therefore, R42 must not create duplicate learner-state structures before the existing frontend persistence contract is understood.
 
-The main remaining blocker is the full live dashboard frontend source: GitHub's file-content interface returns an empty body for the large root `index.html`, even though its blob exists. The exact deployed Hostinger file and referenced assets still need to be exported and inspected before UI implementation.
+The full GitHub dashboard frontend source has now been recovered through the blob endpoint and the live public site shows the same Ask Einstein panel structure. Isolated R42 frontend development can proceed from GitHub `main`; exact Hostinger file/hash parity remains a pre-deployment gate.
 
 ## 1. Live Supabase deployment
 
@@ -66,39 +66,40 @@ The `agent` function generates and normalizes tutor learning state. It does not 
 
 ## 4. Current database and workspace state
 
-Read-only inventory of the public schema found no dedicated R42 tables named or serving as:
-- learner goals,
-- shared learning concepts,
-- append-only learning evidence events,
-- derived learning mastery snapshots,
-- review queue records.
+Read-only inventory of the public schema found no dedicated R42 tables serving as learner goals, shared learning concepts, append-only learning evidence events, derived mastery snapshots or review queue records.
 
-The existing `public.user_workspaces` table stores a JSONB workspace snapshot. Its current record includes these relevant top-level keys:
-- `askThreads`
-- `tutor`
-- `mastery`
-
-The `tutor` object includes:
-- `learningPath`
-- `diagnostic`
-- `misconceptions`
-- `masteryLedger`
-- `masterySeen`
-- the existing subject, learner level, goal, concept, evidence and progress fields.
-
-Metadata-only inspection of the current workspace found:
-- `tutor.masteryLedger`: array, currently empty.
-- `tutor.masterySeen`: array, currently empty.
-- `askThreads`: array with 14 entries.
-- The separate top-level `mastery` object has reward/progress-style keys `amount`, `awardedAt`, `mb`, `mm`, `ws`; it is not the tutor's concept-evidence ledger.
+The existing `public.user_workspaces` JSONB snapshot contains the Ask Einstein thread collection:
+- 14 conversation threads.
+- 50 total messages.
+- A tutor-state object on all 14 threads.
+- One thread currently has one mastery-ledger item.
+- No persisted thread currently has a learning-pathway or diagnostic object.
 
 No message bodies, learner answers, document contents or other private workspace values were read for this inventory.
+
+### Existing per-thread mastery system
+
+The root GitHub frontend already implements:
+- A per-thread `masteryLedger` and `masterySeen` list.
+- Up to 24 concepts per thread and up to 12 question-history records per concept.
+- Outcome counts, independent-correct counts, streaks and review-due timestamps.
+- A secure status only after at least two consecutive independent correct checks.
+- Review scheduling currently coded as 4 hours after an incorrect response, 18 hours after a partial response, then 24/72/168/336 hours as independent correct streaks increase. These are existing application parameters, not universal or scientifically validated intervals.
+- A compact `mastery_context` sent to the agent containing at most four due or needs-practice concept summaries.
+
+The separate top-level `mastery` object contains reward/progress-style fields (`amount`, `awardedAt`, `mb`, `mm`, `ws`). It is not the tutor's concept-evidence ledger.
+
+### Existing cloud persistence and privacy boundary
+
+The frontend's cloud workspace payload preserves `askThreads` and clears duplicate top-level `chat` and `tutor` fields. Each conversation's transcript and tutor state therefore travel inside its thread record. The frontend calls the authenticated `platform-api` actions `summary` and `workspace_save`; the server derives the workspace owner from the authenticated user before reading or upserting `user_workspaces`.
+
+Parent-managed child sessions intentionally synchronize only non-personal preferences and selected domain settings, not Ask transcripts or tutor records. R42 must preserve this privacy boundary unless a separately reviewed guardian-consent and data-governance design explicitly changes it.
 
 ### Existing access controls
 
 `user_workspaces` has RLS enabled. Its authenticated policies scope SELECT, INSERT, UPDATE and DELETE to `auth.uid() = user_id`. The UPDATE policy includes both `USING` and `WITH CHECK`.
 
-The existing `consume_ask_quota` function is not marked SECURITY DEFINER. Existing workspace and quota controls must remain intact.
+The existing `consume_ask_quota` function is not marked SECURITY DEFINER. Existing workspace, authentication and quota controls must remain intact.
 
 ## 5. Architecture decisions for R42
 
@@ -110,19 +111,23 @@ The existing `consume_ask_quota` function is not marked SECURITY DEFINER. Existi
 6. A normalized append-only event table remains a candidate if the existing JSONB ledger cannot meet R42's auditability, concurrency, query, retention or integrity needs. If chosen, it must be additive, owner-scoped, idempotent and preview-only until release approval.
 7. Do not add a new Edge Function or alter the database merely to match a proposed architecture diagram.
 
-## 6. Frontend source blocker
+## 6. Frontend source and live-page reconciliation
 
-GitHub identifies the root `index.html` blob as `e766a8abeaa1a1e5d376aba700050f9d3bd39609`, but the file-content interface returned zero characters for the 1.59 MB file, including bounded line-range retrieval attempts.
+The full GitHub root `index.html` was successfully retrieved using its blob SHA:
+- Blob SHA: `e766a8abeaa1a1e5d376aba700050f9d3bd39609`
+- 1,445,145 characters and 13,579 lines.
 
-This does not mean the file is empty. It means the source has not yet been reviewed through a reliable retrieval path.
+The source includes the current Ask Einstein route, conversation controls, Einstein Tutor status, Learning tools, Learning progress, Learning insights, Learning pathway and Diagnostic & readiness panels. It also contains the per-thread mastery ledger, review scheduling, thread switching and cloud workspace persistence code.
 
-Before frontend changes:
-- Export the exact live Hostinger `public_html/index.html`.
-- Export every referenced local JavaScript, CSS, font, image and manifest asset needed to reproduce the page.
-- Record file sizes and hashes.
-- Compare the export with GitHub's root blob and the actual live site.
-- Identify the exact Ask Einstein route, its persistence functions, UI component boundaries and responsive behavior.
+A fresh read-only inspection of `https://einsteinminds.com/` showed the same Ask Einstein conversation controls and learning panels. This supports that the live page is serving the same product structure, but it does not prove that the exact Hostinger file bytes and all referenced assets match the GitHub blob.
+
+Before production deployment:
+- Export the exact live Hostinger `public_html/index.html` and referenced assets.
+- Record file sizes and hashes, and compare them with the GitHub source.
 - Keep `classic/index.html` separate; it is not a substitute for the newer root dashboard.
+- Preserve all current Ask Einstein interactions, thread persistence, export/import behavior, authentication and child-account privacy boundaries.
+
+Isolated R42 development on the GitHub branch may proceed from the retrieved root source. Exact Hostinger file/hash parity remains a release gate, not a reason to patch production speculatively.
 
 ## 7. R42.1 entry criteria
 
