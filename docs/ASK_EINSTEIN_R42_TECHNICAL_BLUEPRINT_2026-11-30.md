@@ -532,9 +532,9 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 | R42-006 | Cross-thread mastery projection | R42-003 | **Shared deterministic projection committed**; stable tie-breaking uses assessment time, server-created time and event ID; full-history reader pages 500 rows at a time against a fixed snapshot; projections fail closed above 5,000 events |
 | R42-007 | Review scheduler | R42-006 | **Existing R41 schedule preserved** in the projection; no interval changes |
 | R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and patched** to send the active thread ID; exact Hostinger file/hash parity remains a pre-deployment gate |
-| R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | Not started; API/UI integration and desktop/mobile acceptance required |
+| R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | **Deferred intentionally:** new record service is default-off pending trusted consent/eligibility provisioning and isolated Supabase validation; integrating a permanently disabled panel now would add noise and could encourage unsafe manual enablement |
 | R42-010 | Export and deletion | R42-004, R42-005 | **Read-only evidence export implemented** with stable `snapshot_at` pagination; account-level deletion remains deferred pending retention/consent policy |
-| R42-011 | Full regression and preview acceptance | R42-001–010 | **GitHub Actions validation passed on PR #18 (run #63, 2026-11-30):** Deno check of the new learning-record Edge Function/shared helper, release-file/JavaScript validation, R41 tutor regression and expanded R42 evidence/consent/pagination tests all succeeded. Netlify deploy-preview status also succeeded. Full type-check of the existing `agent` file is not clean due unrelated legacy diagnostics; the new R42 state-union access was safely narrowed. Supabase preview integration remains blocked by the current plan |
+| R42-011 | Full regression and preview acceptance | R42-001–010 | **GitHub Actions validation passed on PR #18 (run #64, 2026-11-30):** Deno check of the new learning-record Edge Function/shared helper, release-file/JavaScript validation, R41 tutor regression and expanded R42 evidence/consent/pagination tests all succeeded. Netlify deploy-preview status also succeeded. Full type-check of the existing `agent` file is not clean due unrelated legacy diagnostics; the R42 state-union access was safely narrowed. Supabase preview integration remains blocked by the current plan |
 | R42-012 | Production release proposal | R42-011 | Not started; separate approval package required |
 
 
@@ -649,3 +649,13 @@ The current CI run (#63) passes this new-endpoint type check. A separate attempt
 - The Netlify deploy-preview check is successful on the current PR head.
 - PR #18 remains Draft/Open/Unmerged. The R42 branch is 50 commits ahead of `main`, 0 behind, with 11 changed files.
 - The R42 consent gate remains default-off: no current account is automatically enabled, and no new learner-record data is being stored until the separate server-controlled consent/eligibility process exists.
+
+---
+
+## 16. Latest branch continuation — 2026-11-30
+
+- Trusted consent and eligibility now gate both the server-side evidence writer and the learner-record read endpoint. User-editable metadata cannot grant access; a supervised-child signal vetoes it. Current accounts remain disabled until an approved provisioning and consent process exists.
+- The learning-record endpoint passes Deno 2 type checking in CI, including its shared helper. The broader legacy `agent` type check was attempted and reported 29 existing diagnostics; that wider cleanup is not folded into R42.
+- The latest completed CI before the final malformed-concept guard is run #64. The final guard rejects concept values that normalize to an empty canonical key, with dedicated regression coverage; its resulting CI run is pending.
+- R42-009 compact Ask workspace UI remains intentionally deferred until the record service can be tested with a properly consented account in an isolated Supabase database.
+- Current branch state at this addendum: PR #18 remains Draft/Open/Unmerged, branch is 51 commits ahead and 0 behind `main`, 11 changed files. Production and the live database remain untouched.
