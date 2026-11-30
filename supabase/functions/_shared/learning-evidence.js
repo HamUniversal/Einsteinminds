@@ -66,7 +66,8 @@ export async function buildTutorEvidenceEvent({ userId, threadId, prompt, priorQ
   const outcome = safeText(learningState?.lastCheck, 16).toLowerCase();
   const question = safeText(priorQuestion, 1800);
   const thread = safeText(threadId, 128);
-  if (!userId || !thread || !concept || !question || !ALLOWED_SUBJECTS.has(subject) || !ALLOWED_OUTCOMES.has(outcome)) return null;
+  const conceptKey = normalizeConceptKey(subject, concept);
+  if (!userId || !thread || !concept || !conceptKey || !question || !ALLOWED_SUBJECTS.has(subject) || !ALLOWED_OUTCOMES.has(outcome)) return null;
   const independent = outcome === "correct" && learningState?.independentCheck === true;
   const questionFingerprint = await sha256(question.toLowerCase().replace(/\s+/g, " "));
   const assessmentKey = await sha256(subject + "|" + concept.toLowerCase() + "|" + questionFingerprint);
@@ -77,7 +78,7 @@ export async function buildTutorEvidenceEvent({ userId, threadId, prompt, priorQ
     thread_id: thread,
     path_id: safeText(learningState?.learningPath?.pathId, 128) || null,
     subject_area: subject,
-    concept_key: normalizeConceptKey(subject, concept),
+    concept_key: conceptKey,
     concept,
     event_type: "check_assessed",
     outcome,
