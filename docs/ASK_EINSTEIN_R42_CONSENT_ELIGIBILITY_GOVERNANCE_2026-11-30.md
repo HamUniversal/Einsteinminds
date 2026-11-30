@@ -20,21 +20,25 @@ No account is enabled by default. No child or parent-managed child account is en
 
 ## 2. Current verified implementation boundary
 
-The R42.1 branch currently contains:
+The R42.1 branch currently contains source for:
 
-- A fail-closed helper that requires server-controlled Supabase `app_metadata` claims.
-- A tutor-side optional evidence-write gate and a learner-record read gate.
+- A fail-closed server-side eligibility check using trusted `app_metadata`; user-editable metadata cannot grant eligibility.
+- A consent-event ledger proposal and a dedicated `learning-record-consent` Edge Function with authenticated `status`, `grant`, and `withdraw` actions.
+- Tutor evidence-write and learner-record read gates that consult the newest server-stored consent event; a withdrawal deny marker in trusted `app_metadata` is an additional fail-safe.
 - A proposed append-only evidence schema and authenticated summary, review-queue, and export reader.
-- Automated tests proving that user-editable metadata cannot grant consent and that a supervised-child signal vetoes access.
+- Idempotency keys, policy-version and server-configured notice-hash checks, plus tests for withdrawal, account isolation, provenance and insert-only permissions.
+- CI type checks for both new Edge Functions and source-level regression checks.
 
 The following are **not implemented or validated**:
 
-- A user-facing consent and withdrawal journey.
-- A trusted eligibility/age-verification process.
+- User-facing consent and withdrawal screens or integration from account Settings.
+- The trusted eligibility/age-verification process that provisions the required eligibility marker and reference.
+- An approved final consent notice and its configured SHA-256 environment value.
+- An approved environment setting to enable enrollment; the workflow switch must remain unset/false.
 - A verifiable guardian-authorization process for a child.
-- A durable consent and eligibility audit record.
-- A server-side workflow that alone may grant or revoke the trusted claims.
-- Authenticated database, RLS, service-role, or end-to-end acceptance tests.
+- Authenticated database, RLS, service-role, or end-to-end acceptance tests against an isolated preview database.
+
+The Supabase organization is on the Free plan and the project has no isolated development branch; only its existing `main` branch is listed. The SQL remains a preview-only proposal and neither new Edge Function is deployed.
 
 The current Supabase organization is on the Free plan. Its project has no isolated development branch; only the existing `main` branch is listed. The proposed SQL has not been applied and the new Edge Function has not been deployed. These facts are release blockers, not reasons to test against production.
 
@@ -105,46 +109,48 @@ An email address, shared device, payment relationship, user-editable `account_ty
 
 **Until this separate gate is complete, parent-managed child records remain disabled.** Do not solve a UI problem by copying child claims into trusted metadata manually.
 
-## 6. Trusted server-side state
+## 6. Trusted server-side eligibility and consent state
 
-The R42 helper requires the following server-controlled `app_metadata` for the non-child path:
+The non-child eligibility check requires these server-controlled Supabase `app_metadata` values:
 
 - `account_type`: `learner_minimum_age` or `adult_role_minimum_age`.
-- `learning_record_enabled === true` and `learning_record_consent === true`.
-- `learning_record_consent_state === "active"`.
-- A UUID `learning_record_consent_record_id` referencing the durable consent audit event.
-- `learning_record_consent_policy_version === "r42-learning-record-v1"`.
-- Canonical ISO `learning_record_consent_at`.
-- `learning_record_consent_actor === "self"` and `learning_record_consent_actor_user_id` matching the authenticated user ID.
 - `learning_record_eligibility_verified === true`.
-- `learning_record_eligibility_policy_version === "r42-eligibility-v1"` and canonical ISO `learning_record_eligibility_verified_at`.
+- `learning_record_eligibility_policy_version === "r42-eligibility-v1"`.
+- Canonical ISO `learning_record_eligibility_verified_at`.
+- UUID `learning_record_eligibility_reference` identifying the separately verified eligibility decision.
 
-These claims are a minimum runtime gate, not a complete consent system and not proof by themselves that the referenced audit event exists. The future server workflow must verify and write the durable consent/eligibility record before setting the claims. Missing, malformed, mismatched, revoked, or unrecognized provenance fails closed. The exact policy versions are implementation identifiers that must be updated through reviewed versioned notices and eligibility rules—not changed ad hoc.
+The eligibility-verification workflow that creates those values is not implemented. Until it is independently reviewed and available, every account fails eligibility and remains disabled. A parent-managed-child signal in trusted account metadata or user-editable metadata/age-band vetoes eligibility. User-editable metadata can never grant permission.
 
-Future provisioning must be performed only by a dedicated server-side workflow after the required checks. The client must never call an admin Auth API, write `app_metadata`, or submit arbitrary eligibility/guardian claims.
+Consent itself is **not** represented by grant booleans in Auth metadata. The append-only `public.learning_record_consent_events` ledger is the source of truth. A grant is valid only when the newest event is a `granted` event for the authenticated user, actor type `self`, purpose `longitudinal_learning_evidence`, the supported consent policy version, a valid server-side notice hash, and the exact eligibility reference currently held in trusted metadata. A later `withdrawn` event disables the feature.
 
-Authorization must use fresh server-validated user state, not trust claims copied from a browser request or stale client-side profile. The existing rule that user-editable `user_metadata` can never grant consent must remain. A child/supervised signal must continue to veto enablement.
+The `learning-record-consent` Edge Function:
+- Validates the bearer token with Supabase Auth and obtains fresh account metadata by user ID.
+- Derives the actor and owner from that authenticated identity; it accepts no client-supplied user or guardian ID.
+- Requires a UUID `Idempotency-Key` for mutations.
+- Requires verified eligibility, explicit `confirmed: true`, the current policy version, a matching server-configured notice hash, and `LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED=true` before a grant can be appended.
+- Allows the authenticated owner to withdraw. It sets the trusted `learning_record_consent_blocked` deny marker before appending a withdrawal event. The deny marker only blocks access; it never grants consent.
+- Does not use an Auth metadata consent flag to grant access. The durable ledger event remains authoritative.
 
-Only the server-side consent workflow may enable or disable the trusted claims. Do not manually set production claims to unblock tests.
+The consent enrollment switch must remain unset/false and the approved notice hash must remain unconfigured until the actual notice, eligibility process, database migration, security tests, and user-facing experience have been reviewed. The code's policy-version constants are implementation identifiers, not proof that a legal notice has been approved.
 
-## 7. Minimal auditable consent record — design proposal
+Only a reviewed server-side eligibility process may set eligibility metadata. Only the authenticated consent function may set the withdrawal deny marker. Never manually enable production eligibility or consent metadata to unblock tests.
 
-Before any enablement, the system needs a durable record of the decision. A future consent ledger should capture only the fields justified by the approved purpose, such as:
+## 7. Consent ledger and database access proposal
 
-- Opaque consent-record ID.
-- Learner/account ID.
-- Decision: granted, withdrawn, expired, or administratively suspended.
-- Purpose identifier, such as `longitudinal_learning_evidence`.
-- Consent notice/policy version and immutable content hash.
-- Actor account ID and actor role (learner, adult account holder, or verified guardian).
-- Eligibility decision code and verification method/reference, without storing raw identity documents or unnecessary DOB.
-- Guardian-to-child relationship reference where the separate child pathway is approved.
-- Server-generated decision timestamp, request/correlation ID, and application version.
-- Scope and effective timestamp for withdrawal or suspension.
+The branch now contains a preview-only SQL proposal for `public.learning_record_consent_events`. Its fields include:
 
-The ledger should be append-only for ordinary clients. A correction or new decision should create a new event; it must not silently rewrite the original decision. Access to this ledger must be restricted to the small set of server-side workflows and authorized administrative processes. Do not expose it as a public profile or general dashboard.
+- Server-generated event UUID and timestamp.
+- Owner and actor IDs (constrained to the same authenticated person for the current self-consent-only path).
+- Actor type, decision (`granted` or `withdrawn`), and fixed purpose.
+- Consent policy version and SHA-256 hash of the exact consent notice.
+- Eligibility policy version and the UUID reference to the verified eligibility decision.
+- A per-user UUID idempotency key and schema version.
 
-This is a logical design, not a finalized SQL schema. Exact columns, RLS, privileges, retention, and deletion interactions must be reviewed against the actual Supabase schema before migration.
+The table has RLS enabled. `anon` and `authenticated` receive no access. The server role receives only SELECT and INSERT; UPDATE, DELETE, TRUNCATE and other mutation privileges are revoked. Both the grant and withdrawal endpoints append a new row rather than modifying history. The current child/guardian path is intentionally excluded.
+
+The existing `learning_evidence_events` table is also proposed as append-only: authenticated users can read only their own events through RLS; the server role can SELECT and INSERT but not update or delete. The tutor now uses insert-only writes and treats a duplicate-key conflict as an idempotent retry.
+
+This is still a migration proposal. Do not apply it to production. Isolated Supabase migration, Data API exposure, RLS, grants, and advisor checks remain to be completed and verified.
 
 ## 8. Withdrawal, deletion, and account lifecycle
 
@@ -155,7 +161,7 @@ Withdrawal and deletion are different operations:
 - **Account closure** must be reconciled with the existing Auth user deletion and workspace retention behavior.
 - **Eligibility expiry or unresolved conflict** suspends new processing until reviewed.
 
-The withdrawal path must fail closed if the audit write or trusted-claim update cannot be completed consistently. It must not show a false success message. New events must not be accepted while the account is in a pending or ambiguous state.
+The withdrawal path first sets a trusted deny marker in Auth metadata, then appends the immutable withdrawal event. If the deny-marker update fails, the endpoint does not claim success. If the event append fails after the marker is set, record reads and tutor writes still remain blocked; the endpoint reports that access is disabled but the audit event needs retry/support attention. A new grant can clear the deny marker only after its new grant event has been successfully appended.
 
 The deletion design must cover source events, derived projections, review state, cached copies, exports held by the service, backups and applicable retention constraints. Do not promise immediate physical removal from every backup unless the actual storage and backup lifecycle can guarantee it.
 
@@ -179,6 +185,8 @@ The preview acceptance suite must prove at least the following:
 | A duplicate request is retried | Idempotent decision handling; no duplicate grant |
 | Tutor evidence write fails | Tutor reply still works; no false record-sync success |
 | Browser attempts direct insert/update/delete on evidence or consent ledger | Deny |
+| Withdrawal event insert fails after deny marker succeeds | Access remains blocked; do not report audit completion |
+| A stale retry of an old withdrawal arrives after a newer grant | Do not override the newer grant decision |
 
 Tests must use separate test users and an isolated Supabase preview database. Mock-only tests are useful but do not replace real JWT/RLS/service-role integration tests.
 
@@ -187,7 +195,7 @@ Tests must use separate test users and an isolated Supabase preview database. Mo
 1. **Policy and data map:** identify applicable markets, account types, data purposes, notices, retention and guardian requirements with qualified privacy/legal review.
 2. **Threat model:** map account lifecycle, parent/child relationships, JWT freshness, support/admin access, exports, withdrawal and deletion.
 3. **Consent UX:** implement separate opt-in, policy version display, decline path, withdrawal and account-specific status; keep existing tutoring unchanged.
-4. **Trusted workflow:** implement server-only eligibility decisions, append-only audit events, and controlled `app_metadata` provisioning/revocation.
+4. **Trusted workflow:** complete the reviewed server-side eligibility process, approve the notice and hash, then configure the consent switch and test the append-only grant/withdraw workflow. The consent endpoint source exists, but it is not deployed or enabled.
 5. **Preview database:** obtain an isolated Supabase development environment, generate a CLI migration, apply only to preview, inspect RLS and Supabase advisors.
 6. **Authenticated tests:** exercise separate adult/learner and guardian/child identities, cross-account denial, retries, withdrawal, export and deletion.
 7. **UI integration:** connect the R42 summary/review panels only after the service and consent gates pass.
@@ -200,12 +208,13 @@ Stop the release if any eligibility state is ambiguous, if a child account can b
 
 - Evidence feature: **OFF for all accounts**.
 - Adult/learner consent UX: **not implemented**.
-- Trusted eligibility verification: **not implemented**.
+- Trusted eligibility verification: **not implemented; no account currently satisfies the required eligibility reference**.
 - Guardian/child pathway: **not approved and not implemented**.
-- Consent audit ledger: **design only**.
+- Consent ledger and grant/withdraw endpoint: **branch source and SQL proposal exist; not deployed or enabled**.
+- Consent enrollment feature switch and approved notice hash: **not configured**.
 - Supabase preview environment: **blocked by current Free plan**.
 - SQL migration: **proposal only; not applied**.
-- New Edge Function: **branch source only; not deployed**.
+- New Edge Functions: **branch source only; not deployed**.
 - Production changes: **none authorized or made**.
 
 **Release rule:** R42 learner records remain disabled until the full consent/eligibility process, isolated database validation, authenticated security tests, UI acceptance, and separate production release approval are complete.
