@@ -47,3 +47,33 @@ revoke all on public.learning_evidence_events from anon, authenticated;
 grant select on public.learning_evidence_events to authenticated;
 revoke insert, update, delete on public.learning_evidence_events from anon, authenticated;
 grant all on public.learning_evidence_events to service_role;
+
+
+-- Consent is a separate purpose and an append-only decision ledger.
+-- It is never directly accessible to anon/authenticated clients.
+create table if not exists public.learning_record_consent_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  actor_user_id uuid not null references auth.users(id) on delete cascade,
+  actor_type text not null check (actor_type = 'self'),
+  decision text not null check (decision in ('granted','withdrawn')),
+  purpose text not null check (purpose = 'longitudinal_learning_evidence'),
+  consent_policy_version text not null check (char_length(consent_policy_version) between 1 and 80),
+  notice_sha256 text not null check (notice_sha256 ~ '^[0-9a-fA-F]{64}$'),
+  eligibility_policy_version text not null check (char_length(eligibility_policy_version) between 1 and 80),
+  eligibility_reference_id uuid,
+  idempotency_key uuid not null,
+  schema_version integer not null default 1 check (schema_version = 1),
+  created_at timestamptz not null default now(),
+  constraint learning_record_consent_actor_is_owner check (actor_user_id = user_id),
+  constraint learning_record_consent_grant_has_eligibility check (
+    decision <> 'granted' or eligibility_reference_id is not null
+  ),
+  constraint learning_record_consent_idempotency_unique unique (user_id, idempotency_key)
+);
+create index if not exists learning_record_consent_events_latest_idx
+  on public.learning_record_consent_events (user_id, created_at desc, id desc);
+alter table public.learning_record_consent_events enable row level security;
+revoke all on public.learning_record_consent_events from public, anon, authenticated;
+grant select, insert on public.learning_record_consent_events to service_role;
+revoke update, delete, truncate, references, trigger on public.learning_record_consent_events from service_role;
