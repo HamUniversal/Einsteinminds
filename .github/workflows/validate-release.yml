@@ -22,7 +22,7 @@ jobs:
         with:
           deno-version: v2.x
           cache: true
-      - name: Type-check Ask Einstein Supabase Edge Functions
+      - name: Type-check Ask Einstein learning-record Edge Function
         run: deno check --no-config supabase/functions/learning-record/index.ts
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
