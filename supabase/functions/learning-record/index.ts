@@ -1,5 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { projectConcepts, reviewDueAt, safeText } from "../_shared/learning-evidence.js";
+import {
+  fetchProjectionHistory,
+  MAX_PROJECTION_EVENTS,
+  projectConcepts,
+  reviewDueAt,
+  safeText,
+} from "../_shared/learning-evidence.js";
 
 const ALLOWED_ORIGINS = new Set([
   "https://einsteinminds.com",
@@ -8,10 +14,6 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 const EVENT_COLUMNS = "id,thread_id,path_id,subject_area,concept_key,concept,event_type,outcome,independence,support_level,assessment_key,context_key,source,schema_version,evidence_note,occurred_at,created_at";
 const EXPORT_PAGE_SIZE = 250;
-const PROJECTION_PAGE_SIZE = 500;
-// Projections are returned only when the entire as-of history fits this bound.
-// Larger histories fail closed instead of presenting misleading partial mastery.
-const MAX_PROJECTION_EVENTS = 5000;
 
 function allowedOrigin(origin: string | null) {
   if (!origin || ALLOWED_ORIGINS.has(origin)) return true;
@@ -32,48 +34,6 @@ function headers(origin: string | null) {
 }
 function response(data: Record<string, unknown>, status: number, origin: string | null, requestId: string) {
   return new Response(JSON.stringify({ ...data, request_id: requestId }), { status, headers: headers(origin) });
-}
-
-/**
- * Read a stable, bounded snapshot of the learner's complete evidence history.
- * created_at is server-generated; freezing it at request start prevents rows
- * added while the pages are being read from shifting offset pagination.
- * The newest records are fetched first when the safety bound is exceeded.
- */
-async function fetchProjectionHistory(db: any, userId: string) {
-  const snapshotAt = new Date().toISOString();
-  const rows: any[] = [];
-  let totalRecords = 0;
-  let offset = 0;
-
-  while (offset < MAX_PROJECTION_EVENTS) {
-    const selection = offset === 0
-      ? db.from("learning_evidence_events").select(EVENT_COLUMNS, { count: "exact" })
-      : db.from("learning_evidence_events").select(EVENT_COLUMNS);
-    const { data, error, count } = await selection
-      .eq("user_id", userId)
-      .lte("created_at", snapshotAt)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(offset, offset + PROJECTION_PAGE_SIZE - 1);
-
-    if (error) return { rows: [], totalRecords, complete: false, snapshotAt, error };
-    const page = data || [];
-    if (offset === 0) totalRecords = count ?? page.length;
-    rows.push(...page);
-    offset += page.length;
-
-    if (page.length < PROJECTION_PAGE_SIZE || rows.length >= totalRecords) break;
-    if (!page.length) break;
-  }
-
-  return {
-    rows,
-    totalRecords,
-    complete: rows.length >= totalRecords,
-    snapshotAt,
-    error: null,
-  };
 }
 
 Deno.serve(async (req: Request) => {
@@ -106,9 +66,16 @@ Deno.serve(async (req: Request) => {
 
     if (action === "export") {
       const offset = Math.max(0, Math.min(100000, Number.isInteger(body?.offset) ? body.offset : 0));
+      let snapshotAt = new Date().toISOString();
+      if (body?.snapshot_at !== undefined) {
+        const snapshotTime = Date.parse(String(body.snapshot_at));
+        if (!Number.isFinite(snapshotTime)) return response({ error: "Invalid export snapshot.", code: "INVALID_SNAPSHOT" }, 400, origin, requestId);
+        snapshotAt = new Date(snapshotTime).toISOString();
+      }
       const { data: events, error, count } = await db.from("learning_evidence_events")
         .select(EVENT_COLUMNS, { count: "exact" })
         .eq("user_id", user.id)
+        .lte("created_at", snapshotAt)
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })
         .range(offset, offset + EXPORT_PAGE_SIZE - 1);
@@ -119,9 +86,12 @@ Deno.serve(async (req: Request) => {
       const rows = events || [];
       const nextOffset = offset + rows.length < (count || 0) ? offset + rows.length : null;
       return response({
-        ok: true, schema_version: 1, records: rows,
+        ok: true,
+        schema_version: 1,
+        records: rows,
         next_offset: nextOffset,
         total_records: count || 0,
+        snapshot_at: snapshotAt,
       }, 200, origin, requestId);
     }
 
