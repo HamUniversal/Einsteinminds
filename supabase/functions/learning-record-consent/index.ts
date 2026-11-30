@@ -41,6 +41,21 @@ function validHash(value: string) {
   return /^[0-9a-f]{64}$/i.test(value);
 }
 
+// This server-controlled deny bit is only a fail-safe for withdrawal. Consent
+// itself remains governed by the append-only ledger, never by Auth metadata.
+async function setConsentBlock(adminDb: any, userId: string, blocked: boolean) {
+  const { data, error } = await adminDb.auth.admin.getUserById(userId);
+  if (error || !data?.user) return { error: error || { code: "USER_NOT_FOUND" } };
+  const appMetadata = {
+    ...(data.user.app_metadata || {}),
+    learning_record_consent_blocked: blocked,
+  };
+  const { error: updateError } = await adminDb.auth.admin.updateUserById(userId, {
+    app_metadata: appMetadata,
+  });
+  return { error: updateError || null };
+}
+
 Deno.serve(async (req: Request) => {
   const requestId = crypto.randomUUID();
   const origin = req.headers.get("Origin");
@@ -106,9 +121,11 @@ Deno.serve(async (req: Request) => {
         ok: true,
         enabled: latest.enabled,
         decision: latest.event?.decision || "none",
-        reason: !hasTrustedLearningRecordEligibility(user)
-          ? "ELIGIBILITY_NOT_VERIFIED"
-          : latest.enabled ? "CONSENT_ACTIVE" : "CONSENT_NOT_ACTIVE",
+        reason: user.app_metadata?.learning_record_consent_blocked === true
+          ? "CONSENT_BLOCKED"
+          : !hasTrustedLearningRecordEligibility(user)
+            ? "ELIGIBILITY_NOT_VERIFIED"
+            : latest.enabled ? "CONSENT_ACTIVE" : "CONSENT_NOT_ACTIVE",
       }, 200, origin, requestId);
     }
 
@@ -125,6 +142,20 @@ Deno.serve(async (req: Request) => {
     if (priorRequest) {
       if (priorRequest.decision !== (action === "grant" ? "granted" : "withdrawn")) {
         return fail("This Idempotency-Key was already used for a different action.", "IDEMPOTENCY_KEY_REUSED", 409, origin, requestId);
+      }
+      if (action === "withdraw" && user.app_metadata?.learning_record_consent_blocked !== true) {
+        const blocked = await setConsentBlock(adminDb, userId, true);
+        if (blocked.error) return fail("Withdrawal could not be confirmed. Please retry.", "CONSENT_WITHDRAWAL_BLOCK_FAILED", 503, origin, requestId);
+        user.app_metadata = { ...(user.app_metadata || {}), learning_record_consent_blocked: true };
+      }
+      if (action === "grant" && latest.event?.id === priorRequest.id
+        && latest.event?.decision === "granted"
+        && user.app_metadata?.learning_record_consent_blocked === true) {
+        const unblocked = await setConsentBlock(adminDb, userId, false);
+        if (unblocked.error) return fail("Consent is recorded, but access remains disabled until the status update succeeds.", "CONSENT_RECORDED_BUT_DISABLED", 503, origin, requestId);
+        const { data: refreshed, error: refreshError } = await adminDb.auth.admin.getUserById(userId);
+        if (refreshError || !refreshed?.user) return fail("Consent is recorded, but access remains disabled until account status can be refreshed.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
+        user = refreshed.user;
       }
       const replay = await getLatestLearningRecordConsent(adminDb, user);
       if (replay.error) return fail("Your learning-record permission could not be verified.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
@@ -169,6 +200,19 @@ Deno.serve(async (req: Request) => {
         console.error("Consent grant append failed", { requestId, code: insertError.code });
         return fail("Your consent could not be recorded. Learning records remain disabled.", "CONSENT_WRITE_FAILED", 503, origin, requestId);
       }
+      if (user.app_metadata?.learning_record_consent_blocked === true) {
+        const unblocked = await setConsentBlock(adminDb, userId, false);
+        if (unblocked.error) {
+          return response({
+            ok: false, enabled: false, consent_recorded: true,
+            error: "Consent is recorded, but access remains disabled until the account status update succeeds.",
+            code: "CONSENT_RECORDED_BUT_DISABLED",
+          }, 503, origin, requestId);
+        }
+        const { data: refreshed, error: refreshError } = await adminDb.auth.admin.getUserById(userId);
+        if (refreshError || !refreshed?.user) return fail("Consent is recorded, but its status could not be refreshed. Please retry status.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
+        user = refreshed.user;
+      }
       const after = await getLatestLearningRecordConsent(adminDb, user);
       if (after.error) return fail("Consent was recorded but its status could not be verified. Please retry status.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
       return response({ ok: true, enabled: after.enabled, decision: after.event?.decision || "none" }, 200, origin, requestId);
@@ -180,6 +224,14 @@ Deno.serve(async (req: Request) => {
     if (!latestEvent || latestEvent.decision !== "granted"
       || latestEvent.user_id !== userId || latestEvent.actor_user_id !== userId) {
       return response({ ok: true, enabled: false, already_withdrawn: true }, 200, origin, requestId);
+    }
+    if (user.app_metadata?.learning_record_consent_blocked !== true) {
+      const blocked = await setConsentBlock(adminDb, userId, true);
+      if (blocked.error) {
+        console.error("Consent withdrawal safety block failed", { requestId });
+        return fail("Withdrawal could not be confirmed. Please retry.", "CONSENT_WITHDRAWAL_BLOCK_FAILED", 503, origin, requestId);
+      }
+      user.app_metadata = { ...(user.app_metadata || {}), learning_record_consent_blocked: true };
     }
     const withdrawal = {
       user_id: userId,
@@ -202,8 +254,14 @@ Deno.serve(async (req: Request) => {
       return fail("Your withdrawal could not be recorded. Please retry; the system has not confirmed a change.", "CONSENT_WITHDRAWAL_FAILED", 503, origin, requestId);
     }
     const after = await getLatestLearningRecordConsent(adminDb, user);
-    if (after.error) return fail("Withdrawal was recorded but its status could not be verified. Please retry status.", "CONSENT_STATUS_UNAVAILABLE", 503, origin, requestId);
-    return response({ ok: true, enabled: after.enabled, decision: after.event?.decision || "none" }, 200, origin, requestId);
+    if (after.error) {
+      return response({
+        ok: false, enabled: false, access_disabled: true, consent_audit_recorded: true,
+        error: "Withdrawal was recorded and access is blocked, but the final status check failed. Please retry status.",
+        code: "CONSENT_STATUS_UNAVAILABLE",
+      }, 503, origin, requestId);
+    }
+    return response({ ok: true, enabled: false, access_disabled: true, decision: after.event?.decision || "withdrawn" }, 200, origin, requestId);
   } catch (error) {
     console.error("Learning-record consent request failed", { requestId, error: String(error).slice(0, 240) });
     return fail("Consent service temporarily unavailable.", "INTERNAL_ERROR", 500, origin, requestId);
