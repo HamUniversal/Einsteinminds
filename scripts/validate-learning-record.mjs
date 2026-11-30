@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   buildTutorEvidenceEvent,
+  fetchProjectionHistory,
   projectConcepts,
   reviewDueAt,
   normalizeConceptKey,
@@ -47,13 +48,16 @@ const supported = await buildTutorEvidenceEvent({ ...base, learningState: { ...b
 assert.equal(supported.independence, "unknown", "Unknown support is not silently upgraded to supported or independent.");
 
 const at = "2026-11-30T00:00:00.000Z";
-const make = (id, question, outcome, independence = "independent", thread = "thread-a", hours = 0) => ({
-  id, user_id: "user-1", thread_id: thread, subject_area: "mathematics",
-  concept_key: "mathematics:addition", concept: "Addition", event_type: "check_assessed",
-  outcome, independence, support_level: independence === "independent" ? "none" : "unknown",
-  assessment_key: question, context_key: question, attempt_key: id, source: "tutor_check",
-  schema_version: 1, occurred_at: new Date(Date.parse(at) + hours * 3600000).toISOString(),
-});
+const make = (id, question, outcome, independence = "independent", thread = "thread-a", hours = 0) => {
+  const occurredAt = new Date(Date.parse(at) + hours * 3600000).toISOString();
+  return {
+    id, user_id: "user-1", thread_id: thread, subject_area: "mathematics",
+    concept_key: "mathematics:addition", concept: "Addition", event_type: "check_assessed",
+    outcome, independence, support_level: independence === "independent" ? "none" : "unknown",
+    assessment_key: question, context_key: question, attempt_key: id, source: "tutor_check",
+    schema_version: 1, occurred_at: occurredAt, created_at: occurredAt,
+  };
+};
 const secure = projectConcepts([
   make("1", "q1", "correct"),
   make("2", "q2", "correct", "independent", "thread-b", 0),
@@ -80,23 +84,132 @@ assert.equal(reviewDueAt(incorrect), "2026-11-30T04:00:00.000Z");
 const partialConcept = projectConcepts([make("5", "q5", "partial", "unknown")])[0];
 assert.equal(reviewDueAt(partialConcept), "2026-11-30T18:00:00.000Z");
 assert.equal(normalizeConceptKey("unknown", "test"), "");
-console.log("R42 learning evidence tests passed: privacy, idempotency, distinctness, mastery threshold, resets and review intervals.");
+
+// Timestamp ties must resolve by server-created time and then stable event ID,
+// independent of the order in which the database response is supplied.
+const tiedEarlier = { ...make("a", "q-earlier", "correct"), created_at: "2026-11-30T00:00:00.000Z" };
+const tiedLater = { ...make("z", "q-later", "incorrect", "unknown"), created_at: "2026-11-30T00:00:01.000Z" };
+const tiedForward = projectConcepts([tiedEarlier, tiedLater])[0];
+const tiedReverse = projectConcepts([tiedLater, tiedEarlier])[0];
+assert.equal(tiedForward.last_outcome, "incorrect");
+assert.equal(tiedReverse.last_outcome, "incorrect");
+assert.equal(tiedForward.current_independent_streak, 0);
+assert.equal(tiedReverse.current_independent_streak, 0);
+
+// Minimal Supabase-query mock exercises real page loops, ownership filters,
+// as-of snapshot bounds, count handling, and fail-closed behavior.
+function mockEvidenceDb(records, { errorAt = null, omitCount = false } = {}) {
+  const calls = [];
+  const db = {
+    from(table) {
+      assert.equal(table, "learning_evidence_events");
+      return {
+        select(columns, options) {
+          assert.ok(columns.includes("created_at"));
+          return {
+            userId: null,
+            snapshotAt: null,
+            orders: [],
+            eq(field, value) {
+              assert.equal(field, "user_id");
+              this.userId = value;
+              return this;
+            },
+            lte(field, value) {
+              assert.equal(field, "created_at");
+              this.snapshotAt = value;
+              return this;
+            },
+            order(field, options) {
+              this.orders.push({ field, ascending: options.ascending });
+              return this;
+            },
+            range(from, to) {
+              calls.push({ from, to, userId: this.userId, snapshotAt: this.snapshotAt, orders: this.orders });
+              if (from === errorAt) return Promise.resolve({ data: null, count: null, error: { code: "MOCK_DB_ERROR" } });
+              return Promise.resolve({
+                data: records.slice(from, to + 1),
+                count: from === 0 && !omitCount ? records.length : null,
+                error: null,
+              });
+            },
+          };
+        },
+      };
+    },
+  };
+  return { db, calls };
+}
+const historyRecords = Array.from({ length: 5 }, (_, index) => make(
+  String(index + 1), "history-" + (index + 1), "correct", "independent", "thread-a", index,
+)).reverse();
+const historyDb = mockEvidenceDb(historyRecords);
+const history = await fetchProjectionHistory(historyDb.db, "user-1", {
+  pageSize: 2, maxRecords: 10, snapshotAt: "2026-11-30T01:00:00.000Z",
+});
+assert.equal(history.complete, true, "All pages are loaded before a projection is marked complete.");
+assert.equal(history.totalRecords, 5);
+assert.equal(history.rows.length, 5);
+assert.deepEqual(historyDb.calls.map(call => call.from), [0, 2, 4]);
+assert.ok(historyDb.calls.every(call => call.userId === "user-1"));
+assert.ok(historyDb.calls.every(call => call.snapshotAt === "2026-11-30T01:00:00.000Z"));
+assert.ok(historyDb.calls.every(call => call.orders[0].field === "created_at" && call.orders[0].ascending === false));
+assert.ok(historyDb.calls.every(call => call.orders[1].field === "id" && call.orders[1].ascending === false));
+
+const cappedDb = mockEvidenceDb(Array.from({ length: 6 }, (_, index) => make(
+  String(index + 1), "cap-" + (index + 1), "correct",
+)));
+const capped = await fetchProjectionHistory(cappedDb.db, "user-1", {
+  pageSize: 2, maxRecords: 4, snapshotAt: "2026-11-30T01:00:00.000Z",
+});
+assert.equal(capped.complete, false, "History beyond the configured cap is never called complete.");
+assert.equal(capped.totalRecords, 6);
+assert.equal(capped.rows.length, 4);
+
+const failedDb = mockEvidenceDb(historyRecords, { errorAt: 2 });
+const failed = await fetchProjectionHistory(failedDb.db, "user-1", {
+  pageSize: 2, maxRecords: 10, snapshotAt: "2026-11-30T01:00:00.000Z",
+});
+assert.equal(failed.complete, false);
+assert.equal(failed.rows.length, 0, "A page failure does not leak a misleading partial history.");
+assert.equal(failed.error.code, "MOCK_DB_ERROR");
+
+const noCountDb = mockEvidenceDb(historyRecords, { omitCount: true });
+const noCount = await fetchProjectionHistory(noCountDb.db, "user-1", {
+  pageSize: 2, maxRecords: 10, snapshotAt: "2026-11-30T01:00:00.000Z",
+});
+assert.equal(noCount.complete, false, "Missing exact counts fail closed.");
+assert.equal(noCount.error.code, "COUNT_UNAVAILABLE");
+
+console.log("R42 learning evidence tests passed: privacy, idempotency, distinctness, deterministic ordering, mastery, review intervals, multi-page history, snapshot isolation and fail-closed limits.");
 
 import fs from "node:fs";
 const agentSource = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
 const frontendSource = fs.readFileSync("index.html", "utf8");
 const recordFunction = fs.readFileSync("supabase/functions/learning-record/index.ts", "utf8");
+const evidenceSource = fs.readFileSync("supabase/functions/_shared/learning-evidence.js", "utf8");
 const schemaProposal = fs.readFileSync("supabase/r42/learning_evidence_events.sql", "utf8");
+const workflowSource = fs.readFileSync(".github/workflows/validate-release.yml", "utf8");
 assert.ok(agentSource.includes('import { buildTutorEvidenceEvent } from "../_shared/learning-evidence.js";'));
-assert.ok(agentSource.includes('threadId:body?.thread_id'));
+assert.ok(agentSource.includes("threadId:body?.thread_id"));
 assert.ok(agentSource.includes('serverDb.from("learning_evidence_events")'));
 assert.ok(agentSource.includes('upsert(evidenceEvent,{onConflict:"user_id,attempt_key",ignoreDuplicates:true})'));
 assert.ok(frontendSource.includes('thread_id: tutoring ? state.activeAskThreadId : undefined'));
-assert.ok(recordFunction.includes('db.auth.getUser(token)'));
-assert.ok(recordFunction.includes('.eq("user_id", user.id)'));
-assert.ok(recordFunction.includes('["summary", "review_queue", "export"]'));
-assert.ok(!recordFunction.includes('SUPABASE_SERVICE_ROLE_KEY'), "Learner-facing record reads must remain JWT/RLS scoped.");
+assert.ok(recordFunction.includes("db.auth.getUser(token)"));
+assert.ok(evidenceSource.includes('.eq("user_id", userId)'));
+assert.ok(recordFunction.includes("fetchProjectionHistory(db, user.id)"));
+assert.ok(recordFunction.includes("projectConcepts(history.rows)"));
+assert.ok(recordFunction.indexOf("if (!history.complete)") < recordFunction.indexOf("projectConcepts(history.rows)"), "Incomplete histories must be rejected before mastery projections.");
+assert.ok(recordFunction.includes('code: "HISTORY_LIMIT_EXCEEDED"'));
+assert.ok(recordFunction.includes('.lte("created_at", snapshotAt)'));
+assert.ok(recordFunction.includes("snapshot_at: snapshotAt"));
+assert.ok(recordFunction.includes("snapshot_at: history.snapshotAt"));
+assert.ok(!recordFunction.includes("SUPABASE_SERVICE_ROLE_KEY"), "Learner-facing record reads must remain JWT/RLS scoped.");
+assert.ok(evidenceSource.includes("while (offset < maxRecords)"));
+assert.ok(evidenceSource.includes('{ count: "exact" }'));
+assert.ok(evidenceSource.includes('.order("created_at", { ascending: false })'));
 assert.ok(schemaProposal.includes("enable row level security"));
 assert.ok(schemaProposal.includes("using ((select auth.uid()) = user_id)"));
 assert.ok(schemaProposal.includes("revoke insert, update, delete on public.learning_evidence_events from anon, authenticated"));
-console.log("R42 integration guards passed: agent-side writes, per-thread identity, JWT/RLS reads and append-only access.");
+assert.ok(workflowSource.includes("node scripts/validate-learning-record.mjs"));
+console.log("R42 integration guards passed: agent writes, thread identity, complete-history projection, stable export snapshots, JWT/RLS reads, append-only access and CI wiring.");
