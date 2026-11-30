@@ -150,7 +150,7 @@ GitHub Actions run #64 passed all steps on the immediately preceding report/docu
 3. Existing Ask Einstein Tutor R41 regression validation.
 4. R42 evidence, consent, history pagination and integration-guard script.
 
-The current head adds only the final malformed-concept rejection and its regression checks after that run; a new workflow run is pending and will be treated as the final gate for this source change.
+The malformed-concept rejection and its regression checks were subsequently validated by GitHub Actions run #69, which passed on the current checkpoint.
 
 The current Netlify deploy-preview check passed on the preceding branch head. The preview validates the existing frontend build, not the new database-backed learner-record functionality.
 
@@ -167,3 +167,16 @@ The compact Ask workspace integration is not being enabled yet. The new service 
 - The full pre-existing `agent` Edge Function has 29 existing Deno diagnostics when checked in isolation (primarily legacy response helper arity and catch-value typing). The R42 workflow checks the new endpoint only, so these unrelated legacy diagnostics do not block the new function's own type check. A broader agent cleanup should be a separate reviewed change.
 
 **Checkpoint conclusion:** all safe GitHub-only work for R42.1 has been advanced and the new endpoint is type-checked. The product feature remains default-off. R42 is not ready to merge or deploy until the remaining consent, database, authenticated integration and UI acceptance gates are complete.
+## 9. Final GitHub-only checkpoint for this work session — 2026-11-30
+
+**Current PR head:** `44f8156a657dd533001ccb1af0ab785f82b66a73`  
+**GitHub Actions:** [run #69](https://github.com/HamUniversal/Einsteinminds/actions/runs/46364533201) — passed  
+**Netlify deploy-preview:** passed — https://deploy-preview-18--einsteinminds.netlify.app  
+**PR:** [#18](https://github.com/HamUniversal/Einsteinminds/pull/18) — Draft/Open/Unmerged  
+**Branch comparison:** 56 commits ahead of `main`, 0 behind; 11 changed files
+
+Run #69 passed all four substantive jobs: Deno check of the new learning-record endpoint and imported helper; production release-file/JavaScript validation; the existing R41 Tutor regression suite; and the complete R42 evidence/consent/pagination/integration-guard suite. The final concept-key rejection guard is included in this run.
+
+The existing Ask workspace already has a compact two-column learning-tools grid, expandable insights/pathway/diagnostic panels and a one-column mobile breakpoint. R42's new evidence-backed summary and review data are not yet connected to those panels; this integration remains deliberately deferred until trusted consent provisioning and isolated Supabase tests are available.
+
+**Final boundary:** no migration, database write, Edge Function deployment, merge, Hostinger change or production deployment occurred. The current feature remains default-off for every account. The branch is not production-ready.
