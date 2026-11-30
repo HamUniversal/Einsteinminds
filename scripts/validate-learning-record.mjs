@@ -229,7 +229,7 @@ const workflowSource = fs.readFileSync(".github/workflows/validate-release.yml",
 assert.ok(agentSource.includes("hasTrustedLearningRecordConsent(user)"), "Agent event writes require server-trusted consent.");
 assert.ok(recordFunction.includes("hasTrustedLearningRecordConsent(user)"), "Learning-record reads require server-trusted consent.");
 assert.ok(recordFunction.indexOf("hasTrustedLearningRecordConsent(user)") < recordFunction.indexOf('db.from("learning_evidence_events")'), "Consent must be verified before a learner-record query.");
-assert.ok(recordFunction.includes('replace(/^Bearer\s+/i, "")'), "Bearer token parsing must match normal Authorization headers.");
+assert.ok(recordFunction.includes('replace(/^Bearer\\s+/i, "")'), "Bearer token parsing must match normal Authorization headers.");
 assert.ok(agentSource.includes('import { buildTutorEvidenceEvent, hasTrustedLearningRecordConsent } from "../_shared/learning-evidence.js";'));
 assert.ok(agentSource.includes("threadId:body?.thread_id"));
 assert.ok(agentSource.includes('serverDb.from("learning_evidence_events")'));
