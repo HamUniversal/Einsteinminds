@@ -54,6 +54,7 @@ revoke update, delete, truncate, references, trigger on public.learning_evidence
 -- It is never directly accessible to anon/authenticated clients.
 create table if not exists public.learning_record_consent_events (
   id uuid primary key default gen_random_uuid(),
+  event_sequence bigint generated always as identity unique,
   user_id uuid not null references auth.users(id) on delete cascade,
   actor_user_id uuid not null references auth.users(id) on delete cascade,
   actor_type text not null check (actor_type = 'self'),
@@ -73,7 +74,7 @@ create table if not exists public.learning_record_consent_events (
   constraint learning_record_consent_idempotency_unique unique (user_id, idempotency_key)
 );
 create index if not exists learning_record_consent_events_latest_idx
-  on public.learning_record_consent_events (user_id, created_at desc, id desc);
+  on public.learning_record_consent_events (user_id, event_sequence desc);
 alter table public.learning_record_consent_events enable row level security;
 revoke all on public.learning_record_consent_events from public, anon, authenticated;
 grant select, insert on public.learning_record_consent_events to service_role;
