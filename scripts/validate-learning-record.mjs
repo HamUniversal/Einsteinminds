@@ -91,6 +91,7 @@ function mockLatestConsentDb(event, error = null) {
       return {
         select(columns) {
           assert.ok(columns.includes("eligibility_reference_id"));
+          assert.ok(columns.includes("event_sequence"));
           return {
             userId: null,
             orders: [],
@@ -112,7 +113,7 @@ const activeConsentDb = mockLatestConsentDb(activeConsentEvent);
 const activeConsentState = await getLatestLearningRecordConsent(activeConsentDb.db, consentedAdult);
 assert.equal(activeConsentState.enabled, true, "Latest active ledger grant enables evidence.");
 assert.equal(activeConsentDb.calls[0].userId, consentedAdult.id, "Consent history is scoped to the authenticated user.");
-assert.deepEqual(activeConsentDb.calls[0].orders.map(item => item.field), ["created_at", "id"]);
+assert.deepEqual(activeConsentDb.calls[0].orders.map(item => item.field), ["event_sequence"]);
 const withdrawnConsentDb = mockLatestConsentDb({ ...activeConsentEvent, decision: "withdrawn" });
 const withdrawnConsentState = await getLatestLearningRecordConsent(withdrawnConsentDb.db, consentedAdult);
 assert.equal(withdrawnConsentState.enabled, false, "The latest withdrawal wins.");
