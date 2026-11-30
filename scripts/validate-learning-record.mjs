@@ -321,7 +321,8 @@ assert.ok(consentFunction.includes('decision: "withdrawn"'), "The authenticated 
 assert.ok(!consentFunction.includes("updateUserById"), "Consent events, not stale Auth metadata flags, are the source of truth.");
 assert.ok(agentSource.includes("threadId:body?.thread_id"));
 assert.ok(agentSource.includes('serverDb.from("learning_evidence_events")'));
-assert.ok(agentSource.includes('upsert(evidenceEvent,{onConflict:"user_id,attempt_key",ignoreDuplicates:true})'));
+assert.ok(agentSource.includes('.from("learning_evidence_events").insert(evidenceEvent)'), "Tutor writes use insert-only permissions.");
+assert.ok(agentSource.includes('evidenceError.code !== "23505"'), "Duplicate attempts are safely ignored without UPDATE permission.");
 assert.ok(frontendSource.includes('thread_id: tutoring ? state.activeAskThreadId : undefined'));
 
 const toolsPanelIndex = frontendSource.indexOf('<details class="ask-tools-panel" id="askToolsPanel"');
@@ -356,6 +357,9 @@ assert.ok(evidenceSource.includes('.order("created_at", { ascending: false })'))
 assert.ok(schemaProposal.includes("enable row level security"));
 assert.ok(schemaProposal.includes("learning_record_consent_events"));
 assert.ok(schemaProposal.includes("grant select, insert on public.learning_record_consent_events to service_role"));
+assert.ok(schemaProposal.includes("grant select, insert on public.learning_evidence_events to service_role"));
+assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_evidence_events from service_role"));
+assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_record_consent_events from service_role"));
 assert.ok(schemaProposal.includes("revoke all on public.learning_record_consent_events from public, anon, authenticated"));
 assert.ok(schemaProposal.includes("learning_evidence_events_user_created_idx"), "History pagination must have a matching created_at index.");
 assert.ok(schemaProposal.includes("using ((select auth.uid()) = user_id)"));
