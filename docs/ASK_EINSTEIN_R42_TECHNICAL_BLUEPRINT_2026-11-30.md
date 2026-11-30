@@ -534,7 +534,7 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 | R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and patched** to send the active thread ID; exact Hostinger file/hash parity remains a pre-deployment gate |
 | R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | Not started; API/UI integration and desktop/mobile acceptance required |
 | R42-010 | Export and deletion | R42-004, R42-005 | **Read-only evidence export implemented** with stable `snapshot_at` pagination; account-level deletion remains deferred pending retention/consent policy |
-| R42-011 | Full regression and preview acceptance | R42-001–010 | **Expanded Node 22 harness passed locally** for privacy, idempotency, distinctness, deterministic ordering, mastery/review rules, multi-page reads, snapshot filters, page failures, missing counts and cap handling. Committed integration guards and GitHub Actions still require a PR run; Supabase preview integration remains blocked by the current plan |
+| R42-011 | Full regression and preview acceptance | R42-001–010 | **GitHub Actions validation passed on PR #18 (run #42, 2026-11-30):** release-file/JavaScript validation, R41 tutor regression and expanded R42 evidence/pagination tests all succeeded. Netlify deploy-preview status also succeeded. Supabase preview integration remains blocked by the current plan; Deno/Edge type checking remains pending |
 | R42-012 | Production release proposal | R42-011 | Not started; separate approval package required |
 
 
@@ -597,3 +597,13 @@ The R42.1 isolated branch received a follow-up correctness pass after identifyin
 **Local verification:** the helper and pagination behavior were exercised in a temporary Node.js 22 harness. The tested cases passed: privacy minimization, idempotency, cross-thread distinctness/deduplication, mastery threshold, streak reset, review intervals, timestamp tie ordering, multi-page reads, frozen snapshot filters, read failures, missing exact counts and fail-closed cap handling. This is not a claim that GitHub Actions or a Supabase deployment test has run.
 
 **Still pending:** run the committed validation script in GitHub Actions; run Deno/Edge Function type checks; generate a proper Supabase CLI migration; validate RLS and server-side writes against an isolated Supabase database; and test authenticated summary/review/export calls end to end. The Supabase development branch gate remains blocked by the current project plan. Production remains untouched.
+
+
+### R42.1 automated checks completed after this addendum
+
+- Draft PR: [#18 — Ask Einstein R42.1 evidence-led learning intelligence](https://github.com/HamUniversal/Einsteinminds/pull/18).
+- GitHub Actions workflow run **#42** completed successfully on 2026-11-30. The three substantive validation steps all completed with success: production release files/JavaScript, R41 tutor runtime/regression, and R42 evidence/mastery/review/pagination checks.
+- The Netlify deploy-preview check completed successfully at https://deploy-preview-18--einsteinminds.netlify.app. This is a branch preview, not the production site.
+- The PR is still **Draft / Open / Unmerged**. It has not been released to production.
+- Current remaining gates: isolated Supabase migration/RLS/Edge Function integration (Pro plan required for the development branch), Deno type checking, authenticated end-to-end learner tests, and manual product/UI regression.
+
