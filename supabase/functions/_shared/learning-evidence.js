@@ -89,10 +89,9 @@ export function hasTrustedLearningRecordConsent(user, consentEvent) {
 export async function getLatestLearningRecordConsent(db, user) {
   if (!user?.id) return { enabled: false, event: null, error: { code: "USER_REQUIRED" } };
   const { data, error } = await db.from("learning_record_consent_events")
-    .select("id,user_id,actor_user_id,actor_type,decision,purpose,consent_policy_version,notice_sha256,eligibility_policy_version,eligibility_reference_id,schema_version,created_at")
+    .select("id,event_sequence,user_id,actor_user_id,actor_type,decision,purpose,consent_policy_version,notice_sha256,eligibility_policy_version,eligibility_reference_id,schema_version,created_at")
     .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
+    .order("event_sequence", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) return { enabled: false, event: null, error };
