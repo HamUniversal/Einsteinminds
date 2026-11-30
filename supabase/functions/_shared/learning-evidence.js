@@ -26,20 +26,24 @@ export const safeText = (value, max = 160) => typeof value === "string"
   : "";
 
 const TRUSTED_RECORD_ACCOUNT_TYPES = new Set(["learner_minimum_age", "adult_role_minimum_age"]);
-const LEARNING_RECORD_CONSENT_POLICY_VERSION = "r42-learning-record-v1";
-const LEARNING_RECORD_ELIGIBILITY_POLICY_VERSION = "r42-eligibility-v1";
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const LEARNING_RECORD_CONSENT_POLICY_VERSION = "r42-learning-record-v1";
+export const LEARNING_RECORD_ELIGIBILITY_POLICY_VERSION = "r42-eligibility-v1";
+export const LEARNING_RECORD_PURPOSE = "longitudinal_learning_evidence";
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
+const isServerTimestamp = value => typeof value === "string"
+  && Number.isFinite(Date.parse(value))
+  && new Date(value).toISOString() === value;
 const isServerTimestamp = value => typeof value === "string"
   && Number.isFinite(Date.parse(value))
   && new Date(value).toISOString() === value;
 
 /**
- * Learning-record persistence is disabled unless an administrator has set
- * explicit server-controlled app_metadata flags after the relevant consent
- * and account-eligibility checks. User-editable user_metadata can only veto
- * access for a supervised-child signal; it can never grant access.
+ * Only a server-verified eligibility decision may pass this check. Consent is
+ * intentionally not inferred from Auth metadata; it is read from the
+ * append-only consent-event ledger by getLatestLearningRecordConsent().
  */
-export function hasTrustedLearningRecordConsent(user) {
+export function hasTrustedLearningRecordEligibility(user) {
   const appMetadata = user?.app_metadata && typeof user.app_metadata === "object"
     ? user.app_metadata : {};
   const userMetadata = user?.user_metadata && typeof user.user_metadata === "object"
@@ -50,27 +54,54 @@ export function hasTrustedLearningRecordConsent(user) {
   const supervisedChildSignal = trustedAccountType === "parent_managed_child"
     || userAccountType === "parent_managed_child"
     || userAgeBand === "parent_managed";
-  const consentRecordId = safeText(appMetadata.learning_record_consent_record_id, 64);
-  const consentActorId = safeText(appMetadata.learning_record_consent_actor_user_id, 64);
-  const userId = safeText(user?.id, 64);
-  // These provenance claims are a minimum runtime gate, not a substitute for
-  // the durable consent ledger. Only a reviewed server-side workflow may set them.
-  const consentProvenanceValid = UUID_PATTERN.test(consentRecordId)
-    && appMetadata.learning_record_consent_state === "active"
-    && appMetadata.learning_record_consent_policy_version === LEARNING_RECORD_CONSENT_POLICY_VERSION
-    && isServerTimestamp(appMetadata.learning_record_consent_at)
-    && appMetadata.learning_record_consent_actor === "self"
-    && !!userId
-    && consentActorId.toLowerCase() === userId.toLowerCase();
-  const eligibilityProvenanceValid = appMetadata.learning_record_eligibility_verified === true
-    && appMetadata.learning_record_eligibility_policy_version === LEARNING_RECORD_ELIGIBILITY_POLICY_VERSION
-    && isServerTimestamp(appMetadata.learning_record_eligibility_verified_at);
-  return appMetadata.learning_record_enabled === true
-    && appMetadata.learning_record_consent === true
+  const eligibilityReference = safeText(appMetadata.learning_record_eligibility_reference, 64);
+  return !!safeText(user?.id, 64)
     && TRUSTED_RECORD_ACCOUNT_TYPES.has(trustedAccountType)
-    && consentProvenanceValid
-    && eligibilityProvenanceValid
+    && appMetadata.learning_record_eligibility_verified === true
+    && appMetadata.learning_record_eligibility_policy_version === LEARNING_RECORD_ELIGIBILITY_POLICY_VERSION
+    && isServerTimestamp(appMetadata.learning_record_eligibility_verified_at)
+    && UUID_PATTERN.test(eligibilityReference)
     && !supervisedChildSignal;
+}
+
+/**
+ * A grant is valid only when the newest server-stored event is a self-grant
+ * for this exact user, purpose, notice version and verified eligibility
+ * reference. A newer withdrawal automatically disables the feature.
+ */
+export function hasTrustedLearningRecordConsent(user, consentEvent) {
+  if (!hasTrustedLearningRecordEligibility(user) || !consentEvent) return false;
+  const userId = safeText(user?.id, 64).toLowerCase();
+  const eligibilityReference = safeText(user?.app_metadata?.learning_record_eligibility_reference, 64).toLowerCase();
+  return UUID_PATTERN.test(safeText(consentEvent.id, 64))
+    && safeText(consentEvent.user_id, 64).toLowerCase() === userId
+    && safeText(consentEvent.actor_user_id, 64).toLowerCase() === userId
+    && consentEvent.actor_type === "self"
+    && consentEvent.decision === "granted"
+    && consentEvent.purpose === LEARNING_RECORD_PURPOSE
+    && consentEvent.consent_policy_version === LEARNING_RECORD_CONSENT_POLICY_VERSION
+    && SHA256_PATTERN.test(safeText(consentEvent.notice_sha256, 64))
+    && consentEvent.eligibility_policy_version === LEARNING_RECORD_ELIGIBILITY_POLICY_VERSION
+    && safeText(consentEvent.eligibility_reference_id, 64).toLowerCase() === eligibilityReference
+    && consentEvent.schema_version === 1
+    && isServerTimestamp(consentEvent.created_at);
+}
+
+export async function getLatestLearningRecordConsent(db, user) {
+  if (!user?.id) return { enabled: false, event: null, error: { code: "USER_REQUIRED" } };
+  const { data, error } = await db.from("learning_record_consent_events")
+    .select("id,user_id,actor_user_id,actor_type,decision,purpose,consent_policy_version,notice_sha256,eligibility_policy_version,eligibility_reference_id,schema_version,created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return { enabled: false, event: null, error };
+  return {
+    enabled: hasTrustedLearningRecordConsent(user, data),
+    event: data || null,
+    error: null,
+  };
 }
 export const normalizeConceptKey = (subject, concept) => {
   const s = safeText(subject, 40).toLowerCase();
