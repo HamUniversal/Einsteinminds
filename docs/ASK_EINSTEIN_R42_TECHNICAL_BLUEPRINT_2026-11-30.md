@@ -528,13 +528,13 @@ Do not add a provider call to calculate mastery or validate routine responses. N
 | R42-002 | Supabase schema/policy inventory | R42-001 | **Complete 2026-11-30:** workspace state, existing tutor ledger, migrations and RLS mapped read-only |
 | R42-003 | Minimal event contract | R42-002 | **Design documented:** one append-only evidence table; no duplicate goals/path/diagnostic/mastery tables |
 | R42-004 | Additive migration (preview only) | R42-003 | **SQL proposal committed** at `supabase/r42/learning_evidence_events.sql`; proper CLI migration generation and isolated database validation are pending |
-| R42-005 | Learning-record Edge Function | R42-004 | **Source committed** at `supabase/functions/learning-record/index.ts`; JWT/RLS-scoped summary, review and export actions; full-history pagination and fail-closed server-trusted consent gate added; not deployed |
+| R42-005 | Learning-record Edge Function | R42-004 | **Source committed** at `supabase/functions/learning-record/index.ts`; JWT/RLS-scoped summary, review and export actions; full-history pagination, strict Bearer parsing and fail-closed server-trusted consent gate added; Deno type-check passes; not deployed |
 | R42-006 | Cross-thread mastery projection | R42-003 | **Shared deterministic projection committed**; stable tie-breaking uses assessment time, server-created time and event ID; full-history reader pages 500 rows at a time against a fixed snapshot; projections fail closed above 5,000 events |
 | R42-007 | Review scheduler | R42-006 | **Existing R41 schedule preserved** in the projection; no interval changes |
 | R42-008 | Frontend source reconciliation | R42-001 | **GitHub root source recovered and patched** to send the active thread ID; exact Hostinger file/hash parity remains a pre-deployment gate |
 | R42-009 | Compact Ask workspace | R42-005, R42-006, R42-008 | Not started; API/UI integration and desktop/mobile acceptance required |
 | R42-010 | Export and deletion | R42-004, R42-005 | **Read-only evidence export implemented** with stable `snapshot_at` pagination; account-level deletion remains deferred pending retention/consent policy |
-| R42-011 | Full regression and preview acceptance | R42-001–010 | **GitHub Actions validation passed on PR #18 (run #42, 2026-11-30):** release-file/JavaScript validation, R41 tutor regression and expanded R42 evidence/pagination tests all succeeded. Netlify deploy-preview status also succeeded. Supabase preview integration remains blocked by the current plan; Deno/Edge type checking remains pending |
+| R42-011 | Full regression and preview acceptance | R42-001–010 | **GitHub Actions validation passed on PR #18 (run #63, 2026-11-30):** Deno check of the new learning-record Edge Function/shared helper, release-file/JavaScript validation, R41 tutor regression and expanded R42 evidence/consent/pagination tests all succeeded. Netlify deploy-preview status also succeeded. Full type-check of the existing `agent` file is not clean due unrelated legacy diagnostics; the new R42 state-union access was safely narrowed. Supabase preview integration remains blocked by the current plan |
 | R42-012 | Production release proposal | R42-011 | Not started; separate approval package required |
 
 
@@ -637,4 +637,15 @@ A review also found that the new reader Edge Function's Authorization-header reg
 
 ### Deno CI type-checking
 
-The release-validation workflow now installs Deno 2 through the official `denoland/setup-deno@v2` action and runs `deno check --no-config` against both the existing `agent` Edge Function and the new `learning-record` function. This is a source/type check only; it does not deploy functions or contact the production database. The first workflow run with this step is the verification gate for the new setup.
+The release-validation workflow installs Deno 2 through the official `denoland/setup-deno@v2` action and runs `deno check --no-config` against the new `learning-record` Edge Function, which imports the shared evidence helper. This is a source/type check only; it does not deploy functions or contact the production database.
+
+The current CI run (#63) passes this new-endpoint type check. A separate attempt to type-check the full pre-existing `agent` function reported 29 TypeScript diagnostics, mainly longstanding response-helper arity and catch-value typing issues, plus the state-union access addressed in R42. The workflow intentionally does not make this R42 PR responsible for rewriting the existing tutor runtime; a follow-up cleanup should be handled separately.
+
+
+### Latest verified CI and branch status
+
+- Current code/test checkpoint: `8dee1f5b8e71fb9ca8decc2fa8c81aa02ee9ca6d`.
+- GitHub Actions run **#63** completed successfully. Deno check of the new learning-record Edge Function/shared helper, release validation, existing R41 regression and R42 evidence/consent/pagination tests all passed.
+- The Netlify deploy-preview check is successful on the current PR head.
+- PR #18 remains Draft/Open/Unmerged. The R42 branch is 50 commits ahead of `main`, 0 behind, with 11 changed files.
+- The R42 consent gate remains default-off: no current account is automatically enabled, and no new learner-record data is being stored until the separate server-controlled consent/eligibility process exists.
