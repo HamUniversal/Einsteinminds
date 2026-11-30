@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
     if (freshError || !freshData?.user) {
       return fail("Your account eligibility could not be verified.", "ELIGIBILITY_LOOKUP_FAILED", 503, origin, requestId);
     }
-    const user = freshData.user;
+    let user = freshData.user;
     const latest = await getLatestLearningRecordConsent(adminDb, user);
     if (latest.error) {
       console.error("Consent status lookup failed", { requestId, code: latest.error.code });
@@ -143,7 +143,9 @@ Deno.serve(async (req: Request) => {
       if (priorRequest.decision !== (action === "grant" ? "granted" : "withdrawn")) {
         return fail("This Idempotency-Key was already used for a different action.", "IDEMPOTENCY_KEY_REUSED", 409, origin, requestId);
       }
-      if (action === "withdraw" && user.app_metadata?.learning_record_consent_blocked !== true) {
+      if (action === "withdraw" && latest.event?.id === priorRequest.id
+        && latest.event?.decision === "withdrawn"
+        && user.app_metadata?.learning_record_consent_blocked !== true) {
         const blocked = await setConsentBlock(adminDb, userId, true);
         if (blocked.error) return fail("Withdrawal could not be confirmed. Please retry.", "CONSENT_WITHDRAWAL_BLOCK_FAILED", 503, origin, requestId);
         user.app_metadata = { ...(user.app_metadata || {}), learning_record_consent_blocked: true };
@@ -251,7 +253,11 @@ Deno.serve(async (req: Request) => {
       .insert(withdrawal);
     if (withdrawError) {
       console.error("Consent withdrawal append failed", { requestId, code: withdrawError.code });
-      return fail("Your withdrawal could not be recorded. Please retry; the system has not confirmed a change.", "CONSENT_WITHDRAWAL_FAILED", 503, origin, requestId);
+      return response({
+        ok: false, enabled: false, access_disabled: true, consent_audit_recorded: false,
+        error: "Access has been blocked, but the withdrawal audit event could not be recorded. Please retry or contact support.",
+        code: "CONSENT_WITHDRAWAL_AUDIT_FAILED",
+      }, 503, origin, requestId);
     }
     const after = await getLatestLearningRecordConsent(adminDb, user);
     if (after.error) {
