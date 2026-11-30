@@ -36,6 +36,8 @@ create index if not exists learning_evidence_events_user_subject_concept_time_id
   on public.learning_evidence_events (user_id, subject_area, concept_key, occurred_at desc);
 create index if not exists learning_evidence_events_user_time_idx
   on public.learning_evidence_events (user_id, occurred_at desc);
+create index if not exists learning_evidence_events_user_created_idx
+  on public.learning_evidence_events (user_id, created_at desc, id desc);
 alter table public.learning_evidence_events enable row level security;
 drop policy if exists learning_evidence_events_select_own on public.learning_evidence_events;
 create policy learning_evidence_events_select_own
