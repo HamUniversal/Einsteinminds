@@ -225,3 +225,46 @@ PR #18 remains Draft/Open/Unmerged. The branch is 63 commits ahead of `main`, 0 
 - Manual desktop, mobile, keyboard, screen-reader and product acceptance remain pending.
 
 **Disposition:** Keep PR #18 Draft and unmerged. All current evidence-record access remains default-off. No changes were made to `main`, production Supabase, Hostinger production, PayPal, billing, authentication, quotas, DNS, SSL or CDN. The next implementation gate requires an isolated Supabase environment plus an approved server-side consent/eligibility workflow; do not use production as a substitute for either.
+
+
+---
+
+## 10. Consent ledger and grant/withdraw implementation checkpoint — 2026-11-30
+
+**Code checkpoint:** PR #18 head `2cebef269ad93adfcf8b195151698cfda001ddef`  
+**GitHub Actions:** [run #100](https://github.com/HamUniversal/Einsteinminds/actions/runs/46368266054) — success  
+**Netlify deploy preview:** success on the same head  
+**Hostinger PR preview bot:** reports `2cebef2` as the current preview build  
+**PR state:** Draft / Open / Unmerged
+
+### Additional implementation
+
+- Added `learning_record_consent_events` to the preview-only SQL proposal. It is an append-only, server-only ledger for self-grant and withdrawal decisions, with fixed purpose, notice hash, policy versions, eligibility reference, event UUID and idempotency key.
+- Added the `learning-record-consent` Edge Function with authenticated `status`, `grant`, and `withdraw` actions. The endpoint validates the access token, fetches fresh Auth user state, derives owner/actor from that identity, and rejects client-supplied owner/guardian fields.
+- Grant requires the feature switch `LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED=true`, trusted eligibility metadata, explicit confirmation of the current notice version, and an exact match to the server-configured `LEARNING_RECORD_CONSENT_NOTICE_SHA256`. The switch is not configured and the notice hash is not configured; enrollment is therefore not available.
+- Consent is not inferred from Auth metadata booleans. Both the tutor evidence writer and learning-record reader look up the latest event from the append-only consent ledger using a server-side client. Actual learner evidence reads remain on the authenticated user's JWT/RLS-scoped client.
+- Withdrawal sets a trusted deny marker before appending a withdrawal event. If the event append fails after the deny marker succeeds, access remains blocked and the endpoint reports that the audit record still needs attention. The deny marker never grants consent.
+- The evidence and consent tables are proposed as insert-only for the service role; authenticated clients cannot write to either ledger. Tutor evidence writes now use INSERT and safely ignore only duplicate-key conflicts, so UPDATE permission is not required.
+- Grant idempotency replays must preserve the original policy version and notice hash. A new grant clears a prior withdrawal deny marker only after the grant is inserted and the server confirms that exact grant remains the latest event.
+
+### Run #100 validation
+
+All substantive workflow steps completed successfully on the code checkpoint above:
+
+1. Deno 2 type-check of `learning-record`.
+2. Deno 2 type-check of `learning-record-consent`.
+3. Production release-file and JavaScript validation.
+4. Existing R41 adaptive tutor regression checks.
+5. R42 evidence, eligibility, consent-ledger, withdrawal, idempotency, append-only privilege, pagination, and compact Ask layout assertions.
+
+Netlify deploy-preview status succeeded on the same commit. The Hostinger PR preview bot also reported that same code commit. These are build/deploy-preview checks, not manual browser, accessibility or authenticated DB acceptance.
+
+### Remaining hard gates
+
+- The Supabase organization remains on the Free plan; the project has no isolated R42 development branch.
+- No migration has been applied, no new Edge Function has been deployed, and no RLS/service-role test has been run against a real preview database.
+- The consent switch and approved notice hash are not configured. No current account has the required server-verified eligibility reference. All learner-record reads/writes remain unavailable.
+- User-facing consent screens, account Settings integration, independent eligibility verification, guardian/child authorization and retention/deletion flows are still not implemented.
+- R42 summary/review data is not wired into the existing Ask panels. Manual desktop, mobile, keyboard and screen-reader acceptance is pending.
+
+**Disposition:** Keep PR #18 Draft and unmerged. Run #100 validates the branch source and test suite only. It does not authorize applying the proposed SQL, deploying either Edge Function, enrolling accounts, enabling the consent switch, or releasing to production.
