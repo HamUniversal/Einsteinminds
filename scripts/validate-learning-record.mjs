@@ -209,6 +209,7 @@ assert.ok(evidenceSource.includes("while (offset < maxRecords)"));
 assert.ok(evidenceSource.includes('{ count: "exact" }'));
 assert.ok(evidenceSource.includes('.order("created_at", { ascending: false })'));
 assert.ok(schemaProposal.includes("enable row level security"));
+assert.ok(schemaProposal.includes("learning_evidence_events_user_created_idx"), "History pagination must have a matching created_at index.");
 assert.ok(schemaProposal.includes("using ((select auth.uid()) = user_id)"));
 assert.ok(schemaProposal.includes("revoke insert, update, delete on public.learning_evidence_events from anon, authenticated"));
 assert.ok(workflowSource.includes("node scripts/validate-learning-record.mjs"));
