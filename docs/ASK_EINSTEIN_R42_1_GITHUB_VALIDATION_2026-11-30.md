@@ -268,3 +268,47 @@ Netlify deploy-preview status succeeded on the same commit. The Hostinger PR pre
 - R42 summary/review data is not wired into the existing Ask panels. Manual desktop, mobile, keyboard and screen-reader acceptance is pending.
 
 **Disposition:** Keep PR #18 Draft and unmerged. Run #100 validates the branch source and test suite only. It does not authorize applying the proposed SQL, deploying either Edge Function, enrolling accounts, enabling the consent switch, or releasing to production.
+
+
+---
+
+## 11. Final consent workflow verification checkpoint — 2026-11-30
+
+**Exact current code/test head:** `4d70dadafd8786a7e846f7ffb807417a76470b09`  
+**GitHub Actions:** [run #103](https://github.com/HamUniversal/Einsteinminds/actions/runs/46368545232) — success  
+**Netlify deploy preview:** success on this exact head  
+**Hostinger PR preview:** bot reports the same exact head  
+**PR #18:** Draft / Open / Unmerged; 96 commits; 13 changed files
+
+### Additional hardening after the first consent workflow pass
+
+- Consent events now carry a database-generated identity sequence; latest consent is selected by that sequence rather than timestamp/UUID ordering.
+- Consent helper accepts valid Postgres timestamp representations while retaining strict canonical timestamp checks for Auth eligibility metadata.
+- The consent endpoint re-fetches Auth metadata after a consent write before enabling access.
+- Grant idempotency replay must match the original decision, policy version, notice hash and explicit confirmation. An old grant replay cannot clear a deny marker when a newer consent event is authoritative.
+- The withdrawal deny marker is checked by both write and read gates. If an audit insert fails after the marker succeeds, access remains blocked and the endpoint reports that the audit event still needs attention.
+- Evidence and consent ledgers are proposed as append-only for the service role; the tutor uses INSERT rather than upsert, ignoring only duplicate-key conflicts.
+
+### Run #103 results
+
+All validation steps passed on the exact head above:
+
+1. Deno type-check: `learning-record`.
+2. Deno type-check: `learning-record-consent`.
+3. Production release-file and JavaScript validation.
+4. Existing R41 adaptive tutor regression checks.
+5. R42 evidence, consent-provenance, withdrawal, deny-marker, replay/idempotency, monotonic ledger ordering, append-only privilege, pagination and compact Ask structure assertions.
+
+The Hostinger PR preview bot reports `4d70dad` as the currently served preview build; the Netlify preview reports the full same commit. These preview builds do not deploy the new Edge Functions or run migrations.
+
+### Remaining blockers (unchanged)
+
+- Supabase organization is on the Free plan and the project has no isolated R42 development branch.
+- No R42 SQL has been applied and neither new Edge Function has been deployed.
+- No real authenticated JWT/RLS/service-role integration tests have been run against an isolated database.
+- Trusted eligibility verification is not implemented; no current account is eligible.
+- The approved consent notice/hash, enrollment switch and Settings consent UI are not configured or implemented.
+- Parent-managed child/guardian consent, deletion/retention handling and user-facing withdrawal journey remain future gates.
+- Evidence summary and review queue are not wired to the current Ask panels; manual browser, mobile, keyboard and screen-reader acceptance remains pending.
+
+**Final disposition:** The new consent workflow is implemented as isolated branch source and its static/unit/type-check suite passes. It is not live and cannot be activated on this branch alone. Keep PR #18 Draft; do not merge, apply SQL, deploy functions, set eligibility metadata, configure the notice hash, or turn on enrollment without the isolated preview environment and separate approval.
