@@ -312,3 +312,22 @@ The Hostinger PR preview bot reports `4d70dad` as the currently served preview b
 - Evidence summary and review queue are not wired to the current Ask panels; manual browser, mobile, keyboard and screen-reader acceptance remains pending.
 
 **Final disposition:** The new consent workflow is implemented as isolated branch source and its static/unit/type-check suite passes. It is not live and cannot be activated on this branch alone. Keep PR #18 Draft; do not merge, apply SQL, deploy functions, set eligibility metadata, configure the notice hash, or turn on enrollment without the isolated preview environment and separate approval.
+
+
+---
+
+## 12. Current PR-head confirmation — 2026-11-30
+
+**Exact PR head:** `7fc8d730a8e77711cdabb8a9e600d69539495ac5`  
+**GitHub Actions:** [run #107](https://github.com/HamUniversal/Einsteinminds/actions/runs/46368745026) — success  
+**Netlify deploy preview:** success on the exact same head  
+**Hostinger preview bot:** reports `7fc8d73` as current  
+**PR #18:** Draft / Open / Unmerged; 98 commits; 13 changed files
+
+Run #107 completed every workflow step successfully: both new Edge Function Deno checks, production release/JavaScript validation, R41 Tutor regression validation, and R42 evidence/consent/withdrawal/idempotency/ledger-ordering/privilege/layout assertions.
+
+The only changes after the prior code checkpoint were documentation synchronization. The current preview build corresponds to the current PR head. These previews do not imply that Supabase migrations or Edge Functions have been applied/deployed.
+
+**Remaining boundary:** no isolated Supabase database; no SQL applied; no new Edge Function deployed; no trusted eligibility process; no consent notice/hash or enrollment switch configured; no consent UI; no guardian/child pathway; no authenticated DB/RLS/service-role integration or manual accessibility acceptance; no R42 UI data wiring; no production merge or deployment.
+
+The branch is source-complete only for the GitHub-side proposal and CI stage of the consent workflow. It is not a live or production-ready feature. Keep PR #18 Draft and all learner-record reads/writes disabled until preview database, approved eligibility/consent UX, authenticated integration and independent release gates are complete.
