@@ -393,7 +393,7 @@ assert.ok(workflowSource.includes("bash scripts/test-learning-record-postgres.sh
 assert.ok(postgresSetup.includes("create role service_role nologin bypassrls"), "The local harness must model the Supabase service role.");
 assert.ok(postgresSetup.includes("create function auth.uid()"), "The local harness must supply the minimal Supabase Auth UID function.");
 assert.ok(postgresValidation.includes("order by event_sequence desc"), "The local harness must verify newest consent-event ordering.");
-assert.ok(postgresValidation.includes("authenticated must have evidence SELECT only"), "The local harness must verify learner evidence is read-only for clients.");
-assert.ok(postgresValidation.includes("service role consent privileges are not append-only"), "The local harness must verify server-side consent writes are append-only.");
+assert.ok(postgresValidation.includes("Authenticated must have evidence SELECT only"), "The local harness must verify learner evidence is read-only for clients.");
+assert.ok(postgresValidation.includes("Service role consent privileges are not append-only"), "The local harness must verify server-side consent writes are append-only.");
 assert.ok(postgresRunner.includes("ON_ERROR_STOP=1"), "PostgreSQL harness errors must fail CI.");
 console.log("R42 integration guards passed: agent writes, thread identity, complete-history projection, stable export snapshots, JWT/RLS reads, append-only access and CI wiring.");
