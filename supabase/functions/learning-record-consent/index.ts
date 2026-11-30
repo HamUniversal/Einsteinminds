@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
   if (req.method !== "POST") return fail("Method not allowed.", "METHOD_NOT_ALLOWED", 405, origin, requestId);
 
-  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) return fail("Sign in to manage your learning-record permission.", "AUTH_REQUIRED", 401, origin, requestId);
   const idempotencyKey = (req.headers.get("Idempotency-Key") || "").trim();
   let raw = "";
