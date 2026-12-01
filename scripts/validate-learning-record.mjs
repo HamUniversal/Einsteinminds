@@ -228,6 +228,8 @@ assert.ok(verifiedIndependent);
 assert.equal(verifiedIndependent.independence, "independent");
 assert.equal(verifiedIndependent.independence_basis, "server_assessment_lifecycle");
 assert.equal(verifiedIndependent.support_level, "none");
+assert.equal(projectConcepts([verifiedIndependent])[0].independent_correct_checks, 1,
+  "Only a server-lifecycle basis contributes to independent mastery.");
 assert.equal(verifiedIndependent.assessment_key, issuedAssessment.assessment_key);
 assert.equal(verifiedIndependent.path_id, "path-multiplication");
 assert.equal(verifiedIndependent.attempt_key.length, 64);
