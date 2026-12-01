@@ -459,6 +459,7 @@ console.log("R42 learning evidence tests passed: consent provenance, withdrawal,
 
 import fs from "node:fs";
 const agentSource = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
+const previewAgentSource = fs.readFileSync("supabase/functions/agent-tutor-preview/index.ts", "utf8");
 const frontendSource = fs.readFileSync("index.html", "utf8");
 const recordFunction = fs.readFileSync("supabase/functions/learning-record/index.ts", "utf8");
 const consentFunction = fs.readFileSync("supabase/functions/learning-record-consent/index.ts", "utf8");
@@ -597,6 +598,9 @@ assert.ok(localIntegration.includes("/rest/v1/rpc/complete_learning_assessment")
 assert.ok(localIntegration.includes("server_assessment_lifecycle"), "Local Supabase integration must verify the server-only independence basis.");
 assert.ok(localIntegration.includes('await verifyAssessmentRpcLifecycle(owner, false)') && localIntegration.includes('await verifyAssessmentRpcLifecycle(owner, true)'), "Local Supabase integration must verify independent and supported RPC outcomes.");
 assert.ok(postgresRunner.includes("ON_ERROR_STOP=1"), "PostgreSQL harness errors must fail CI.");
+assert.equal(previewAgentSource, agentSource, "The production and preview tutor entrypoints must remain byte-identical to prevent provenance drift.");
+assert.ok(workflowSource.includes("deno check --no-config supabase/functions/agent-tutor-preview/index.ts"), "CI must type-check the preview tutor endpoint.");
+assert.ok(localIntegration.includes('"agent-tutor-preview"'), "Local Supabase integration must exercise the preview tutor endpoint.");
 assert.ok(agentSource.includes('Deno.env.get("ALLOW_LOCAL_LLM_BASE_URL") === "true"'), "Only an explicitly enabled local mock provider may use HTTP.");
 assert.ok(agentSource.includes("kong:8000") && agentSource.includes("mock-openai"), "The local mock-provider exception must be restricted to the internal CI mock route.");
 assert.ok(localIntegration.includes('return invoke("agent", user'), "Local Supabase integration must call the real Agent Edge Function over HTTP with the test user's Auth/JWT token.");
