@@ -880,7 +880,7 @@ Deno.serve(async(req:Request)=>{
                   activeAssessment,
                   reply,
                   serviceKey,
-                  activeAssessment.support_seen===true || hasAssessmentResult
+                  activeAssessment.support_seen===true
                 );
               }
               const {data:issueRows,error:issueError}=await serverDb.rpc("issue_learning_assessment",{
