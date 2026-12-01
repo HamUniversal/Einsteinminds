@@ -121,7 +121,11 @@ create table if not exists public.learning_assessment_sessions (
   issued_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   answered_at timestamptz,
-  constraint learning_assessment_sessions_user_thread_unique unique (user_id, thread_id)
+  constraint learning_assessment_sessions_user_thread_unique unique (user_id, thread_id),
+  constraint learning_assessment_sessions_request_lock_pair check (
+    (request_lock_token is null and request_lock_expires_at is null)
+    or (request_lock_token is not null and request_lock_expires_at is not null)
+  )
 );
 create index if not exists learning_assessment_sessions_active_idx
   on public.learning_assessment_sessions (user_id, thread_id, consent_event_id)
