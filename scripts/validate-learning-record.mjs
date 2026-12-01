@@ -600,6 +600,8 @@ assert.ok(agentSource.includes('Deno.env.get("ALLOW_LOCAL_LLM_BASE_URL") === "tr
 assert.ok(agentSource.includes("kong:8000") && agentSource.includes("mock-openai"), "The local mock-provider exception must be restricted to the internal CI mock route.");
 assert.ok(localIntegration.includes('invoke("agent", agentOwner'), "Local Supabase integration must call the real Agent Edge Function over HTTP.");
 assert.ok(localIntegration.includes("R42-CHECK-HINT") && localIntegration.includes("R42-CHECK-PARALLEL"), "Agent integration must cover hint carry-forward and concurrent request leasing.");
+assert.ok(mockProviderSource.includes("independentCheck: true"), "The mock must deliberately forge an AI-authored independence flag.");
+assert.ok(localIntegration.includes("mock deliberately claims independence"), "The Agent integration must assert that forged model independence is ignored.");
 assert.ok(workflowSource.includes("deno check --no-config supabase/functions/mock-openai/index.ts"), "CI must type-check the local mock provider.");
 assert.ok(workflowSource.includes("ALLOW_LOCAL_LLM_BASE_URL=true"), "CI must explicitly opt in to the tightly scoped local mock provider.");
 assert.ok(workflowSource.includes("supabase status --output-format json"), "Classic local Supabase CI must use status JSON rather than the experimental-stack-only --env flag.");
