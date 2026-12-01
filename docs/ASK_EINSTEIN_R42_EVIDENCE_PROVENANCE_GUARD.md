@@ -41,14 +41,26 @@ The application routes `/upgrade-preview/` Tutor requests to `agent-tutor-previe
 
 The connected Supabase project currently exposes only its main database branch. Creating the requested development branch was rejected because this project's organization is not on a Supabase plan that supports database branching. A separate $0/month validation project was also blocked by the organization's two-active-free-project limit. No paid plan upgrade, additional project, SQL migration, or Edge Function deployment was performed.
 
-## Tests and validation still required
+## Automated validation — passed 2026-12-01
 
-- Run the complete learning-record validator and PostgreSQL 17/RLS harness against this exact PR head.
-- Run local Supabase Auth/JWT/Edge Function integration and type-check the modified Agent Edge Function.
-- Run the PostgreSQL 17 test case for concurrent first-turn issuance, exact supersede IDs, and issue-time consent/eligibility rejection.
-- Exercise actual Ask Einstein frontend behavior for stable `thread_id`, history ordering and question extraction.
-- Exercise immediate answer, hint request, repeated hint, worked example, answer reveal, changed-concept question, thread switch, request replay, duplicate request, concurrent requests, lease expiry, consent withdrawal/re-grant, missing history, and database failures.
-- Independently review grading quality, retention/deletion rules, and guardian/eligibility governance before learner activation.
+GitHub Actions [run #46624997352](https://github.com/HamUniversal/Einsteinminds/actions/runs/46624997352) passed all workflow steps on the final production/preview parity snapshot. It executed:
+- Node dependency and backup-helper checks.
+- Deno type-checks for learning-record, consent, production Agent, preview Agent, and the CI-only mock provider.
+- Production JavaScript validation, R41 adaptive-tutor regression checks, and R42 evidence/mastery validator.
+- PostgreSQL 17 schema, RLS, append-only privilege and assessment-lock tests.
+- A disposable local Supabase startup and R42 migration.
+- Local Auth/JWT/Edge Function integration across both `agent` and `agent-tutor-preview`.
+- Unaided assessment completion, exact-question support carry-forward, deliberately forged model `independentCheck: true`, first-turn hint support, fresh-question support reset, consent withdrawal during model generation, and concurrent duplicate-request conflict handling.
+- Supabase and CI container cleanup.
+
+The deterministic mock provider is CI-only, uses no paid model calls, and must not be deployed. The hosted production Supabase project and Hostinger site were not changed.
+
+## Remaining release gates
+
+- Signed-in desktop and mobile acceptance testing of the actual Ask Einstein interface, including composer/history ordering, lesson resume, thread switching, and visible behavior when consent is withdrawn. CI tests call the real Edge Functions but do not prove what was rendered to a learner.
+- Independent human code review of grading/assessment semantics, child/guardian eligibility and consent governance, and retention/deletion obligations.
+- An isolated hosted Supabase preview target, backup/restore rehearsal, and rollback rehearsal. The connected organization currently cannot create another free project or database branch without changing plan/project limits.
+- Explicit production-release approval after the above gates pass.
 
 ## Release boundary
 
