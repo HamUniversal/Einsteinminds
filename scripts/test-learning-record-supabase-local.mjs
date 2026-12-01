@@ -465,6 +465,8 @@ const independentAnswer = await agentTurn(
   independentIssue.data.learning_state,
 );
 assertHttp(independentAnswer, 200, "Agent independent answer");
+assert.equal(independentAnswer.data.learning_state.independentCheck, true,
+  "The mock deliberately claims independence; evidence provenance must still be server-derived.");
 const independentEvidence = await readAgentEvidence(independentPending.assessment_id);
 assert.equal(independentEvidence.length, 1, "The unaided Agent answer must append exactly one event.");
 assert.equal(independentEvidence[0].outcome, "correct");
@@ -501,6 +503,8 @@ const supportedAnswer = await agentTurn(
   hinted.data.learning_state,
 );
 assertHttp(supportedAnswer, 200, "Agent supported answer");
+assert.equal(supportedAnswer.data.learning_state.independentCheck, true,
+  "The mock deliberately emits a false independentCheck flag after a hint.");
 const supportedEvidence = await readAgentEvidence(supportedAfterHint.assessment_id);
 assert.equal(supportedEvidence.length, 1, "The supported Agent answer must append exactly one event.");
 assert.equal(supportedEvidence[0].outcome, "correct");
