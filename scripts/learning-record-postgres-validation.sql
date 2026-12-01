@@ -305,7 +305,7 @@ where user_id = '11111111-1111-4111-8111-111111111111'
   and thread_id = 'thread-provenance-test'
   and status = 'active';
 
-do $
+do $$
 declare event_count integer; issue_allowed boolean;
 begin
   select count(*) into event_count
@@ -341,7 +341,7 @@ begin
   if issue_allowed is distinct from false then
     raise exception 'A withdrawn consent grant must not issue a new assessment';
   end if;
-end $;
+end $$;
 
 -- Re-grant consent after the earlier withdrawal-order test, then bind test
 -- sessions to this newest event just as the Edge Function would.
@@ -369,7 +369,7 @@ where user_id = '11111111-1111-4111-8111-111111111111'
   and thread_id = 'thread-provenance-test';
 
 -- Atomic issuance is serialized, consent checked, and compare-and-set protected.
-do $
+do $$
 declare
   v_consent_id uuid;
   v_first_id uuid := '12121212-1212-4121-8121-121212121212';
@@ -476,7 +476,7 @@ begin
   ) then
     raise exception 'The winning assessment must remain current after rejected concurrent issuance';
   end if;
-end $;
+end $$;
 
 -- Seed a separate no-support assessment for the independent branch.
 insert into public.learning_assessment_sessions (
@@ -580,7 +580,7 @@ begin
   ) then
     raise exception 'A blocked learning-record account must not issue a new assessment';
   end if;
-end $;
+end $$;
 
 reset role;
 update auth.users
