@@ -5,6 +5,7 @@ import {
   buildServerVerifiedTutorEvidenceEvent,
   extractFinalTutorQuestion,
   hmacSha256,
+  isExplicitTutorSupportRequest,
   tutorAssessmentQuestionMatches,
   tutorAssessmentResultMatches,
   fetchProjectionHistory,
@@ -185,6 +186,11 @@ const lifecycleThread = "thread-lifecycle-1";
 const lifecycleConsent = "22222222-2222-4222-8222-222222222222";
 const lifecycleFingerprintKey = "isolated-test-fingerprint-key";
 const firstQuestion = "What is 8 multiplied by 3?";
+assert.equal(isExplicitTutorSupportRequest("Can I get a hint?"), true);
+assert.equal(isExplicitTutorSupportRequest("Please show me the worked example."), true);
+assert.equal(isExplicitTutorSupportRequest("I am stuck and don't understand."), true);
+assert.equal(isExplicitTutorSupportRequest("I think the answer is 24. Is that right?"), false);
+assert.equal(isExplicitTutorSupportRequest("I think it is 24 because 8 groups of 3 make 24."), false);
 assert.equal(extractFinalTutorQuestion("A short explanation.\n" + firstQuestion), firstQuestion);
 assert.equal(extractFinalTutorQuestion("A worked example without a check."), "");
 assert.equal(extractFinalTutorQuestion("Question one?\nQuestion two?"), "");
