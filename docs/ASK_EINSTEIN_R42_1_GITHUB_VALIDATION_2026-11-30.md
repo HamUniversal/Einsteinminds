@@ -517,3 +517,65 @@ The CI notice string is explicitly synthetic and marked **not an approved produc
 No production migration, function deployment, Auth metadata, eligibility decision, notice text/hash, enrollment switch, billing/quota/PayPal, Hostinger production, DNS, SSL or CDN setting was changed. The hosted Einsteinminds project remains on its existing `main` database branch, with no R42 tables or new R42 functions. Learner-record access remains **OFF** for current production accounts.
 
 **Disposition:** Keep PR #18 Draft. The branch UI and local integration implementation are validated, but this does not constitute legal notice approval, real-user eligibility provisioning, hosted project acceptance, manual product acceptance, or production release approval.
+
+
+---
+
+## 11. Security synchronization and current-head validation — 2026-12-01
+
+**Current PR head:** `3cef6fa5d57abd0f4987ef21e9d7f0626910324b`  
+**Current base/main:** `c62d7a9789bedaad080bf0ea49b8a56affedb67b`  
+**Branch comparison:** 126 commits ahead, 0 behind; 20 changed files.  
+**PR:** [#18 — Draft Ask Einstein R42.1](https://github.com/HamUniversal/Einsteinminds/pull/18) — Draft/Open/Unmerged.
+
+### Security fixes synchronized
+
+The security remediation was merged into `main` before this feature branch was synchronized. The R42.1 branch now includes:
+- `node-forge` direct dependency pinned to `1.4.4`.
+- npm override pinned to `1.4.4`.
+- Matching `package-lock.json` entry.
+- CI install/version assertion integrated into the R42.1 full validation workflow.
+- Dedicated `verify-node-forge` workflow retained.
+
+Hostinger's fresh vulnerability scan was reported by the site owner as **no vulnerabilities found** after the security merge. This is the reported live scan result; it is not a claim that the R42.1 feature has been deployed.
+
+### Exact current-head validation
+
+[GitHub Actions run #46585889199](https://github.com/HamUniversal/Einsteinminds/actions/runs/46585889199) completed successfully on the exact current PR head. All 24 workflow steps passed, including:
+1. npm clean install and exact `node-forge@1.4.4` verification.
+2. Free-tier backup-helper syntax and mocked behavior tests.
+3. Deno type checks for `learning-record` and `learning-record-consent`.
+4. Production release-file/JavaScript validation.
+5. Existing R41 Tutor regression validation.
+6. R42 evidence, consent, mastery, review and pagination validation.
+7. PostgreSQL 17 schema, RLS and append-only privilege checks.
+8. Disposable local Supabase initialization and application of the generated R42 migration.
+9. Local Auth/JWT, Edge Function and RLS integration tests.
+10. Cleanup of the isolated local Supabase stack.
+
+The exact current commit also has:
+- Netlify deploy-preview status **success**: https://deploy-preview-18--einsteinminds.netlify.app
+- Hostinger PR-preview commit **3cef6fa** reported as currently served: https://brisk-darkslategray-wasp-64.hostingersite.com
+
+The previews and GitHub Actions stack are test environments, not production. The local CI consent notice remains synthetic and must not be reused as a production notice.
+
+### Backup and restore checkpoint
+
+On 2026-11-30, the owner completed a local Supabase logical backup and local restore rehearsal. The AES-256 encrypted recovery image was copied to external USB storage, checksum-verified, mounted read-only, and all 20 manifest checks passed.
+
+This completes the logical-backup/local-restore item for the captured Supabase database snapshot. It does **not** replace separate protection and parity checks for Auth provider settings, Hostinger production files/assets, and the production deployment rollback rehearsal. Supabase logical dump limitations remain as documented above.
+
+### Current release decision and remaining gates
+
+R42.1 remains **NO-GO for production database changes and learner-record activation**. The following remain open:
+- Independent source/security review and required PR approvals.
+- Separate Auth provider/configuration and Hostinger asset inventory; Hostinger file backup/source parity and rollback rehearsal.
+- Exact additive migration review and separate explicit production change authorization.
+- Production deployment of the two new Edge Functions, with JWT verification, only after authorized Stage 1 installation.
+- Trusted server-side eligibility provisioning and an approved production consent notice/policy/hash.
+- Retention/deletion policy and implementation.
+- Supervised-child accounts remain excluded; no guardian pathway is approved.
+- Manual desktop/mobile, keyboard, screen-reader, localization and real-device acceptance.
+- Separate authorization for learner-record activation and Hostinger production deployment.
+
+No R42 SQL migration, new Edge Function, Auth metadata, consent secret, production learner record, or Hostinger production file was changed or deployed by this synchronization. PR #18 remains Draft and unmerged; production learner-record access remains OFF.
