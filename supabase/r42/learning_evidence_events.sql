@@ -150,7 +150,7 @@ create or replace function public.complete_learning_assessment(
 returns table(event_id uuid, completed boolean)
 language plpgsql
 security definer
-set search_path = pg_catalog, public
+set search_path = ''
 as $$
 declare
   v_session public.learning_assessment_sessions%rowtype;
