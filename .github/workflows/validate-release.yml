@@ -17,6 +17,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install and verify the locked node-forge security version
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls node-forge --all
+          node -e "const v = require('./node_modules/node-forge/package.json').version; console.log('node-forge:', v); if (v !== '1.4.1') process.exit(1);"
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Ask Einstein Tutor R41 adaptive learning runtime, compact task policies and R37–R40 safeguards
