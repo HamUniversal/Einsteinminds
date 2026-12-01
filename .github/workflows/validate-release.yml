@@ -52,6 +52,8 @@ jobs:
         run: deno check --no-config supabase/functions/learning-record-consent/index.ts
       - name: Type-check Ask Einstein agent Edge Function and assessment lifecycle
         run: deno check --no-config supabase/functions/agent/index.ts
+      - name: Type-check CI-only mock OpenAI-compatible provider
+        run: deno check --no-config supabase/functions/mock-openai/index.ts
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Ask Einstein Tutor R41 adaptive learning runtime, compact task policies and R37–R40 safeguards
@@ -72,7 +74,12 @@ jobs:
         run: |
           set -euo pipefail
           CI=true supabase init
+          cat >> supabase/config.toml <<'TOML'
+          [functions.mock-openai]
+          verify_jwt = false
+          TOML
           supabase migration new r42_learning_record_preview
+
           migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_learning_record_preview.sql' -print -quit)"
           test -n "$migration_file"
           cat supabase/r42/learning_evidence_events.sql > "$migration_file"
@@ -90,6 +97,10 @@ jobs:
           LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED=true
           LEARNING_RECORD_CONSENT_NOTICE_SHA256=$NOTICE_HASH
           LEARNING_RECORD_CONSENT_NOTICE_TEXT=$NOTICE_TEXT
+          LLM_API_KEY=r42-local-mock-key
+          LLM_BASE_URL=http://kong:8000/functions/v1/mock-openai
+          ALLOW_LOCAL_LLM_BASE_URL=true
+          R42_TEST_MOCK_PROVIDER=true
           EOF
           chmod 600 supabase/functions/.env
           {
