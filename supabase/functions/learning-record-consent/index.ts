@@ -19,7 +19,9 @@ function allowedOrigin(origin: string | null) {
   if (!origin || ALLOWED_ORIGINS.has(origin)) return true;
   try {
     const url = new URL(origin);
-    return url.protocol === "https:" && !url.port && url.hostname.endsWith(".hostingersite.com");
+    const projectUrl = Deno.env.get("SUPABASE_URL") || "";
+    const sameProjectOrigin = projectUrl ? new URL(projectUrl).origin : "";
+    return origin === sameProjectOrigin || (url.protocol === "https:" && !url.port && url.hostname.endsWith(".hostingersite.com"));
   } catch { return false; }
 }
 function headers(origin: string | null) {
