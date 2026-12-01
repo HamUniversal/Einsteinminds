@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, sha256, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches } from "../_shared/learning-evidence.js";
+import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -803,8 +803,10 @@ Deno.serve(async(req:Request)=>{
           if(finalConsentState.error) assessmentLockMustExpire=true;
           else await releaseAssessmentLock();
         }else{
+          const explicitSupportRequest=mode==="teach" && isExplicitTutorSupportRequest(prompt);
           const hasAssessmentResult=mode==="teach"
             && learningStateUpdated
+            && !explicitSupportRequest
             && priorAssessmentQuestionVerified
             && tutorAssessmentResultMatches(activeAssessment,extracted.learningState);
           let assessmentCompleted=false;
@@ -838,20 +840,22 @@ Deno.serve(async(req:Request)=>{
             // This intentionally over-classifies borderline turns rather than
             // falsely declaring an attempt independent.
             const supportAt=new Date().toISOString();
-            const {error:supportError}=await serverDb.from("learning_assessment_sessions")
+            const {data:supportUpdated,error:supportError}=await serverDb.from("learning_assessment_sessions")
               .update({support_seen:true,updated_at:supportAt,request_lock_token:null,request_lock_expires_at:null})
               .eq("user_id",user.id)
               .eq("thread_id",threadId)
               .eq("assessment_id",activeAssessment.assessment_id)
               .eq("status","active")
-              .eq("request_lock_token",activeAssessment.request_lock_token);
-            if(!supportError) {
+              .eq("request_lock_token",activeAssessment.request_lock_token)
+              .select("assessment_id")
+              .maybeSingle();
+            if(!supportError && supportUpdated?.assessment_id===activeAssessment.assessment_id) {
               activeAssessment.support_seen=true;
               assessmentSupportRecorded=true;
               assessmentLockContext=null;
             }else {
               assessmentLockMustExpire=true;
-              console.warn("Tutor support provenance update failed",{requestId,code:supportError.code});
+              console.warn("Tutor support provenance update did not own the active assessment lease",{requestId,code:supportError?.code||"ASSESSMENT_LEASE_LOST"});
             }
           }
 
