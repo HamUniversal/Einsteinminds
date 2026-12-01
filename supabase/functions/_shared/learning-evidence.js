@@ -115,7 +115,7 @@ export async function sha256(value) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
-const EXPLICIT_TUTOR_SUPPORT_REQUEST = /\\b(?:hint|clue|nudge|worked examples?|full (?:answer|solution)|show (?:me )?(?:the )?(?:answer|solution)|tell me (?:the )?(?:answer|solution)|reveal (?:the )?(?:answer|solution)|walk me through|guide me through|help me solve|help me understand|explain (?:that|it|again|how|why)|another example|more examples|i(?:'m| am) stuck|i do not understand|i don't understand)\\b/i;
+const EXPLICIT_TUTOR_SUPPORT_REQUEST = /\b(?:hint|clue|nudge|worked examples?|full (?:answer|solution)|show (?:me )?(?:the )?(?:answer|solution)|tell me (?:the )?(?:answer|solution)|reveal (?:the )?(?:answer|solution)|walk me through|guide me through|help me solve|help me understand|explain (?:that|it|again|how|why)|another example|more examples|i(?:'m| am) stuck|i do not understand|i don't understand)\b/i;
 
 export function isExplicitTutorSupportRequest(prompt) {
   return typeof prompt === "string" && EXPLICIT_TUTOR_SUPPORT_REQUEST.test(prompt);
