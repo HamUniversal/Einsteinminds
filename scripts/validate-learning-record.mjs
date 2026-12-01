@@ -7,6 +7,7 @@ import {
   hmacSha256,
   isExplicitTutorSupportRequest,
   shouldCarryTutorAssessmentSupport,
+  shouldStartTutorAssessmentSupported,
   tutorAssessmentQuestionMatches,
   tutorAssessmentResultMatches,
   fetchProjectionHistory,
@@ -192,6 +193,12 @@ assert.equal(isExplicitTutorSupportRequest("Please show me the worked example.")
 assert.equal(isExplicitTutorSupportRequest("I am stuck and don't understand."), true);
 assert.equal(isExplicitTutorSupportRequest("I think the answer is 24. Is that right?"), false);
 assert.equal(isExplicitTutorSupportRequest("I think it is 24 because 8 groups of 3 make 24."), false);
+assert.equal(shouldStartTutorAssessmentSupported(true, null), true,
+  "A check issued as part of a first explicit hint response must begin supported.");
+assert.equal(shouldStartTutorAssessmentSupported(false, null), false,
+  "An ordinary first check must not be marked supported.");
+assert.equal(shouldStartTutorAssessmentSupported(true, { assessment_id: "prior" }), false,
+  "Support for an existing question is tracked against that pending session.");
 assert.equal(extractFinalTutorQuestion("A short explanation.\n" + firstQuestion), firstQuestion);
 assert.equal(extractFinalTutorQuestion("A worked example without a check."), "");
 assert.equal(extractFinalTutorQuestion("Question one?\nQuestion two?"), "");

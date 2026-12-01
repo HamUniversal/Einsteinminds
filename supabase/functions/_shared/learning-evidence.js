@@ -121,6 +121,11 @@ export function isExplicitTutorSupportRequest(prompt) {
   return typeof prompt === "string" && EXPLICIT_TUTOR_SUPPORT_REQUEST.test(prompt);
 }
 
+/** A first check issued as part of an explicit support response is supported. */
+export function shouldStartTutorAssessmentSupported(explicitSupportRequest, priorAssessment) {
+  return explicitSupportRequest === true && !priorAssessment;
+}
+
 export async function hmacSha256(secret, value) {
   if (typeof secret !== "string" || !secret) throw new Error("A server-side fingerprint key is required.");
   const key = await crypto.subtle.importKey(
