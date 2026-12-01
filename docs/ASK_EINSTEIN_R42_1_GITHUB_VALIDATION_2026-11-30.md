@@ -602,3 +602,41 @@ R42-F05 and R42-F10 have been made explicit to match the implementation and acce
 The automated local Supabase integration fixture confirms one due review and two upcoming reviews (including the secure Addition concept's scheduled retrieval check), correct separate counts, the 14-day horizon, account isolation, consent, withdrawal and re-grant behavior. These are ephemeral test records and never touch the hosted Einstein Minds database.
 
 Remaining release blockers are unchanged: separate independent source review; disposition of model-attested independence provenance; authenticated deletion and retention; trusted real-account eligibility and approved production notice; supervised-child exclusion; manual signed-in desktop/mobile/accessibility/localization acceptance; and Hostinger production backup/parity/rollback. PR #18 remains Draft and unmerged, and all production learner-record access remains OFF.
+
+
+---
+
+## 17. Tutor-model independence provenance — 2026-12-01
+
+The evidence record now includes an explicit `independence_basis` field:
+- `tutor_model_assessment` when the normalized tutor state marks an assessed response as independent with no support.
+- `unknown` when the tutor state does not make that assessment.
+
+The projection counts an independent-correct check toward mastery only when the independence label, support level, and `tutor_model_assessment` provenance are all present. The SQL schema enforces consistency between the classification and its basis. The learner-record export preserves this field.
+
+The user-facing Ask learning-progress panel labels such results **tutor-assessed**, explains that independence/support classifications come from the tutor model's lesson-context assessment, and states that they are not human-verified. The optional consent-screen introduction also discloses this limitation. The consent/governance and master-specification documents require the same disclosure.
+
+This improves source transparency and prevents provenance from being silently omitted. It does **not** independently verify that a hint, worked example, answer reveal or scaffold did not occur; the current signal still originates in the tutor model's `EM_STATE.independentCheck` output. It is therefore not a human assessment or a separate server-side attestation. An independent reviewer must disposition this limitation before learner-facing mastery claims or learner-record activation are authorized.
+
+### Exact current-head validation
+
+- Current PR head: `411ef7d33c6a9d058fe6a73a9ed216cd7643b43a`
+- [GitHub Actions run #46589407369](https://github.com/HamUniversal/Einsteinminds/actions/runs/46589407369): **success, 24/24 workflow steps**.
+- Passed npm clean install and `node-forge@1.4.4` check; Deno type checks for both R42 functions; release/JavaScript validation; R41 Tutor regression; R42 evidence/consent/mastery/review tests; PostgreSQL 17 schema, RLS, append-only and provenance-constraint checks; disposable local Supabase migration; real local Auth/JWT/Edge Function/RLS integration; and cleanup.
+- Netlify preview bot reports the exact current head: https://deploy-preview-18--einsteinminds.netlify.app
+- Hostinger preview bot reports `411ef7d`: https://brisk-darkslategray-wasp-64.hostingersite.com
+
+The local consent notice and test accounts are synthetic, ephemeral CI fixtures. They are not approved for production and are never copied to the hosted Einstein Minds project.
+
+### Current disposition and remaining gates
+
+PR #18 remains Draft/Open/Unmerged. R42 learner-record access remains OFF for all production accounts. No hosted R42 SQL migration or new Edge Function deployment has occurred.
+
+Still required before any production activation:
+- Separate independent source/security review and explicit disposition of tutor-model-assessed independence.
+- Authenticated deletion implementation and a reviewed retention/deletion policy covering evidence, projections, exports and backups.
+- Trusted eligibility provisioning, approved production notice/policy and independently verified SHA-256.
+- Continued supervised-child exclusion until a separate guardian pathway is approved.
+- Human signed-in desktop/mobile, keyboard, screen-reader and localization acceptance.
+- Auth/Storage/Hostinger asset inventory, Hostinger file backup/source parity and rollback rehearsal.
+- Separate explicit approval for the default-off production infrastructure installation, and a further separate decision for learner-record activation and Hostinger production deployment.
