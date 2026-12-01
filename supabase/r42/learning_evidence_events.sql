@@ -133,8 +133,8 @@ revoke delete, truncate, references, trigger on public.learning_assessment_sessi
 
 
 -- Atomically verify the active request lease, append one evidence event, and
--- complete the assessment. This prevents a request whose lease expired or was
--- replaced from writing an independent result after a competing tutor turn.
+-- complete the assessment in a single transaction. Consent and eligibility
+-- are revalidated under a lock on the Auth row to serialize with withdrawal.
 create or replace function public.complete_learning_assessment(
   p_user_id uuid,
   p_thread_id text,
@@ -153,12 +153,14 @@ declare
   v_event_id uuid;
   v_existing_event public.learning_evidence_events%rowtype;
   v_independence text;
+  v_independence_basis text;
   v_support_level text;
 begin
   if p_outcome is null
     or p_outcome not in ('correct','partial','incorrect')
     or p_attempt_key is null
     or p_attempt_key !~ '^[0-9a-fA-F]{64}$' then
+    raise exception 'Invalid assessment completion input';
   end if;
 
   select * into v_session
@@ -175,12 +177,16 @@ begin
     return;
   end if;
 
-  -- Lock Auth metadata so a concurrent consent withdrawal/eligibility update
-  -- is serialized before or after this evidence transaction.
-  perform 1 from auth.users where id = v_session.user_id for update;
+  -- Serialize against the server-side Auth metadata changes used by consent
+  -- withdrawal and eligibility governance.
+  perform 1
+  from auth.users
+  where id = v_session.user_id
+  for update;
 
-  -- Revalidate the exact same active consent grant inside the evidence
-  -- transaction, closing the withdraw-after-Edge-Function-check race.
+  -- The session is valid only while this exact grant remains the user's
+  -- latest grant and the trusted server-managed eligibility metadata remains
+  -- active. A withdrawn or superseded grant cannot produce evidence.
   if not exists (
     select 1
     from public.learning_record_consent_events consent_event
@@ -192,7 +198,9 @@ begin
       and consent_event.decision = 'granted'
       and consent_event.purpose = 'longitudinal_learning_evidence'
       and consent_event.consent_policy_version = 'r42-learning-record-v1'
+      and consent_event.notice_sha256 ~ '^[0-9a-fA-F]{64}$'
       and consent_event.eligibility_policy_version = 'r42-eligibility-v1'
+      and consent_event.eligibility_reference_id is not null
       and consent_event.schema_version = 1
       and consent_event.event_sequence = (
         select latest.event_sequence
@@ -215,24 +223,24 @@ begin
 
   if v_session.support_seen then
     v_independence := 'supported';
+    v_independence_basis := 'unknown';
     v_support_level := 'unknown';
   else
     v_independence := 'independent';
+    v_independence_basis := 'server_assessment_lifecycle';
     v_support_level := 'none';
   end if;
 
   insert into public.learning_evidence_events (
     user_id, thread_id, path_id, subject_area, concept_key, concept,
-    event_type, outcome, independence, independence_basis, support_level, assessment_key,
-    context_key, attempt_key, occurred_at, source, schema_version
+    event_type, outcome, independence, independence_basis, support_level,
+    assessment_key, context_key, attempt_key, occurred_at, source, schema_version
   ) values (
     v_session.user_id, v_session.thread_id, v_session.path_id,
     v_session.subject_area, v_session.concept_key, v_session.concept,
-    'check_assessed', p_outcome, v_independence,
-    case when v_independence = 'independent' then 'server_assessment_lifecycle' else 'unknown' end,
-    v_support_level,
-    v_session.assessment_key, v_session.context_key, p_attempt_key,
-    clock_timestamp(), 'tutor_check', 1
+    'check_assessed', p_outcome, v_independence, v_independence_basis,
+    v_support_level, v_session.assessment_key, v_session.context_key,
+    p_attempt_key, clock_timestamp(), 'tutor_check', 1
   )
   on conflict (user_id, attempt_key) do nothing
   returning id into v_event_id;
@@ -242,13 +250,16 @@ begin
     from public.learning_evidence_events
     where user_id = p_user_id and attempt_key = p_attempt_key;
     if not found
+      or v_existing_event.thread_id is distinct from v_session.thread_id
+      or v_existing_event.subject_area is distinct from v_session.subject_area
+      or v_existing_event.concept_key is distinct from v_session.concept_key
       or v_existing_event.outcome is distinct from p_outcome
       or v_existing_event.assessment_key is distinct from v_session.assessment_key
       or v_existing_event.context_key is distinct from v_session.context_key
       or v_existing_event.independence is distinct from v_independence
-      or v_existing_event.independence_basis is distinct from
-        case when v_independence = 'independent' then 'server_assessment_lifecycle' else 'unknown' end
-      or v_existing_event.support_level is distinct from v_support_level then
+      or v_existing_event.independence_basis is distinct from v_independence_basis
+      or v_existing_event.support_level is distinct from v_support_level
+      or v_existing_event.source is distinct from 'tutor_check' then
       raise exception 'Assessment evidence idempotency conflict';
     end if;
     v_event_id := v_existing_event.id;
@@ -271,212 +282,7 @@ begin
   return query select v_event_id, true;
 end;
 $$;
-revoke all on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
-  from public, anon, authenticated;
-grant execute on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
-  to service_role;
- then
-    raise exception 'Invalid assessment completion input';
-  end if;
 
-  select * into v_session
-  from public.learning_assessment_sessions
-  where user_id = p_user_id
-    and thread_id = p_thread_id
-    and assessment_id = p_assessment_id
-    and status = 'active'
-    and request_lock_token = p_lock_token
-    and request_lock_expires_at > clock_timestamp()
-  for update;
-
-  if not found then
-    return;
-  end if;
-
-  if v_session.support_seen then
-    v_independence := 'supported';
-    v_support_level := 'unknown';
-  else
-    v_independence := 'independent';
-    v_support_level := 'none';
-  end if;
-
-  insert into public.learning_evidence_events (
-    user_id, thread_id, path_id, subject_area, concept_key, concept,
-    event_type, outcome, independence, support_level, assessment_key,
-    context_key, attempt_key, occurred_at, source, schema_version
-  ) values (
-    v_session.user_id, v_session.thread_id, v_session.path_id,
-    v_session.subject_area, v_session.concept_key, v_session.concept,
-    'check_assessed', p_outcome, v_independence, v_support_level,
-    v_session.assessment_key, v_session.context_key, p_attempt_key,
-    clock_timestamp(), 'tutor_check', 1
-  )
-  on conflict (user_id, attempt_key) do nothing
-  returning id into v_event_id;
-
-  if v_event_id is null then
-    select id into v_event_id
-    from public.learning_evidence_events
-    where user_id = p_user_id and attempt_key = p_attempt_key;
-    if not found then
-      raise exception 'Assessment evidence idempotency check failed';
-    end if;
-  end if;
-
-  update public.learning_assessment_sessions
-  set status = 'completed',
-      answered_at = clock_timestamp(),
-      updated_at = clock_timestamp(),
-      request_lock_token = null,
-      request_lock_expires_at = null
-  where id = v_session.id
-    and status = 'active'
-    and request_lock_token = p_lock_token;
-
-  if not found then
-    raise exception 'Assessment completion state changed unexpectedly';
-  end if;
-
-  return query select v_event_id, true;
-end;
-$$;
-revoke all on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
-  from public, anon, authenticated;
-grant execute on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
-  to service_role;
-
-      and auth_user.raw_app_meta_data->>'learning_record_consent_blocked' is distinct from 'true'
-      and coalesce(auth_user.raw_user_meta_data->>'account_type','') <> 'parent_managed_child'
-      and coalesce(auth_user.raw_user_meta_data->>'age_band','') <> 'parent_managed'
-  ) then
-    return;
-  end if;
-
-  if v_session.support_seen then
-    v_independence := 'supported';
-    v_support_level := 'unknown';
-  else
-    v_independence := 'independent';
-    v_support_level := 'none';
-  end if;
-
-  insert into public.learning_evidence_events (
-    user_id, thread_id, path_id, subject_area, concept_key, concept,
-    event_type, outcome, independence, support_level, assessment_key,
-    context_key, attempt_key, occurred_at, source, schema_version
-  ) values (
-    v_session.user_id, v_session.thread_id, v_session.path_id,
-    v_session.subject_area, v_session.concept_key, v_session.concept,
-    'check_assessed', p_outcome, v_independence, v_support_level,
-    v_session.assessment_key, v_session.context_key, p_attempt_key,
-    clock_timestamp(), 'tutor_check', 1
-  )
-  on conflict (user_id, attempt_key) do nothing
-  returning id into v_event_id;
-
-  if v_event_id is null then
-    select * into v_existing_event
-    from public.learning_evidence_events
-    where user_id = p_user_id and attempt_key = p_attempt_key;
-    if not found
-      or v_existing_event.outcome is distinct from p_outcome
-      or v_existing_event.assessment_key is distinct from v_session.assessment_key
-      or v_existing_event.context_key is distinct from v_session.context_key
-      or v_existing_event.independence is distinct from v_independence
-      or v_existing_event.support_level is distinct from v_support_level then
-      raise exception 'Assessment evidence idempotency conflict';
-    end if;
-    v_event_id := v_existing_event.id;
-  end if;
-
-  update public.learning_assessment_sessions
-  set status = 'completed',
-      answered_at = clock_timestamp(),
-      updated_at = clock_timestamp(),
-      request_lock_token = null,
-      request_lock_expires_at = null
-  where id = v_session.id
-    and status = 'active'
-    and request_lock_token = p_lock_token;
-
-  if not found then
-    raise exception 'Assessment completion state changed unexpectedly';
-  end if;
-
-  return query select v_event_id, true;
-end;
-$$;
-revoke all on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
-  from public, anon, authenticated;
-grant execute on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
-  to service_role;
- then
-    raise exception 'Invalid assessment completion input';
-  end if;
-
-  select * into v_session
-  from public.learning_assessment_sessions
-  where user_id = p_user_id
-    and thread_id = p_thread_id
-    and assessment_id = p_assessment_id
-    and status = 'active'
-    and request_lock_token = p_lock_token
-    and request_lock_expires_at > clock_timestamp()
-  for update;
-
-  if not found then
-    return;
-  end if;
-
-  if v_session.support_seen then
-    v_independence := 'supported';
-    v_support_level := 'unknown';
-  else
-    v_independence := 'independent';
-    v_support_level := 'none';
-  end if;
-
-  insert into public.learning_evidence_events (
-    user_id, thread_id, path_id, subject_area, concept_key, concept,
-    event_type, outcome, independence, support_level, assessment_key,
-    context_key, attempt_key, occurred_at, source, schema_version
-  ) values (
-    v_session.user_id, v_session.thread_id, v_session.path_id,
-    v_session.subject_area, v_session.concept_key, v_session.concept,
-    'check_assessed', p_outcome, v_independence, v_support_level,
-    v_session.assessment_key, v_session.context_key, p_attempt_key,
-    clock_timestamp(), 'tutor_check', 1
-  )
-  on conflict (user_id, attempt_key) do nothing
-  returning id into v_event_id;
-
-  if v_event_id is null then
-    select id into v_event_id
-    from public.learning_evidence_events
-    where user_id = p_user_id and attempt_key = p_attempt_key;
-    if not found then
-      raise exception 'Assessment evidence idempotency check failed';
-    end if;
-  end if;
-
-  update public.learning_assessment_sessions
-  set status = 'completed',
-      answered_at = clock_timestamp(),
-      updated_at = clock_timestamp(),
-      request_lock_token = null,
-      request_lock_expires_at = null
-  where id = v_session.id
-    and status = 'active'
-    and request_lock_token = p_lock_token;
-
-  if not found then
-    raise exception 'Assessment completion state changed unexpectedly';
-  end if;
-
-  return query select v_event_id, true;
-end;
-$$;
 revoke all on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
   from public, anon, authenticated;
 grant execute on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
