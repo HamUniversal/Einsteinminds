@@ -455,7 +455,7 @@ Deno.serve(async(req:Request)=>{
       console.warn("Tutor assessment lock release deferred to expiry",{requestId,error:String(lockReleaseError).slice(0,120)});
     }
   };
-  const respond=(data:Record<string,unknown>,status=200)=>json(data,status,requestId,origin);
+  const respond=(data:Record<string,unknown>,status=200,responseRequestId=requestId)=>json(data,status,responseRequestId,origin);
   if(!isAllowedOrigin(origin)) return respond({error:"Origin not allowed.",code:"ORIGIN_NOT_ALLOWED"},403);
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors(origin)});
   if(req.method!=="POST") return respond({error:"Method not allowed.",code:"METHOD_NOT_ALLOWED"},405);
@@ -488,7 +488,7 @@ Deno.serve(async(req:Request)=>{
         if(!response.ok)return respond({ready:false,provider:new URL(base).hostname,message:response.status===401||response.status===403?"The AI provider rejected its configured key.":"The AI provider is temporarily unavailable (HTTP "+response.status+")."},200,requestId);
         return respond({ready:true,provider:new URL(base).hostname,message:"AI provider connection verified."},200,requestId);
       }catch(error){
-        return respond({ready:false,provider:new URL(base).hostname,message:"Could not reach the AI provider: "+String(error?.message||error).slice(0,160)},200,requestId);
+        return respond({ready:false,provider:new URL(base).hostname,message:"Could not reach the AI provider: "+String(error).slice(0,160)},200,requestId);
       }
     }
     const prompt=text(body?.prompt,6000);
@@ -812,7 +812,7 @@ Deno.serve(async(req:Request)=>{
           let assessmentCompleted=false;
           let assessmentSupportRecorded=!activeAssessment;
 
-          if(activeAssessment && hasAssessmentResult){
+          if(activeAssessment && hasAssessmentResult && extracted.learningState){
             const attemptKey=await sha256("r42-tutor-assessment|"+user.id+"|"+activeAssessment.assessment_id);
             const {data:completionRows,error:completionError}=await serverDb.rpc("complete_learning_assessment",{
               p_user_id:user.id,
