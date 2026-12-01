@@ -1,7 +1,7 @@
 // Staging-only R42 magic-link callback. Do not deploy to production.
 Deno.serve((req: Request) => {
   const u = new URL(req.url);
-  if (req.method !== "GET" || !u.pathname.endsWith("/functions/v1/r42-auth-callback")) return new Response("Not found", {status:404});
+  if (req.method !== "GET") return new Response("Not found", {status:404});
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Einstein Minds staging sign-in</title><style>body{font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#171717}main{border:1px solid #ddd;border-radius:16px;padding:28px}button{padding:12px 18px;border:0;border-radius:9px;background:#222;color:white;font-size:15px}#status{margin-top:18px;white-space:pre-wrap}small{color:#666}</style></head><body><main><h1>Einstein Minds staging sign-in</h1><p>This page is only for the isolated R42 staging project.</p><div id="status" role="status" aria-live="polite">Checking one-time sign-in…</div><button id="health" hidden>Verify authenticated staging connection</button><p><small>No session token is displayed. Do not share your sign-in link.</small></p></main><script type="module">
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.89.0";
 const url="https://ndbqwonnbxhrcgzhnulb.supabase.co", key="sb_publishable_6rOgUAAlzMFPR1oMVZwWCg_noEMD5tL";
