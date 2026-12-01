@@ -226,6 +226,7 @@ const verifiedIndependent = await buildServerVerifiedTutorEvidenceEvent({
 });
 assert.ok(verifiedIndependent);
 assert.equal(verifiedIndependent.independence, "independent");
+assert.equal(verifiedIndependent.independence_basis, "server_assessment_lifecycle");
 assert.equal(verifiedIndependent.support_level, "none");
 assert.equal(verifiedIndependent.assessment_key, issuedAssessment.assessment_key);
 assert.equal(verifiedIndependent.path_id, "path-multiplication");
@@ -237,6 +238,7 @@ const verifiedSupported = await buildServerVerifiedTutorEvidenceEvent({
   userId: lifecycleUser, threadId: lifecycleThread, assessment: assistedAssessment, outcome: "correct",
 });
 assert.equal(verifiedSupported.independence, "supported");
+assert.equal(verifiedSupported.independence_basis, "unknown");
 assert.equal(verifiedSupported.support_level, "unknown");
 assert.equal(await buildServerVerifiedTutorEvidenceEvent({
   userId: "33333333-3333-4333-8333-333333333333",
@@ -257,14 +259,6 @@ assert.equal(await buildServerVerifiedTutorEvidenceEvent({
   outcome: "correct",
 }), null, "Missing support provenance fails closed.");
 
-const legacyTutorModelEvidence = make("legacy-model", "legacy-q", "correct");
-legacyTutorModelEvidence.independence_basis = "tutor_model_assessment";
-const legacyProjection = projectConcepts([legacyTutorModelEvidence]);
-assert.equal(legacyProjection[0].independent_correct_checks, 0,
-  "Legacy model-authored independence does not count toward verified mastery.");
-assert.equal(legacyProjection[0].current_independent_streak, 0);
-assert.equal(legacyProjection[0].review_status, "needs_review");
-
 const at = "2026-11-30T00:00:00.000Z";
 const make = (id, question, outcome, independence = "independent", thread = "thread-a", hours = 0) => {
   const occurredAt = new Date(Date.parse(at) + hours * 3600000).toISOString();
@@ -278,6 +272,14 @@ const make = (id, question, outcome, independence = "independent", thread = "thr
     schema_version: 1, occurred_at: occurredAt, created_at: occurredAt,
   };
 };
+const legacyTutorModelEvidence = make("legacy-model", "legacy-q", "correct");
+legacyTutorModelEvidence.independence_basis = "tutor_model_assessment";
+const legacyProjection = projectConcepts([legacyTutorModelEvidence]);
+assert.equal(legacyProjection[0].independent_correct_checks, 0,
+  "Legacy model-authored independence does not count toward verified mastery.");
+assert.equal(legacyProjection[0].current_independent_streak, 0);
+assert.equal(legacyProjection[0].review_status, "needs_review");
+
 const secure = projectConcepts([
   make("1", "q1", "correct"),
   make("2", "q2", "correct", "independent", "thread-b", 0),
