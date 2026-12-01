@@ -847,6 +847,7 @@ Deno.serve(async(req:Request)=>{
               .eq("assessment_id",activeAssessment.assessment_id)
               .eq("status","active")
               .eq("request_lock_token",activeAssessment.request_lock_token)
+              .gt("request_lock_expires_at",supportAt)
               .select("assessment_id")
               .maybeSingle();
             if(!supportError && supportUpdated?.assessment_id===activeAssessment.assessment_id) {
