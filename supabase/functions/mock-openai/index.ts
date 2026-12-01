@@ -1,0 +1,81 @@
+// CI-only OpenAI-compatible provider. This function must never be deployed to production.
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
+  status,
+  headers: { "Content-Type": "application/json; charset=utf-8" },
+});
+
+const state = (overrides: Record<string, unknown> = {}) => ({
+  subjectArea: "mathematics",
+  learnerLevel: "beginner",
+  lessonGoal: "Practise addition with small whole numbers",
+  currentConcept: "Addition",
+  assessedConcept: "",
+  independentCheck: false,
+  understanding: "developing",
+  lastCheck: "not_assessed",
+  misconception: "",
+  nextStep: "Try one short addition check",
+  evidence: "",
+  ...overrides,
+});
+
+const question = "What is 2 + 2?";
+const checkReply = (prefix = "Let's practise addition.") =>
+  prefix + "\n" + question + "\n⟦EM_STATE⟧" + JSON.stringify(state()) + "⟦/EM_STATE⟧";
+const answerReply = "Correct. Two plus two equals four.\n⟦EM_STATE⟧"
+  + JSON.stringify(state({
+    assessedConcept: "Addition",
+    // Deliberately false model claim: server provenance must ignore this field.
+    independentCheck: true,
+    understanding: "developing",
+    lastCheck: "correct",
+    evidence: "The learner answered 4 to the question 2 + 2 without an intervening hint in this test turn.",
+    nextStep: "",
+  }))
+  + "⟦/EM_STATE⟧";
+
+Deno.serve(async (req: Request) => {
+  if (Deno.env.get("R42_TEST_MOCK_PROVIDER") !== "true") {
+    return new Response("Not found", { status: 404 });
+  }
+  const url = new URL(req.url);
+  if (req.method === "GET" && url.pathname.endsWith("/models")) {
+    return json({ data: [{ id: "openai/gpt-oss-20b" }] });
+  }
+  if (req.method !== "POST" || !url.pathname.endsWith("/chat/completions")) {
+    return json({ error: { message: "Unsupported mock provider route." } }, 404);
+  }
+  const body = await req.json().catch(() => ({}));
+  const messages = Array.isArray(body?.messages) ? body.messages : [];
+  const latestUser = [...messages].reverse().find((message: any) => message?.role === "user");
+  const prompt = typeof latestUser?.content === "string" ? latestUser.content : "";
+
+  if (prompt.includes("R42-CHECK-PARALLEL")) {
+    await new Promise(resolve => setTimeout(resolve, 1400));
+    return json({
+      id: crypto.randomUUID(),
+      object: "chat.completion",
+      model: body?.model || "openai/gpt-oss-20b",
+      choices: [{ index: 0, message: { role: "assistant", content: answerReply }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 },
+    });
+  }
+  let content = "";
+  if (prompt.includes("R42-CHECK-HINT")) {
+    content = checkReply("Pair one with one more, then count the next pair.");
+  } else if (prompt.includes("R42-CHECK-ANSWER")) {
+    content = answerReply;
+  } else if (prompt.includes("R42-CHECK-START")) {
+    content = checkReply();
+  } else {
+    return json({ error: { message: "Unknown deterministic R42 integration prompt." } }, 400);
+  }
+
+  return json({
+    id: crypto.randomUUID(),
+    object: "chat.completion",
+    model: body?.model || "openai/gpt-oss-20b",
+    choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
+    usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 },
+  });
+});
