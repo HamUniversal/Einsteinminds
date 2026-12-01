@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches } from "../_shared/learning-evidence.js";
+import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -874,15 +874,14 @@ Deno.serve(async(req:Request)=>{
             });
             if(nextAssessment){
               if(activeAssessment && activeAssessment.concept_key===nextAssessment.concept_key){
-                const sameQuestionWasReissued=await tutorAssessmentQuestionMatches(
-                  activeAssessment,
-                  reply,
-                  serviceKey
-                );
                 // Support is scoped to the exact question, not merely the concept.
                 // A genuinely new question begins a fresh provenance window.
-                nextAssessment.support_seen=sameQuestionWasReissued
-                  && (activeAssessment.support_seen===true || hasAssessmentResult);
+                nextAssessment.support_seen=await shouldCarryTutorAssessmentSupport(
+                  activeAssessment,
+                  reply,
+                  serviceKey,
+                  activeAssessment.support_seen===true || hasAssessmentResult
+                );
               }
               const {error:issueError}=await serverDb.from("learning_assessment_sessions")
                 .upsert(nextAssessment,{onConflict:"user_id,thread_id"});
