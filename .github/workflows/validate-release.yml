@@ -52,6 +52,8 @@ jobs:
         run: deno check --no-config supabase/functions/learning-record-consent/index.ts
       - name: Type-check Ask Einstein agent Edge Function and assessment lifecycle
         run: deno check --no-config supabase/functions/agent/index.ts
+      - name: Type-check Ask Einstein preview Agent Edge Function
+        run: deno check --no-config supabase/functions/agent-tutor-preview/index.ts
       - name: Type-check CI-only mock OpenAI-compatible provider
         run: deno check --no-config supabase/functions/mock-openai/index.ts
       - name: Validate production release files and JavaScript
