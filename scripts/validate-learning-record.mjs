@@ -469,6 +469,7 @@ const postgresSetup = fs.readFileSync("scripts/learning-record-postgres-setup.sq
 const postgresValidation = fs.readFileSync("scripts/learning-record-postgres-validation.sql", "utf8");
 const postgresRunner = fs.readFileSync("scripts/test-learning-record-postgres.sh", "utf8");
 const localIntegration = fs.readFileSync("scripts/test-learning-record-supabase-local.mjs", "utf8");
+const mockProviderSource = fs.readFileSync("supabase/functions/mock-openai/index.ts", "utf8");
 assert.ok(agentSource.includes("hasTrustedLearningRecordEligibility(user)"), "Agent event writes require server-trusted eligibility.");
 assert.ok(agentSource.includes("getLatestLearningRecordConsent(serverDb,user)"), "Agent event writes read the latest consent ledger event.");
 assert.ok(agentSource.includes('const learningStateUpdated = "updated" in extracted'), "Tutor update flag must be safely narrowed for TypeScript.");
