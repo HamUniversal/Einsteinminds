@@ -291,3 +291,178 @@ revoke all on function public.complete_learning_assessment(uuid,text,uuid,uuid,t
   from public, anon, authenticated;
 grant execute on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
   to service_role;
+
+
+
+-- Atomically issue or replace a pending question for one learner/thread.
+-- The advisory transaction lock serializes the "no prior session" case; the
+-- optional supersedes ID prevents a concurrent response from replacing a
+-- different request's active assessment. Consent and eligibility are checked
+-- again under the Auth row lock before the session is written.
+create or replace function public.issue_learning_assessment(
+  p_user_id uuid,
+  p_thread_id text,
+  p_assessment_id uuid,
+  p_consent_event_id uuid,
+  p_subject_area text,
+  p_concept_key text,
+  p_concept text,
+  p_path_id text,
+  p_question_sha256 text,
+  p_assessment_key text,
+  p_context_key text,
+  p_support_seen boolean,
+  p_supersedes_assessment_id uuid
+)
+returns table(issued boolean, assessment_id uuid)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_session public.learning_assessment_sessions%rowtype;
+  v_has_session boolean;
+begin
+  if p_user_id is null
+    or p_thread_id is null
+    or char_length(p_thread_id) not between 1 and 128
+    or p_assessment_id is null
+    or p_consent_event_id is null
+    or p_subject_area is null
+    or p_subject_area not in (
+      'mathematics','physics','chemistry','biology','earth-science','computer-science',
+      'robotics-engineering','languages','history-civics','social-sciences','literature',
+      'arts-design','economics-business','health-education','law-finance','vocational',
+      'reading-literacy','interdisciplinary','unspecified'
+    )
+    or p_concept_key is null
+    or char_length(p_concept_key) not between 1 and 160
+    or p_concept is null
+    or char_length(p_concept) not between 1 and 160
+    or (p_path_id is not null and char_length(p_path_id) > 128)
+    or p_question_sha256 is null
+    or p_question_sha256 !~ '^[0-9a-fA-F]{64}$'
+    or p_assessment_key is null
+    or p_assessment_key !~ '^[0-9a-fA-F]{64}$'
+    or p_context_key is null
+    or p_context_key !~ '^[0-9a-fA-F]{64}$'
+    or p_support_seen is null then
+    raise exception 'Invalid assessment issuance input';
+  end if;
+
+  -- Serialize both initial session creation and subsequent replacements.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_user_id::text || '|' || p_thread_id, 0)
+  );
+
+  select * into v_session
+  from public.learning_assessment_sessions
+  where user_id = p_user_id and thread_id = p_thread_id
+  for update;
+  v_has_session := found;
+
+  if v_has_session then
+    if v_session.consent_event_id = p_consent_event_id then
+      if v_session.status = 'active' then
+        if p_supersedes_assessment_id is null
+          or v_session.assessment_id is distinct from p_supersedes_assessment_id
+          or v_session.request_lock_token is not null then
+          return query select false, null::uuid;
+          return;
+        end if;
+      elsif p_supersedes_assessment_id is not null
+        and v_session.assessment_id is distinct from p_supersedes_assessment_id then
+        return query select false, null::uuid;
+        return;
+      end if;
+    elsif p_supersedes_assessment_id is not null then
+      return query select false, null::uuid;
+      return;
+    end if;
+  elsif p_supersedes_assessment_id is not null then
+    return query select false, null::uuid;
+    return;
+  end if;
+
+  -- Lock the Auth row so withdrawal / eligibility changes serialize with
+  -- assessment issuance. This is the same lock order used by completion.
+  perform 1 from auth.users where id = p_user_id for update;
+  if not found then
+    return query select false, null::uuid;
+    return;
+  end if;
+
+  if not exists (
+    select 1
+    from public.learning_record_consent_events consent_event
+    join auth.users auth_user on auth_user.id = consent_event.user_id
+    where consent_event.id = p_consent_event_id
+      and consent_event.user_id = p_user_id
+      and consent_event.actor_user_id = consent_event.user_id
+      and consent_event.actor_type = 'self'
+      and consent_event.decision = 'granted'
+      and consent_event.purpose = 'longitudinal_learning_evidence'
+      and consent_event.consent_policy_version = 'r42-learning-record-v1'
+      and consent_event.notice_sha256 ~ '^[0-9a-fA-F]{64}$'
+      and consent_event.eligibility_policy_version = 'r42-eligibility-v1'
+      and consent_event.eligibility_reference_id is not null
+      and consent_event.schema_version = 1
+      and consent_event.event_sequence = (
+        select latest.event_sequence
+        from public.learning_record_consent_events latest
+        where latest.user_id = p_user_id
+        order by latest.event_sequence desc
+        limit 1
+      )
+      and auth_user.raw_app_meta_data->>'account_type' in ('learner_minimum_age','adult_role_minimum_age')
+      and auth_user.raw_app_meta_data->>'learning_record_eligibility_verified' = 'true'
+      and auth_user.raw_app_meta_data->>'learning_record_eligibility_policy_version' = 'r42-eligibility-v1'
+      and auth_user.raw_app_meta_data->>'learning_record_eligibility_reference' = consent_event.eligibility_reference_id::text
+      and auth_user.raw_app_meta_data->>'learning_record_eligibility_verified_at' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$'
+      and auth_user.raw_app_meta_data->>'learning_record_consent_blocked' is distinct from 'true'
+      and coalesce(auth_user.raw_user_meta_data->>'account_type','') <> 'parent_managed_child'
+      and coalesce(auth_user.raw_user_meta_data->>'age_band','') <> 'parent_managed'
+  ) then
+    return query select false, null::uuid;
+    return;
+  end if;
+
+  if v_has_session then
+    update public.learning_assessment_sessions
+    set assessment_id = p_assessment_id,
+        consent_event_id = p_consent_event_id,
+        subject_area = p_subject_area,
+        concept_key = p_concept_key,
+        concept = p_concept,
+        path_id = p_path_id,
+        question_sha256 = p_question_sha256,
+        assessment_key = p_assessment_key,
+        context_key = p_context_key,
+        support_seen = p_support_seen,
+        status = 'active',
+        request_lock_token = null,
+        request_lock_expires_at = null,
+        issued_at = clock_timestamp(),
+        updated_at = clock_timestamp(),
+        answered_at = null
+    where id = v_session.id;
+  else
+    insert into public.learning_assessment_sessions (
+      user_id, thread_id, assessment_id, consent_event_id, subject_area,
+      concept_key, concept, path_id, question_sha256, assessment_key,
+      context_key, support_seen, status, issued_at, updated_at, answered_at
+    ) values (
+      p_user_id, p_thread_id, p_assessment_id, p_consent_event_id, p_subject_area,
+      p_concept_key, p_concept, p_path_id, p_question_sha256, p_assessment_key,
+      p_context_key, p_support_seen, 'active', clock_timestamp(), clock_timestamp(), null
+    );
+  end if;
+
+  return query select true, p_assessment_id;
+end;
+$$;
+
+revoke all on function public.issue_learning_assessment(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid)
+  from public, anon, authenticated;
+grant execute on function public.issue_learning_assessment(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid)
+  to service_role;
