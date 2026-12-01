@@ -75,3 +75,43 @@ This branch is based on `feature/ask-einstein-r42-learning-intelligence`. It doe
 The isolated CI harness invokes the actual `agent` Edge Function over HTTP using a synthetic local Auth user with a server-provisioned test-only admin entitlement and a local-only explicit consent fixture. A CI-only OpenAI-compatible mock function returns deterministic tutor turns, avoiding paid provider calls. The Agent's test-only HTTP exception is restricted to the exact internal `kong:8000/functions/v1/mock-openai` route and requires an explicit environment flag.
 
 The integration asserts that (1) a learner's immediate answer to the issued question creates exactly one independent event with the server lifecycle basis, (2) an explicit hint followed by the exact same question keeps the result supported/unknown, even when the mock model deliberately returns `independentCheck: true`, and (3) two simultaneous answer requests for one pending question result in one successful completion and one HTTP 409, with only one evidence event. This is an explicit forged-model-claim regression test. Additional end-to-end cases verify that a first check issued in response to a hint starts supported, an exact-question support window resets for a genuinely new question, and a mid-generation consent withdrawal blocks atomic evidence completion and releases the request lease. The mock provider returns 404 unless the CI-only `R42_TEST_MOCK_PROVIDER=true` flag is set. Do not deploy the `mock-openai` function or its local configuration to production.
+
+
+## Hosted staging acceptance update — 2026-12-02
+
+The isolated hosted target is now available as `Einsteinminds-R42-Staging` (`ndbqwonnbxhrcgzhnulb`, region `us-west-1`). This is a separate Supabase project and is not the production project.
+
+The hosted callback and signed-in one-question test flow were completed against the staging Agent. The staging callback is served at `https://einsteinminds.com/r42-staging-callback/`; its Supabase bridge function returns a fixed redirect to that static page and does not itself create or expose an Auth token. The static test harness preserves the user-visible conversation history across follow-up checks, updates the same answer box for the next question, and uses a fresh per-run thread ID.
+
+At the latest hosted database verification:
+- Two distinct Addition checks had `outcome=correct`, `independence=independent`, `independence_basis=server_assessment_lifecycle`, and `support_level=none`.
+- The learning projection returned Addition as `secure` based on those two distinct independent-correct checks.
+- Three earlier correct Addition events remained `supported` with unknown support provenance and were not promoted into independent mastery.
+- A further active assessment session was pending after the second successful check; that pending item was not counted as completed evidence.
+
+Hosted staging Edge Function state:
+- `agent`: version 17, ACTIVE, `verify_jwt=true`
+- `agent-tutor-preview`: version 16, ACTIVE, `verify_jwt=true`
+- Both Agent functions reported the same deployed source fingerprint.
+- `learning-record`: version 13, ACTIVE, `verify_jwt=true`
+- `learning-record-consent`: version 14, ACTIVE, `verify_jwt=true`
+- `r42-auth-callback`: version 8, ACTIVE; public redirect shell only (`verify_jwt=false`).
+
+Staging RLS and privilege inspection confirmed:
+- `learning_assessment_sessions` is RLS-enabled and has no browser-role grants; the service role alone has the required select/insert/update privileges.
+- `learning_record_consent_events` is RLS-enabled and service-role-only for select/insert; update/delete are not granted.
+- `learning_evidence_events` allows authenticated SELECT only under an `auth.uid() = user_id` policy; service role has SELECT/INSERT and no UPDATE/DELETE/TRUNCATE.
+- The issue and completion RPCs are executable by `service_role` and their owner, not by `PUBLIC`, `anon`, or `authenticated`.
+- The staging health advisor check completed with no findings. The security advisor reported only the intentionally excluded Free-tier leaked-password-protection warning and informational RLS-enabled/no-policy checks for internal service-role-only tables.
+
+GitHub Actions run [#46704424209](https://github.com/HamUniversal/Einsteinminds/actions/runs/46704424209) completed successfully, including Edge Function type checks, release and R42 validators, PostgreSQL 17/RLS/append-only checks, and disposable local Auth/JWT/Agent integration.
+
+### Updated release status
+
+The hosted staging one-question/multi-turn lifecycle acceptance is complete. The following gates are still open:
+1. Independent human review of assessment/grading semantics, eligibility and consent governance, and data retention/deletion obligations. No independent human review submission is recorded on PR #21.
+2. Signed-in mobile acceptance of the actual Ask Einstein experience. Desktop staging callback/tutor acceptance is verified; this does not prove mobile rendering or the full production UI.
+3. A documented backup/restore and rollback rehearsal for the hosted staging target.
+4. Explicit production-release approval.
+
+No production database, production Edge Function, production branch, Hostinger production file, or production setting was changed. PR #21 remains open and unmerged. The staging result is not production authorization.
