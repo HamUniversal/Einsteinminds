@@ -95,6 +95,17 @@ begin
     raise exception 'The first request should atomically claim an unlocked assessment';
   end if;
 
+  begin
+    update public.learning_assessment_sessions
+    set request_lock_expires_at = null
+    where user_id = '11111111-1111-4111-8111-111111111111'
+      and thread_id = 'thread-provenance-test'
+      and request_lock_token = '77777777-7777-4777-8777-777777777777';
+    raise exception 'A partial assessment request lock unexpectedly succeeded';
+  exception when check_violation then
+    null;
+  end;
+
   update public.learning_assessment_sessions
   set request_lock_token = '88888888-8888-4888-8888-888888888888',
       request_lock_expires_at = now() + interval '3 minutes',
