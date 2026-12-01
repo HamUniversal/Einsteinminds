@@ -227,7 +227,7 @@ Provide a deterministic, versioned mastery calculation. Initial states:
 
 A concept can be `needs_review` as a scheduling state without erasing its historical `secure` evidence. Keep status and review due state conceptually separate.
 
-The secure threshold must preserve the existing contract: at least two distinct independent correct checks for the exact concept. Distinct means different assessment items or meaningfully changed contexts, not duplicated requests. Delayed retention is recorded only after a genuine later assessment with its actual timestamp.
+The secure threshold must preserve the existing contract: at least two distinct independent correct checks for the exact concept. Distinct means different assessment items or meaningfully changed contexts, not duplicated requests. Once this threshold has been met, a later incorrect, partial or supported attempt must not erase the historical secure evidence; represent the renewed need for practice through a separate `review_status: needs_review` state and due timestamp. Mastery status and review scheduling remain separate. Delayed retention is recorded only after a genuine later assessment with its actual timestamp.
 
 ### R42-F06 — Mastery explanation
 
@@ -247,7 +247,7 @@ Keep the existing misconception normalization and state shape. Link a misconcept
 
 ### R42-F10 — Review queue
 
-Return a bounded list of the learner's due and upcoming review items, with reason, concept, due date and prior evidence. Keep the queue dismissible and learner-controlled.
+Return a bounded list of the learner's due and upcoming review items, with reason, concept, due date and prior evidence. The initial upcoming horizon is 14 calendar days from the server request time; return due-now and upcoming items separately, with explicit counts and the horizon. Keep the queue dismissible and learner-controlled.
 
 ### R42-F11 — Compact Ask workspace
 

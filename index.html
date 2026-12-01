@@ -3233,7 +3233,11 @@ function emR42PaintAskMastery() {
     const reviewHeading = el("strong", "ask-mastery-concept");
     reviewHeading.textContent = "Suggested reviews";
     const dueCount = el("span", "ask-mastery-status");
-    dueCount.textContent = dueReviews.length + " due · " + upcomingReviews.length + " upcoming";
+    const dueTotal = Number.isFinite(Number(emR42Review.due_count))
+      ? Number(emR42Review.due_count) : dueReviews.length;
+    const upcomingTotal = Number.isFinite(Number(emR42Review.upcoming_count))
+      ? Number(emR42Review.upcoming_count) : upcomingReviews.length;
+    dueCount.textContent = dueTotal + " due · " + upcomingTotal + " upcoming";
     reviewTitle.append(reviewHeading, dueCount); block.appendChild(reviewTitle);
     const appendReviewItems = (items, headingText) => {
       if (!items.length) return;

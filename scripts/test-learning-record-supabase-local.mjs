@@ -233,6 +233,8 @@ assert.ok(ownerReview.data.items.some(item => item.concept === "Multiplication")
   "An overdue incorrect attempt should enter the due review queue.");
 assert.ok(ownerReview.data.upcoming_items.some(item => item.concept === "Division"),
   "A review scheduled in the next 14 days should appear in the upcoming review queue.");
+assert.equal(ownerReview.data.due_count, 1);
+assert.equal(ownerReview.data.upcoming_count, 1);
 assert.equal(ownerReview.data.review_horizon_days, 14);
 
 const ownerExport = await learnerRecord(owner, "export");

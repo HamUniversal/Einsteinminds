@@ -579,3 +579,26 @@ R42.1 remains **NO-GO for production database changes and learner-record activat
 - Separate authorization for learner-record activation and Hostinger production deployment.
 
 No R42 SQL migration, new Edge Function, Auth metadata, consent secret, production learner record, or Hostinger production file was changed or deployed by this synchronization. PR #18 remains Draft and unmerged; production learner-record access remains OFF.
+
+
+---
+
+## 16. Historical mastery and upcoming review clarification — 2026-12-01
+
+R42-F05 and R42-F10 have been made explicit to match the implementation and acceptance tests:
+
+- Historical secure status is retained once two distinct independent-correct checks exist. Later incorrect/partial/supported evidence sets a separate `review_status: needs_review` and due timestamp; it does not erase prior secure evidence.
+- The current independent-correct streak remains a separate value and can reset after a non-correct/non-independent attempt.
+- Review API returns due-now `items` and `upcoming_items` separately, with separate counts and a 14-day upcoming horizon.
+- Ask UI renders due and upcoming sections separately, offers the Practice action for either group, and displays server totals rather than card-render counts.
+
+### Exact current implementation validation
+
+- Current branch head: `398b1704c6c0ce4cbb459add3ba8b5c721ad5863`
+- [GitHub Actions run #46587385908](https://github.com/HamUniversal/Einsteinminds/actions/runs/46587385908): success, 24/24 workflow steps.
+- Netlify preview: success on the exact commit.
+- Hostinger PR preview: bot reports `398b170` as currently served.
+
+The automated local Supabase integration fixture confirms one due review and one upcoming review, correct separate counts, the 14-day horizon, account isolation, consent, withdrawal and re-grant behavior. These are ephemeral test records and never touch the hosted Einstein Minds database.
+
+Remaining release blockers are unchanged: separate independent source review; disposition of model-attested independence provenance; authenticated deletion and retention; trusted real-account eligibility and approved production notice; supervised-child exclusion; manual signed-in desktop/mobile/accessibility/localization acceptance; and Hostinger production backup/parity/rollback. PR #18 remains Draft and unmerged, and all production learner-record access remains OFF.
