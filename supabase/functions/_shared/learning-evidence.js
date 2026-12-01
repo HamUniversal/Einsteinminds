@@ -115,6 +115,18 @@ export async function sha256(value) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
+export async function hmacSha256(secret, value) {
+  if (typeof secret !== "string" || !secret) throw new Error("A server-side fingerprint key is required.");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(String(value)));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
 export async function buildTutorEvidenceEvent({ userId, threadId, prompt, priorQuestion, learningState }) {
   const concept = safeText(learningState?.assessedConcept, 160);
   const subject = safeText(learningState?.subjectArea, 40).toLowerCase();
@@ -171,7 +183,7 @@ export function extractFinalTutorQuestion(reply) {
  * are never written to the lifecycle table.
  */
 export async function buildTutorAssessmentSession({
-  userId, threadId, consentEventId, learningState, reply,
+  userId, threadId, consentEventId, learningState, reply, fingerprintKey,
 }) {
   const subject = safeText(learningState?.subjectArea, 40).toLowerCase();
   const concept = safeText(learningState?.currentConcept, 160);
@@ -180,18 +192,23 @@ export async function buildTutorAssessmentSession({
   if (!UUID_PATTERN.test(safeText(userId, 64))
     || !safeText(threadId, 128)
     || !UUID_PATTERN.test(safeText(consentEventId, 64))
+    || !safeText(fingerprintKey, 4096)
     || !ALLOWED_SUBJECTS.has(subject)
     || !concept
     || !conceptKey
     || !question) return null;
 
-  const questionFingerprint = await sha256(question.toLowerCase().replace(/\s+/g, " "));
+  const assessmentId = crypto.randomUUID();
+  const questionFingerprint = await hmacSha256(
+    fingerprintKey,
+    userId + "|" + assessmentId + "|" + question.toLowerCase().replace(/\s+/g, " "),
+  );
   const assessmentKey = await sha256(subject + "|" + concept.toLowerCase() + "|" + questionFingerprint);
   const now = new Date().toISOString();
   return {
     user_id: userId,
     thread_id: safeText(threadId, 128),
-    assessment_id: crypto.randomUUID(),
+    assessment_id: assessmentId,
     consent_event_id: consentEventId,
     subject_area: subject,
     concept_key: conceptKey,
@@ -220,11 +237,15 @@ export function tutorAssessmentResultMatches(assessment, learningState) {
 }
 
 /** Confirm that the last assistant message still contains the server-issued check. */
-export async function tutorAssessmentQuestionMatches(assessment, priorAssistantReply) {
-  if (!assessment || typeof priorAssistantReply !== "string") return false;
+export async function tutorAssessmentQuestionMatches(assessment, priorAssistantReply, fingerprintKey) {
+  if (!assessment || typeof priorAssistantReply !== "string" || !safeText(fingerprintKey, 4096)) return false;
   const question = extractFinalTutorQuestion(priorAssistantReply);
   if (!question || !SHA256_PATTERN.test(safeText(assessment.question_sha256, 64))) return false;
-  return await sha256(question.toLowerCase().replace(/\s+/g, " ")) === assessment.question_sha256;
+  const fingerprint = await hmacSha256(
+    fingerprintKey,
+    assessment.user_id + "|" + assessment.assessment_id + "|" + question.toLowerCase().replace(/\s+/g, " "),
+  );
+  return fingerprint === assessment.question_sha256;
 }
 
 /**
