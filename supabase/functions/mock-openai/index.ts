@@ -61,6 +61,7 @@ Deno.serve(async (req: Request) => {
   const latestUser = [...messages].reverse().find((message: any) => message?.role === "user");
   const prompt = typeof latestUser?.content === "string" ? latestUser.content : "";
 
+  let content = "";
   if (prompt.includes("R42-CHECK-WITHDRAW")) {
     await new Promise(resolve => setTimeout(resolve, 1800));
     content = answerReply;
@@ -74,7 +75,6 @@ Deno.serve(async (req: Request) => {
       usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 },
     });
   }
-  let content = "";
   if (prompt.includes("R42-CHECK-HINT-NEW")) {
     content = checkReply("Try a fresh addition check.", newQuestion);
   } else if (prompt.includes("R42-CHECK-ANSWER-NEW")) {
