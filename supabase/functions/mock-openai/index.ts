@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
       usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 },
     });
   }
-  if (prompt.includes("R42-CHECK-HINT-NEW")) {
+  else if (prompt.includes("R42-CHECK-HINT-NEW")) {
     content = checkReply("Try a fresh addition check.", newQuestion);
   } else if (prompt.includes("R42-CHECK-ANSWER-NEW")) {
     content = newAnswerReply;
