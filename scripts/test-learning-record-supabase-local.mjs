@@ -29,7 +29,7 @@ async function jsonRequest(path, options = {}) {
   return { response, data };
 }
 
-async function createTestUser(label, { trusted = true, userMetadata = {} } = {}) {
+async function createTestUser(label, { trusted = true, userMetadata = {}, admin = false } = {}) {
   const id = randomUUID();
   const password = "R42-Local-" + randomBytes(16).toString("hex") + "aA1!";
   const appMetadata = trusted ? {
@@ -39,6 +39,7 @@ async function createTestUser(label, { trusted = true, userMetadata = {} } = {})
     learning_record_eligibility_verified_at: new Date().toISOString(),
     learning_record_eligibility_reference: id,
     learning_record_consent_blocked: false,
+    ...(admin ? { is_admin: true } : {}),
   } : {};
   const created = await jsonRequest("/auth/v1/admin/users", {
     method: "POST",
@@ -402,4 +403,128 @@ async function verifyAssessmentRpcLifecycle(user, supported) {
 await verifyAssessmentRpcLifecycle(owner, false);
 await verifyAssessmentRpcLifecycle(owner, true);
 
-console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, explicit consent, idempotency, append-only evidence, RLS isolation, summary, review queue, export, withdrawal, re-grant, atomic assessment issuance and completion.");
+// Exercise the actual Agent Edge Function with isolated Auth/JWT, consent,
+// assessment RPCs and a CI-only OpenAI-compatible mock provider.
+const agentOwner = await createTestUser("agent-lifecycle", { admin: true });
+const agentGrant = await consent(agentOwner, "grant", randomUUID());
+assertHttp(agentGrant, 200, "Agent lifecycle consent grant");
+assert.equal(agentGrant.data.enabled, true);
+
+async function agentTurn(threadId, prompt, history = [], tutorState = null) {
+  return invoke("agent", agentOwner, {
+    prompt,
+    mode: "teach",
+    intent: "check",
+    thread_id: threadId,
+    history,
+    tutor_state: tutorState,
+    time_zone: "UTC",
+  });
+}
+
+async function readAgentSession(threadId) {
+  const result = await jsonRequest(
+    "/rest/v1/learning_assessment_sessions?select=assessment_id,thread_id,subject_area,concept_key,concept,question_sha256,support_seen,status,request_lock_token&user_id=eq."
+      + encodeURIComponent(agentOwner.id) + "&thread_id=eq." + encodeURIComponent(threadId),
+    { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+  );
+  assert.equal(result.response.status, 200, "Service role must inspect the server-owned Agent assessment session.");
+  assert.equal(result.data?.length, 1, "The Agent must own exactly one current session per learner/thread.");
+  return result.data[0];
+}
+
+async function readAgentEvidence(assessmentId) {
+  const attemptKey = createHash("sha256")
+    .update("r42-tutor-assessment|" + agentOwner.id + "|" + assessmentId)
+    .digest("hex");
+  const result = await jsonRequest(
+    "/rest/v1/learning_evidence_events?select=id,thread_id,outcome,independence,independence_basis,support_level,attempt_key&user_id=eq."
+      + encodeURIComponent(agentOwner.id) + "&attempt_key=eq." + encodeURIComponent(attemptKey),
+    { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+  );
+  assert.equal(result.response.status, 200, "Service role must read the Agent-appended evidence event.");
+  return result.data;
+}
+
+const question = "What is 2 + 2?";
+const baseHistory = reply => [{ role: "assistant", content: reply }];
+
+// Unaided answer: verify server-issued question, atomic completion and independent provenance.
+const independentThread = "agent-independent-" + randomUUID();
+const independentIssue = await agentTurn(independentThread, "R42-CHECK-START");
+assertHttp(independentIssue, 200, "Agent initial independent check");
+assert.ok(independentIssue.data.reply.includes(question), "The actual Agent must return the final learner-facing check.");
+const independentPending = await readAgentSession(independentThread);
+assert.equal(independentPending.status, "active");
+assert.equal(independentPending.support_seen, false);
+assert.equal(independentPending.concept_key, "mathematics:addition");
+const independentAnswer = await agentTurn(
+  independentThread,
+  "R42-CHECK-ANSWER 4",
+  baseHistory(independentIssue.data.reply),
+  independentIssue.data.learning_state,
+);
+assertHttp(independentAnswer, 200, "Agent independent answer");
+const independentEvidence = await readAgentEvidence(independentPending.assessment_id);
+assert.equal(independentEvidence.length, 1, "The unaided Agent answer must append exactly one event.");
+assert.equal(independentEvidence[0].outcome, "correct");
+assert.equal(independentEvidence[0].independence, "independent");
+assert.equal(independentEvidence[0].independence_basis, "server_assessment_lifecycle");
+assert.equal(independentEvidence[0].support_level, "none");
+const independentCompleted = await readAgentSession(independentThread);
+assert.equal(independentCompleted.status, "completed");
+assert.equal(independentCompleted.request_lock_token, null);
+
+// Hint flow: the exact same question is reissued, so support must carry forward.
+const supportedThread = "agent-supported-" + randomUUID();
+const supportedIssue = await agentTurn(supportedThread, "R42-CHECK-START");
+assertHttp(supportedIssue, 200, "Agent supported-flow initial check");
+const supportedBeforeHint = await readAgentSession(supportedThread);
+assert.equal(supportedBeforeHint.support_seen, false);
+const hinted = await agentTurn(
+  supportedThread,
+  "R42-CHECK-HINT",
+  baseHistory(supportedIssue.data.reply),
+  supportedIssue.data.learning_state,
+);
+assertHttp(hinted, 200, "Agent hint request");
+assert.ok(hinted.data.reply.includes(question), "The hint response must reissue the exact same final question.");
+const supportedAfterHint = await readAgentSession(supportedThread);
+assert.notEqual(supportedAfterHint.assessment_id, supportedBeforeHint.assessment_id,
+  "The same-question retry must be a newly issued assessment session.");
+assert.equal(supportedAfterHint.support_seen, true,
+  "Support must carry forward when the exact same keyed question is reissued.");
+const supportedAnswer = await agentTurn(
+  supportedThread,
+  "R42-CHECK-ANSWER 4",
+  baseHistory(hinted.data.reply),
+  hinted.data.learning_state,
+);
+assertHttp(supportedAnswer, 200, "Agent supported answer");
+const supportedEvidence = await readAgentEvidence(supportedAfterHint.assessment_id);
+assert.equal(supportedEvidence.length, 1, "The supported Agent answer must append exactly one event.");
+assert.equal(supportedEvidence[0].outcome, "correct");
+assert.equal(supportedEvidence[0].independence, "supported");
+assert.equal(supportedEvidence[0].independence_basis, "unknown");
+assert.equal(supportedEvidence[0].support_level, "unknown");
+
+// Concurrent identical turns: one request owns the server lease, the competitor conflicts,
+// and only the winning turn may append the evidence event.
+const concurrentThread = "agent-concurrent-" + randomUUID();
+const concurrentIssue = await agentTurn(concurrentThread, "R42-CHECK-START");
+assertHttp(concurrentIssue, 200, "Agent concurrent-flow initial check");
+const concurrentPending = await readAgentSession(concurrentThread);
+const concurrentHistory = baseHistory(concurrentIssue.data.reply);
+const concurrentResults = await Promise.all([
+  agentTurn(concurrentThread, "R42-CHECK-PARALLEL", concurrentHistory, concurrentIssue.data.learning_state),
+  agentTurn(concurrentThread, "R42-CHECK-PARALLEL", concurrentHistory, concurrentIssue.data.learning_state),
+]);
+const concurrentStatuses = concurrentResults.map(result => result.response.status).sort((a, b) => a - b);
+assert.deepEqual(concurrentStatuses, [200, 409],
+  "Only one concurrent Agent request may claim the same pending assessment.");
+const concurrentEvidence = await readAgentEvidence(concurrentPending.assessment_id);
+assert.equal(concurrentEvidence.length, 1, "Concurrent replay must append at most one evidence event.");
+assert.equal(concurrentEvidence[0].independence, "independent");
+assert.equal(concurrentEvidence[0].independence_basis, "server_assessment_lifecycle");
+
+console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, explicit consent, RLS, learner projections, append-only evidence, atomic assessment RPCs, actual Agent HTTP integration, question binding, supported/independent provenance and concurrent request leasing.");
