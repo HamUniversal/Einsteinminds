@@ -13,6 +13,26 @@ insert into public.learning_evidence_events (
   ('22222222-2222-4222-8222-222222222222','thread-user-2','mathematics','mathematics:subtraction','Subtraction',
    'check_assessed','incorrect','unknown','unknown','unknown','assessment-two','attempt-two','tutor_check');
 
+-- The database must reject a purported independent classification without
+-- the explicit tutor-model-assessment provenance.
+do $
+begin
+  begin
+    insert into public.learning_evidence_events (
+      user_id,thread_id,subject_area,concept_key,concept,event_type,
+      outcome,independence,independence_basis,support_level,assessment_key,attempt_key,source
+    ) values (
+      '11111111-1111-4111-8111-111111111111','invalid-basis','mathematics',
+      'mathematics:invalid-basis','Invalid basis','check_assessed','correct',
+      'independent','unknown','none','invalid-basis-assessment','invalid-basis-attempt','tutor_check'
+    );
+    raise exception 'Independent evidence without tutor-model provenance unexpectedly succeeded';
+  exception when check_violation then
+    null;
+  end;
+end $;
+
+
 insert into public.learning_record_consent_events (
   user_id, actor_user_id, actor_type, decision, purpose,
   consent_policy_version, notice_sha256, eligibility_policy_version,

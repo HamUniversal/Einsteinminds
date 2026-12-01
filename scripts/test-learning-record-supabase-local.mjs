@@ -246,6 +246,13 @@ assert.equal(ownerExport.data.total_records, 4);
 assert.equal(ownerExport.data.records.length, 4);
 assert.ok(ownerExport.data.records.every(row => row.user_id === undefined),
   "The export must not expose user IDs in the public evidence projection.");
+const modelAttestedRows = ownerExport.data.records.filter(row => row.independence === "independent");
+assert.equal(modelAttestedRows.length, 2);
+assert.ok(modelAttestedRows.every(row => row.independence_basis === "tutor_model_assessment"),
+  "Export must preserve the tutor-model provenance of independent classifications.");
+assert.ok(ownerExport.data.records.filter(row => row.independence === "unknown")
+  .every(row => row.independence_basis === "unknown"),
+  "Unknown independence must not be upgraded by export.");
 
 // Browser roles cannot append evidence or read the consent ledger directly.
 const directWrite = await jsonRequest("/rest/v1/learning_evidence_events", {
