@@ -305,8 +305,8 @@ where user_id = '11111111-1111-4111-8111-111111111111'
   and thread_id = 'thread-provenance-test'
   and status = 'active';
 
-do $$
-declare event_count integer;
+do $
+declare event_count integer; issue_allowed boolean;
 begin
   select count(*) into event_count
   from public.complete_learning_assessment(
@@ -328,7 +328,7 @@ begin
     raise exception 'A withdrawn consent grant must not append evidence';
   end if;
 
-  select issued into event_count
+  select issued into issue_allowed
   from public.issue_learning_assessment(
     '11111111-1111-4111-8111-111111111111',
     'thread-provenance-withdrawn-issue',
@@ -338,7 +338,7 @@ begin
     'mathematics','mathematics:multiplication','Multiplication',null,
     repeat('1',64),repeat('2',64),repeat('1',64),false,null
   );
-  if event_count is distinct from false then
+  if issue_allowed is distinct from false then
     raise exception 'A withdrawn consent grant must not issue a new assessment';
   end if;
 end $;
