@@ -10,6 +10,7 @@ import {
   shouldStartTutorAssessmentSupported,
   tutorAssessmentQuestionMatches,
   tutorAssessmentResultMatches,
+  verifySimpleIntegerAdditionAssessment,
   fetchProjectionHistory,
   getLatestLearningRecordConsent,
   hasTrustedLearningRecordConsent,
@@ -208,6 +209,42 @@ assert.equal(extractFinalTutorQuestion("Question one? Another sentence continues
   "A separate earlier question keeps the final assessment boundary ambiguous.");
 assert.equal(extractFinalTutorQuestion("What changes? And what stays the same?"), "",
   "Two questions on the final line must remain ineligible for assessment issuance.");
+
+const deterministicAddition = verifySimpleIntegerAdditionAssessment(
+  "Addition practice.\nWhat is 4 + 3?",
+  "7",
+  "Correct! 4 + 3 equals 5, not 7.\nNow try another.\nWhat is 5 + 2?",
+);
+assert.deepEqual(
+  {
+    left: deterministicAddition?.left,
+    right: deterministicAddition?.right,
+    expected: deterministicAddition?.expected,
+    submitted: deterministicAddition?.submitted,
+    outcome: deterministicAddition?.outcome,
+    feedback: deterministicAddition?.feedback,
+  },
+  {
+    left: 4, right: 3, expected: 7, submitted: 7, outcome: "correct",
+    feedback: "Correct. 4 + 3 = 7.\n\nWhat is 5 + 2?",
+  },
+  "Server arithmetic verification must correct a contradictory model response for a valid numeric answer.",
+);
+const incorrectAddition = verifySimpleIntegerAdditionAssessment(
+  "What is 4 + 3?",
+  "11",
+  "That is not correct.\nWhat is 5 + 2?",
+);
+assert.equal(incorrectAddition?.expected, 7);
+assert.equal(incorrectAddition?.outcome, "incorrect");
+assert.equal(incorrectAddition?.feedback, "Not quite. 4 + 3 = 7.\n\nWhat is 5 + 2?");
+assert.equal(verifySimpleIntegerAdditionAssessment("What is 4 + 3?", "seven"), null,
+  "Unparsed verbal answers must fail closed to the existing tutor assessment path.");
+assert.equal(verifySimpleIntegerAdditionAssessment("What is 4 x 3?", "12"), null,
+  "The addition guard must not claim coverage for other operations.");
+assert.equal(verifySimpleIntegerAdditionAssessment("Question one?\nQuestion two?", "7"), null,
+  "Ambiguous question boundaries must not be deterministically graded.");
+
 
 const issuedAssessment = await buildTutorAssessmentSession({
   userId: lifecycleUser,
@@ -479,6 +516,13 @@ const localIntegration = fs.readFileSync("scripts/test-learning-record-supabase-
 const mockProviderSource = fs.readFileSync("supabase/functions/mock-openai/index.ts", "utf8");
 assert.ok(agentSource.includes("hasTrustedLearningRecordEligibility(user)"), "Agent event writes require server-trusted eligibility.");
 assert.ok(agentSource.includes("getLatestLearningRecordConsent(serverDb,user)"), "Agent event writes read the latest consent ledger event.");
+assert.ok(agentSource.includes("verifySimpleIntegerAdditionAssessment(priorAssessmentReply,prompt,initialReply)"),
+  "A verified pending whole-number addition question must be checked against the learner's numeric answer.");
+assert.ok(agentSource.includes("p_outcome:assessmentLearningState.lastCheck"),
+  "Atomic evidence completion must use the server-corrected arithmetic outcome.");
+assert.ok(agentSource.includes("lastCheck:arithmeticAssessment.outcome"),
+  "A model-authored arithmetic outcome must not override the deterministic result.");
+
 assert.ok(agentSource.includes('const learningStateUpdated = "updated" in extracted'), "Tutor update flag must be safely narrowed for TypeScript.");
 assert.ok(recordFunction.includes("hasTrustedLearningRecordEligibility(user)"), "Learning-record reads require server-trusted eligibility.");
 assert.ok(recordFunction.includes("getLatestLearningRecordConsent(consentDb, user)"), "Learning-record reads verify the latest server-side consent event before querying learner evidence.");

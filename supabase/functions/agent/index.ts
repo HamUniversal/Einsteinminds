@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason } from "../_shared/learning-evidence.js";
+import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -568,6 +568,7 @@ Deno.serve(async(req:Request)=>{
     let assessmentStateAvailable=false;
     let activeAssessment:any=null;
     let priorAssessmentQuestionVerified=false;
+    let priorAssessmentReply="";
     if(threadId && hasTrustedLearningRecordEligibility(user)){
       try{
         const consentState=await getLatestLearningRecordConsent(serverDb,user);
@@ -625,9 +626,10 @@ Deno.serve(async(req:Request)=>{
                 const priorAssistantMessage=Array.isArray(body?.history)
                   ? [...body.history].reverse().find((item:any)=>item?.role==="assistant")
                   : null;
+                priorAssessmentReply=text(priorAssistantMessage?.content,18000);
                 priorAssessmentQuestionVerified=await tutorAssessmentQuestionMatches(
                   activeAssessment,
-                  text(priorAssistantMessage?.content,18000),
+                  priorAssessmentReply,
                   serviceKey
                 );
               }
@@ -794,6 +796,7 @@ Deno.serve(async(req:Request)=>{
     }
     const extracted=mode==="teach" ? extractTutorLearningState(rawReply,tutorState) : {reply:rawReply,learningState:null};
     const learningStateUpdated = "updated" in extracted && extracted.updated === true;
+    let assessmentLearningState=extracted.learningState;
     if(mode==="teach" && assessmentStateAvailable && assessmentConsentEventId && !learningStateUpdated){
       console.warn("Tutor assessment issuance skipped; tutor-state marker was not accepted",{
         requestId,
@@ -801,7 +804,36 @@ Deno.serve(async(req:Request)=>{
         stateMarkerClosed:rawReply.includes("⟦/EM_STATE⟧")
       });
     }
-    const reply=cleanTutorReply(extracted.reply);
+    const initialReply=cleanTutorReply(extracted.reply);
+    const arithmeticAssessment=mode==="teach"
+      && activeAssessment?.subject_area==="mathematics"
+      && priorAssessmentQuestionVerified
+      && !isExplicitTutorSupportRequest(prompt)
+      ? verifySimpleIntegerAdditionAssessment(priorAssessmentReply,prompt,initialReply)
+      : null;
+    let reply=initialReply;
+    if(arithmeticAssessment){
+      if(learningStateUpdated && assessmentLearningState){
+        assessmentLearningState={
+          ...assessmentLearningState,
+          subjectArea:activeAssessment.subject_area,
+          assessedConcept:activeAssessment.concept,
+          independentCheck:arithmeticAssessment.outcome==="correct" && activeAssessment.support_seen!==true,
+          lastCheck:arithmeticAssessment.outcome,
+          evidence:"Server-verified integer addition: expected sum "+arithmeticAssessment.expected
+            +"; submitted numeric answer "+(arithmeticAssessment.outcome==="correct"?"matched":"did not match")+"."
+        };
+      }
+      if(text(extracted.learningState?.lastCheck,16)!==arithmeticAssessment.outcome){
+        console.warn("Deterministic integer-addition check overrode the tutor model outcome",{
+          requestId,modelOutcome:text(extracted.learningState?.lastCheck,16)||"unavailable",
+          verifiedOutcome:arithmeticAssessment.outcome
+        });
+      }
+      // Do not expose contradictory model arithmetic. Preserve only its single
+      // unambiguous next check; the next numeric answer is verified afresh.
+      reply=arithmeticAssessment.feedback;
+    }
     if(!reply) { await releaseAssessmentLock(); return respond({error:"The AI provider returned an empty answer. Please try again.",code:"EMPTY_COMPLETION",demo:false},502,requestId); }
     if(threadId && assessmentStateAvailable && assessmentConsentEventId){
       try{
@@ -820,18 +852,18 @@ Deno.serve(async(req:Request)=>{
             && learningStateUpdated
             && !explicitSupportRequest
             && priorAssessmentQuestionVerified
-            && tutorAssessmentResultMatches(activeAssessment,extracted.learningState);
+            && tutorAssessmentResultMatches(activeAssessment,assessmentLearningState);
           let assessmentCompleted=false;
           let assessmentSupportRecorded=!activeAssessment;
 
-          if(activeAssessment && hasAssessmentResult && extracted.learningState){
+          if(activeAssessment && hasAssessmentResult && assessmentLearningState){
             const attemptKey=await sha256("r42-tutor-assessment|"+user.id+"|"+activeAssessment.assessment_id);
             const {data:completionRows,error:completionError}=await serverDb.rpc("complete_learning_assessment",{
               p_user_id:user.id,
               p_thread_id:threadId,
               p_assessment_id:activeAssessment.assessment_id,
               p_lock_token:activeAssessment.request_lock_token,
-              p_outcome:extracted.learningState.lastCheck,
+              p_outcome:assessmentLearningState.lastCheck,
               p_attempt_key:attemptKey
             });
             if(completionError){
@@ -875,13 +907,13 @@ Deno.serve(async(req:Request)=>{
           // Issue a pending check only from a final question actually delivered
           // by a successful teach-mode response and a valid tutor state.
           // Never replace a matched attempt when its evidence write failed.
-          if(mode==="teach" && learningStateUpdated && extracted.learningState
+          if(mode==="teach" && learningStateUpdated && assessmentLearningState
             && (!activeAssessment || assessmentCompleted || assessmentSupportRecorded)){
             const nextAssessment=await buildTutorAssessmentSession({
               userId:user.id,
               threadId,
               consentEventId:assessmentConsentEventId,
-              learningState:extracted.learningState,
+              learningState:assessmentLearningState,
               fingerprintKey:serviceKey,
               reply
             });
@@ -892,7 +924,7 @@ Deno.serve(async(req:Request)=>{
                   userId:user.id,
                   threadId,
                   consentEventId:assessmentConsentEventId,
-                  learningState:extracted.learningState,
+                  learningState:assessmentLearningState,
                   fingerprintKey:serviceKey,
                   reply
                 })
@@ -943,7 +975,7 @@ Deno.serve(async(req:Request)=>{
       }
     }
     await releaseAssessmentLock();
-    return respond({demo:false,provider:"groq",model:modelUsed,reply,learning_state:extracted.learningState,learning_state_updated:learningStateUpdated,resources,resource_search_status:searchStatus||undefined,account:quotaInfo,usage:payload?.usage?{
+    return respond({demo:false,provider:"groq",model:modelUsed,reply,learning_state:assessmentLearningState,learning_state_updated:learningStateUpdated,resources,resource_search_status:searchStatus||undefined,account:quotaInfo,usage:payload?.usage?{
       prompt_tokens:payload.usage.prompt_tokens,completion_tokens:payload.usage.completion_tokens,total_tokens:payload.usage.total_tokens
     }:undefined},200,requestId);
   } catch(error) {

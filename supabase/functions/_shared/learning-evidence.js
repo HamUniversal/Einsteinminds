@@ -192,6 +192,43 @@ export function extractFinalTutorQuestion(reply) {
   return safeText(candidate, 400);
 }
 
+
+/**
+ * Verify a single numeric answer to a simple whole-number addition check.
+ * Deliberately narrow: unsupported wording or ambiguous questions return null
+ * so the Agent can retain its existing tutor assessment path.
+ */
+export function verifySimpleIntegerAdditionAssessment(questionReply, answerText, candidateTutorReply = "") {
+  const question = extractFinalTutorQuestion(questionReply);
+  if (!question) return null;
+  const normalizedQuestion = question.replace(/^\*+|\*+$/g, "").trim();
+  const questionMatch = normalizedQuestion.match(
+    /^(?:(?:what\s+is|what's|how\s+much\s+is|calculate|compute|add)\s+)?(\d{1,7})\s*(?:\+|＋|plus)\s*(\d{1,7})\s*\?$/i,
+  );
+  if (!questionMatch) return null;
+
+  const left = Number(questionMatch[1]);
+  const right = Number(questionMatch[2]);
+  const expected = left + right;
+  if (!Number.isSafeInteger(left) || !Number.isSafeInteger(right) || !Number.isSafeInteger(expected)) return null;
+
+  const normalizedAnswer = safeText(answerText, 160);
+  const answerMatch = normalizedAnswer.match(
+    /^(?:(?:(?:the\s+)?answer\s*(?:is|:)\s*)|(?:it(?:'s|\s+is)\s+)|(?:equals?\s+))?(\d{1,10})[.!]?$/i,
+  );
+  if (!answerMatch) return null;
+  const submitted = Number(answerMatch[1]);
+  if (!Number.isSafeInteger(submitted)) return null;
+
+  const outcome = submitted === expected ? "correct" : "incorrect";
+  const nextQuestion = extractFinalTutorQuestion(candidateTutorReply);
+  const feedback = (outcome === "correct" ? "Correct." : "Not quite.")
+    + " " + left + " + " + right + " = " + expected + "."
+    + (nextQuestion ? "\n\n" + nextQuestion : "");
+
+  return { left, right, expected, submitted, outcome, nextQuestion, feedback };
+}
+
 export function tutorAssessmentSessionBlockReason({
   userId, threadId, consentEventId, learningState, reply, fingerprintKey,
 }) {

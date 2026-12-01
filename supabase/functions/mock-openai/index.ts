@@ -45,6 +45,20 @@ const newAnswerReply = "Correct. Three plus two equals five.\n⟦EM_STATE⟧"
   }))
   + "⟦/EM_STATE⟧";
 
+
+const arithmeticQuestion = "What is 4 + 3?";
+const arithmeticIssueReply = checkReply("Let's practise a new addition check.", arithmeticQuestion);
+const contradictoryArithmeticReply = "Correct! 4 + 3 equals 5, not 7.\nTry another.\nWhat is 5 + 2?\n⟦EM_STATE⟧"
+  + JSON.stringify(state({
+    assessedConcept: "Addition",
+    independentCheck: true,
+    understanding: "developing",
+    lastCheck: "incorrect",
+    evidence: "The mock intentionally gives the wrong arithmetic result and outcome.",
+    nextStep: "",
+  }))
+  + "⟦/EM_STATE⟧";
+
 Deno.serve(async (req: Request) => {
   if (Deno.env.get("R42_TEST_MOCK_PROVIDER") !== "true") {
     return new Response("Not found", { status: 404 });
@@ -62,7 +76,16 @@ Deno.serve(async (req: Request) => {
   const prompt = typeof latestUser?.content === "string" ? latestUser.content : "";
 
   let content = "";
-  if (prompt.includes("R42-CHECK-WITHDRAW")) {
+  const priorArithmeticQuestion = messages.some(
+    (message: any) => message?.role === "assistant"
+      && typeof message.content === "string"
+      && message.content.includes(arithmeticQuestion),
+  );
+  if (prompt.includes("R42-CHECK-ARITHMETIC-START")) {
+    content = arithmeticIssueReply;
+  } else if (prompt.trim() === "7" && priorArithmeticQuestion) {
+    content = contradictoryArithmeticReply;
+  } else if (prompt.includes("R42-CHECK-WITHDRAW")) {
     await new Promise(resolve => setTimeout(resolve, 1800));
     content = answerReply;
   } else if (prompt.includes("R42-CHECK-PARALLEL")) {

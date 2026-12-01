@@ -481,6 +481,34 @@ const independentCompleted = await readAgentSession(independentThread);
 assert.equal(independentCompleted.status, "completed");
 assert.equal(independentCompleted.request_lock_token, null);
  
+// A contradictory model grade and explanation must be overridden by the
+// deterministic server check for a verified simple integer-addition question.
+const arithmeticThread = "agent-arithmetic-guard-" + randomUUID();
+const arithmeticIssue = await agentTurn(arithmeticThread, "R42-CHECK-ARITHMETIC-START");
+assertHttp(arithmeticIssue, 200, "Agent deterministic arithmetic initial check");
+assert.ok(arithmeticIssue.data.reply.includes("What is 4 + 3?"));
+const arithmeticPending = await readAgentSession(arithmeticThread);
+const arithmeticAnswer = await agentTurn(
+  arithmeticThread,
+  "7",
+  baseHistory(arithmeticIssue.data.reply),
+  arithmeticIssue.data.learning_state,
+);
+assertHttp(arithmeticAnswer, 200, "Agent deterministic arithmetic answer");
+assert.equal(arithmeticAnswer.data.learning_state.lastCheck, "correct");
+assert.equal(arithmeticAnswer.data.learning_state.assessedConcept, "Addition");
+assert.ok(arithmeticAnswer.data.reply.includes("Correct. 4 + 3 = 7."));
+assert.ok(!/4\s*\+\s*3\s+equals?\s+5/i.test(arithmeticAnswer.data.reply),
+  "The Agent must not expose a contradictory model-authored sum.");
+const arithmeticEvidence = await readAgentEvidence(arithmeticPending.assessment_id);
+assert.equal(arithmeticEvidence.length, 1, "The deterministic answer must complete exactly one assessment event.");
+assert.equal(arithmeticEvidence[0].outcome, "correct",
+  "Persisted evidence must use the independently computed integer-addition outcome.");
+assert.equal(arithmeticEvidence[0].independence, "independent");
+assert.equal(arithmeticEvidence[0].independence_basis, "server_assessment_lifecycle");
+assert.equal(arithmeticEvidence[0].support_level, "none");
+
+ 
 // The preview route must execute the same R42 provenance lifecycle as the production route.
 const previewThread = "agent-preview-parity-" + randomUUID();
 const previewIssue = await agentTurnFor(
