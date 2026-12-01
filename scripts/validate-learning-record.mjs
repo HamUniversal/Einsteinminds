@@ -602,4 +602,5 @@ assert.ok(localIntegration.includes('invoke("agent", agentOwner'), "Local Supaba
 assert.ok(localIntegration.includes("R42-CHECK-HINT") && localIntegration.includes("R42-CHECK-PARALLEL"), "Agent integration must cover hint carry-forward and concurrent request leasing.");
 assert.ok(workflowSource.includes("deno check --no-config supabase/functions/mock-openai/index.ts"), "CI must type-check the local mock provider.");
 assert.ok(workflowSource.includes("ALLOW_LOCAL_LLM_BASE_URL=true"), "CI must explicitly opt in to the tightly scoped local mock provider.");
+assert.ok(workflowSource.includes("supabase status --output-format json"), "Classic local Supabase CI must use status JSON rather than the experimental-stack-only --env flag.");
 console.log("R42 integration guards passed: server-issued assessments, keyed question binding, support provenance, atomic evidence, mastery projection, JWT/RLS, consent and CI wiring.");
