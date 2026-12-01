@@ -15,7 +15,7 @@ insert into public.learning_evidence_events (
 
 -- The database must reject a purported independent classification without
 -- the explicit tutor-model-assessment provenance.
-do $
+do $basis$
 begin
   begin
     insert into public.learning_evidence_events (
@@ -30,7 +30,7 @@ begin
   exception when check_violation then
     null;
   end;
-end $;
+end $basis$;
 
 
 insert into public.learning_record_consent_events (
