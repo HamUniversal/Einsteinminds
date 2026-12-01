@@ -162,15 +162,21 @@ end $$;
 
 -- Verify minimum grants and append-only privileges.
 do $$
-declare evidence_rls boolean; consent_rls boolean; assessment_rls boolean;
+declare
+  evidence_rls boolean;
+  consent_rls boolean;
+  assessment_rls boolean;
 begin
-  select relrowsecurity into evidence_rls from pg_class
-      outcome,independence,independence_basis,support_level,assessment_key,attempt_key,source
-  select relrowsecurity into consent_rls from pg_class
-    where oid = 'public.learning_record_consent_events'::regclass;
-      'mathematics:fraud','Fraud','check_assessed','correct','independent','tutor_model_assessment','none',
-    where oid = 'public.learning_assessment_sessions'::regclass;
-  if evidence_rls is distinct from true or consent_rls is distinct from true or assessment_rls is distinct from true then
+  select relrowsecurity into evidence_rls
+  from pg_class where oid = 'public.learning_evidence_events'::regclass;
+  select relrowsecurity into consent_rls
+  from pg_class where oid = 'public.learning_record_consent_events'::regclass;
+  select relrowsecurity into assessment_rls
+  from pg_class where oid = 'public.learning_assessment_sessions'::regclass;
+
+  if evidence_rls is distinct from true
+    or consent_rls is distinct from true
+    or assessment_rls is distinct from true then
     raise exception 'RLS must be enabled on all R42 learning-record tables';
   end if;
 
@@ -189,6 +195,7 @@ begin
     or has_table_privilege('anon','public.learning_record_consent_events','SELECT') then
     raise exception 'Client roles must have no consent-ledger access';
   end if;
+
   if not has_table_privilege('service_role','public.learning_evidence_events','SELECT')
     or not has_table_privilege('service_role','public.learning_evidence_events','INSERT')
     or has_table_privilege('service_role','public.learning_evidence_events','UPDATE')
@@ -233,7 +240,6 @@ begin
     or not has_function_privilege('service_role','public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)','EXECUTE') then
     raise exception 'Atomic assessment completion RPC must be service-role only';
   end if;
-
   if has_function_privilege('anon','public.issue_learning_assessment(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid)','EXECUTE')
     or has_function_privilege('authenticated','public.issue_learning_assessment(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid)','EXECUTE')
     or not has_function_privilege('service_role','public.issue_learning_assessment(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid)','EXECUTE') then
@@ -246,7 +252,6 @@ begin
     raise exception 'Consent sequence access must be service-role only';
   end if;
 end $$;
-
 -- User 1 can read only user 1 evidence through the RLS policy.
 set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
