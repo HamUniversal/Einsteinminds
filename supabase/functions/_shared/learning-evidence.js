@@ -172,20 +172,40 @@ export async function buildTutorEvidenceEvent({ userId, threadId, prompt, priorQ
 
 export function extractFinalTutorQuestion(reply) {
   if (typeof reply !== "string" || !reply.trim()) return "";
-  // Multiple question marks make the final assessment boundary ambiguous.
-  if (reply.split("?").length - 1 !== 1) return "";
-  const lines = reply
-    .split(/\r?\n/)
-    .map(line => line.trim())
-    .filter(Boolean);
-  if (!lines.length) return "";
-  const candidate = lines[lines.length - 1]
+  const normalizeLine = line => line
     .replace(/^\s*(?:[-*+>]\s*)+/, "")
     .replace(/[*_~]+$/g, "")
     .trim();
+  const lines = reply
+    .split(/\r?\n/)
+    .map(normalizeLine)
+    .filter(Boolean);
+  if (!lines.length) return "";
+  const candidate = lines[lines.length - 1];
+  // Keep the issuance boundary strict: an earlier standalone question or
+  // more than one question mark in the final line is ambiguous. A quoted
+  // question mark in explanatory prose (for example, the literal "why?")
+  // does not by itself invalidate one clearly-delimited final check.
+  if (lines.slice(0, -1).some(line => /\?(?=\s|$)/.test(line))) return "";
   if (candidate.length < 8 || candidate.length > 400 || !candidate.endsWith("?")) return "";
   if ((candidate.match(/\?/g) || []).length !== 1) return "";
   return safeText(candidate, 400);
+}
+
+export function tutorAssessmentSessionBlockReason({
+  userId, threadId, consentEventId, learningState, reply, fingerprintKey,
+}) {
+  const subject = safeText(learningState?.subjectArea, 40).toLowerCase();
+  const concept = safeText(learningState?.currentConcept, 160);
+  if (!UUID_PATTERN.test(safeText(userId, 64))) return "invalid_user_id";
+  if (!safeText(threadId, 128)) return "missing_thread_id";
+  if (!UUID_PATTERN.test(safeText(consentEventId, 64))) return "invalid_consent_event";
+  if (!safeText(fingerprintKey, 4096)) return "missing_fingerprint_key";
+  if (!ALLOWED_SUBJECTS.has(subject)) return "unsupported_subject_area";
+  if (!concept) return "missing_current_concept";
+  if (!normalizeConceptKey(subject, concept)) return "invalid_concept_key";
+  if (!extractFinalTutorQuestion(reply)) return "final_question_not_unambiguous";
+  return null;
 }
 
 /**
@@ -196,18 +216,14 @@ export function extractFinalTutorQuestion(reply) {
 export async function buildTutorAssessmentSession({
   userId, threadId, consentEventId, learningState, reply, fingerprintKey,
 }) {
+  const blockReason = tutorAssessmentSessionBlockReason({
+    userId, threadId, consentEventId, learningState, reply, fingerprintKey,
+  });
+  if (blockReason) return null;
   const subject = safeText(learningState?.subjectArea, 40).toLowerCase();
   const concept = safeText(learningState?.currentConcept, 160);
   const question = extractFinalTutorQuestion(reply);
   const conceptKey = normalizeConceptKey(subject, concept);
-  if (!UUID_PATTERN.test(safeText(userId, 64))
-    || !safeText(threadId, 128)
-    || !UUID_PATTERN.test(safeText(consentEventId, 64))
-    || !safeText(fingerprintKey, 4096)
-    || !ALLOWED_SUBJECTS.has(subject)
-    || !concept
-    || !conceptKey
-    || !question) return null;
 
   const assessmentId = crypto.randomUUID();
   const questionFingerprint = await hmacSha256(
