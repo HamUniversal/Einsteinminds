@@ -202,6 +202,12 @@ assert.equal(shouldStartTutorAssessmentSupported(true, { assessment_id: "prior" 
 assert.equal(extractFinalTutorQuestion("A short explanation.\n" + firstQuestion), firstQuestion);
 assert.equal(extractFinalTutorQuestion("A worked example without a check."), "");
 assert.equal(extractFinalTutorQuestion("Question one?\nQuestion two?"), "");
+assert.equal(extractFinalTutorQuestion('A short explanation quotes the word "why?" before the final check.\n' + firstQuestion), firstQuestion,
+  "A quoted question mark in explanation prose must not suppress a clear final assessment question.");
+assert.equal(extractFinalTutorQuestion("Question one? Another sentence continues here.\n" + firstQuestion), "",
+  "A separate earlier question keeps the final assessment boundary ambiguous.");
+assert.equal(extractFinalTutorQuestion("What changes? And what stays the same?"), "",
+  "Two questions on the final line must remain ineligible for assessment issuance.");
 
 const issuedAssessment = await buildTutorAssessmentSession({
   userId: lifecycleUser,
