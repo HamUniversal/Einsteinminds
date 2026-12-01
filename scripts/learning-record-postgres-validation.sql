@@ -288,7 +288,7 @@ where user_id = '11111111-1111-4111-8111-111111111111'
   and thread_id = 'thread-provenance-test'
   and status = 'active';
 
-do $
+do $$
 declare event_count integer;
 begin
   select count(*) into event_count
@@ -310,7 +310,7 @@ begin
   ) then
     raise exception 'A withdrawn consent grant must not append evidence';
   end if;
-end $;
+end $$;
 
 -- Re-grant consent after the earlier withdrawal-order test, then bind test
 -- sessions to this newest event just as the Edge Function would.
@@ -401,7 +401,7 @@ set raw_app_meta_data = raw_app_meta_data || '{"learning_record_consent_blocked"
 where id = '11111111-1111-4111-8111-111111111111';
 set role service_role;
 
-do $
+do $$
 declare event_count integer;
 begin
   select count(*) into event_count
@@ -423,7 +423,7 @@ begin
   ) then
     raise exception 'A blocked learning-record account must not append evidence';
   end if;
-end $;
+end $$;
 
 reset role;
 update auth.users
@@ -432,7 +432,7 @@ where id = '11111111-1111-4111-8111-111111111111';
 set role service_role;
 
 -- Supported assessments remain supported in the evidence event.
-do $
+do $$
 declare v_event_id uuid; v_completed boolean;
 begin
   select event_id, completed into v_event_id, v_completed
@@ -449,7 +449,7 @@ begin
   end if;
   if not exists (
     select 1 from public.learning_evidence_events
-    where id = v_event_id and independence = 'supported' and support_level = 'unknown'
+    where id = v_event_id and independence = 'supported' and independence_basis = 'unknown' and support_level = 'unknown'
   ) then
     raise exception 'Supported outcome must not be recorded as independent';
   end if;
@@ -487,7 +487,7 @@ begin
   end if;
   if not exists (
     select 1 from public.learning_evidence_events
-    where id = v_event_id and independence = 'independent' and support_level = 'none'
+    where id = v_event_id and independence = 'independent' and independence_basis = 'server_assessment_lifecycle' and support_level = 'none'
   ) then
     raise exception 'No-support outcome must be recorded with the verified session state';
   end if;
