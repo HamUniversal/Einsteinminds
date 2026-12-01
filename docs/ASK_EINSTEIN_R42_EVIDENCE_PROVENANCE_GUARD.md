@@ -53,3 +53,10 @@ The connected Supabase project currently exposes only its main database branch. 
 ## Release boundary
 
 This branch is based on `feature/ask-einstein-r42-learning-intelligence`. It does not apply the SQL proposal, deploy Edge Functions, change production configuration, merge R42.1, or activate R42 for learners. Merge and deployment require separate review and explicit approval.
+
+
+## Direct Agent integration coverage
+
+The isolated CI harness invokes the actual `agent` Edge Function over HTTP using a synthetic local Auth user with a server-provisioned test-only admin entitlement and a local-only explicit consent fixture. A CI-only OpenAI-compatible mock function returns deterministic tutor turns, avoiding paid provider calls. The Agent's test-only HTTP exception is restricted to the exact internal `kong:8000/functions/v1/mock-openai` route and requires an explicit environment flag.
+
+The integration asserts that (1) a learner's immediate answer to the issued question creates exactly one independent event with the server lifecycle basis, (2) an explicit hint followed by the exact same question keeps the result supported/unknown, and (3) two simultaneous answer requests for one pending question result in one successful completion and one HTTP 409, with only one evidence event. The mock provider returns 404 unless the CI-only `R42_TEST_MOCK_PROVIDER=true` flag is set. Do not deploy the `mock-openai` function or its local configuration to production.
