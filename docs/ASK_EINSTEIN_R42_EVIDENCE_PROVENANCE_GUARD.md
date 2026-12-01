@@ -10,13 +10,15 @@ The tutor emits an `⟦EM_STATE⟧` marker containing `independentCheck`. That f
 
 The agent uses a private `learning_assessment_sessions` row, scoped to the authenticated user and conversation thread:
 
-1. After a successful teach-mode response, the server identifies a single final learner-facing question and stores an opaque assessment ID, subject/concept, optional pathway ID, question SHA-256 fingerprint, issue timestamp, and active consent-event ID. Raw question and learner-response text are not stored.
+1. After a successful teach-mode response, the server identifies a single final learner-facing question and stores an opaque assessment ID, subject/concept, optional pathway ID, keyed HMAC-SHA-256 keyed question fingerprint, issue timestamp, and active consent-event ID. Raw question and learner-response text are not stored.
 2. On the next request, the server loads the pending session using the authenticated user, thread, and same active consent grant. It checks that the last assistant message in the submitted conversation history ends with the exact server-recorded question fingerprint.
 3. The server claims a short-lived per-assessment request lease before calling the AI provider. A competing request cannot run against that pending assessment while the lease is active; it receives a retryable conflict response. Expired leases can be reclaimed.
 4. A model-assessed result can be attached only when the extracted assessed concept and outcome match the pending assessment and the question-history fingerprint matches.
 5. If another successful agent response occurs before a matching result, the server marks the pending assessment as supported. This is deliberately conservative: any intervening response from this agent counts as support, even if it was only a clarification or an unrelated explanation.
 6. A database function atomically verifies the current unexpired lease, revalidates that the exact consent grant is still the newest valid grant and that server-managed eligibility metadata remains valid, appends the evidence event, and completes the assessment in one transaction. It derives the independent/supported classification from the server-owned support flag, not from model-authored metadata. The operation is idempotent and rejects stale/replaced locks and consent withdrawn or superseded at commit time.
 7. The server re-checks consent after model generation and requires the same consent-event ID before lifecycle writes. Consent withdrawal or a new grant invalidates sessions tied to the earlier grant.
+
+Only the `server_assessment_lifecycle` independence basis qualifies in the mastery projection. Older `tutor_model_assessment` records remain historically stored but no longer count as independent mastery or independent spaced-review evidence.
 
 The session table has RLS enabled, no browser-role table grants, and service-role-only select/insert/update access. The completion function is executable only by the service role. The evidence-event table remains append-only. User deletion cascades to the lifecycle and evidence rows through their user foreign keys.
 
