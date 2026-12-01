@@ -410,8 +410,8 @@ const agentGrant = await consent(agentOwner, "grant", randomUUID());
 assertHttp(agentGrant, 200, "Agent lifecycle consent grant");
 assert.equal(agentGrant.data.enabled, true);
 
-async function agentTurn(threadId, prompt, history = [], tutorState = null) {
-  return invoke("agent", agentOwner, {
+async function agentTurnFor(user, threadId, prompt, history = [], tutorState = null) {
+  return invoke("agent", user, {
     prompt,
     mode: "teach",
     intent: "check",
@@ -422,10 +422,14 @@ async function agentTurn(threadId, prompt, history = [], tutorState = null) {
   });
 }
 
-async function readAgentSession(threadId) {
+async function agentTurn(threadId, prompt, history = [], tutorState = null) {
+  return agentTurnFor(agentOwner, threadId, prompt, history, tutorState);
+}
+
+async function readAgentSession(threadId, user = agentOwner) {
   const result = await jsonRequest(
     "/rest/v1/learning_assessment_sessions?select=assessment_id,thread_id,subject_area,concept_key,concept,question_sha256,support_seen,status,request_lock_token&user_id=eq."
-      + encodeURIComponent(agentOwner.id) + "&thread_id=eq." + encodeURIComponent(threadId),
+      + encodeURIComponent(user.id) + "&thread_id=eq." + encodeURIComponent(threadId),
     { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
   );
   assert.equal(result.response.status, 200, "Service role must inspect the server-owned Agent assessment session.");
@@ -433,13 +437,13 @@ async function readAgentSession(threadId) {
   return result.data[0];
 }
 
-async function readAgentEvidence(assessmentId) {
+async function readAgentEvidence(assessmentId, user = agentOwner) {
   const attemptKey = createHash("sha256")
-    .update("r42-tutor-assessment|" + agentOwner.id + "|" + assessmentId)
+    .update("r42-tutor-assessment|" + user.id + "|" + assessmentId)
     .digest("hex");
   const result = await jsonRequest(
     "/rest/v1/learning_evidence_events?select=id,thread_id,outcome,independence,independence_basis,support_level,attempt_key&user_id=eq."
-      + encodeURIComponent(agentOwner.id) + "&attempt_key=eq." + encodeURIComponent(attemptKey),
+      + encodeURIComponent(user.id) + "&attempt_key=eq." + encodeURIComponent(attemptKey),
     { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
   );
   assert.equal(result.response.status, 200, "Service role must read the Agent-appended evidence event.");
@@ -512,6 +516,99 @@ assert.equal(supportedEvidence[0].independence, "supported");
 assert.equal(supportedEvidence[0].independence_basis, "unknown");
 assert.equal(supportedEvidence[0].support_level, "unknown");
 
+// A first tutor check requested as a hint is supported from the outset.
+const firstHintThread = "agent-first-hint-" + randomUUID();
+const firstHint = await agentTurn(firstHintThread, "R42-CHECK-HINT");
+assertHttp(firstHint, 200, "Agent first-turn hint request");
+const firstHintSession = await readAgentSession(firstHintThread);
+assert.equal(firstHintSession.support_seen, true,
+  "A first assessment issued as part of an explicit hint request must start supported.");
+const firstHintAnswer = await agentTurn(
+  firstHintThread,
+  "R42-CHECK-ANSWER 4",
+  baseHistory(firstHint.data.reply),
+  firstHint.data.learning_state,
+);
+assertHttp(firstHintAnswer, 200, "Agent first-turn supported answer");
+const firstHintEvidence = await readAgentEvidence(firstHintSession.assessment_id);
+assert.equal(firstHintEvidence.length, 1);
+assert.equal(firstHintEvidence[0].independence, "supported");
+assert.equal(firstHintEvidence[0].independence_basis, "unknown");
+assert.equal(firstHintEvidence[0].support_level, "unknown");
+
+// A genuinely new question starts a fresh provenance window even after a supported attempt.
+const newQuestionThread = "agent-new-question-" + randomUUID();
+const newQuestionIssue = await agentTurn(newQuestionThread, "R42-CHECK-START");
+assertHttp(newQuestionIssue, 200, "Agent new-question initial check");
+const oldSupported = await readAgentSession(newQuestionThread);
+const sameQuestionHint = await agentTurn(
+  newQuestionThread,
+  "R42-CHECK-HINT",
+  baseHistory(newQuestionIssue.data.reply),
+  newQuestionIssue.data.learning_state,
+);
+assertHttp(sameQuestionHint, 200, "Agent same-question support hint");
+const oldSupportedAfterHint = await readAgentSession(newQuestionThread);
+assert.equal(oldSupportedAfterHint.support_seen, true);
+const changedQuestionHint = await agentTurn(
+  newQuestionThread,
+  "R42-CHECK-HINT-NEW",
+  baseHistory(sameQuestionHint.data.reply),
+  sameQuestionHint.data.learning_state,
+);
+assertHttp(changedQuestionHint, 200, "Agent genuinely new question after hint");
+assert.ok(changedQuestionHint.data.reply.includes("What is 3 + 2?"),
+  "The model must issue a genuinely different final question.");
+const freshQuestionSession = await readAgentSession(newQuestionThread);
+assert.notEqual(freshQuestionSession.assessment_id, oldSupportedAfterHint.assessment_id);
+assert.notEqual(freshQuestionSession.question_sha256, oldSupportedAfterHint.question_sha256);
+assert.equal(freshQuestionSession.support_seen, false,
+  "Support must not carry to a genuinely new question.");
+const freshQuestionAnswer = await agentTurn(
+  newQuestionThread,
+  "R42-CHECK-ANSWER-NEW 5",
+  baseHistory(changedQuestionHint.data.reply),
+  changedQuestionHint.data.learning_state,
+);
+assertHttp(freshQuestionAnswer, 200, "Agent answer to genuinely new question");
+const freshQuestionEvidence = await readAgentEvidence(freshQuestionSession.assessment_id);
+assert.equal(freshQuestionEvidence.length, 1);
+assert.equal(freshQuestionEvidence[0].outcome, "correct");
+assert.equal(freshQuestionEvidence[0].independence, "independent");
+assert.equal(freshQuestionEvidence[0].independence_basis, "server_assessment_lifecycle");
+assert.equal(freshQuestionEvidence[0].support_level, "none");
+
+// Withdrawal while the model is generating must stop evidence completion.
+const withdrawalUser = await createTestUser("agent-withdrawal", { admin: true });
+const withdrawalGrant = await consent(withdrawalUser, "grant", randomUUID());
+assertHttp(withdrawalGrant, 200, "Agent withdrawal test consent grant");
+assert.equal(withdrawalGrant.data.enabled, true);
+const withdrawalThread = "agent-withdrawal-" + randomUUID();
+const withdrawalIssue = await agentTurnFor(withdrawalUser, withdrawalThread, "R42-CHECK-START");
+assertHttp(withdrawalIssue, 200, "Agent withdrawal initial check");
+const withdrawalSession = await readAgentSession(withdrawalThread, withdrawalUser);
+const inFlightAnswer = agentTurnFor(
+  withdrawalUser,
+  withdrawalThread,
+  "R42-CHECK-WITHDRAW",
+  baseHistory(withdrawalIssue.data.reply),
+  withdrawalIssue.data.learning_state,
+);
+await new Promise(resolve => setTimeout(resolve, 250));
+const withdrawnDuringGeneration = await consent(withdrawalUser, "withdraw", randomUUID());
+assertHttp(withdrawnDuringGeneration, 200, "Consent withdrawal while Agent response is in flight");
+assert.equal(withdrawnDuringGeneration.data.enabled, false);
+const afterWithdrawalTurn = await inFlightAnswer;
+assertHttp(afterWithdrawalTurn, 200, "Agent response after mid-flight consent withdrawal");
+const withdrawalEvidence = await readAgentEvidence(withdrawalSession.assessment_id, withdrawalUser);
+assert.equal(withdrawalEvidence.length, 0,
+  "The Agent must not append an evidence event after the learner withdraws consent.");
+const withdrawnSession = await readAgentSession(withdrawalThread, withdrawalUser);
+assert.equal(withdrawnSession.status, "active",
+  "The server assessment must remain incomplete after consent withdrawal.");
+assert.equal(withdrawnSession.request_lock_token, null,
+  "The request lease must be released when consent changes before completion.");
+
 // Concurrent identical turns: one request owns the server lease, the competitor conflicts,
 // and only the winning turn may append the evidence event.
 const concurrentThread = "agent-concurrent-" + randomUUID();
@@ -531,4 +628,4 @@ assert.equal(concurrentEvidence.length, 1, "Concurrent replay must append at mos
 assert.equal(concurrentEvidence[0].independence, "independent");
 assert.equal(concurrentEvidence[0].independence_basis, "server_assessment_lifecycle");
 
-console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, explicit consent, RLS, learner projections, append-only evidence, atomic assessment RPCs, actual Agent HTTP integration, question binding, supported/independent provenance and concurrent request leasing.");
+console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, consent withdrawal during model generation, RLS, append-only evidence, atomic RPCs, actual Agent HTTP integration, first-turn support, exact-question support carry-forward, new-question independence, forged AI independence claims and concurrent request leasing.");
