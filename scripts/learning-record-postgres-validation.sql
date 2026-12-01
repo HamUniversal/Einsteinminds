@@ -505,7 +505,7 @@ select
 from public.learning_record_consent_events
 where user_id = '11111111-1111-4111-8111-111111111111'
   and decision = 'granted'
-order by event_sequence
+order by event_sequence desc
 limit 1;
 
 -- Claim the supported test assessment. A wrong token must not create evidence.
