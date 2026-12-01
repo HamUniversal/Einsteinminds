@@ -596,4 +596,11 @@ assert.ok(localIntegration.includes("/rest/v1/rpc/complete_learning_assessment")
 assert.ok(localIntegration.includes("server_assessment_lifecycle"), "Local Supabase integration must verify the server-only independence basis.");
 assert.ok(localIntegration.includes('await verifyAssessmentRpcLifecycle(owner, false)') && localIntegration.includes('await verifyAssessmentRpcLifecycle(owner, true)'), "Local Supabase integration must verify independent and supported RPC outcomes.");
 assert.ok(postgresRunner.includes("ON_ERROR_STOP=1"), "PostgreSQL harness errors must fail CI.");
+assert.ok(agentSource.includes('Deno.env.get("ALLOW_LOCAL_LLM_BASE_URL") === "true"'), "Only an explicitly enabled local mock provider may use HTTP.");
+assert.ok(agentSource.includes("kong:8000") && agentSource.includes("mock-openai"), "The local mock-provider exception must be restricted to the internal CI mock route.");
+assert.ok(localIntegration.includes('invoke("agent", agentOwner'), "Local Supabase integration must call the real Agent Edge Function over HTTP.");
+assert.ok(localIntegration.includes("R42-CHECK-HINT") && localIntegration.includes("R42-CHECK-PARALLEL"), "Agent integration must cover hint carry-forward and concurrent request leasing.");
+assert.ok(workflowSource.includes("deno check --no-config supabase/functions/mock-openai/index.ts"), "CI must type-check the local mock provider.");
+assert.ok(workflowSource.includes("ALLOW_LOCAL_LLM_BASE_URL=true"), "CI must explicitly opt in to the tightly scoped local mock provider.");
+assert.ok(workflowSource.includes("supabase status --output-format json"), "Classic local Supabase CI must use status JSON rather than the experimental-stack-only --env flag.");
 console.log("R42 integration guards passed: server-issued assessments, keyed question binding, support provenance, atomic evidence, mastery projection, JWT/RLS, consent and CI wiring.");
