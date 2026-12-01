@@ -14,7 +14,7 @@ The agent uses a private `learning_assessment_sessions` row, scoped to the authe
 2. On the next request, the server loads the pending session using the authenticated user, thread, and same active consent grant. It checks that the last assistant message in the submitted conversation history ends with the exact server-recorded question fingerprint.
 3. The server claims a short-lived per-assessment request lease before calling the AI provider. A competing request cannot run against that pending assessment while the lease is active; it receives a retryable conflict response. Expired leases can be reclaimed.
 4. A model-assessed result can be attached only when the extracted assessed concept and outcome match the pending assessment and the question-history fingerprint matches.
-5. If another successful agent response occurs before a matching result, the server marks the pending assessment as supported. This is deliberately conservative: any intervening response from this agent counts as support, even if it was only a clarification or an unrelated explanation.
+5. If another successful agent response occurs before a matching result, the server marks the pending assessment as supported. Explicit current prompts asking for a hint, clue, worked example, explanation, solution, answer reveal, or help while stuck also force the attempt onto the supported path. The support-state update must confirm that it changed the row under the current request lease; a lost or expired lease cannot issue a replacement assessment. This is deliberately conservative: any intervening response from this agent counts as support, even if it was only a clarification or an unrelated explanation.
 6. A database function atomically verifies the current unexpired lease, revalidates that the exact consent grant is still the newest valid grant and that server-managed eligibility metadata remains valid, appends the evidence event, and completes the assessment in one transaction. It derives the independent/supported classification from the server-owned support flag, not from model-authored metadata. The operation is idempotent and rejects stale/replaced locks and consent withdrawn or superseded at commit time.
 7. The server re-checks consent after model generation and requires the same consent-event ID before lifecycle writes. Consent withdrawal or a new grant invalidates sessions tied to the earlier grant.
 
@@ -34,6 +34,12 @@ The session table has RLS enabled, no browser-role table grants, and service-rol
 - Multiple question marks in a tutor response make the issuance boundary ambiguous and prevent a session from being created. This is intentionally fail-closed.
 
 This is stronger provenance for in-product Agent interactions, not a complete assessment-integrity or anti-cheating system.
+
+## Frontend and deployment boundary
+
+The application routes `/upgrade-preview/` Tutor requests to `agent-tutor-preview` and production Tutor requests to `agent`. The repository currently archives only `supabase/functions/agent/index.ts`; the preview function is not a separately archived source folder. The connected Supabase project reports both deployed functions active (agent version 62 and preview version 50 at inspection), with the same deployed source fingerprint. Neither deployed function currently contains the assessment-session table integration, keyed HMAC fingerprinting, or atomic completion RPC from this PR. This PR changes repository source only; both function slugs must be deliberately aligned and deployed in a later approved release after schema and test validation.
+
+The connected Supabase project currently exposes only its main database branch. Creating the requested development branch was rejected because this project's organization is not on a Supabase plan that supports database branching. No paid plan upgrade, additional project, SQL migration, or Edge Function deployment was performed.
 
 ## Tests and validation still required
 
