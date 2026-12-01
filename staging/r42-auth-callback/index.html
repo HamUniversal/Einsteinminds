@@ -159,7 +159,7 @@ el("startAssessment").addEventListener("click",async function(){
   threadId=crypto.randomUUID();
   var result=await apiPost("/functions/v1/agent",{
    mode:"teach",intent:"hint",thread_id:threadId,history:[],
-   prompt:"Teach me the basics of addition for whole numbers. Briefly explain that addition combines quantities, using 2 + 3 = 5 as the example. Then ask exactly one fresh independent check question as the final line: What is 4 + 3? Do not reveal the answer.",
+   prompt:"Give one concise definition of addition for whole numbers, with no numerical demonstration. End with exactly one fresh question as the final line: What is 4 + 3?",
    tutor_state:{subjectArea:"mathematics",learnerLevel:"beginner",lessonGoal:"Understand basic addition",currentConcept:"Addition",understanding:"unassessed",lastCheck:"not_assessed",independentCheck:false}
   });
   if(!result.reply||result.learning_state_updated!==true)throw Error("The tutor response did not return an accepted learning-state record. No pass can be claimed.");
