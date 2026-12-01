@@ -410,8 +410,8 @@ const agentGrant = await consent(agentOwner, "grant", randomUUID());
 assertHttp(agentGrant, 200, "Agent lifecycle consent grant");
 assert.equal(agentGrant.data.enabled, true);
 
-async function agentTurnFor(user, threadId, prompt, history = [], tutorState = null) {
-  return invoke("agent", user, {
+async function agentTurnFor(user, threadId, prompt, history = [], tutorState = null, slug = "agent") {
+  return invoke(slug, user, {
     prompt,
     mode: "teach",
     intent: "check",
@@ -480,6 +480,30 @@ assert.equal(independentEvidence[0].support_level, "none");
 const independentCompleted = await readAgentSession(independentThread);
 assert.equal(independentCompleted.status, "completed");
 assert.equal(independentCompleted.request_lock_token, null);
+ 
+// The preview route must execute the same R42 provenance lifecycle as the production route.
+const previewThread = "agent-preview-parity-" + randomUUID();
+const previewIssue = await agentTurnFor(
+  agentOwner, previewThread, "R42-CHECK-START", [], null, "agent-tutor-preview",
+);
+assertHttp(previewIssue, 200, "Preview Agent initial check");
+assert.ok(previewIssue.data.reply.includes(question));
+const previewPending = await readAgentSession(previewThread);
+assert.equal(previewPending.support_seen, false);
+const previewAnswer = await agentTurnFor(
+  agentOwner,
+  previewThread,
+  "R42-CHECK-ANSWER 4",
+  baseHistory(previewIssue.data.reply),
+  previewIssue.data.learning_state,
+  "agent-tutor-preview",
+);
+assertHttp(previewAnswer, 200, "Preview Agent independent answer");
+const previewEvidence = await readAgentEvidence(previewPending.assessment_id);
+assert.equal(previewEvidence.length, 1);
+assert.equal(previewEvidence[0].independence, "independent");
+assert.equal(previewEvidence[0].independence_basis, "server_assessment_lifecycle");
+assert.equal(previewEvidence[0].support_level, "none");
 
 // Hint flow: the exact same question is reissued, so support must carry forward.
 const supportedThread = "agent-supported-" + randomUUID();
@@ -628,4 +652,4 @@ assert.equal(concurrentEvidence.length, 1, "Concurrent replay must append at mos
 assert.equal(concurrentEvidence[0].independence, "independent");
 assert.equal(concurrentEvidence[0].independence_basis, "server_assessment_lifecycle");
 
-console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, consent withdrawal during model generation, RLS, append-only evidence, atomic RPCs, actual Agent HTTP integration, first-turn support, exact-question support carry-forward, new-question independence, forged AI independence claims and concurrent request leasing.");
+console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, consent withdrawal during model generation, RLS, append-only evidence, atomic RPCs, actual production and preview Agent HTTP integration, first-turn support, exact-question support carry-forward, new-question independence, forged AI independence claims and concurrent request leasing.");
