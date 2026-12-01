@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches } from "../_shared/learning-evidence.js";
+import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -791,6 +791,13 @@ Deno.serve(async(req:Request)=>{
     }
     const extracted=mode==="teach" ? extractTutorLearningState(rawReply,tutorState) : {reply:rawReply,learningState:null};
     const learningStateUpdated = "updated" in extracted && extracted.updated === true;
+    if(mode==="teach" && assessmentStateAvailable && assessmentConsentEventId && !learningStateUpdated){
+      console.warn("Tutor assessment issuance skipped; tutor-state marker was not accepted",{
+        requestId,
+        stateMarkerPresent:rawReply.includes("⟦EM_STATE⟧"),
+        stateMarkerClosed:rawReply.includes("⟦/EM_STATE⟧")
+      });
+    }
     const reply=cleanTutorReply(extracted.reply);
     if(!reply) { await releaseAssessmentLock(); return respond({error:"The AI provider returned an empty answer. Please try again.",code:"EMPTY_COMPLETION",demo:false},502,requestId); }
     if(threadId && assessmentStateAvailable && assessmentConsentEventId){
@@ -875,6 +882,19 @@ Deno.serve(async(req:Request)=>{
               fingerprintKey:serviceKey,
               reply
             });
+            if(!nextAssessment){
+              console.warn("Tutor assessment session was not eligible for issuance",{
+                requestId,
+                reason:tutorAssessmentSessionBlockReason({
+                  userId:user.id,
+                  threadId,
+                  consentEventId:assessmentConsentEventId,
+                  learningState:extracted.learningState,
+                  fingerprintKey:serviceKey,
+                  reply
+                })
+              });
+            }
             if(nextAssessment){
               // When an explicit hint/support request produces its first check,
               // the check starts supported even though no earlier session exists.
