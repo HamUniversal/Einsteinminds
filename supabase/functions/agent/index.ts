@@ -862,7 +862,7 @@ Deno.serve(async(req:Request)=>{
           // Issue a pending check only from a final question actually delivered
           // by a successful teach-mode response and a valid tutor state.
           // Never replace a matched attempt when its evidence write failed.
-          if(mode==="teach" && extracted.learningState
+          if(mode==="teach" && learningStateUpdated && extracted.learningState
             && (!activeAssessment || assessmentCompleted || assessmentSupportRecorded)){
             const nextAssessment=await buildTutorAssessmentSession({
               userId:user.id,
@@ -874,7 +874,15 @@ Deno.serve(async(req:Request)=>{
             });
             if(nextAssessment){
               if(activeAssessment && activeAssessment.concept_key===nextAssessment.concept_key){
-                nextAssessment.support_seen=activeAssessment.support_seen===true || hasAssessmentResult;
+                const sameQuestionWasReissued=await tutorAssessmentQuestionMatches(
+                  activeAssessment,
+                  reply,
+                  serviceKey
+                );
+                // Support is scoped to the exact question, not merely the concept.
+                // A genuinely new question begins a fresh provenance window.
+                nextAssessment.support_seen=sameQuestionWasReissued
+                  && (activeAssessment.support_seen===true || hasAssessmentResult);
               }
               const {error:issueError}=await serverDb.from("learning_assessment_sessions")
                 .upsert(nextAssessment,{onConflict:"user_id,thread_id"});
