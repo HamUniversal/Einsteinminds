@@ -158,8 +158,7 @@ begin
   if p_outcome is null
     or p_outcome not in ('correct','partial','incorrect')
     or p_attempt_key is null
-    or p_attempt_key !~ '^[0-9a-fA-F]{64}
-    raise exception 'Invalid assessment completion input';
+    or p_attempt_key !~ '^[0-9a-fA-F]{64}$' then
   end if;
 
   select * into v_session
