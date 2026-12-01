@@ -15,9 +15,9 @@
   "author": "Einsteinminds Project",
   "license": "MIT",
   "dependencies": {
-    "node-forge": "1.4.1"
+    "node-forge": "1.4.4"
   },
   "overrides": {
-    "node-forge": "1.4.1"
+    "node-forge": "1.4.4"
   }
 }
