@@ -564,7 +564,23 @@ begin
   ) then
     raise exception 'A blocked learning-record account must not append evidence';
   end if;
-end $$;
+
+  if exists (
+    select issued from public.issue_learning_assessment(
+      '11111111-1111-4111-8111-111111111111',
+      'thread-provenance-blocked-issue',
+      '16161616-1616-4161-8161-161616161616',
+      (select id from public.learning_record_consent_events
+        where user_id = '11111111-1111-4111-8111-111111111111'
+          and decision = 'granted'
+        order by event_sequence desc limit 1),
+      'mathematics','mathematics:multiplication','Multiplication',null,
+      repeat('7',64),repeat('8',64),repeat('7',64),false,null
+    ) where issued
+  ) then
+    raise exception 'A blocked learning-record account must not issue a new assessment';
+  end if;
+end $;
 
 reset role;
 update auth.users
