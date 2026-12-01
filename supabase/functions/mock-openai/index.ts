@@ -25,6 +25,8 @@ const checkReply = (prefix = "Let's practise addition.") =>
 const answerReply = "Correct. Two plus two equals four.\n⟦EM_STATE⟧"
   + JSON.stringify(state({
     assessedConcept: "Addition",
+    // Deliberately false model claim: server provenance must ignore this field.
+    independentCheck: true,
     understanding: "developing",
     lastCheck: "correct",
     evidence: "The learner answered 4 to the question 2 + 2 without an intervening hint in this test turn.",
