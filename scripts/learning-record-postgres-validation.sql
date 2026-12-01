@@ -389,7 +389,7 @@ where user_id = '11111111-1111-4111-8111-111111111111'
   and thread_id = 'thread-provenance-test'
   and status = 'active';
 
-do $
+do $$
 declare v_consent_id uuid; v_issued boolean; event_count integer;
 begin
   select id into v_consent_id
@@ -422,7 +422,7 @@ begin
   if event_count <> 0 then
     raise exception 'A future eligibility timestamp must not authorize assessment completion';
   end if;
-end $;
+end $$;
 
 reset role;
 update auth.users
