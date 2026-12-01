@@ -6,7 +6,7 @@ export const REVIEW_INTERVALS_HOURS = {
 };
 export const LEARNING_PROJECTION_PAGE_SIZE = 500;
 export const MAX_PROJECTION_EVENTS = 5000;
-const LEARNING_EVENT_COLUMNS = "id,thread_id,path_id,subject_area,concept_key,concept,event_type,outcome,independence,support_level,assessment_key,context_key,source,schema_version,evidence_note,occurred_at,created_at";
+const LEARNING_EVENT_COLUMNS = "id,thread_id,path_id,subject_area,concept_key,concept,event_type,outcome,independence,independence_basis,support_level,assessment_key,context_key,source,schema_version,evidence_note,occurred_at,created_at";
 export const ALLOWED_SUBJECTS = new Set([
   "mathematics","physics","chemistry","biology","earth-science","computer-science",
   "robotics-engineering","languages","history-civics","social-sciences","literature",
@@ -21,6 +21,9 @@ const ALLOWED_OUTCOMES = new Set(["correct","partial","incorrect"]);
 const ALLOWED_INDEPENDENCE = new Set(["independent","supported","unknown"]);
 const ALLOWED_SUPPORT = new Set(["none","cue","hint","scaffold","worked_example","full_solution","unknown"]);
 const ALLOWED_SOURCES = new Set(["tutor_check","diagnostic","review","transfer","learner_output"]);
+const isTutorModelAssessedIndependent = event => event?.independence === "independent"
+  && event?.support_level === "none"
+  && event?.independence_basis === "tutor_model_assessment";
 export const safeText = (value, max = 160) => typeof value === "string"
   ? value.replace(/\u0000/g, "").replace(/\s+/g, " ").trim().slice(0, max)
   : "";
@@ -135,6 +138,7 @@ export async function buildTutorEvidenceEvent({ userId, threadId, prompt, priorQ
     event_type: "check_assessed",
     outcome,
     independence: independent ? "independent" : "unknown",
+    independence_basis: independent ? "tutor_model_assessment" : "unknown",
     support_level: independent ? "none" : "unknown",
     assessment_key: assessmentKey,
     context_key: contextKey,
@@ -225,17 +229,15 @@ export function projectConcepts(events) {
     items.sort(compareLearningEvents);
     let currentIndependentStreak = 0;
     for (const event of items) {
-      if (event.outcome === "correct" && event.independence === "independent" && event.support_level === "none") currentIndependentStreak += 1;
+      if (event.outcome === "correct" && isTutorModelAssessedIndependent(event)) currentIndependentStreak += 1;
       else currentIndependentStreak = 0;
     }
     const latest = items[items.length - 1];
-    const independentCorrect = items.filter(e => e.outcome === "correct" && e.independence === "independent" && e.support_level === "none").length;
+    const independentCorrect = items.filter(e => e.outcome === "correct" && isTutorModelAssessedIndependent(e)).length;
     // Historical mastery and current review need are separate. A later miss
     // schedules review; it does not erase the two distinct correct checks.
     const status = independentCorrect >= 2 ? "secure" : items.length ? "developing" : "unassessed";
-    const reviewStatus = latest.outcome === "correct"
-      && latest.independence === "independent"
-      && latest.support_level === "none"
+    const reviewStatus = latest.outcome === "correct" && isTutorModelAssessedIndependent(latest)
       ? "scheduled"
       : "needs_review";
     return {
@@ -244,6 +246,7 @@ export function projectConcepts(events) {
       concept: latest.concept,
       status,
       review_status: reviewStatus,
+      independence_basis: latest.independence_basis || "unknown",
       attempts: items.length,
       independent_correct_checks: independentCorrect,
       current_independent_streak: currentIndependentStreak,
@@ -259,7 +262,7 @@ export function reviewDueAt(concept) {
   let hours;
   if (latest.outcome === "incorrect") hours = REVIEW_INTERVALS_HOURS.incorrect;
   else if (latest.outcome === "partial") hours = REVIEW_INTERVALS_HOURS.partial;
-  else if (latest.outcome === "correct" && latest.independence === "independent" && latest.support_level === "none") {
+  else if (latest.outcome === "correct" && isTutorModelAssessedIndependent(latest)) {
     const streak = Math.max(1, concept.current_independent_streak || 1);
     hours = REVIEW_INTERVALS_HOURS.independentCorrect[Math.min(streak, 4) - 1];
   } else hours = REVIEW_INTERVALS_HOURS.partial;

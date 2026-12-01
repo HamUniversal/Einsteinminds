@@ -6,12 +6,12 @@
 set role service_role;
 insert into public.learning_evidence_events (
   user_id, thread_id, subject_area, concept_key, concept, event_type,
-  outcome, independence, support_level, assessment_key, attempt_key, source
+  outcome, independence, independence_basis, support_level, assessment_key, attempt_key, source
 ) values
   ('11111111-1111-4111-8111-111111111111','thread-user-1','mathematics','mathematics:addition','Addition',
-   'check_assessed','correct','independent','none','assessment-one','attempt-one','tutor_check'),
+   'check_assessed','correct','independent','tutor_model_assessment','none','assessment-one','attempt-one','tutor_check'),
   ('22222222-2222-4222-8222-222222222222','thread-user-2','mathematics','mathematics:subtraction','Subtraction',
-   'check_assessed','incorrect','unknown','unknown','assessment-two','attempt-two','tutor_check');
+   'check_assessed','incorrect','unknown','unknown','unknown','assessment-two','attempt-two','tutor_check');
 
 insert into public.learning_record_consent_events (
   user_id, actor_user_id, actor_type, decision, purpose,
@@ -134,10 +134,10 @@ begin
   begin
     insert into public.learning_evidence_events (
       user_id,thread_id,subject_area,concept_key,concept,event_type,
-      outcome,independence,support_level,assessment_key,attempt_key,source
+      outcome,independence,independence_basis,support_level,assessment_key,attempt_key,source
     ) values (
       '11111111-1111-4111-8111-111111111111','browser-write','mathematics',
-      'mathematics:fraud','Fraud','check_assessed','correct','independent','none',
+      'mathematics:fraud','Fraud','check_assessed','correct','independent','tutor_model_assessment','none',
       'browser-assessment','browser-attempt','tutor_check'
     );
     raise exception 'Browser evidence insert unexpectedly succeeded';

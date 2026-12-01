@@ -83,6 +83,7 @@ The consent screen must explain in plain, age-appropriate language:
 
 - That this is optional and ordinary tutoring still works when it is off.
 - What structured evidence is recorded (for example, subject/concept, assessment outcome, support/independence classification, and timestamps).
+- That the independence/support classification is produced by Einstein's tutor model from lesson context; it is not separately verified by a human or an independent server-side assessment and may be imperfect.
 - What is not recorded by default (full chat transcripts, raw answer text, uploaded document contents, secrets, and provider credentials).
 - Why the record is used (continuity, explainable progress summaries, and relevant review suggestions).
 - Which services process or store the record and which account can access it.

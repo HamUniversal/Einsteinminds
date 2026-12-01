@@ -18,6 +18,9 @@ create table if not exists public.learning_evidence_events (
   )),
   outcome text not null check (outcome in ('correct','partial','incorrect')),
   independence text not null check (independence in ('independent','supported','unknown')),
+  independence_basis text not null default 'unknown' check (
+    independence_basis in ('tutor_model_assessment','unknown')
+  ),
   support_level text not null check (support_level in ('none','cue','hint','scaffold','worked_example','full_solution','unknown')),
   assessment_key text not null check (char_length(assessment_key) between 1 and 128),
   context_key text check (context_key is null or char_length(context_key) <= 128),
@@ -30,6 +33,10 @@ create table if not exists public.learning_evidence_events (
   constraint learning_evidence_events_attempt_unique unique (user_id, attempt_key),
   constraint learning_evidence_events_independent_no_support check (
     independence <> 'independent' or support_level = 'none'
+  ),
+  constraint learning_evidence_events_independence_basis_consistent check (
+    (independence = 'independent' and support_level = 'none' and independence_basis = 'tutor_model_assessment')
+    or (independence <> 'independent' and independence_basis = 'unknown')
   )
 );
 create index if not exists learning_evidence_events_user_subject_concept_time_idx

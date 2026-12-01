@@ -140,6 +140,8 @@ assert.ok(event, "A valid assessed check creates an event.");
 assert.equal(event.user_id, "user-1");
 assert.equal(event.thread_id, "thread-a");
 assert.equal(event.independence, "independent");
+assert.equal(event.independence_basis, "tutor_model_assessment",
+  "The independence source is a tutor-model assessment, not independent human/server verification.");
 assert.equal(event.support_level, "none");
 assert.equal(event.outcome, "correct");
 assert.ok(!("prompt" in event) && !("priorQuestion" in event) && !("evidence_note" in event), "Raw learner answer, tutor question and evidence prose are not stored.");
@@ -163,12 +165,15 @@ assert.equal(await buildTutorEvidenceEvent({ ...base, learningState: { ...base.l
 
 const partial = await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, lastCheck: "partial", independentCheck: true } });
 assert.equal(partial.independence, "independent", "Independence is separate from correctness, including a partial result.");
+assert.equal(partial.independence_basis, "tutor_model_assessment");
 assert.equal(partial.support_level, "none");
 const independentIncorrect = await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, lastCheck: "incorrect", independentCheck: true } });
 assert.equal(independentIncorrect.independence, "independent", "An unaided incorrect response remains independent evidence of the current learning state.");
+assert.equal(independentIncorrect.independence_basis, "tutor_model_assessment");
 assert.equal(independentIncorrect.support_level, "none");
 const supported = await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, independentCheck: false } });
 assert.equal(supported.independence, "unknown", "Unknown support is not silently upgraded to supported or independent.");
+assert.equal(supported.independence_basis, "unknown");
 
 const at = "2026-11-30T00:00:00.000Z";
 const make = (id, question, outcome, independence = "independent", thread = "thread-a", hours = 0) => {
@@ -176,7 +181,9 @@ const make = (id, question, outcome, independence = "independent", thread = "thr
   return {
     id, user_id: "user-1", thread_id: thread, subject_area: "mathematics",
     concept_key: "mathematics:addition", concept: "Addition", event_type: "check_assessed",
-    outcome, independence, support_level: independence === "independent" ? "none" : "unknown",
+    outcome, independence,
+    independence_basis: independence === "independent" ? "tutor_model_assessment" : "unknown",
+    support_level: independence === "independent" ? "none" : "unknown",
     assessment_key: question, context_key: question, attempt_key: id, source: "tutor_check",
     schema_version: 1, occurred_at: occurredAt, created_at: occurredAt,
   };
@@ -187,6 +194,13 @@ const secure = projectConcepts([
 ]);
 assert.equal(secure[0].status, "secure", "Two distinct independent correct checks secure the concept.");
 assert.equal(secure[0].current_independent_streak, 2);
+const unverifiedIndependence = projectConcepts([
+  make("unverified-1", "unverified-q1", "correct"),
+  make("unverified-2", "unverified-q2", "correct", "independent", "thread-b", 0),
+].map(event => ({ ...event, independence_basis: "unknown" })));
+assert.equal(unverifiedIndependence[0].independent_correct_checks, 0,
+  "An independent label without tutor-model provenance cannot count toward mastery.");
+assert.equal(unverifiedIndependence[0].status, "developing");
 assert.equal(secure[0].review_status, "scheduled");
 const duplicate = projectConcepts([
   make("1", "q1", "correct"),
@@ -393,6 +407,8 @@ assert.ok(evidenceSource.includes('.order("created_at", { ascending: false })'))
 assert.ok(schemaProposal.includes("enable row level security"));
 assert.ok(schemaProposal.includes("learning_evidence_events_independent_no_support"));
 assert.ok(schemaProposal.includes("independence <> 'independent' or support_level = 'none'"));
+assert.ok(schemaProposal.includes("learning_evidence_events_independence_basis_consistent"));
+assert.ok(schemaProposal.includes("independence_basis in ('tutor_model_assessment','unknown')"));
 assert.ok(!schemaProposal.includes("outcome = 'correct' and support_level = 'none'"), "Independent evidence must not be restricted to correct outcomes.");
 assert.ok(schemaProposal.includes("learning_record_consent_events"));
 assert.ok(schemaProposal.includes("grant select, insert on public.learning_evidence_events to service_role"));

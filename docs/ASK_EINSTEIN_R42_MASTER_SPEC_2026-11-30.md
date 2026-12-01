@@ -212,7 +212,7 @@ Distinguish at least:
 - `supported_incorrect`
 - `not_assessed`
 
-The event must also preserve the support used (none, cue, hint, scaffold, worked example, full solution) when known. Do not infer independence from a correct outcome alone.
+The event must also preserve the support used (none, cue, hint, scaffold, worked example, full solution) when known and an `independence_basis` field identifying the classification source. The current `tutor_model_assessment` basis is an AI tutor assessment from lesson context; it is not human-verified or independently corroborated by a separate server-side assessment. Learner-facing UI and the consent notice must disclose this limitation. Do not infer independence from a correct outcome alone.
 
 ### R42-F05 — Mastery status
 

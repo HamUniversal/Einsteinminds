@@ -14,7 +14,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://www.einsteinminds.com",
   "http://localhost:8888",
 ]);
-const EVENT_COLUMNS = "id,thread_id,path_id,subject_area,concept_key,concept,event_type,outcome,independence,support_level,assessment_key,context_key,source,schema_version,evidence_note,occurred_at,created_at";
+const EVENT_COLUMNS = "id,thread_id,path_id,subject_area,concept_key,concept,event_type,outcome,independence,independence_basis,support_level,assessment_key,context_key,source,schema_version,evidence_note,occurred_at,created_at";
 const EXPORT_PAGE_SIZE = 250;
 
 function allowedOrigin(origin: string | null) {

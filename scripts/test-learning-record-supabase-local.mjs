@@ -111,6 +111,7 @@ async function insertEvidence(userId, {
     event_type: "check_assessed",
     outcome,
     independence,
+    independence_basis: independence === "independent" ? "tutor_model_assessment" : "unknown",
     support_level: supportLevel,
     assessment_key: assessmentKey,
     context_key: assessmentKey,

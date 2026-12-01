@@ -3092,7 +3092,7 @@ function emR42RenderConsentSettings() {
     note.appendChild(copy); p.appendChild(note);
   } else {
     const intro = el("p", "small muted");
-    intro.textContent = "This feature is optional. Declining it does not limit ordinary tutoring. Read the current notice before deciding.";
+    intro.textContent = "This feature is optional. Declining it does not limit ordinary tutoring. Independence/support labels are tutor-model assessments from lesson context, not human-verified. Read the current notice before deciding.";
     p.appendChild(intro);
     const notice = el("div", "notice");
     const noticeText = el("span", "small");
@@ -3210,6 +3210,9 @@ function emR42PaintAskMastery() {
     (Number(counts.secure) || 0) + " secure · " +
     (Number(counts.developing) || 0) + " developing";
   block.appendChild(stat);
+  const provenance = el("small", "ask-mastery-detail");
+  provenance.textContent = "Independence and support classifications are tutor-model assessments from lesson context; they are not human-verified.";
+  block.appendChild(provenance);
   (Array.isArray(data.concepts) ? data.concepts.slice(0, 6) : []).forEach(item => {
     const card = el("div", "ask-mastery-item");
     const top = el("div", "ask-mastery-item-top");
@@ -3217,12 +3220,12 @@ function emR42PaintAskMastery() {
     concept.textContent = String(item.concept || "Concept");
     const status = el("span", "ask-mastery-status");
     status.textContent = item.status === "secure"
-      ? (item.review_status === "needs_review" ? "Secure · review due" : "Secure")
+      ? (item.review_status === "needs_review" ? "Secure · tutor-assessed · review due" : "Secure · tutor-assessed")
       : "Developing";
     top.append(concept, status); card.appendChild(top);
     const detail = el("small", "ask-mastery-detail");
     detail.textContent = (Number(item.attempts) || 0) + " assessed attempts · " +
-      (Number(item.independent_correct_checks) || 0) + " independent correct checks";
+      (Number(item.independent_correct_checks) || 0) + " tutor-model-assessed independent correct checks";
     card.appendChild(detail);
     block.appendChild(card);
   });
