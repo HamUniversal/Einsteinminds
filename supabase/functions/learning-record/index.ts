@@ -166,7 +166,8 @@ Deno.serve(async (req: Request) => {
         if (dueTime <= now) dueItems.push(candidate);
         else if (dueTime <= upcomingUntil) upcomingItems.push(candidate);
       }
-      const sortByDue = (a, b) => Date.parse(a.due_at) - Date.parse(b.due_at);
+      const sortByDue = (a: { due_at: string }, b: { due_at: string }) =>
+        Date.parse(a.due_at) - Date.parse(b.due_at);
       dueItems.sort(sortByDue);
       upcomingItems.sort(sortByDue);
       return response({
