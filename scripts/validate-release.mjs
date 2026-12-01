@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 const required = [
   "index.html",
   ".htaccess",
+  "network-status.html",
   "classic/index.html",
   "auth-route-guard.js",
   "einsteinminds-resource-network.js",

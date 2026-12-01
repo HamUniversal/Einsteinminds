@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#101a2d">
+<meta name="r42-network-diagnostics" content="R42">
+<title>Einstein Minds — Network status</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f7fb;--panel:#fff;--ink:#17243a;--muted:#64748b;--line:#dce3ed;--blue:#2455a4;--green:#18794e;--amber:#9a6700;--red:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1423;--panel:#131f32;--ink:#edf2fa;--muted:#9babc1;--line:#293a52;--blue:#8fb8ff;--green:#62d69d;--amber:#ffd166;--red:#ff9289}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(920px,calc(100% - 32px));margin:44px auto 72px}
+header{margin-bottom:24px}a{color:var(--blue)}h1{font-size:clamp(28px,5vw,40px);line-height:1.15;letter-spacing:-.03em;margin:0 0 10px}
+h2{font-size:18px;margin:0 0 12px}.lead{color:var(--muted);max-width:720px;margin:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+button{appearance:none;border:1px solid var(--line);border-radius:11px;padding:11px 16px;font:600 14px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--panel);cursor:pointer}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}button:disabled{opacity:.55;cursor:wait}
+#summary{color:var(--muted);margin:0}.results{display:grid;gap:10px;margin-top:12px}
+.result{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.status{font-size:12px;font-weight:800;letter-spacing:.06em;padding-top:2px}
+.status.PASS{color:var(--green)}.status.WARN,.status.INFO{color:var(--amber)}.status.FAIL{color:var(--red)}
+.result strong{display:block;font-size:14px}.detail{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.small{color:var(--muted);font-size:13px}.foot{margin-top:26px;color:var(--muted);font-size:13px}
+code{font-size:.92em;background:var(--bg);padding:2px 5px;border-radius:5px}
+#report{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;max-height:260px;overflow:auto}
+@media(max-width:560px){main{margin:28px auto 48px}.panel{padding:17px}.result{grid-template-columns:70px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="small">EINSTEIN MINDS · R42 CONNECTIVITY DIAGNOSTICS</p>
+  <h1>Network status</h1>
+  <p class="lead">A read-only check of the website, its client-side route, the Supabase Auth endpoint, and public DNS answers. No sign-in is required. Results stay in this browser; nothing is sent to Einstein Minds.</p>
+</header>
+<section class="panel">
+  <h2>Run a connection check</h2>
+  <p id="summary">Select “Run checks” to compare the website origin, browser route fallback, backend reachability, and public DNS resolver answers.</p>
+  <div class="actions">
+    <button class="primary" id="run" type="button">Run checks</button>
+    <button id="copy" type="button" disabled>Copy report</button>
+    <a href="https://www.einsteinminds.com/" target="_blank" rel="noopener noreferrer" style="align-self:center">Test www in a new tab</a>
+    <a href="/" style="align-self:center">Return to Einstein Minds</a>
+  </div>
+  <p class="small" id="environment" style="margin:16px 0 0"></p>
+  <p class="small">The www test opens in a separate tab so the browser can report the real page and certificate. A cross-origin script fetch could be blocked by CORS even when the website itself is reachable.</p>
+  <div id="results" class="results" aria-live="polite"></div>
+</section>
+<section class="panel">
+  <h2>How to read these results</h2>
+  <p class="small"><strong>Website / route fails:</strong> the browser could not retrieve the site or the Hostinger rewrite fallback. This points to origin, DNS, TLS, routing, or hosting configuration—not the AI tutor.</p>
+  <p class="small"><strong>Latest Hostinger test (29 Nov 2026):</strong> the Hostinger agent reports HTTP 200 for both apex and www, with the same application content and the www CDN route enabled. Its hPanel still labels www not connected, but that panel state alone does not explain the failure on your network. The Hostinger page-check tool did not expose response headers; this does not prove <code>x-hcdn-request-id</code> is missing.</p>
+  <p class="small"><strong>Latest Mac evidence:</strong> some requests received HTTP 200 headers from Hostinger CDN, but the full response did not finish within the 20-second curl limit; other attempts timed out during TLS/connect. HTTP 200 headers alone do not prove that a browser can download the complete page.</p>
+  <p class="small"><strong>Still fails without VPN:</strong> compare local DNS with public resolvers and test apex/www over IPv4/IPv6 from the affected network. The R42 runbook includes the latest exact results and a clean follow-up test using the literal hostnames without backslash escapes. Do not change DNS, remove AAAA records, or disable CDN based on a guess.</p>
+  <p class="small"><strong>IPv4/IPv6 remains unresolved:</strong> this page uses the browser network and cannot force IPv4 or IPv6 separately. Run the four curl tests in the R42 runbook from the affected network before changing AAAA records or CDN settings.</p>
+  <p class="small"><strong>Google and Cloudflare DNS disagree:</strong> compare the A, AAAA and NS answers with the nameservers configured at the domain registrar. Do not change records until the authoritative DNS provider and the intended Hostinger origin are confirmed.</p>
+  <p class="small"><strong>Supabase Auth fails while the website works:</strong> the domain is reachable but the browser cannot reach the configured backend. This can affect sign-in and cloud features without being a website DNS failure.</p>
+  <p class="small"><strong>CDN checks fail:</strong> an external script host may be unavailable or blocked by the browser/network. This check is advisory; a failed browser fetch can also be caused by CORS.</p>
+  <p class="small">Public DNS checks query Google Public DNS and Cloudflare DNS-over-HTTPS. They do not query your ISP’s own resolver, and they do not prove reachability from every country or network. A missing AAAA record is not itself an error for IPv4-capable users.</p>
+</section>
+<section class="panel" id="reportPanel" hidden>
+  <h2>Diagnostic report</h2>
+  <pre id="report"></pre>
+</section>
+<p class="foot">Privacy: this page runs only the connection checks listed above. It does not read your IP address or send the report, location, account data, browser history, or credentials to Einstein Minds, and it does not store or transmit this report. Google and Cloudflare receive normal connection metadata, including your public IP address, when their DNS checks are used. DNS queries disclose the Einstein Minds domain to those providers.</p>
+</main>
+<script>
+(function(){
+  "use strict";
+  const PROJECT_URL="https://fxxjainrhtdezyzbqynn.supabase.co";
+  const PUBLISHABLE_KEY="sb_publishable_FHZJ_i63UsIX4Eqf0FlYkg_3YAmynUa";
+  const ROOT_DOMAIN="einsteinminds.com";
+  const $=id=>document.getElementById(id);
+  const records=[];
+  const startedAt=new Date();
+  $("environment").textContent="Current origin: "+location.origin+" · Browser online hint: "+(navigator.onLine?"online":"offline (browser hint only)");
+  function add(status,title,detail,ms){
+    const row={status,title,detail,ms:typeof ms==="number"?Math.round(ms):null};
+    records.push(row);
+    const item=document.createElement("div"); item.className="result";
+    const badge=document.createElement("span"); badge.className="status "+status; badge.textContent=status;
+    const body=document.createElement("div");
+    const heading=document.createElement("strong"); heading.textContent=title;
+    const text=document.createElement("div"); text.className="detail"; text.textContent=detail+(row.ms===null?"":" · "+row.ms+" ms");
+    body.append(heading,text); item.append(badge,body); $("results").append(item);
+  }
+  async function readFullBody(response){
+    if(!response.body)return {bytes:0,sample:""};
+    const reader=response.body.getReader();
+    const decoder=new TextDecoder();
+    let bytes=0,sample="";
+    try{
+      while(true){
+        const part=await reader.read();
+        if(part.done)break;
+        bytes+=part.value.byteLength;
+        if(sample.length<65536)sample+=decoder.decode(part.value,{stream:true}).slice(0,65536-sample.length);
+      }
+      sample+=decoder.decode();
+      return {bytes,sample};
+    }finally{reader.releaseLock();}
+  }
+  async function request(url,options,timeoutMs,consumeBody){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),timeoutMs||6500);
+    const start=performance.now();
+    let responseReceived=false;
+    try{
+      const response=await fetch(url,Object.assign({cache:"no-store",redirect:"follow"},options||{},{signal:controller.signal}));
+      responseReceived=true;
+      const body=consumeBody?await readFullBody(response):null;
+      return {response,body,ms:performance.now()-start};
+    }catch(error){
+      error.requestStage=responseReceived?"response-body":"connection-or-headers";
+      throw error;
+    }finally{clearTimeout(timer);}
+  }
+  async function runHttpCheck(title,url,checkReleaseMarker){
+    try{
+      const {response,body,ms}=await request(url,{method:"GET"},25000,true);
+      if(!response.ok){add("FAIL",title,"HTTP "+response.status+" "+response.statusText,ms);return;}
+      if(checkReleaseMarker&&!body.sample.includes('name="einsteinminds-root-release"')){
+        add("FAIL",title,"The complete response arrived ("+body.bytes+" bytes), but the R3.5 homepage release marker was not found in its first 64 KB.",ms);return;
+      }
+      add("PASS",title,"HTTP "+response.status+" · complete response body received ("+body.bytes+" bytes) · "+new URL(response.url).host,ms);
+    }catch(error){
+      const stage=error.requestStage==="response-body"?"Response headers arrived, but the full response body did not finish before timeout. ":"Connection/TLS/response headers did not complete before timeout or were blocked. ";
+      add("FAIL",title,stage+(error.message||""),null);
+    }
+  }
+  async function dnsLookup(provider,domain,type){
+    const endpoint=provider==="Google"?"https://dns.google/resolve":"https://cloudflare-dns.com/dns-query";
+    const url=endpoint+"?"+new URLSearchParams({name:domain,type});
+    const headers=provider==="Cloudflare"?{"accept":"application/dns-json"}:{"accept":"application/json"};
+    const {response,body,ms}=await request(url,{method:"GET",headers},6500,true);
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    const data=JSON.parse(body.sample);
+    const code=Number(data.Status);
+    const answers=Array.isArray(data.Answer)?data.Answer:[];
+    if(code===3)return {status:"FAIL",detail:"NXDOMAIN — this public resolver reports that the hostname does not exist.",ms};
+    if(code===2)return {status:"FAIL",detail:"SERVFAIL — the resolver could not obtain a valid DNS answer.",ms};
+    if(code!==0)return {status:"WARN",detail:"DNS response code "+code+"; unable to classify this answer.",ms};
+    if(!answers.length){
+      if(type==="AAAA")return {status:"INFO",detail:"No AAAA record returned. This is normal for an IPv4-only origin.",ms};
+      return {status:"WARN",detail:"NOERROR but no answer records were returned.",ms};
+    }
+    const values=answers.slice(0,5).map(x=>x.data).join(" · ");
+    return {status:"PASS",detail:values,ms};
+  }
+  async function runDnsCheck(provider,domain,type){
+    const label=provider+" DNS · "+domain+" · "+type;
+    try{const result=await dnsLookup(provider,domain,type);add(result.status,label,result.detail,result.ms);}
+    catch(error){add("WARN",label,"Resolver query failed or is blocked by this network/browser: "+(error.message||"unknown error"),null);}
+  }
+  async function runCdnCheck(label,url){
+    try{
+      const {response,ms}=await request(url,{method:"HEAD",mode:"cors"},6500);
+      add(response.ok?"PASS":"WARN",label,"HTTP "+response.status+" (optional SDK host; not the website origin)",ms);
+    }catch(error){add("WARN",label,"Unavailable or blocked by network/CORS. The app has an alternate CDN, but account features may be affected if both fail.",null);}
+  }
+  function buildReport(){
+    const pass=records.filter(x=>x.status==="PASS").length;
+    const warn=records.filter(x=>x.status==="WARN"||x.status==="INFO").length;
+    const fail=records.filter(x=>x.status==="FAIL").length;
+    const lines=[
+      "Einstein Minds R42 Network Check",
+      "Time: "+new Date().toISOString(),
+      "Origin: "+location.origin,
+      "Browser online hint: "+(navigator.onLine?"online":"offline"),
+      "WWW hostname: manual browser navigation required (open the Test www in a new tab link; cross-origin fetch is not used because of CORS).",
+      "Summary: "+pass+" pass · "+warn+" warnings/info · "+fail+" failures",
+      "Website origin and rewrite checks consume the complete response body (25-second limit), not just HTTP headers.",
+      ""
+    ];
+    for(const item of records)lines.push(item.status+" | "+item.title+" | "+item.detail+(item.ms===null?"":" | "+Math.round(item.ms)+" ms"));
+    return lines.join("\n");
+  }
+  async function run(){
+    $("run").disabled=true; $("copy").disabled=true; $("results").replaceChildren(); records.length=0;
+    $("summary").textContent="Running read-only checks…";
+    const routePath="/__einsteinminds_r42_route_probe__?r42="+Date.now();
+    const tasks=[
+      runHttpCheck("Website origin","/?r42_origin="+Date.now(),false),
+      runHttpCheck("Hostinger route fallback",routePath,true),
+      (async()=>{
+        const start=performance.now();
+        try{
+          const {response,ms}=await request(PROJECT_URL+"/auth/v1/health",{method:"GET",headers:{"apikey":PUBLISHABLE_KEY,"accept":"application/json"}},7000);
+          if(response.ok)add("PASS","Supabase Auth endpoint","HTTP "+response.status+" · project health endpoint responded",ms);
+          else add("WARN","Supabase Auth endpoint","HTTP "+response.status+" · host responded, but health endpoint did not return success",ms);
+        }catch(error){add("FAIL","Supabase Auth endpoint","Request failed or was blocked by DNS, TLS, routing, or browser CORS: "+(error.message||"unknown error"),performance.now()-start);}
+      })(),
+      runDnsCheck("Google",ROOT_DOMAIN,"A"),
+      runDnsCheck("Google",ROOT_DOMAIN,"AAAA"),
+      runDnsCheck("Google",ROOT_DOMAIN,"NS"),
+      runDnsCheck("Google","www."+ROOT_DOMAIN,"A"),
+      runDnsCheck("Cloudflare",ROOT_DOMAIN,"A"),
+      runDnsCheck("Cloudflare",ROOT_DOMAIN,"AAAA"),
+      runDnsCheck("Cloudflare",ROOT_DOMAIN,"NS"),
+      runDnsCheck("Cloudflare","www."+ROOT_DOMAIN,"A"),
+      runCdnCheck("jsDelivr SDK CDN","https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"),
+      runCdnCheck("unpkg SDK fallback","https://unpkg.com/@supabase/supabase-js@2.119.0/dist/umd/supabase.js")
+    ];
+    await Promise.all(tasks);
+    const pass=records.filter(x=>x.status==="PASS").length;
+    const warn=records.filter(x=>x.status==="WARN"||x.status==="INFO").length;
+    const fail=records.filter(x=>x.status==="FAIL").length;
+    $("summary").textContent="Completed: "+pass+" passed · "+warn+" warnings/info · "+fail+" failures. A public-resolver result is not a substitute for testing the affected ISP directly.";
+    $("report").textContent=buildReport(); $("reportPanel").hidden=false; $("copy").disabled=false; $("run").disabled=false;
+  }
+  $("run").addEventListener("click",run);
+  $("copy").addEventListener("click",async()=>{
+    const report=buildReport();
+    try{await navigator.clipboard.writeText(report);$("summary").textContent="Report copied. Paste it into your support conversation.";}
+    catch(_){$("reportPanel").hidden=false;$("report").focus();$("summary").textContent="Clipboard access was unavailable. Select and copy the report shown below.";}
+  });
+})();
+</script>
+</body>
+</html>
