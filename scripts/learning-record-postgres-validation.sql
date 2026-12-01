@@ -234,6 +234,12 @@ begin
     raise exception 'Atomic assessment completion RPC must be service-role only';
   end if;
 
+  if has_function_privilege('anon','public.issue_learning_assessment(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid)','EXECUTE')
+    or has_function_privilege('authenticated','public.issue_learning_assessment(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid)','EXECUTE')
+    or not has_function_privilege('service_role','public.issue_learning_assessment(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid)','EXECUTE') then
+    raise exception 'Atomic assessment issuance RPC must be service-role only';
+  end if;
+
   if not has_sequence_privilege('service_role','public.learning_record_consent_events_event_sequence_seq','USAGE')
     or has_sequence_privilege('authenticated','public.learning_record_consent_events_event_sequence_seq','USAGE')
     or has_sequence_privilege('anon','public.learning_record_consent_events_event_sequence_seq','USAGE') then
@@ -347,6 +353,116 @@ set consent_event_id = (
 )
 where user_id = '11111111-1111-4111-8111-111111111111'
   and thread_id = 'thread-provenance-test';
+
+-- Atomic issuance is serialized, consent checked, and compare-and-set protected.
+do $
+declare
+  v_consent_id uuid;
+  v_first_id uuid := '12121212-1212-4121-8121-121212121212';
+  v_second_id uuid := '13131313-1313-4131-8131-131313131313';
+  v_stale_id uuid := '14141414-1414-4141-8141-141414141414';
+  v_issued boolean;
+  v_returned_id uuid;
+begin
+  select id into v_consent_id
+  from public.learning_record_consent_events
+  where user_id = '11111111-1111-4111-8111-111111111111'
+    and decision = 'granted'
+  order by event_sequence desc limit 1;
+
+  select issued, assessment_id into v_issued, v_returned_id
+  from public.issue_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-issue',
+    v_first_id,
+    v_consent_id,
+    'mathematics',
+    'mathematics:multiplication',
+    'Multiplication',
+    'path-multiplication',
+    repeat('1',64),
+    repeat('2',64),
+    repeat('1',64),
+    false,
+    null
+  );
+  if v_issued is distinct from true or v_returned_id is distinct from v_first_id then
+    raise exception 'The first server assessment should be issued';
+  end if;
+
+  -- A second first-turn request cannot overwrite the first pending assessment.
+  select issued, assessment_id into v_issued, v_returned_id
+  from public.issue_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-issue',
+    v_second_id,
+    v_consent_id,
+    'mathematics',
+    'mathematics:multiplication',
+    'Multiplication',
+    'path-multiplication',
+    repeat('3',64),
+    repeat('4',64),
+    repeat('3',64),
+    false,
+    null
+  );
+  if v_issued is distinct from false then
+    raise exception 'A concurrent first-turn issuance must not overwrite an active assessment';
+  end if;
+
+  -- The request that owns the previous pending assessment may replace it only
+  -- after the old request lease is clear and it names the exact superseded ID.
+  select issued, assessment_id into v_issued, v_returned_id
+  from public.issue_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-issue',
+    v_second_id,
+    v_consent_id,
+    'mathematics',
+    'mathematics:multiplication',
+    'Multiplication',
+    'path-multiplication',
+    repeat('3',64),
+    repeat('4',64),
+    repeat('3',64),
+    false,
+    v_first_id
+  );
+  if v_issued is distinct from true or v_returned_id is distinct from v_second_id then
+    raise exception 'A valid superseding assessment should replace its prior pending check';
+  end if;
+
+  select issued into v_issued
+  from public.issue_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-issue',
+    v_stale_id,
+    v_consent_id,
+    'mathematics',
+    'mathematics:multiplication',
+    'Multiplication',
+    'path-multiplication',
+    repeat('5',64),
+    repeat('6',64),
+    repeat('5',64),
+    false,
+    v_first_id
+  );
+  if v_issued is distinct from false then
+    raise exception 'A stale supersedes ID must not replace the current pending assessment';
+  end if;
+
+  if not exists (
+    select 1 from public.learning_assessment_sessions
+    where user_id = '11111111-1111-4111-8111-111111111111'
+      and thread_id = 'thread-provenance-issue'
+      and assessment_id = v_second_id
+      and status = 'active'
+  ) then
+    raise exception 'The winning assessment must remain current after rejected concurrent issuance';
+  end if;
+end $;
 
 -- Seed a separate no-support assessment for the independent branch.
 insert into public.learning_assessment_sessions (
