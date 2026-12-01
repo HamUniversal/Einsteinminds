@@ -883,10 +883,24 @@ Deno.serve(async(req:Request)=>{
                   activeAssessment.support_seen===true || hasAssessmentResult
                 );
               }
-              const {error:issueError}=await serverDb.from("learning_assessment_sessions")
-                .upsert(nextAssessment,{onConflict:"user_id,thread_id"});
-              if(issueError){
-                console.warn("Tutor assessment issuance skipped",{requestId,code:issueError.code});
+              const {data:issueRows,error:issueError}=await serverDb.rpc("issue_learning_assessment",{
+                p_user_id:nextAssessment.user_id,
+                p_thread_id:nextAssessment.thread_id,
+                p_assessment_id:nextAssessment.assessment_id,
+                p_consent_event_id:nextAssessment.consent_event_id,
+                p_subject_area:nextAssessment.subject_area,
+                p_concept_key:nextAssessment.concept_key,
+                p_concept:nextAssessment.concept,
+                p_path_id:nextAssessment.path_id,
+                p_question_sha256:nextAssessment.question_sha256,
+                p_assessment_key:nextAssessment.assessment_key,
+                p_context_key:nextAssessment.context_key,
+                p_support_seen:nextAssessment.support_seen,
+                p_supersedes_assessment_id:activeAssessment?.assessment_id||null
+              });
+              const issued=Array.isArray(issueRows)?issueRows[0]:issueRows;
+              if(issueError || issued?.issued!==true || issued?.assessment_id!==nextAssessment.assessment_id){
+                console.warn("Tutor assessment issuance was rejected or could not be confirmed",{requestId,code:issueError?.code||"ASSESSMENT_ISSUE_NOT_CONFIRMED"});
               }
             }
           }
