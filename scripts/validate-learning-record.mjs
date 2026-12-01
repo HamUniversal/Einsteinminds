@@ -6,6 +6,7 @@ import {
   extractFinalTutorQuestion,
   hmacSha256,
   isExplicitTutorSupportRequest,
+  shouldCarryTutorAssessmentSupport,
   tutorAssessmentQuestionMatches,
   tutorAssessmentResultMatches,
   fetchProjectionHistory,
@@ -238,6 +239,18 @@ assert.equal(tutorAssessmentResultMatches(issuedAssessment, {
 }), false);
 assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\n" + firstQuestion, lifecycleFingerprintKey), true);
 assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\n" + firstQuestion, "wrong-fingerprint-key"), false);
+assert.equal(await shouldCarryTutorAssessmentSupport(
+  issuedAssessment, "Multiplication means equal groups.\n" + firstQuestion,
+  lifecycleFingerprintKey, true,
+), true, "A repeated supported question carries its support state.");
+assert.equal(await shouldCarryTutorAssessmentSupport(
+  issuedAssessment, "Try a new example.\nWhat is 9 multiplied by 4?",
+  lifecycleFingerprintKey, true,
+), false, "A genuinely new question begins a fresh support window.");
+assert.equal(await shouldCarryTutorAssessmentSupport(
+  issuedAssessment, "Multiplication means equal groups.\n" + firstQuestion,
+  lifecycleFingerprintKey, false,
+), false, "An unsupported previous attempt does not inherit support.");
 assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\nWhat is 8 divided by 3?", lifecycleFingerprintKey), false);
 assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation without the issued check.", lifecycleFingerprintKey), false);
 
