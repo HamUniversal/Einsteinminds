@@ -505,6 +505,7 @@ assert.ok(agentSource.includes("priorAssessmentQuestionVerified"), "The prior as
 assert.ok(agentSource.includes("shouldCarryTutorAssessmentSupport"), "Support carries forward only when the exact same question is reissued.");
 assert.ok(agentSource.includes("learningStateUpdated && extracted.learningState"), "A fresh tutor-state marker is required before issuing a new check.");
 assert.ok(agentSource.includes('.eq("request_lock_token",activeAssessment.request_lock_token)'), "Support writes must own the current assessment lease.");
+assert.ok(agentSource.includes('.gt("request_lock_expires_at",supportAt)'), "Support writes must hold an unexpired assessment lease.");
 assert.ok(agentSource.includes("finalConsentState.event?.id!==assessmentConsentEventId"), "Consent is revalidated after model generation.");
 assert.ok(!agentSource.includes('.from("learning_evidence_events").insert(evidenceEvent)'), "Tutor evidence is not appended outside the atomic completion RPC.");
 assert.ok(frontendSource.includes('thread_id: tutoring ? state.activeAskThreadId : undefined'));
