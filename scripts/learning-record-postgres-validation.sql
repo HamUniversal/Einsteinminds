@@ -57,6 +57,83 @@ insert into public.learning_record_consent_events (
   '33333333-3333-4333-8333-333333333333',
   '55555555-5555-4555-8555-555555555555',1
 );
+insert into public.learning_assessment_sessions (
+  user_id, thread_id, assessment_id, consent_event_id, subject_area, concept_key,
+  concept, question_sha256, assessment_key, context_key, support_seen, status
+)
+select
+  '11111111-1111-4111-8111-111111111111',
+  'thread-provenance-test',
+  '66666666-6666-4666-8666-666666666666',
+  id,
+  'mathematics',
+  'mathematics:multiplication',
+  'Multiplication',
+  repeat('b',64),
+  repeat('c',64),
+  repeat('b',64),
+  false,
+  'active'
+from public.learning_record_consent_events
+where user_id = '11111111-1111-4111-8111-111111111111'
+  and decision = 'granted'
+order by event_sequence desc
+limit 1;
+do $$
+declare claimed_rows integer;
+begin
+  update public.learning_assessment_sessions
+  set request_lock_token = '77777777-7777-4777-8777-777777777777',
+      request_lock_expires_at = now() + interval '3 minutes',
+      updated_at = now()
+  where user_id = '11111111-1111-4111-8111-111111111111'
+    and thread_id = 'thread-provenance-test'
+    and status = 'active'
+    and (request_lock_token is null or request_lock_expires_at < now());
+  get diagnostics claimed_rows = row_count;
+  if claimed_rows <> 1 then
+    raise exception 'The first request should atomically claim an unlocked assessment';
+  end if;
+
+  update public.learning_assessment_sessions
+  set request_lock_token = '88888888-8888-4888-8888-888888888888',
+      request_lock_expires_at = now() + interval '3 minutes',
+      updated_at = now()
+  where user_id = '11111111-1111-4111-8111-111111111111'
+    and thread_id = 'thread-provenance-test'
+    and status = 'active'
+    and (request_lock_token is null or request_lock_expires_at < now());
+  get diagnostics claimed_rows = row_count;
+  if claimed_rows <> 0 then
+    raise exception 'A concurrent request must not claim an unexpired assessment lock';
+  end if;
+
+  update public.learning_assessment_sessions
+  set request_lock_expires_at = now() - interval '1 second'
+  where user_id = '11111111-1111-4111-8111-111111111111'
+    and thread_id = 'thread-provenance-test';
+
+  update public.learning_assessment_sessions
+  set request_lock_token = '99999999-9999-4999-8999-999999999999',
+      request_lock_expires_at = now() + interval '3 minutes',
+      updated_at = now()
+  where user_id = '11111111-1111-4111-8111-111111111111'
+    and thread_id = 'thread-provenance-test'
+    and status = 'active'
+    and (request_lock_token is null or request_lock_expires_at < now());
+  get diagnostics claimed_rows = row_count;
+  if claimed_rows <> 1 then
+    raise exception 'An expired assessment lock must be recoverable';
+  end if;
+end $$;
+
+update public.learning_assessment_sessions
+set support_seen = true, request_lock_token = null,
+    request_lock_expires_at = null, updated_at = now()
+where user_id = '11111111-1111-4111-8111-111111111111'
+  and thread_id = 'thread-provenance-test'
+  and request_lock_token = '99999999-9999-4999-8999-999999999999';
+
 reset role;
 
 -- Verify the latest consent event follows server-assigned event order.
@@ -74,14 +151,16 @@ end $$;
 
 -- Verify minimum grants and append-only privileges.
 do $$
-declare evidence_rls boolean; consent_rls boolean;
+declare evidence_rls boolean; consent_rls boolean; assessment_rls boolean;
 begin
   select relrowsecurity into evidence_rls from pg_class
-    where oid = 'public.learning_evidence_events'::regclass;
+      outcome,independence,independence_basis,support_level,assessment_key,attempt_key,source
   select relrowsecurity into consent_rls from pg_class
     where oid = 'public.learning_record_consent_events'::regclass;
-  if evidence_rls is distinct from true or consent_rls is distinct from true then
-    raise exception 'RLS must be enabled on both R42 tables';
+      'mathematics:fraud','Fraud','check_assessed','correct','independent','tutor_model_assessment','none',
+    where oid = 'public.learning_assessment_sessions'::regclass;
+  if evidence_rls is distinct from true or consent_rls is distinct from true or assessment_rls is distinct from true then
+    raise exception 'RLS must be enabled on all R42 learning-record tables';
   end if;
 
   if not has_table_privilege('authenticated','public.learning_evidence_events','SELECT')
@@ -113,6 +192,37 @@ begin
     or has_table_privilege('service_role','public.learning_record_consent_events','TRUNCATE') then
     raise exception 'Service role consent privileges are not append-only';
   end if;
+  if has_table_privilege('authenticated','public.learning_assessment_sessions','SELECT')
+    or has_table_privilege('authenticated','public.learning_assessment_sessions','INSERT')
+    or has_table_privilege('authenticated','public.learning_assessment_sessions','UPDATE')
+    or has_table_privilege('authenticated','public.learning_assessment_sessions','DELETE')
+    or has_table_privilege('anon','public.learning_assessment_sessions','SELECT')
+    or has_table_privilege('anon','public.learning_assessment_sessions','INSERT') then
+    raise exception 'Client roles must have no assessment-session access';
+  end if;
+  if not has_table_privilege('service_role','public.learning_assessment_sessions','SELECT')
+    or not has_table_privilege('service_role','public.learning_assessment_sessions','INSERT')
+    or not has_table_privilege('service_role','public.learning_assessment_sessions','UPDATE')
+    or has_table_privilege('service_role','public.learning_assessment_sessions','DELETE')
+    or has_table_privilege('service_role','public.learning_assessment_sessions','TRUNCATE') then
+    raise exception 'Assessment sessions must be server-managed without client access or deletion';
+  end if;
+  if not exists (
+    select 1 from public.learning_assessment_sessions
+    where user_id = '11111111-1111-4111-8111-111111111111'
+      and thread_id = 'thread-provenance-test'
+      and support_seen = true
+      and status = 'active'
+  ) then
+    raise exception 'Server must be able to record an intervening tutor-support event';
+  end if;
+
+  if has_function_privilege('anon','public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)','EXECUTE')
+    or has_function_privilege('authenticated','public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)','EXECUTE')
+    or not has_function_privilege('service_role','public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)','EXECUTE') then
+    raise exception 'Atomic assessment completion RPC must be service-role only';
+  end if;
+
   if not has_sequence_privilege('service_role','public.learning_record_consent_events_event_sequence_seq','USAGE')
     or has_sequence_privilege('authenticated','public.learning_record_consent_events_event_sequence_seq','USAGE')
     or has_sequence_privilege('anon','public.learning_record_consent_events_event_sequence_seq','USAGE') then
@@ -154,10 +264,10 @@ begin
   begin
     insert into public.learning_evidence_events (
       user_id,thread_id,subject_area,concept_key,concept,event_type,
-      outcome,independence,independence_basis,support_level,assessment_key,attempt_key,source
+      outcome,independence,support_level,assessment_key,attempt_key,source
     ) values (
       '11111111-1111-4111-8111-111111111111','browser-write','mathematics',
-      'mathematics:fraud','Fraud','check_assessed','correct','independent','tutor_model_assessment','none',
+      'mathematics:fraud','Fraud','check_assessed','correct','independent','none',
       'browser-assessment','browser-attempt','tutor_check'
     );
     raise exception 'Browser evidence insert unexpectedly succeeded';
@@ -167,7 +277,174 @@ begin
 end $$;
 reset role;
 
+-- Atomic completion tests run as the server role after the browser RLS checks.
+set role service_role;
+
+-- Re-grant consent after the earlier withdrawal-order test, then bind test
+-- sessions to this newest event just as the Edge Function would.
+insert into public.learning_record_consent_events (
+  user_id, actor_user_id, actor_type, decision, purpose,
+  consent_policy_version, notice_sha256, eligibility_policy_version,
+  eligibility_reference_id, idempotency_key, schema_version
+) values (
+  '11111111-1111-4111-8111-111111111111',
+  '11111111-1111-4111-8111-111111111111',
+  'self','granted','longitudinal_learning_evidence',
+  'r42-learning-record-v1',repeat('a',64),'r42-eligibility-v1',
+  '33333333-3333-4333-8333-333333333333',
+  '77777777-7777-4777-8777-777777777779',1
+);
+
+update public.learning_assessment_sessions
+set consent_event_id = (
+  select id from public.learning_record_consent_events
+  where user_id = '11111111-1111-4111-8111-111111111111'
+    and decision = 'granted'
+  order by event_sequence desc limit 1
+)
+where user_id = '11111111-1111-4111-8111-111111111111'
+  and thread_id = 'thread-provenance-test';
+
+-- Seed a separate no-support assessment for the independent branch.
+insert into public.learning_assessment_sessions (
+  user_id, thread_id, assessment_id, consent_event_id, subject_area, concept_key,
+  concept, path_id, question_sha256, assessment_key, context_key, support_seen, status
+)
+select
+  '11111111-1111-4111-8111-111111111111',
+  'thread-provenance-independent',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  id,
+  'mathematics',
+  'mathematics:multiplication',
+  'Multiplication',
+  'path-multiplication',
+  repeat('a',64),
+  repeat('b',64),
+  repeat('a',64),
+  false,
+  'active'
+from public.learning_record_consent_events
+where user_id = '11111111-1111-4111-8111-111111111111'
+  and decision = 'granted'
+order by event_sequence
+limit 1;
+
+-- Claim the supported test assessment. A wrong token must not create evidence.
+update public.learning_assessment_sessions
+set request_lock_token = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    request_lock_expires_at = now() + interval '3 minutes'
+where user_id = '11111111-1111-4111-8111-111111111111'
+  and thread_id = 'thread-provenance-test'
+  and status = 'active';
+
+do $$
+declare event_count integer;
+begin
+  select count(*) into event_count
+  from public.complete_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-test',
+    '66666666-6666-4666-8666-666666666666',
+    'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+    'correct',
+    repeat('d',64)
+  );
+  if event_count <> 0 then
+    raise exception 'A wrong request lock must not complete an assessment';
+  end if;
+  if exists (
+    select 1 from public.learning_evidence_events
+    where user_id = '11111111-1111-4111-8111-111111111111'
+      and attempt_key = repeat('d',64)
+  ) then
+    raise exception 'A wrong request lock must not append evidence';
+  end if;
+end $$;
+
+-- Supported assessments remain supported in the evidence event.
+do $$
+declare v_event_id uuid; v_completed boolean;
+begin
+  select event_id, completed into v_event_id, v_completed
+  from public.complete_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-test',
+    '66666666-6666-4666-8666-666666666666',
+    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    'correct',
+    repeat('e',64)
+  );
+  if v_event_id is null or v_completed is distinct from true then
+    raise exception 'Supported assessment should complete atomically';
+  end if;
+  if not exists (
+    select 1 from public.learning_evidence_events
+    where id = v_event_id and independence = 'supported' and support_level = 'unknown'
+  ) then
+    raise exception 'Supported outcome must not be recorded as independent';
+  end if;
+  if not exists (
+    select 1 from public.learning_assessment_sessions
+    where thread_id = 'thread-provenance-test' and status = 'completed'
+      and request_lock_token is null and request_lock_expires_at is null
+  ) then
+    raise exception 'Completion must clear the lock and close the session';
+  end if;
+end $$;
+
+-- Claim the independent test session and verify atomic completion.
+update public.learning_assessment_sessions
+set request_lock_token = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    request_lock_expires_at = now() + interval '3 minutes'
+where user_id = '11111111-1111-4111-8111-111111111111'
+  and thread_id = 'thread-provenance-independent'
+  and status = 'active';
+
+do $$
+declare v_event_id uuid; v_completed boolean; duplicate_count integer;
+begin
+  select event_id, completed into v_event_id, v_completed
+  from public.complete_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-independent',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    'correct',
+    repeat('b',64)
+  );
+  if v_event_id is null or v_completed is distinct from true then
+    raise exception 'Independent assessment should complete atomically';
+  end if;
+  if not exists (
+    select 1 from public.learning_evidence_events
+    where id = v_event_id and independence = 'independent' and support_level = 'none'
+  ) then
+    raise exception 'No-support outcome must be recorded with the verified session state';
+  end if;
+
+  select count(*) into duplicate_count
+  from public.complete_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-independent',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    'correct',
+    repeat('b',64)
+  );
+  if duplicate_count <> 0 then
+    raise exception 'A completed assessment must not be replayed';
+  end if;
+  if (select count(*) from public.learning_evidence_events
+      where user_id = '11111111-1111-4111-8111-111111111111'
+        and attempt_key = repeat('b',64)) <> 1 then
+    raise exception 'Assessment replay must not duplicate evidence';
+  end if;
+end $$;
+
+reset role;
+
 -- Direct client access to the consent ledger is separately verified by
 -- explicit has_table_privilege checks above for anon and authenticated roles.
 
-select 'R42 PostgreSQL schema, RLS, append-only and consent ordering checks passed.' as result;
+select 'R42 PostgreSQL schema, RLS, append-only, assessment locking and atomic completion checks passed.' as result;

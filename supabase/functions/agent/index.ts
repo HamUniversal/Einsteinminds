@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildTutorEvidenceEvent, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility } from "../_shared/learning-evidence.js";
+import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, sha256, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -437,6 +437,24 @@ function extractTutorLearningState(rawReply: string, previous: unknown) {
 Deno.serve(async(req:Request)=>{
   const requestId=crypto.randomUUID();
   const origin=req.headers.get("Origin");
+  let assessmentLockContext:any=null;
+  let assessmentLockMustExpire=false;
+  const releaseAssessmentLock=async()=>{
+    const lock=assessmentLockContext;
+    if(!lock || assessmentLockMustExpire) return;
+    try{
+      const {error}=await lock.db.from("learning_assessment_sessions")
+        .update({request_lock_token:null,request_lock_expires_at:null,updated_at:new Date().toISOString()})
+        .eq("user_id",lock.userId)
+        .eq("thread_id",lock.threadId)
+        .eq("assessment_id",lock.assessmentId)
+        .eq("request_lock_token",lock.token);
+      if(!error) assessmentLockContext=null;
+      else console.warn("Tutor assessment lock release deferred to expiry",{requestId,code:error.code});
+    }catch(lockReleaseError){
+      console.warn("Tutor assessment lock release deferred to expiry",{requestId,error:String(lockReleaseError).slice(0,120)});
+    }
+  };
   const respond=(data:Record<string,unknown>,status=200)=>json(data,status,requestId,origin);
   if(!isAllowedOrigin(origin)) return respond({error:"Origin not allowed.",code:"ORIGIN_NOT_ALLOWED"},403);
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors(origin)});
@@ -542,8 +560,84 @@ Deno.serve(async(req:Request)=>{
     const repairRequest=mode==="teach" && body?.repair_request===true;
     const repairTarget=repairRequest ? normalizeTutorMisconceptions([body?.repair_target])?.[0] || null : null;
     const masteryContext=mode==="teach" ? masteryContextOf(body?.mastery_context) : [];
+    const threadId=text(body?.thread_id,128);
+    let assessmentConsentEventId="";
+    let assessmentStateAvailable=false;
+    let activeAssessment:any=null;
+    let priorAssessmentQuestionVerified=false;
+    if(threadId && hasTrustedLearningRecordEligibility(user)){
+      try{
+        const consentState=await getLatestLearningRecordConsent(serverDb,user);
+        if(consentState.error){
+          console.warn("Tutor assessment provenance unavailable; consent status could not be verified",{requestId,code:consentState.error.code});
+          return respond({error:"Einstein could not verify the learning-record permission needed to protect this assessment. Please retry.",code:"ASSESSMENT_PROVENANCE_UNAVAILABLE"},503);
+        }else if(consentState.enabled && consentState.event?.id){
+          assessmentConsentEventId=consentState.event.id;
+          const {data:assessmentState,error:assessmentStateError}=await serverDb
+            .from("learning_assessment_sessions")
+            .select("user_id,thread_id,assessment_id,consent_event_id,subject_area,concept_key,concept,path_id,question_sha256,assessment_key,context_key,support_seen,status,request_lock_token,request_lock_expires_at,issued_at,updated_at,answered_at")
+            .eq("user_id",user.id)
+            .eq("thread_id",threadId)
+            .eq("consent_event_id",assessmentConsentEventId)
+            .eq("status","active")
+            .maybeSingle();
+          if(assessmentStateError){
+            console.warn("Tutor assessment provenance unavailable; session lookup failed",{requestId,code:assessmentStateError.code});
+            return respond({error:"Einstein could not verify the current assessment state. Please retry.",code:"ASSESSMENT_PROVENANCE_UNAVAILABLE"},503);
+          }else{
+            assessmentStateAvailable=true;
+            activeAssessment=assessmentState||null;
+            if(activeAssessment){
+              const lockToken=crypto.randomUUID();
+              const lockStartedAt=new Date();
+              const lockExpiresAt=new Date(lockStartedAt.getTime()+180000).toISOString();
+              const {data:lockedAssessment,error:lockError}=await serverDb
+                .from("learning_assessment_sessions")
+                .update({
+                  request_lock_token:lockToken,
+                  request_lock_expires_at:lockExpiresAt,
+                  updated_at:lockStartedAt.toISOString()
+                })
+                .eq("user_id",user.id)
+                .eq("thread_id",threadId)
+                .eq("assessment_id",activeAssessment.assessment_id)
+                .eq("status","active")
+                .or("request_lock_token.is.null,request_lock_expires_at.lt."+lockStartedAt.toISOString())
+                .select("assessment_id")
+                .maybeSingle();
+              if(lockError){
+                console.warn("Tutor assessment lock unavailable; stopping this turn to preserve evidence integrity",{requestId,code:lockError.code});
+                return respond({error:"Einstein could not safely reserve this assessment. Please retry.",code:"ASSESSMENT_LOCK_UNAVAILABLE"},503);
+              }else if(!lockedAssessment){
+                return respond({
+                  error:"An Einstein Tutor response is already being processed for this lesson. Please wait for it to finish, then try again.",
+                  code:"TUTOR_TURN_IN_PROGRESS"
+                },409,requestId);
+              }else{
+                activeAssessment={...activeAssessment,request_lock_token:lockToken};
+                assessmentLockContext={
+                  db:serverDb,userId:user.id,threadId,
+                  assessmentId:activeAssessment.assessment_id,token:lockToken
+                };
+                const priorAssistantMessage=Array.isArray(body?.history)
+                  ? [...body.history].reverse().find((item:any)=>item?.role==="assistant")
+                  : null;
+                priorAssessmentQuestionVerified=await tutorAssessmentQuestionMatches(
+                  activeAssessment,
+                  text(priorAssistantMessage?.content,18000)
+                );
+              }
+            }
+          }
+        }
+      }catch(assessmentStateFailure){
+        await releaseAssessmentLock();
+        console.warn("Tutor assessment provenance lookup failed; stopping this turn",{requestId,error:String(assessmentStateFailure).slice(0,160)});
+        return respond({error:"Einstein could not verify the current assessment state. Please retry.",code:"ASSESSMENT_PROVENANCE_UNAVAILABLE"},503);
+      }
+    }
     const base=(Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1").replace(/\/+$/,"");
-    if(!/^https:\/\//i.test(base)) return respond({error:"The AI provider configuration is invalid.",code:"AI_PROVIDER_CONFIG"},503,requestId);
+    if(!/^https:\/\//i.test(base)) { await releaseAssessmentLock(); return respond({error:"The AI provider configuration is invalid.",code:"AI_PROVIDER_CONFIG"},503,requestId); }
     const model=await chooseModel(base,key,"",prompt,mode);
     const rolePlayContextCandidate=mode==="teach" && (isR39RolePlayTask(prompt) || (Array.isArray(body?.history) && body.history.slice(-8).some((m:any)=>m?.role==="user" && isR39RolePlayTask(text(m.content,1800)))));
     const r41SelfRegulatedLearningTask=mode==="teach" && isR41SelfRegulatedLearningTask(prompt);
@@ -665,6 +759,7 @@ Deno.serve(async(req:Request)=>{
         :providerStatus===413 && /tokens per minute|TPM/i.test(detail)
         ?"This tutoring request exceeded the AI provider's current token capacity. Try a shorter conversation or start a new chat."
         :"Ask Einstein could not get a response from its AI provider. Please try again shortly.";
+      await releaseAssessmentLock();
       return respond({error,code:"AI_PROVIDER_ERROR",provider_status:providerStatus,demo:false},status,requestId);
     }
     let payload=await response.json();
@@ -694,36 +789,107 @@ Deno.serve(async(req:Request)=>{
     const extracted=mode==="teach" ? extractTutorLearningState(rawReply,tutorState) : {reply:rawReply,learningState:null};
     const learningStateUpdated = "updated" in extracted && extracted.updated === true;
     const reply=cleanTutorReply(extracted.reply);
-    if(!reply) return respond({error:"The AI provider returned an empty answer. Please try again.",code:"EMPTY_COMPLETION",demo:false},502,requestId);
-    if(mode==="teach" && learningStateUpdated && extracted.learningState && hasTrustedLearningRecordEligibility(user)){
+    if(!reply) { await releaseAssessmentLock(); return respond({error:"The AI provider returned an empty answer. Please try again.",code:"EMPTY_COMPLETION",demo:false},502,requestId); }
+    if(threadId && assessmentStateAvailable && assessmentConsentEventId){
       try{
-        const consentState=await getLatestLearningRecordConsent(serverDb,user);
-        if(consentState.error){
-          console.warn("Tutor evidence append skipped; consent status unavailable",{requestId,code:consentState.error.code});
-        }else if(consentState.enabled){
-          const priorQuestion=[...history].reverse().find((item:any)=>item.role==="assistant")?.content||"";
-          const evidenceEvent=await buildTutorEvidenceEvent({
-            userId:user.id,
-            threadId:body?.thread_id,
-            prompt,
-            priorQuestion,
-            learningState:extracted.learningState
-          });
-          if(evidenceEvent){
-            const {error:evidenceError}=await serverDb.from("learning_evidence_events").insert(evidenceEvent);
-            if(evidenceError && evidenceError.code !== "23505"){
-              console.warn("Tutor evidence append skipped",{requestId,code:evidenceError.code});
+        // Re-check consent after the model call so a withdrawal during this
+        // request prevents both lifecycle writes and evidence append.
+        const finalConsentState=await getLatestLearningRecordConsent(serverDb,user);
+        if(finalConsentState.error
+          || !finalConsentState.enabled
+          || finalConsentState.event?.id!==assessmentConsentEventId){
+          console.warn("Tutor evidence lifecycle skipped; consent changed or could not be verified",{requestId,code:finalConsentState.error?.code||"CONSENT_CHANGED"});
+          if(finalConsentState.error) assessmentLockMustExpire=true;
+          else await releaseAssessmentLock();
+        }else{
+          const hasAssessmentResult=mode==="teach"
+            && learningStateUpdated
+            && priorAssessmentQuestionVerified
+            && tutorAssessmentResultMatches(activeAssessment,extracted.learningState);
+          let assessmentCompleted=false;
+          let assessmentSupportRecorded=!activeAssessment;
+
+          if(activeAssessment && hasAssessmentResult){
+            const attemptKey=await sha256("r42-tutor-assessment|"+user.id+"|"+activeAssessment.assessment_id);
+            const {data:completionRows,error:completionError}=await serverDb.rpc("complete_learning_assessment",{
+              p_user_id:user.id,
+              p_thread_id:threadId,
+              p_assessment_id:activeAssessment.assessment_id,
+              p_lock_token:activeAssessment.request_lock_token,
+              p_outcome:extracted.learningState.lastCheck,
+              p_attempt_key:attemptKey
+            });
+            if(completionError){
+              assessmentLockMustExpire=true;
+              console.warn("Tutor assessment atomic completion failed",{requestId,code:completionError.code});
+            }else{
+              const completion=Array.isArray(completionRows)?completionRows[0]:completionRows;
+              if(completion?.completed===true){
+                assessmentCompleted=true;
+                assessmentLockContext=null;
+              }else{
+                assessmentLockMustExpire=true;
+                console.warn("Tutor assessment completion rejected; request lease is no longer current",{requestId});
+              }
+            }
+          }else if(activeAssessment){
+            // Any intervening server-generated tutor turn is treated as support.
+            // This intentionally over-classifies borderline turns rather than
+            // falsely declaring an attempt independent.
+            const supportAt=new Date().toISOString();
+            const {error:supportError}=await serverDb.from("learning_assessment_sessions")
+              .update({support_seen:true,updated_at:supportAt,request_lock_token:null,request_lock_expires_at:null})
+              .eq("user_id",user.id)
+              .eq("thread_id",threadId)
+              .eq("assessment_id",activeAssessment.assessment_id)
+              .eq("status","active")
+              .eq("request_lock_token",activeAssessment.request_lock_token);
+            if(!supportError) {
+              activeAssessment.support_seen=true;
+              assessmentSupportRecorded=true;
+              assessmentLockContext=null;
+            }else {
+              assessmentLockMustExpire=true;
+              console.warn("Tutor support provenance update failed",{requestId,code:supportError.code});
+            }
+          }
+
+          // Issue a pending check only from a final question actually delivered
+          // by a successful teach-mode response and a valid tutor state.
+          // Never replace a matched attempt when its evidence write failed.
+          if(mode==="teach" && extracted.learningState
+            && (!activeAssessment || assessmentCompleted || assessmentSupportRecorded)){
+            const nextAssessment=await buildTutorAssessmentSession({
+              userId:user.id,
+              threadId,
+              consentEventId:assessmentConsentEventId,
+              learningState:extracted.learningState,
+              reply
+            });
+            if(nextAssessment){
+              if(activeAssessment && activeAssessment.concept_key===nextAssessment.concept_key){
+                nextAssessment.support_seen=activeAssessment.support_seen===true || hasAssessmentResult;
+              }
+              const {error:issueError}=await serverDb.from("learning_assessment_sessions")
+                .upsert(nextAssessment,{onConflict:"user_id,thread_id"});
+              if(issueError){
+                console.warn("Tutor assessment issuance skipped",{requestId,code:issueError.code});
+              }
             }
           }
         }
       }catch(evidenceFailure){
-        console.warn("Tutor evidence append failed; preserving tutor response",{requestId,error:String(evidenceFailure).slice(0,160)});
+        assessmentLockMustExpire=true;
+        console.warn("Tutor evidence lifecycle update failed; preserving tutor response",{requestId,error:String(evidenceFailure).slice(0,160)});
       }
     }
+    await releaseAssessmentLock();
     return respond({demo:false,provider:"groq",model:modelUsed,reply,learning_state:extracted.learningState,learning_state_updated:learningStateUpdated,resources,resource_search_status:searchStatus||undefined,account:quotaInfo,usage:payload?.usage?{
       prompt_tokens:payload.usage.prompt_tokens,completion_tokens:payload.usage.completion_tokens,total_tokens:payload.usage.total_tokens
     }:undefined},200,requestId);
   } catch(error) {
+    assessmentLockMustExpire=false;
+    await releaseAssessmentLock();
     const timeout=error instanceof Error&&(error.name==="AbortError"||error.name==="TimeoutError");
     console.error("Ask Einstein request failed",{requestId,error:String(error).slice(0,300)});
     return respond({error:timeout?"Einstein is taking longer than expected. Please try again.":"Ask Einstein encountered a temporary error. Please try again.",code:timeout?"AI_TIMEOUT":"INTERNAL_ERROR",demo:false},timeout?504:500,requestId);

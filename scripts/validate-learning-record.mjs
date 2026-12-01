@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import {
   buildTutorEvidenceEvent,
+  buildTutorAssessmentSession,
+  buildServerVerifiedTutorEvidenceEvent,
+  extractFinalTutorQuestion,
+  tutorAssessmentQuestionMatches,
+  tutorAssessmentResultMatches,
   fetchProjectionHistory,
   getLatestLearningRecordConsent,
   hasTrustedLearningRecordConsent,
@@ -139,10 +144,9 @@ const event = await buildTutorEvidenceEvent(base);
 assert.ok(event, "A valid assessed check creates an event.");
 assert.equal(event.user_id, "user-1");
 assert.equal(event.thread_id, "thread-a");
-assert.equal(event.independence, "independent");
-assert.equal(event.independence_basis, "tutor_model_assessment",
-  "The independence source is a tutor-model assessment, not independent human/server verification.");
-assert.equal(event.support_level, "none");
+assert.equal(event.independence, "unknown", "An AI-authored independence marker is not provenance.");
+assert.equal(event.independence_basis, "unknown");
+assert.equal(event.support_level, "unknown");
 assert.equal(event.outcome, "correct");
 assert.ok(!("prompt" in event) && !("priorQuestion" in event) && !("evidence_note" in event), "Raw learner answer, tutor question and evidence prose are not stored.");
 assert.equal(event.attempt_key.length, 64);
@@ -164,16 +168,102 @@ assert.equal(await buildTutorEvidenceEvent({
 assert.equal(await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, lastCheck: "not_assessed" } }), null);
 
 const partial = await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, lastCheck: "partial", independentCheck: true } });
-assert.equal(partial.independence, "independent", "Independence is separate from correctness, including a partial result.");
-assert.equal(partial.independence_basis, "tutor_model_assessment");
-assert.equal(partial.support_level, "none");
+assert.equal(partial.independence, "unknown", "A model claim cannot prove an unaided partial response.");
+assert.equal(partial.independence_basis, "unknown");
+assert.equal(partial.support_level, "unknown");
 const independentIncorrect = await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, lastCheck: "incorrect", independentCheck: true } });
-assert.equal(independentIncorrect.independence, "independent", "An unaided incorrect response remains independent evidence of the current learning state.");
-assert.equal(independentIncorrect.independence_basis, "tutor_model_assessment");
-assert.equal(independentIncorrect.support_level, "none");
+assert.equal(independentIncorrect.independence, "unknown", "A model claim cannot prove an unaided incorrect response.");
+assert.equal(independentIncorrect.independence_basis, "unknown");
+assert.equal(independentIncorrect.support_level, "unknown");
 const supported = await buildTutorEvidenceEvent({ ...base, learningState: { ...base.learningState, independentCheck: false } });
 assert.equal(supported.independence, "unknown", "Unknown support is not silently upgraded to supported or independent.");
 assert.equal(supported.independence_basis, "unknown");
+
+const lifecycleUser = "11111111-1111-4111-8111-111111111111";
+const lifecycleThread = "thread-lifecycle-1";
+const lifecycleConsent = "22222222-2222-4222-8222-222222222222";
+const firstQuestion = "What is 8 multiplied by 3?";
+assert.equal(extractFinalTutorQuestion("A short explanation.\n" + firstQuestion), firstQuestion);
+assert.equal(extractFinalTutorQuestion("A worked example without a check."), "");
+assert.equal(extractFinalTutorQuestion("Question one?\nQuestion two?"), "");
+
+const issuedAssessment = await buildTutorAssessmentSession({
+  userId: lifecycleUser,
+  threadId: lifecycleThread,
+  consentEventId: lifecycleConsent,
+  learningState: {
+    subjectArea: "mathematics",
+    currentConcept: "Multiplication",
+    learningPath: { pathId: "path-multiplication" },
+    assessedConcept: "",
+    lastCheck: "not_assessed",
+  },
+  reply: "Multiplication means equal groups.\n" + firstQuestion,
+});
+assert.ok(issuedAssessment, "A server-generated final check question creates a pending assessment.");
+assert.equal(issuedAssessment.status, "active");
+assert.equal(issuedAssessment.support_seen, false);
+assert.equal(issuedAssessment.concept_key, "mathematics:multiplication");
+assert.equal(issuedAssessment.path_id, "path-multiplication");
+assert.equal(issuedAssessment.assessment_key.length, 64);
+assert.equal(issuedAssessment.question_sha256.length, 64);
+assert.ok(!("question" in issuedAssessment) && !("prompt" in issuedAssessment), "The lifecycle stores only a question fingerprint, not raw question text.");
+assert.equal(tutorAssessmentResultMatches(issuedAssessment, {
+  subjectArea: "mathematics", assessedConcept: "Multiplication", lastCheck: "correct",
+}), true);
+assert.equal(tutorAssessmentResultMatches(issuedAssessment, {
+  subjectArea: "mathematics", assessedConcept: "Division", lastCheck: "correct",
+}), false);
+assert.equal(tutorAssessmentResultMatches(issuedAssessment, {
+  subjectArea: "mathematics", assessedConcept: "Multiplication", lastCheck: "not_assessed",
+}), false);
+assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\n" + firstQuestion), true);
+assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\nWhat is 8 divided by 3?"), false);
+assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation without the issued check."), false);
+
+const verifiedIndependent = await buildServerVerifiedTutorEvidenceEvent({
+  userId: lifecycleUser, threadId: lifecycleThread, assessment: issuedAssessment, outcome: "correct",
+});
+assert.ok(verifiedIndependent);
+assert.equal(verifiedIndependent.independence, "independent");
+assert.equal(verifiedIndependent.support_level, "none");
+assert.equal(verifiedIndependent.assessment_key, issuedAssessment.assessment_key);
+assert.equal(verifiedIndependent.path_id, "path-multiplication");
+assert.equal(verifiedIndependent.attempt_key.length, 64);
+assert.ok(!("question" in verifiedIndependent) && !("prompt" in verifiedIndependent), "Verified evidence contains no raw learner response or tutor question.");
+
+const assistedAssessment = { ...issuedAssessment, support_seen: true };
+const verifiedSupported = await buildServerVerifiedTutorEvidenceEvent({
+  userId: lifecycleUser, threadId: lifecycleThread, assessment: assistedAssessment, outcome: "correct",
+});
+assert.equal(verifiedSupported.independence, "supported");
+assert.equal(verifiedSupported.support_level, "unknown");
+assert.equal(await buildServerVerifiedTutorEvidenceEvent({
+  userId: "33333333-3333-4333-8333-333333333333",
+  threadId: lifecycleThread,
+  assessment: issuedAssessment,
+  outcome: "correct",
+}), null, "A pending assessment cannot be replayed for another user.");
+assert.equal(await buildServerVerifiedTutorEvidenceEvent({
+  userId: lifecycleUser,
+  threadId: "different-thread",
+  assessment: issuedAssessment,
+  outcome: "correct",
+}), null, "A pending assessment cannot be replayed across threads.");
+assert.equal(await buildServerVerifiedTutorEvidenceEvent({
+  userId: lifecycleUser,
+  threadId: lifecycleThread,
+  assessment: { ...issuedAssessment, support_seen: undefined },
+  outcome: "correct",
+}), null, "Missing support provenance fails closed.");
+
+const legacyTutorModelEvidence = make("legacy-model", "legacy-q", "correct");
+legacyTutorModelEvidence.independence_basis = "tutor_model_assessment";
+const legacyProjection = projectConcepts([legacyTutorModelEvidence]);
+assert.equal(legacyProjection[0].independent_correct_checks, 0,
+  "Legacy model-authored independence does not count toward verified mastery.");
+assert.equal(legacyProjection[0].current_independent_streak, 0);
+assert.equal(legacyProjection[0].review_status, "needs_review");
 
 const at = "2026-11-30T00:00:00.000Z";
 const make = (id, question, outcome, independence = "independent", thread = "thread-a", hours = 0) => {
@@ -182,7 +272,7 @@ const make = (id, question, outcome, independence = "independent", thread = "thr
     id, user_id: "user-1", thread_id: thread, subject_area: "mathematics",
     concept_key: "mathematics:addition", concept: "Addition", event_type: "check_assessed",
     outcome, independence,
-    independence_basis: independence === "independent" ? "tutor_model_assessment" : "unknown",
+    independence_basis: independence === "independent" ? "server_assessment_lifecycle" : "unknown",
     support_level: independence === "independent" ? "none" : "unknown",
     assessment_key: question, context_key: question, attempt_key: id, source: "tutor_check",
     schema_version: 1, occurred_at: occurredAt, created_at: occurredAt,

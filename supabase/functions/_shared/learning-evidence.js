@@ -21,9 +21,9 @@ const ALLOWED_OUTCOMES = new Set(["correct","partial","incorrect"]);
 const ALLOWED_INDEPENDENCE = new Set(["independent","supported","unknown"]);
 const ALLOWED_SUPPORT = new Set(["none","cue","hint","scaffold","worked_example","full_solution","unknown"]);
 const ALLOWED_SOURCES = new Set(["tutor_check","diagnostic","review","transfer","learner_output"]);
-const isTutorModelAssessedIndependent = event => event?.independence === "independent"
+const isServerVerifiedIndependent = event => event?.independence === "independent"
   && event?.support_level === "none"
-  && event?.independence_basis === "tutor_model_assessment";
+  && event?.independence_basis === "server_assessment_lifecycle";
 export const safeText = (value, max = 160) => typeof value === "string"
   ? value.replace(/\u0000/g, "").replace(/\s+/g, " ").trim().slice(0, max)
   : "";
@@ -123,7 +123,6 @@ export async function buildTutorEvidenceEvent({ userId, threadId, prompt, priorQ
   const thread = safeText(threadId, 128);
   const conceptKey = normalizeConceptKey(subject, concept);
   if (!userId || !thread || !concept || !conceptKey || !question || !ALLOWED_SUBJECTS.has(subject) || !ALLOWED_OUTCOMES.has(outcome)) return null;
-  const independent = learningState?.independentCheck === true;
   const questionFingerprint = await sha256(question.toLowerCase().replace(/\s+/g, " "));
   const assessmentKey = await sha256(subject + "|" + concept.toLowerCase() + "|" + questionFingerprint);
   const contextKey = questionFingerprint;
@@ -137,12 +136,138 @@ export async function buildTutorEvidenceEvent({ userId, threadId, prompt, priorQ
     concept,
     event_type: "check_assessed",
     outcome,
-    independence: independent ? "independent" : "unknown",
-    independence_basis: independent ? "tutor_model_assessment" : "unknown",
-    support_level: independent ? "none" : "unknown",
+    independence: "unknown",
+    independence_basis: "unknown",
+    support_level: "unknown",
     assessment_key: assessmentKey,
     context_key: contextKey,
     attempt_key: attemptKey,
+    source: "tutor_check",
+    schema_version: LEARNING_SCHEMA_VERSION,
+  };
+}
+
+export function extractFinalTutorQuestion(reply) {
+  if (typeof reply !== "string" || !reply.trim()) return "";
+  // Multiple question marks make the final assessment boundary ambiguous.
+  if (reply.split("?").length - 1 !== 1) return "";
+  const lines = reply
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(Boolean);
+  if (!lines.length) return "";
+  const candidate = lines[lines.length - 1]
+    .replace(/^\s*(?:[-*+>]\s*)+/, "")
+    .replace(/[*_~]+$/g, "")
+    .trim();
+  if (candidate.length < 8 || candidate.length > 400 || !candidate.endsWith("?")) return "";
+  if ((candidate.match(/\?/g) || []).length !== 1) return "";
+  return safeText(candidate, 400);
+}
+
+/**
+ * Build a server-owned pending assessment from the actual tutor response.
+ * Only a short question fingerprint is retained; question and learner text
+ * are never written to the lifecycle table.
+ */
+export async function buildTutorAssessmentSession({
+  userId, threadId, consentEventId, learningState, reply,
+}) {
+  const subject = safeText(learningState?.subjectArea, 40).toLowerCase();
+  const concept = safeText(learningState?.currentConcept, 160);
+  const question = extractFinalTutorQuestion(reply);
+  const conceptKey = normalizeConceptKey(subject, concept);
+  if (!UUID_PATTERN.test(safeText(userId, 64))
+    || !safeText(threadId, 128)
+    || !UUID_PATTERN.test(safeText(consentEventId, 64))
+    || !ALLOWED_SUBJECTS.has(subject)
+    || !concept
+    || !conceptKey
+    || !question) return null;
+
+  const questionFingerprint = await sha256(question.toLowerCase().replace(/\s+/g, " "));
+  const assessmentKey = await sha256(subject + "|" + concept.toLowerCase() + "|" + questionFingerprint);
+  const now = new Date().toISOString();
+  return {
+    user_id: userId,
+    thread_id: safeText(threadId, 128),
+    assessment_id: crypto.randomUUID(),
+    consent_event_id: consentEventId,
+    subject_area: subject,
+    concept_key: conceptKey,
+    concept,
+    path_id: safeText(learningState?.learningPath?.pathId, 128) || null,
+    question_sha256: questionFingerprint,
+    assessment_key: assessmentKey,
+    context_key: questionFingerprint,
+    support_seen: false,
+    status: "active",
+    issued_at: now,
+    updated_at: now,
+    answered_at: null,
+  };
+}
+
+/** Match an AI-assessed result to the server-issued pending concept. */
+export function tutorAssessmentResultMatches(assessment, learningState) {
+  if (!assessment || assessment.status !== "active" || !learningState) return false;
+  const outcome = safeText(learningState.lastCheck, 16).toLowerCase();
+  if (!ALLOWED_OUTCOMES.has(outcome)) return false;
+  return normalizeConceptKey(
+    safeText(learningState.subjectArea, 40).toLowerCase(),
+    safeText(learningState.assessedConcept, 160),
+  ) === assessment.concept_key;
+}
+
+/** Confirm that the last assistant message still contains the server-issued check. */
+export async function tutorAssessmentQuestionMatches(assessment, priorAssistantReply) {
+  if (!assessment || typeof priorAssistantReply !== "string") return false;
+  const question = extractFinalTutorQuestion(priorAssistantReply);
+  if (!question || !SHA256_PATTERN.test(safeText(assessment.question_sha256, 64))) return false;
+  return await sha256(question.toLowerCase().replace(/\s+/g, " ")) === assessment.question_sha256;
+}
+
+/**
+ * Create an evidence event only from a matching server-issued assessment.
+ * The AI supplies the outcome; the server verifies the attempt sequence and
+ * whether another tutor response intervened. Outcome correctness is not
+ * independently certified by this function.
+ */
+export async function buildServerVerifiedTutorEvidenceEvent({
+  userId, threadId, assessment, outcome,
+}) {
+  const cleanOutcome = safeText(outcome, 16).toLowerCase();
+  if (!assessment
+    || assessment.status !== "active"
+    || assessment.user_id !== userId
+    || assessment.thread_id !== threadId
+    || !UUID_PATTERN.test(safeText(assessment.assessment_id, 64))
+    || !UUID_PATTERN.test(safeText(assessment.consent_event_id, 64))
+    || !ALLOWED_SUBJECTS.has(assessment.subject_area)
+    || !ALLOWED_OUTCOMES.has(cleanOutcome)
+    || !ALLOWED_INDEPENDENCE.has(assessment.support_seen === true ? "supported" : assessment.support_seen === false ? "independent" : "")
+    || !SHA256_PATTERN.test(safeText(assessment.assessment_key, 64))
+    || !SHA256_PATTERN.test(safeText(assessment.context_key, 64))
+    || !SHA256_PATTERN.test(safeText(assessment.question_sha256, 64))
+    || normalizeConceptKey(assessment.subject_area, assessment.concept) !== assessment.concept_key
+    || !isDatabaseTimestamp(assessment.issued_at)) return null;
+
+  const supported = assessment.support_seen === true;
+  return {
+    user_id: userId,
+    thread_id: threadId,
+    path_id: assessment.path_id || null,
+    subject_area: assessment.subject_area,
+    concept_key: assessment.concept_key,
+    concept: assessment.concept,
+    event_type: "check_assessed",
+    outcome: cleanOutcome,
+    independence: supported ? "supported" : "independent",
+    independence_basis: supported ? "unknown" : "server_assessment_lifecycle",
+    support_level: supported ? "unknown" : "none",
+    assessment_key: assessment.assessment_key,
+    context_key: assessment.context_key,
+    attempt_key: await sha256("r42-tutor-assessment|" + userId + "|" + assessment.assessment_id),
     source: "tutor_check",
     schema_version: LEARNING_SCHEMA_VERSION,
   };
@@ -229,15 +354,15 @@ export function projectConcepts(events) {
     items.sort(compareLearningEvents);
     let currentIndependentStreak = 0;
     for (const event of items) {
-      if (event.outcome === "correct" && isTutorModelAssessedIndependent(event)) currentIndependentStreak += 1;
+      if (event.outcome === "correct" && isServerVerifiedIndependent(event)) currentIndependentStreak += 1;
       else currentIndependentStreak = 0;
     }
     const latest = items[items.length - 1];
-    const independentCorrect = items.filter(e => e.outcome === "correct" && isTutorModelAssessedIndependent(e)).length;
+    const independentCorrect = items.filter(e => e.outcome === "correct" && isServerVerifiedIndependent(e)).length;
     // Historical mastery and current review need are separate. A later miss
     // schedules review; it does not erase the two distinct correct checks.
     const status = independentCorrect >= 2 ? "secure" : items.length ? "developing" : "unassessed";
-    const reviewStatus = latest.outcome === "correct" && isTutorModelAssessedIndependent(latest)
+    const reviewStatus = latest.outcome === "correct" && isServerVerifiedIndependent(latest)
       ? "scheduled"
       : "needs_review";
     return {
@@ -262,7 +387,7 @@ export function reviewDueAt(concept) {
   let hours;
   if (latest.outcome === "incorrect") hours = REVIEW_INTERVALS_HOURS.incorrect;
   else if (latest.outcome === "partial") hours = REVIEW_INTERVALS_HOURS.partial;
-  else if (latest.outcome === "correct" && isTutorModelAssessedIndependent(latest)) {
+  else if (latest.outcome === "correct" && isServerVerifiedIndependent(latest)) {
     const streak = Math.max(1, concept.current_independent_streak || 1);
     hours = REVIEW_INTERVALS_HOURS.independentCorrect[Math.min(streak, 4) - 1];
   } else hours = REVIEW_INTERVALS_HOURS.partial;

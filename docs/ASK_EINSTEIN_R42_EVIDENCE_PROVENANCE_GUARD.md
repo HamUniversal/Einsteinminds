@@ -1,0 +1,44 @@
+# R42 Evidence Provenance Guard
+
+Status: isolated preview engineering work; not a production release.
+
+## Problem
+
+The tutor emits an `⟦EM_STATE⟧` marker containing `independentCheck`. That field is authored by the language model. It cannot prove that the learner received no hint, scaffold, worked example, or answer reveal before responding.
+
+## Implemented server-side lifecycle
+
+The agent uses a private `learning_assessment_sessions` row, scoped to the authenticated user and conversation thread:
+
+1. After a successful teach-mode response, the server identifies a single final learner-facing question and stores an opaque assessment ID, subject/concept, optional pathway ID, question SHA-256 fingerprint, issue timestamp, and active consent-event ID. Raw question and learner-response text are not stored.
+2. On the next request, the server loads the pending session using the authenticated user, thread, and same active consent grant. It checks that the last assistant message in the submitted conversation history ends with the exact server-recorded question fingerprint.
+3. The server claims a short-lived per-assessment request lease before calling the AI provider. A competing request cannot run against that pending assessment while the lease is active; it receives a retryable conflict response. Expired leases can be reclaimed.
+4. A model-assessed result can be attached only when the extracted assessed concept and outcome match the pending assessment and the question-history fingerprint matches.
+5. If another successful agent response occurs before a matching result, the server marks the pending assessment as supported. This is deliberately conservative: any intervening response from this agent counts as support, even if it was only a clarification or an unrelated explanation.
+6. A database function atomically verifies the current unexpired lease, revalidates that the exact consent grant is still the newest valid grant and that server-managed eligibility metadata remains valid, appends the evidence event, and completes the assessment in one transaction. It derives the independent/supported classification from the server-owned support flag, not from model-authored metadata. The operation is idempotent and rejects stale/replaced locks and consent withdrawn or superseded at commit time.
+7. The server re-checks consent after model generation and requires the same consent-event ID before lifecycle writes. Consent withdrawal or a new grant invalidates sessions tied to the earlier grant.
+
+The session table has RLS enabled, no browser-role table grants, and service-role-only select/insert/update access. The completion function is executable only by the service role. The evidence-event table remains append-only. User deletion cascades to the lifecycle and evidence rows through their user foreign keys.
+
+## Evidence interpretation and limits
+
+- `independence=independent` means the server observed a tutor-issued pending check and no intervening response through this Agent endpoint before the matching model-assessed response, with the request lease remaining valid through atomic completion.
+- If any intervening Agent response occurred, the result is `independence=supported` and `support_level=unknown`. The current interface does not provide a trusted per-action taxonomy for cue, hint, scaffold, worked example, and reveal.
+- This does not detect outside help, another device or person, or a support action that bypasses this Agent endpoint. The submitted conversation history is a consistency check, not cryptographic proof of what was rendered on the screen.
+- The AI model still supplies the correctness classification (`correct`, `partial`, or `incorrect`). The lifecycle verifies question/session binding and support sequence; it does not independently validate grading or prove the learner personally authored the response.
+- Supported and unknown events do not count as independent-correct checks. They can still produce conservative needs-review reminders; they do not increase the independent mastery streak.
+- Multiple question marks in a tutor response make the issuance boundary ambiguous and prevent a session from being created. This is intentionally fail-closed.
+
+This is stronger provenance for in-product Agent interactions, not a complete assessment-integrity or anti-cheating system.
+
+## Tests and validation still required
+
+- Run the complete learning-record validator and PostgreSQL 17/RLS harness against this exact PR head.
+- Run local Supabase Auth/JWT/Edge Function integration and type-check the modified Agent Edge Function.
+- Exercise actual Ask Einstein frontend behavior for stable `thread_id`, history ordering and question extraction.
+- Exercise immediate answer, hint request, repeated hint, worked example, answer reveal, changed-concept question, thread switch, request replay, duplicate request, concurrent requests, lease expiry, consent withdrawal/re-grant, missing history, and database failures.
+- Independently review grading quality, retention/deletion rules, and guardian/eligibility governance before learner activation.
+
+## Release boundary
+
+This branch is based on `feature/ask-einstein-r42-learning-intelligence`. It does not apply the SQL proposal, deploy Edge Functions, change production configuration, merge R42.1, or activate R42 for learners. Merge and deployment require separate review and explicit approval.
