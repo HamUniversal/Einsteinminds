@@ -180,5 +180,11 @@ el("submitAnswer").addEventListener("click",async function(){
 initialize();
 })();
 </script></body></html>`;
- return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store, max-age=0","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; connect-src https://ndbqwonnbxhrcgzhnulb.supabase.co; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+ const response = new Response(html);
+  response.headers.set("content-type", "text/html; charset=utf-8");
+  response.headers.set("cache-control", "no-store, max-age=0");
+  response.headers.set("referrer-policy", "no-referrer");
+  response.headers.set("x-content-type-options", "nosniff");
+  response.headers.set("content-security-policy", "default-src 'none'; script-src 'unsafe-inline'; connect-src https://ndbqwonnbxhrcgzhnulb.supabase.co; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+  return response;
 });
