@@ -41,6 +41,9 @@ The application routes `/upgrade-preview/` Tutor requests to `agent-tutor-previe
 
 The connected Supabase project currently exposes only its main database branch. Creating the requested development branch was rejected because this project's organization is not on a Supabase plan that supports database branching. A separate $0/month validation project was also blocked by the organization's two-active-free-project limit. No paid plan upgrade, additional project, SQL migration, or Edge Function deployment was performed.
 
+A final read-only production check on 2026-12-01 reconfirmed that the deployed `agent` function is version 62 and `agent-tutor-preview` is version 50, both with the same deployed source fingerprint. Neither deployed source contains `learning_assessment_sessions`, `issue_learning_assessment`, or `complete_learning_assessment`. A live read-only SQL check returned null for all three R42 tables and both R42 RPCs. Thus R42 remains a repository/CI preview change only; the connected live service still runs the pre-R42 functions and schema.
+
+
 ## Automated validation — passed 2026-12-01
 
 GitHub Actions [run #46624997352](https://github.com/HamUniversal/Einsteinminds/actions/runs/46624997352) passed all workflow steps on the final production/preview parity snapshot. It executed:
