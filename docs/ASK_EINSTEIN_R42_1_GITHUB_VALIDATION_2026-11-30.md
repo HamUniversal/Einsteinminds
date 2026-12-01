@@ -599,6 +599,6 @@ R42-F05 and R42-F10 have been made explicit to match the implementation and acce
 - Netlify preview: success on the exact commit.
 - Hostinger PR preview: bot reports `398b170` as currently served.
 
-The automated local Supabase integration fixture confirms one due review and one upcoming review, correct separate counts, the 14-day horizon, account isolation, consent, withdrawal and re-grant behavior. These are ephemeral test records and never touch the hosted Einstein Minds database.
+The automated local Supabase integration fixture confirms one due review and two upcoming reviews (including the secure Addition concept's scheduled retrieval check), correct separate counts, the 14-day horizon, account isolation, consent, withdrawal and re-grant behavior. These are ephemeral test records and never touch the hosted Einstein Minds database.
 
 Remaining release blockers are unchanged: separate independent source review; disposition of model-attested independence provenance; authenticated deletion and retention; trusted real-account eligibility and approved production notice; supervised-child exclusion; manual signed-in desktop/mobile/accessibility/localization acceptance; and Hostinger production backup/parity/rollback. PR #18 remains Draft and unmerged, and all production learner-record access remains OFF.
