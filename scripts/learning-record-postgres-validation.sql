@@ -327,7 +327,21 @@ begin
   ) then
     raise exception 'A withdrawn consent grant must not append evidence';
   end if;
-end $$;
+
+  select issued into event_count
+  from public.issue_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-withdrawn-issue',
+    '15151515-1515-4151-8151-151515151515',
+    (select consent_event_id from public.learning_assessment_sessions
+      where thread_id = 'thread-provenance-test'),
+    'mathematics','mathematics:multiplication','Multiplication',null,
+    repeat('1',64),repeat('2',64),repeat('1',64),false,null
+  );
+  if event_count is distinct from false then
+    raise exception 'A withdrawn consent grant must not issue a new assessment';
+  end if;
+end $;
 
 -- Re-grant consent after the earlier withdrawal-order test, then bind test
 -- sessions to this newest event just as the Edge Function would.
