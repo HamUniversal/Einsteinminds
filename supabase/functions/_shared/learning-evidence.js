@@ -223,22 +223,30 @@ export function projectConcepts(events) {
   }
   return [...grouped.values()].map(items => {
     items.sort(compareLearningEvents);
-    let streak = 0;
+    let currentIndependentStreak = 0;
     for (const event of items) {
-      if (event.outcome === "correct" && event.independence === "independent" && event.support_level === "none") streak += 1;
-      else streak = 0;
+      if (event.outcome === "correct" && event.independence === "independent" && event.support_level === "none") currentIndependentStreak += 1;
+      else currentIndependentStreak = 0;
     }
     const latest = items[items.length - 1];
     const independentCorrect = items.filter(e => e.outcome === "correct" && e.independence === "independent" && e.support_level === "none").length;
-    const status = streak >= 2 ? "secure" : items.length ? "developing" : "unassessed";
+    // Historical mastery and current review need are separate. A later miss
+    // schedules review; it does not erase the two distinct correct checks.
+    const status = independentCorrect >= 2 ? "secure" : items.length ? "developing" : "unassessed";
+    const reviewStatus = latest.outcome === "correct"
+      && latest.independence === "independent"
+      && latest.support_level === "none"
+      ? "scheduled"
+      : "needs_review";
     return {
       subject_area: latest.subject_area,
       concept_key: latest.concept_key,
       concept: latest.concept,
       status,
+      review_status: reviewStatus,
       attempts: items.length,
       independent_correct_checks: independentCorrect,
-      current_independent_streak: streak,
+      current_independent_streak: currentIndependentStreak,
       last_outcome: latest.outcome,
       last_evidence_at: latest.occurred_at,
       last_event: latest,

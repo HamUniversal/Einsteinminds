@@ -145,23 +145,38 @@ Deno.serve(async (req: Request) => {
     const concepts = projectConcepts(history.rows);
     if (action === "review_queue") {
       const now = Date.now();
-      const queue = concepts.flatMap(item => {
+      const horizonDays = 14;
+      const upcomingUntil = now + horizonDays * 24 * 60 * 60 * 1000;
+      const dueItems = [];
+      const upcomingItems = [];
+      for (const item of concepts) {
         const dueAt = reviewDueAt(item);
-        if (!dueAt || Date.parse(dueAt) > now) return [];
-        return [{
+        if (!dueAt) continue;
+        const candidate = {
           subject_area: item.subject_area,
           concept_key: item.concept_key,
           concept: item.concept,
           status: item.status,
+          review_status: item.review_status,
           last_outcome: item.last_outcome,
           last_evidence_at: item.last_evidence_at,
           due_at: dueAt,
-        }];
-      }).sort((a,b) => Date.parse(a.due_at) - Date.parse(b.due_at)).slice(0, 40);
+        };
+        const dueTime = Date.parse(dueAt);
+        if (dueTime <= now) dueItems.push(candidate);
+        else if (dueTime <= upcomingUntil) upcomingItems.push(candidate);
+      }
+      const sortByDue = (a, b) => Date.parse(a.due_at) - Date.parse(b.due_at);
+      dueItems.sort(sortByDue);
+      upcomingItems.sort(sortByDue);
       return response({
         ok: true,
         review_policy: "r42-baseline-v1",
-        items: queue,
+        review_horizon_days: horizonDays,
+        items: dueItems.slice(0, 40),
+        upcoming_items: upcomingItems.slice(0, 40),
+        due_count: dueItems.length,
+        upcoming_count: upcomingItems.length,
         evidence_count: history.totalRecords,
         history_complete: true,
         snapshot_at: history.snapshotAt,

@@ -3038,7 +3038,7 @@ async function emR42FetchReviewQueue(force) {
   emR42ReviewPromise = (async () => {
     try {
       const data = await emR42Invoke("learning-record", { action: "review_queue" });
-      if (!Array.isArray(data.items) || data.history_complete !== true) throw new Error("The review queue is incomplete.");
+      if (!Array.isArray(data.items) || !Array.isArray(data.upcoming_items) || data.history_complete !== true) throw new Error("The review queue is incomplete.");
       emR42Review = data;
       emR42ReviewAt = Date.now();
       paintAskMastery();
@@ -3216,7 +3216,9 @@ function emR42PaintAskMastery() {
     const concept = el("span", "ask-mastery-concept");
     concept.textContent = String(item.concept || "Concept");
     const status = el("span", "ask-mastery-status");
-    status.textContent = item.status === "secure" ? "Secure" : "Developing";
+    status.textContent = item.status === "secure"
+      ? (item.review_status === "needs_review" ? "Secure · review due" : "Secure")
+      : "Developing";
     top.append(concept, status); card.appendChild(top);
     const detail = el("small", "ask-mastery-detail");
     detail.textContent = (Number(item.attempts) || 0) + " assessed attempts · " +
@@ -3224,28 +3226,38 @@ function emR42PaintAskMastery() {
     card.appendChild(detail);
     block.appendChild(card);
   });
-  if (emR42Review && Array.isArray(emR42Review.items) && emR42Review.items.length) {
+  const dueReviews = emR42Review && Array.isArray(emR42Review.items) ? emR42Review.items : [];
+  const upcomingReviews = emR42Review && Array.isArray(emR42Review.upcoming_items) ? emR42Review.upcoming_items : [];
+  if (emR42Review && (dueReviews.length || upcomingReviews.length)) {
     const reviewTitle = el("div", "ask-mastery-item-top");
     const reviewHeading = el("strong", "ask-mastery-concept");
     reviewHeading.textContent = "Suggested reviews";
     const dueCount = el("span", "ask-mastery-status");
-    dueCount.textContent = String(emR42Review.items.length) + " due";
+    dueCount.textContent = dueReviews.length + " due · " + upcomingReviews.length + " upcoming";
     reviewTitle.append(reviewHeading, dueCount); block.appendChild(reviewTitle);
-    emR42Review.items.slice(0, 5).forEach(item => {
-      const card = el("div", "ask-mastery-item");
-      const top = el("div", "ask-mastery-item-top");
-      const concept = el("span", "ask-mastery-concept");
-      concept.textContent = String(item.concept || "Concept");
-      const outcome = el("span", "ask-mastery-status");
-      outcome.textContent = String(item.last_outcome || "review");
-      top.append(concept, outcome); card.appendChild(top);
-      const detail = el("small", "ask-mastery-detail");
-      detail.textContent = "Review due " + dtf(new Date(item.due_at));
-      card.appendChild(detail);
-      const button = pillBtn("Practice", () => askStartR42Review(item), "btn-soft ask-mastery-action");
-      card.appendChild(button);
-      block.appendChild(card);
-    });
+    const appendReviewItems = (items, headingText) => {
+      if (!items.length) return;
+      const section = el("small", "ask-mastery-detail");
+      section.textContent = headingText;
+      block.appendChild(section);
+      items.slice(0, 5).forEach(item => {
+        const card = el("div", "ask-mastery-item");
+        const top = el("div", "ask-mastery-item-top");
+        const concept = el("span", "ask-mastery-concept");
+        concept.textContent = String(item.concept || "Concept");
+        const outcome = el("span", "ask-mastery-status");
+        outcome.textContent = String(item.last_outcome || "review");
+        top.append(concept, outcome); card.appendChild(top);
+        const detail = el("small", "ask-mastery-detail");
+        detail.textContent = "Review due " + dtf(new Date(item.due_at));
+        card.appendChild(detail);
+        const button = pillBtn("Practice", () => askStartR42Review(item), "btn-soft ask-mastery-action");
+        card.appendChild(button);
+        block.appendChild(card);
+      });
+    };
+    appendReviewItems(dueReviews, "Due now");
+    appendReviewItems(upcomingReviews, "Coming up");
   } else if (!emR42Review) {
     const note = el("small", "ask-mastery-detail");
     note.textContent = "Open this panel to load your due reviews.";

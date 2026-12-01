@@ -201,11 +201,12 @@ assert.equal(replayedGrant.data.enabled, true);
 await insertEvidence(owner.id, { concept: "Addition", question: "5 plus 7", outcome: "correct", independence: "independent", supportLevel: "none" });
 await insertEvidence(owner.id, { concept: "Addition", question: "8 plus 9", outcome: "correct", independence: "independent", supportLevel: "none" });
 await insertEvidence(owner.id, { concept: "Multiplication", question: "3 times 4", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: 48 });
+await insertEvidence(owner.id, { concept: "Division", question: "12 divided by 3", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: -12 });
 await insertEvidence(other.id, { concept: "Fractions", question: "one half plus one quarter", outcome: "correct", independence: "independent", supportLevel: "none" });
 
 const ownerSummary = await learnerRecord(owner, "summary");
 assertHttp(ownerSummary, 200, "Owner summary");
-assert.equal(ownerSummary.data.evidence_count, 3);
+assert.equal(ownerSummary.data.evidence_count, 4);
 assert.equal(ownerSummary.data.history_complete, true);
 assert.equal(ownerSummary.data.concepts.find(item => item.concept === "Addition")?.status, "secure",
   "Two distinct independent correct checks should secure the exact concept.");
@@ -229,12 +230,15 @@ assert.deepEqual(crossAccountRead.data, [], "RLS must hide other learners' evide
 const ownerReview = await learnerRecord(owner, "review_queue");
 assertHttp(ownerReview, 200, "Review queue");
 assert.ok(ownerReview.data.items.some(item => item.concept === "Multiplication"),
-  "An overdue incorrect attempt should enter the review queue.");
+  "An overdue incorrect attempt should enter the due review queue.");
+assert.ok(ownerReview.data.upcoming_items.some(item => item.concept === "Division"),
+  "A review scheduled in the next 14 days should appear in the upcoming review queue.");
+assert.equal(ownerReview.data.review_horizon_days, 14);
 
 const ownerExport = await learnerRecord(owner, "export");
 assertHttp(ownerExport, 200, "Owner export");
-assert.equal(ownerExport.data.total_records, 3);
-assert.equal(ownerExport.data.records.length, 3);
+assert.equal(ownerExport.data.total_records, 4);
+assert.equal(ownerExport.data.records.length, 4);
 assert.ok(ownerExport.data.records.every(row => row.user_id === undefined),
   "The export must not expose user IDs in the public evidence projection.");
 
@@ -286,7 +290,7 @@ assertHttp(regranted, 200, "New consent grant after withdrawal");
 assert.equal(regranted.data.enabled, true);
 const restoredSummary = await learnerRecord(owner, "summary");
 assertHttp(restoredSummary, 200, "Learning-record access after new grant");
-assert.equal(restoredSummary.data.evidence_count, 3);
+assert.equal(restoredSummary.data.evidence_count, 4);
 const otherStillEnabled = await learnerRecord(other, "summary");
 assertHttp(otherStillEnabled, 200, "Other user's independent consent");
 

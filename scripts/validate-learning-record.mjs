@@ -187,6 +187,7 @@ const secure = projectConcepts([
 ]);
 assert.equal(secure[0].status, "secure", "Two distinct independent correct checks secure the concept.");
 assert.equal(secure[0].current_independent_streak, 2);
+assert.equal(secure[0].review_status, "scheduled");
 const duplicate = projectConcepts([
   make("1", "q1", "correct"),
   make("2", "q1", "correct", "independent", "thread-b", 24),
@@ -198,7 +199,9 @@ const reset = projectConcepts([
   make("2", "q2", "correct", "independent", "thread-a", 24),
   make("3", "q3", "incorrect", "unknown", "thread-a", 48),
 ]);
-assert.equal(reset[0].status, "developing", "A later incorrect result resets the current independent streak without deleting history.");
+assert.equal(reset[0].status, "secure", "A later incorrect result must not erase historical mastery from two distinct independent correct checks.");
+assert.equal(reset[0].review_status, "needs_review", "The later incorrect result is tracked as a separate review state.");
+assert.equal(reset[0].independent_correct_checks, 2);
 assert.equal(reset[0].current_independent_streak, 0);
 assert.equal(reviewDueAt({ ...secure[0], current_independent_streak: 1 }), "2026-12-01T00:00:00.000Z");
 assert.equal(reviewDueAt({ ...secure[0], current_independent_streak: 2 }), "2026-12-03T00:00:00.000Z");
