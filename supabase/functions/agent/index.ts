@@ -624,7 +624,8 @@ Deno.serve(async(req:Request)=>{
                   : null;
                 priorAssessmentQuestionVerified=await tutorAssessmentQuestionMatches(
                   activeAssessment,
-                  text(priorAssistantMessage?.content,18000)
+                  text(priorAssistantMessage?.content,18000),
+                  serviceKey
                 );
               }
             }
@@ -864,6 +865,7 @@ Deno.serve(async(req:Request)=>{
               threadId,
               consentEventId:assessmentConsentEventId,
               learningState:extracted.learningState,
+              fingerprintKey:serviceKey,
               reply
             });
             if(nextAssessment){
