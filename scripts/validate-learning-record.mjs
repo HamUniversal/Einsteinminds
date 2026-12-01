@@ -4,6 +4,7 @@ import {
   buildTutorAssessmentSession,
   buildServerVerifiedTutorEvidenceEvent,
   extractFinalTutorQuestion,
+  hmacSha256,
   tutorAssessmentQuestionMatches,
   tutorAssessmentResultMatches,
   fetchProjectionHistory,
@@ -182,6 +183,7 @@ assert.equal(supported.independence_basis, "unknown");
 const lifecycleUser = "11111111-1111-4111-8111-111111111111";
 const lifecycleThread = "thread-lifecycle-1";
 const lifecycleConsent = "22222222-2222-4222-8222-222222222222";
+const lifecycleFingerprintKey = "isolated-test-fingerprint-key";
 const firstQuestion = "What is 8 multiplied by 3?";
 assert.equal(extractFinalTutorQuestion("A short explanation.\n" + firstQuestion), firstQuestion);
 assert.equal(extractFinalTutorQuestion("A worked example without a check."), "");
@@ -191,6 +193,7 @@ const issuedAssessment = await buildTutorAssessmentSession({
   userId: lifecycleUser,
   threadId: lifecycleThread,
   consentEventId: lifecycleConsent,
+  fingerprintKey: lifecycleFingerprintKey,
   learningState: {
     subjectArea: "mathematics",
     currentConcept: "Multiplication",
@@ -207,6 +210,16 @@ assert.equal(issuedAssessment.concept_key, "mathematics:multiplication");
 assert.equal(issuedAssessment.path_id, "path-multiplication");
 assert.equal(issuedAssessment.assessment_key.length, 64);
 assert.equal(issuedAssessment.question_sha256.length, 64);
+assert.equal(
+  await hmacSha256(lifecycleFingerprintKey, lifecycleUser + "|" + issuedAssessment.assessment_id + "|" + firstQuestion.toLowerCase()),
+  issuedAssessment.question_sha256,
+  "The stored question fingerprint is keyed with the server-side secret and the assessment nonce.",
+);
+assert.notEqual(
+  await hmacSha256("different-test-key", lifecycleUser + "|" + issuedAssessment.assessment_id + "|" + firstQuestion.toLowerCase()),
+  issuedAssessment.question_sha256,
+  "A database-only fingerprint cannot be recomputed without the server key.",
+);
 assert.ok(!("question" in issuedAssessment) && !("prompt" in issuedAssessment), "The lifecycle stores only a question fingerprint, not raw question text.");
 assert.equal(tutorAssessmentResultMatches(issuedAssessment, {
   subjectArea: "mathematics", assessedConcept: "Multiplication", lastCheck: "correct",
@@ -217,9 +230,9 @@ assert.equal(tutorAssessmentResultMatches(issuedAssessment, {
 assert.equal(tutorAssessmentResultMatches(issuedAssessment, {
   subjectArea: "mathematics", assessedConcept: "Multiplication", lastCheck: "not_assessed",
 }), false);
-assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\n" + firstQuestion), true);
-assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\nWhat is 8 divided by 3?"), false);
-assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation without the issued check."), false);
+assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\n" + firstQuestion, lifecycleFingerprintKey), true);
+assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\nWhat is 8 divided by 3?", lifecycleFingerprintKey), false);
+assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation without the issued check.", lifecycleFingerprintKey), false);
 
 const verifiedIndependent = await buildServerVerifiedTutorEvidenceEvent({
   userId: lifecycleUser, threadId: lifecycleThread, assessment: issuedAssessment, outcome: "correct",
