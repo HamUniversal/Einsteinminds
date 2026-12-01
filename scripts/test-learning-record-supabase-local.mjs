@@ -111,7 +111,7 @@ async function insertEvidence(userId, {
     event_type: "check_assessed",
     outcome,
     independence,
-    independence_basis: independence === "independent" ? "tutor_model_assessment" : "unknown",
+    independence_basis: independence === "independent" ? "server_assessment_lifecycle" : "unknown",
     support_level: supportLevel,
     assessment_key: assessmentKey,
     context_key: assessmentKey,
@@ -246,10 +246,10 @@ assert.equal(ownerExport.data.total_records, 4);
 assert.equal(ownerExport.data.records.length, 4);
 assert.ok(ownerExport.data.records.every(row => row.user_id === undefined),
   "The export must not expose user IDs in the public evidence projection.");
-const modelAttestedRows = ownerExport.data.records.filter(row => row.independence === "independent");
-assert.equal(modelAttestedRows.length, 2);
-assert.ok(modelAttestedRows.every(row => row.independence_basis === "tutor_model_assessment"),
-  "Export must preserve the tutor-model provenance of independent classifications.");
+const lifecycleVerifiedRows = ownerExport.data.records.filter(row => row.independence === "independent");
+assert.equal(lifecycleVerifiedRows.length, 2);
+assert.ok(lifecycleVerifiedRows.every(row => row.independence_basis === "server_assessment_lifecycle"),
+  "Only server-lifecycle provenance may appear as independent mastery evidence.");
 assert.ok(ownerExport.data.records.filter(row => row.independence === "unknown")
   .every(row => row.independence_basis === "unknown"),
   "Unknown independence must not be upgraded by export.");
@@ -306,4 +306,100 @@ assert.equal(restoredSummary.data.evidence_count, 4);
 const otherStillEnabled = await learnerRecord(other, "summary");
 assertHttp(otherStillEnabled, 200, "Other user's independent consent");
 
-console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, explicit consent, idempotency, append-only evidence, RLS isolation, summary, review queue, export, withdrawal and re-grant.");
+async function verifyAssessmentRpcLifecycle(user, supported) {
+  const latestConsent = await jsonRequest(
+    "/rest/v1/learning_record_consent_events?select=id,decision&user_id=eq." + encodeURIComponent(user.id) + "&order=event_sequence.desc&limit=1",
+    { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+  );
+  assert.equal(latestConsent.response.status, 200, "Service role must read the latest consent event.");
+  assert.equal(latestConsent.data?.[0]?.decision, "granted", "RPC test user must have current consent.");
+  const threadId = "ci-assessment-" + randomUUID();
+  const assessmentId = randomUUID();
+  const fingerprint = value => createHash("sha256").update(value).digest("hex");
+  const issued = await jsonRequest("/rest/v1/rpc/issue_learning_assessment", {
+    method: "POST",
+    headers: {
+      apikey: serviceKey,
+      Authorization: "Bearer " + serviceKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      p_user_id: user.id,
+      p_thread_id: threadId,
+      p_assessment_id: assessmentId,
+      p_consent_event_id: latestConsent.data[0].id,
+      p_subject_area: "mathematics",
+      p_concept_key: "mathematics:local-rpc-check",
+      p_concept: "Local RPC check",
+      p_path_id: "local-rpc-validation",
+      p_question_sha256: fingerprint(randomUUID()),
+      p_assessment_key: fingerprint(randomUUID()),
+      p_context_key: fingerprint(randomUUID()),
+      p_support_seen: supported,
+      p_supersedes_assessment_id: null,
+    }),
+  });
+  assert.equal(issued.response.status, 200, "Atomic assessment issuance RPC failed: " + JSON.stringify(issued.data));
+  assert.equal(issued.data?.[0]?.issued, true, "Atomic assessment issuance must confirm the new session.");
+  assert.equal(issued.data?.[0]?.assessment_id, assessmentId);
+
+  const lockToken = randomUUID();
+  const locked = await jsonRequest(
+    "/rest/v1/learning_assessment_sessions?user_id=eq." + encodeURIComponent(user.id)
+      + "&thread_id=eq." + encodeURIComponent(threadId)
+      + "&assessment_id=eq." + encodeURIComponent(assessmentId),
+    {
+      method: "PATCH",
+      headers: {
+        apikey: serviceKey,
+        Authorization: "Bearer " + serviceKey,
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      },
+      body: JSON.stringify({
+        request_lock_token: lockToken,
+        request_lock_expires_at: new Date(Date.now() + 180000).toISOString(),
+      }),
+    },
+  );
+  assert.equal(locked.response.status, 200, "Service role must be able to claim the pending assessment in the isolated test.");
+  assert.equal(locked.data?.length, 1, "The test assessment should receive exactly one request lease.");
+
+  const attemptKey = fingerprint("r42-tutor-assessment|" + user.id + "|" + assessmentId);
+  const completed = await jsonRequest("/rest/v1/rpc/complete_learning_assessment", {
+    method: "POST",
+    headers: {
+      apikey: serviceKey,
+      Authorization: "Bearer " + serviceKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      p_user_id: user.id,
+      p_thread_id: threadId,
+      p_assessment_id: assessmentId,
+      p_lock_token: lockToken,
+      p_outcome: "correct",
+      p_attempt_key: attemptKey,
+    }),
+  });
+  assert.equal(completed.response.status, 200, "Atomic assessment completion RPC failed: " + JSON.stringify(completed.data));
+  assert.equal(completed.data?.[0]?.completed, true, "Assessment completion must be confirmed.");
+  assert.ok(completed.data?.[0]?.event_id, "Atomic completion must return the appended evidence ID.");
+
+  const evidence = await jsonRequest(
+    "/rest/v1/learning_evidence_events?select=id,independence,independence_basis,support_level&user_id=eq."
+      + encodeURIComponent(user.id) + "&attempt_key=eq." + encodeURIComponent(attemptKey),
+    { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+  );
+  assert.equal(evidence.response.status, 200, "The atomic RPC evidence event should be readable by the server role.");
+  assert.equal(evidence.data?.length, 1, "Atomic completion must append exactly one event.");
+  assert.equal(evidence.data[0].id, completed.data[0].event_id);
+  assert.equal(evidence.data[0].independence, supported ? "supported" : "independent");
+  assert.equal(evidence.data[0].independence_basis, supported ? "unknown" : "server_assessment_lifecycle");
+  assert.equal(evidence.data[0].support_level, supported ? "unknown" : "none");
+}
+
+await verifyAssessmentRpcLifecycle(owner, false);
+await verifyAssessmentRpcLifecycle(owner, true);
+
+console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, explicit consent, idempotency, append-only evidence, RLS isolation, summary, review queue, export, withdrawal, re-grant, atomic assessment issuance and completion.");

@@ -461,6 +461,7 @@ const workflowSource = fs.readFileSync(".github/workflows/validate-release.yml",
 const postgresSetup = fs.readFileSync("scripts/learning-record-postgres-setup.sql", "utf8");
 const postgresValidation = fs.readFileSync("scripts/learning-record-postgres-validation.sql", "utf8");
 const postgresRunner = fs.readFileSync("scripts/test-learning-record-postgres.sh", "utf8");
+const localIntegration = fs.readFileSync("scripts/test-learning-record-supabase-local.mjs", "utf8");
 assert.ok(agentSource.includes("hasTrustedLearningRecordEligibility(user)"), "Agent event writes require server-trusted eligibility.");
 assert.ok(agentSource.includes("getLatestLearningRecordConsent(serverDb,user)"), "Agent event writes read the latest consent ledger event.");
 assert.ok(agentSource.includes('const learningStateUpdated = "updated" in extracted'), "Tutor update flag must be safely narrowed for TypeScript.");
@@ -579,5 +580,9 @@ assert.ok(postgresValidation.includes("concurrent first-turn issuance must not o
 assert.ok(postgresValidation.includes("stale supersedes ID must not replace"), "Assessment replacement requires the exact superseded assessment ID.");
 assert.ok(postgresValidation.includes("withdrawn consent grant must not issue"), "Assessment issuance is denied after consent withdrawal.");
 assert.ok(postgresValidation.includes("blocked learning-record account must not issue"), "Assessment issuance is denied when the server consent block is active.");
+assert.ok(localIntegration.includes("/rest/v1/rpc/issue_learning_assessment"), "Local Supabase integration must call the assessment issuance RPC.");
+assert.ok(localIntegration.includes("/rest/v1/rpc/complete_learning_assessment"), "Local Supabase integration must call atomic assessment completion.");
+assert.ok(localIntegration.includes("server_assessment_lifecycle"), "Local Supabase integration must verify the server-only independence basis.");
+assert.ok(localIntegration.includes('await verifyAssessmentRpcLifecycle(owner, false)') && localIntegration.includes('await verifyAssessmentRpcLifecycle(owner, true)'), "Local Supabase integration must verify independent and supported RPC outcomes.");
 assert.ok(postgresRunner.includes("ON_ERROR_STOP=1"), "PostgreSQL harness errors must fail CI.");
 console.log("R42 integration guards passed: server-issued assessments, keyed question binding, support provenance, atomic evidence, mastery projection, JWT/RLS, consent and CI wiring.");
