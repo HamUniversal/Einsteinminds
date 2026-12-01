@@ -254,6 +254,14 @@ export async function tutorAssessmentQuestionMatches(assessment, priorAssistantR
   return fingerprint === assessment.question_sha256;
 }
 
+/** Carry support only when the exact same pending question is reissued. */
+export async function shouldCarryTutorAssessmentSupport(
+  assessment, nextTutorReply, fingerprintKey, priorAttemptWasSupported,
+) {
+  if (priorAttemptWasSupported !== true) return false;
+  return await tutorAssessmentQuestionMatches(assessment, nextTutorReply, fingerprintKey);
+}
+
 /**
  * Create an evidence event only from a matching server-issued assessment.
  * The AI supplies the outcome; the server verifies the attempt sequence and
