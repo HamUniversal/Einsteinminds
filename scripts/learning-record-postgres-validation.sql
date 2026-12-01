@@ -373,6 +373,70 @@ set consent_event_id = (
 where user_id = '11111111-1111-4111-8111-111111111111'
   and thread_id = 'thread-provenance-test';
 
+-- A timestamp-shaped but future-dated eligibility attestation is not trusted.
+reset role;
+update auth.users
+set raw_app_meta_data = raw_app_meta_data || jsonb_build_object(
+  'learning_record_eligibility_verified_at','2099-01-01T00:00:00.000Z'
+)
+where id = '11111111-1111-4111-8111-111111111111';
+set role service_role;
+
+update public.learning_assessment_sessions
+set request_lock_token = '17171717-1717-4171-8171-171717171717',
+    request_lock_expires_at = now() + interval '3 minutes'
+where user_id = '11111111-1111-4111-8111-111111111111'
+  and thread_id = 'thread-provenance-test'
+  and status = 'active';
+
+do $
+declare v_consent_id uuid; v_issued boolean; event_count integer;
+begin
+  select id into v_consent_id
+  from public.learning_record_consent_events
+  where user_id = '11111111-1111-4111-8111-111111111111'
+  order by event_sequence desc limit 1;
+
+  select issued into v_issued
+  from public.issue_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-future-eligibility-issue',
+    '18181818-1818-4181-8181-181818181818',
+    v_consent_id,
+    'mathematics','mathematics:multiplication','Multiplication',null,
+    repeat('9',64),repeat('8',64),repeat('9',64),false,null
+  );
+  if v_issued is distinct from false then
+    raise exception 'A future eligibility timestamp must not authorize assessment issuance';
+  end if;
+
+  select count(*) into event_count
+  from public.complete_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-test',
+    '66666666-6666-4666-8666-666666666666',
+    '17171717-1717-4171-8171-171717171717',
+    'correct',
+    repeat('9',64)
+  );
+  if event_count <> 0 then
+    raise exception 'A future eligibility timestamp must not authorize assessment completion';
+  end if;
+end $;
+
+reset role;
+update auth.users
+set raw_app_meta_data = raw_app_meta_data || jsonb_build_object(
+  'learning_record_eligibility_verified_at','2026-11-30T00:00:00.000Z'
+)
+where id = '11111111-1111-4111-8111-111111111111';
+set role service_role;
+update public.learning_assessment_sessions
+set request_lock_token = null, request_lock_expires_at = null, updated_at = now()
+where user_id = '11111111-1111-4111-8111-111111111111'
+  and thread_id = 'thread-provenance-test'
+  and request_lock_token = '17171717-1717-4171-8171-171717171717';
+
 -- Atomic issuance is serialized, consent checked, and compare-and-set protected.
 do $$
 declare

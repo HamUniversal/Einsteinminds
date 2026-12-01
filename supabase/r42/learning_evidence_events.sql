@@ -218,6 +218,7 @@ begin
       and auth_user.raw_app_meta_data->>'learning_record_eligibility_policy_version' = 'r42-eligibility-v1'
       and auth_user.raw_app_meta_data->>'learning_record_eligibility_reference' = consent_event.eligibility_reference_id::text
       and auth_user.raw_app_meta_data->>'learning_record_eligibility_verified_at' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$'
+      and (auth_user.raw_app_meta_data->>'learning_record_eligibility_verified_at')::timestamptz <= clock_timestamp()
       and auth_user.raw_app_meta_data->>'learning_record_consent_blocked' is distinct from 'true'
       and coalesce(auth_user.raw_user_meta_data->>'account_type','') <> 'parent_managed_child'
       and coalesce(auth_user.raw_user_meta_data->>'age_band','') <> 'parent_managed'
@@ -419,6 +420,7 @@ begin
       and auth_user.raw_app_meta_data->>'learning_record_eligibility_policy_version' = 'r42-eligibility-v1'
       and auth_user.raw_app_meta_data->>'learning_record_eligibility_reference' = consent_event.eligibility_reference_id::text
       and auth_user.raw_app_meta_data->>'learning_record_eligibility_verified_at' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$'
+      and (auth_user.raw_app_meta_data->>'learning_record_eligibility_verified_at')::timestamptz <= clock_timestamp()
       and auth_user.raw_app_meta_data->>'learning_record_consent_blocked' is distinct from 'true'
       and coalesce(auth_user.raw_user_meta_data->>'account_type','') <> 'parent_managed_child'
       and coalesce(auth_user.raw_user_meta_data->>'age_band','') <> 'parent_managed'
