@@ -39,7 +39,7 @@ small{color:#666}
 <p>This sends one test tutoring turn to the staging Agent. The answer below is entered by the test participant.</p>
 <button id="startAssessment">Start one-question assessment test</button>
 <div id="tutorReply" class="reply" hidden></div>
-<label id="answerLabel" hidden>Answer the tutor's check question
+<label id="answerLabel" hidden><span id="answerPrompt">Answer the tutor's check question</span>
 <input id="answer" type="text" autocomplete="off" maxlength="300" placeholder="Enter your answer">
 </label>
 <button id="submitAnswer" hidden>Submit answer</button>
@@ -53,7 +53,7 @@ small{color:#666}
 "use strict";
 var projectUrl="https://ndbqwonnbxhrcgzhnulb.supabase.co";
 var apiKey="sb_publishable_6rOgUAAlzMFPR1oMVZwWCg_noEMD5tL";
-var session=null,threadId=null,firstReply="",tutorState=null,healthPassed=false,consentEnabled=false,consentInfo=null;
+var session=null,threadId=null,firstReply="",tutorState=null,conversationHistory=[],assessmentTurnCount=0,healthPassed=false,consentEnabled=false,consentInfo=null;
 var el=function(id){return document.getElementById(id);};
 function message(s){el("status").textContent=s;}
 function authHeaders(){return {"apikey":apiKey,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"};}
@@ -156,30 +156,57 @@ el("startAssessment").addEventListener("click",async function(){
  el("startAssessment").disabled=true;el("assessmentResult").textContent="Sending the first staging tutor turn…";
  try{
   if(!healthPassed||!consentEnabled)throw Error("Authenticated health and explicit consent must pass first.");
-  threadId=crypto.randomUUID();
+  threadId=crypto.randomUUID();conversationHistory=[];assessmentTurnCount=0;
   var result=await apiPost("/functions/v1/agent",{
    mode:"teach",intent:"hint",thread_id:threadId,history:[],
    prompt:"Give one concise definition of addition for whole numbers, with no numerical demonstration. End with exactly one fresh question as the final line: What is 4 + 3?",
    tutor_state:{subjectArea:"mathematics",learnerLevel:"beginner",lessonGoal:"Understand basic addition",currentConcept:"Addition",understanding:"unassessed",lastCheck:"not_assessed",independentCheck:false}
   });
   if(!result.reply||result.learning_state_updated!==true)throw Error("The tutor response did not return an accepted learning-state record. No pass can be claimed.");
-  firstReply=result.reply;tutorState=result.learning_state;el("tutorReply").textContent=result.reply;el("tutorReply").hidden=false;
-  el("answerLabel").hidden=false;el("submitAnswer").hidden=false;el("assessmentResult").textContent="First tutor turn received. Answer the final check question above without requesting a hint.";
+  firstReply=result.reply;tutorState=result.learning_state;
+  conversationHistory=[{role:"assistant",content:firstReply}];
+  el("tutorReply").textContent=firstReply;el("tutorReply").hidden=false;
+  el("answerPrompt").textContent="Answer the tutor's check question";
+  el("answer").value="";
+  el("answerLabel").hidden=false;el("submitAnswer").hidden=false;el("assessmentResult").textContent="First tutor check is ready. Submit one answer without requesting a hint.";
  }catch(e){el("assessmentResult").textContent=e.message||"Could not start assessment test.";}
  finally{el("startAssessment").disabled=false;}
 });
 el("submitAnswer").addEventListener("click",async function(){
  var answer=el("answer").value.trim();if(!answer){el("assessmentResult").textContent="Enter an answer first.";return;}
- el("submitAnswer").disabled=true;el("assessmentResult").textContent="Submitting your independent answer for assessment…";
+ el("submitAnswer").disabled=true;el("answer").disabled=true;el("assessmentResult").textContent="Submitting your answer for assessment…";
  try{
+  var priorHistory=conversationHistory.slice();
   var result=await apiPost("/functions/v1/agent",{
    mode:"teach",intent:"hint",thread_id:threadId,
-   history:[{role:"assistant",content:firstReply}],
+   history:priorHistory,
    prompt:answer,tutor_state:tutorState
   });
-  el("assessmentResult").textContent=(result.reply||"Tutor response received.")+"\n\nLearning-state update accepted: "+String(result.learning_state_updated===true)+". The server-side event and assessment records will be verified separately.";
+  if(result.reply){
+   el("tutorReply").textContent=result.reply;el("tutorReply").hidden=false;
+  }
+  if(result.learning_state_updated!==true||!result.learning_state){
+   el("answerLabel").hidden=true;el("submitAnswer").hidden=true;
+   el("assessmentResult").textContent=(result.reply||"Tutor response received.")+"\n\nThe Agent did not accept a new learning-state update. No next assessment is ready; verify staging before continuing.";
+   return;
+  }
+  conversationHistory=priorHistory.concat([{role:"user",content:answer},{role:"assistant",content:result.reply||""}]);
+  firstReply=result.reply||"";tutorState=result.learning_state;assessmentTurnCount+=1;
+  var hasNextQuestion=/\?\s*$/.test(firstReply.trim());
+  if(hasNextQuestion){
+   el("answerPrompt").textContent="Answer the tutor's next check question";
+   el("answer").value="";el("answerLabel").hidden=false;el("submitAnswer").hidden=false;
+   el("assessmentResult").textContent="Learning-state update accepted. The next check is ready below. Use the same answer box; it has been cleared for the new question.";
+   el("answer").disabled=false;el("submitAnswer").disabled=false;el("answer").focus();
+  }else{
+   el("answerLabel").hidden=true;el("submitAnswer").hidden=true;
+   el("assessmentResult").textContent="Learning-state update accepted, but the tutor did not issue a new final check question. The test has paused for verification.";
+  }
  }catch(e){el("assessmentResult").textContent=e.message||"Assessment response failed.";}
- finally{el("submitAnswer").disabled=false;}
+ finally{
+  if(!el("answerLabel").hidden)el("answer").disabled=false;
+  el("submitAnswer").disabled=false;
+ }
 });
 initialize();
 })();
