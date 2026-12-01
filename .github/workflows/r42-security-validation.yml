@@ -1,4 +1,4 @@
-name: Validate Einstein Minds release
+name: Validate Einstein Minds release # re-run after CLI v3 env-export fix
 on:
   pull_request:
     branches: [security/r42-agent-ci-base-20261201]
