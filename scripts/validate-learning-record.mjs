@@ -231,6 +231,7 @@ assert.equal(tutorAssessmentResultMatches(issuedAssessment, {
   subjectArea: "mathematics", assessedConcept: "Multiplication", lastCheck: "not_assessed",
 }), false);
 assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\n" + firstQuestion, lifecycleFingerprintKey), true);
+assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\n" + firstQuestion, "wrong-fingerprint-key"), false);
 assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation.\nWhat is 8 divided by 3?", lifecycleFingerprintKey), false);
 assert.equal(await tutorAssessmentQuestionMatches(issuedAssessment, "A short explanation without the issued check.", lifecycleFingerprintKey), false);
 
