@@ -32,6 +32,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install and verify node-forge security dependency
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls node-forge --all
+          node -e "const v = require('./node_modules/node-forge/package.json').version; console.log('node-forge:', v); if (v !== '1.4.4') process.exit(1);"
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
