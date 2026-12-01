@@ -280,6 +280,38 @@ reset role;
 -- Atomic completion tests run as the server role after the browser RLS checks.
 set role service_role;
 
+-- A pending assessment tied to the grant before withdrawal must not complete.
+update public.learning_assessment_sessions
+set request_lock_token = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    request_lock_expires_at = now() + interval '3 minutes'
+where user_id = '11111111-1111-4111-8111-111111111111'
+  and thread_id = 'thread-provenance-test'
+  and status = 'active';
+
+do $
+declare event_count integer;
+begin
+  select count(*) into event_count
+  from public.complete_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-test',
+    '66666666-6666-4666-8666-666666666666',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    'correct',
+    repeat('c',64)
+  );
+  if event_count <> 0 then
+    raise exception 'A withdrawn consent grant must not complete an assessment';
+  end if;
+  if exists (
+    select 1 from public.learning_evidence_events
+    where user_id = '11111111-1111-4111-8111-111111111111'
+      and attempt_key = repeat('c',64)
+  ) then
+    raise exception 'A withdrawn consent grant must not append evidence';
+  end if;
+end $;
+
 -- Re-grant consent after the earlier withdrawal-order test, then bind test
 -- sessions to this newest event just as the Edge Function would.
 insert into public.learning_record_consent_events (
@@ -362,8 +394,45 @@ begin
   end if;
 end $$;
 
+-- A server-managed consent block must also prevent evidence writes.
+reset role;
+update auth.users
+set raw_app_meta_data = raw_app_meta_data || '{"learning_record_consent_blocked":"true"}'::jsonb
+where id = '11111111-1111-4111-8111-111111111111';
+set role service_role;
+
+do $
+declare event_count integer;
+begin
+  select count(*) into event_count
+  from public.complete_learning_assessment(
+    '11111111-1111-4111-8111-111111111111',
+    'thread-provenance-test',
+    '66666666-6666-4666-8666-666666666666',
+    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    'correct',
+    repeat('f',64)
+  );
+  if event_count <> 0 then
+    raise exception 'A blocked learning-record account must not complete an assessment';
+  end if;
+  if exists (
+    select 1 from public.learning_evidence_events
+    where user_id = '11111111-1111-4111-8111-111111111111'
+      and attempt_key = repeat('f',64)
+  ) then
+    raise exception 'A blocked learning-record account must not append evidence';
+  end if;
+end $;
+
+reset role;
+update auth.users
+set raw_app_meta_data = raw_app_meta_data || '{"learning_record_consent_blocked":"false"}'::jsonb
+where id = '11111111-1111-4111-8111-111111111111';
+set role service_role;
+
 -- Supported assessments remain supported in the evidence event.
-do $$
+do $
 declare v_event_id uuid; v_completed boolean;
 begin
   select event_id, completed into v_event_id, v_completed
