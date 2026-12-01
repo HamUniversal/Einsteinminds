@@ -20,8 +20,9 @@ const state = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const question = "What is 2 + 2?";
-const checkReply = (prefix = "Let's practise addition.") =>
-  prefix + "\n" + question + "\n⟦EM_STATE⟧" + JSON.stringify(state()) + "⟦/EM_STATE⟧";
+const newQuestion = "What is 3 + 2?";
+const checkReply = (prefix = "Let's practise addition.", questionText = question) =>
+  prefix + "\n" + questionText + "\n⟦EM_STATE⟧" + JSON.stringify(state()) + "⟦/EM_STATE⟧";
 const answerReply = "Correct. Two plus two equals four.\n⟦EM_STATE⟧"
   + JSON.stringify(state({
     assessedConcept: "Addition",
@@ -30,6 +31,16 @@ const answerReply = "Correct. Two plus two equals four.\n⟦EM_STATE⟧"
     understanding: "developing",
     lastCheck: "correct",
     evidence: "The learner answered 4 to the question 2 + 2 without an intervening hint in this test turn.",
+    nextStep: "",
+  }))
+  + "⟦/EM_STATE⟧";
+const newAnswerReply = "Correct. Three plus two equals five.\n⟦EM_STATE⟧"
+  + JSON.stringify(state({
+    assessedConcept: "Addition",
+    independentCheck: true,
+    understanding: "developing",
+    lastCheck: "correct",
+    evidence: "The learner answered 5 to the new question 3 + 2.",
     nextStep: "",
   }))
   + "⟦/EM_STATE⟧";
@@ -50,7 +61,10 @@ Deno.serve(async (req: Request) => {
   const latestUser = [...messages].reverse().find((message: any) => message?.role === "user");
   const prompt = typeof latestUser?.content === "string" ? latestUser.content : "";
 
-  if (prompt.includes("R42-CHECK-PARALLEL")) {
+  if (prompt.includes("R42-CHECK-WITHDRAW")) {
+    await new Promise(resolve => setTimeout(resolve, 1800));
+    content = answerReply;
+  } else if (prompt.includes("R42-CHECK-PARALLEL")) {
     await new Promise(resolve => setTimeout(resolve, 1400));
     return json({
       id: crypto.randomUUID(),
@@ -61,7 +75,11 @@ Deno.serve(async (req: Request) => {
     });
   }
   let content = "";
-  if (prompt.includes("R42-CHECK-HINT")) {
+  if (prompt.includes("R42-CHECK-HINT-NEW")) {
+    content = checkReply("Try a fresh addition check.", newQuestion);
+  } else if (prompt.includes("R42-CHECK-ANSWER-NEW")) {
+    content = newAnswerReply;
+  } else if (prompt.includes("R42-CHECK-HINT")) {
     content = checkReply("Pair one with one more, then count the next pair.");
   } else if (prompt.includes("R42-CHECK-ANSWER")) {
     content = answerReply;
