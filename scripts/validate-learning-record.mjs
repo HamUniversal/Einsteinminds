@@ -555,7 +555,7 @@ assert.ok(agentSource.includes('rpc("complete_learning_assessment"'), "Evidence 
 assert.ok(agentSource.includes("isExplicitTutorSupportRequest(prompt)"), "Explicit hint/solution requests cannot be counted as independent.");
 assert.ok(agentSource.includes("priorAssessmentQuestionVerified"), "The prior assistant check must match the server-held keyed question fingerprint.");
 assert.ok(agentSource.includes("shouldCarryTutorAssessmentSupport"), "Support carries forward only when the exact same question is reissued.");
-assert.ok(agentSource.includes("learningStateUpdated && extracted.learningState"), "A fresh tutor-state marker is required before issuing a new check.");
+assert.ok(agentSource.includes("learningStateUpdated && assessmentLearningState"), "A fresh tutor-state marker is required before issuing a new check.");
 assert.ok(agentSource.includes('.eq("request_lock_token",activeAssessment.request_lock_token)'), "Support writes must own the current assessment lease.");
 assert.ok(agentSource.includes('.gt("request_lock_expires_at",supportAt)'), "Support writes must hold an unexpired assessment lease.");
 assert.ok(agentSource.includes("finalConsentState.event?.id!==assessmentConsentEventId"), "Consent is revalidated after model generation.");
