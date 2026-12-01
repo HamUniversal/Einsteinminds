@@ -10,7 +10,7 @@ The tutor emits an `⟦EM_STATE⟧` marker containing `independentCheck`. That f
 
 The agent uses a private `learning_assessment_sessions` row, scoped to the authenticated user and conversation thread:
 
-1. After a successful teach-mode response, the server identifies a single final learner-facing question and stores an opaque assessment ID, subject/concept, optional pathway ID, keyed HMAC-SHA-256 keyed question fingerprint, issue timestamp, and active consent-event ID. Raw question and learner-response text are not stored.
+1. After a successful teach-mode response, the server identifies a single final learner-facing question and stores an opaque assessment ID, subject/concept, optional pathway ID, keyed HMAC-SHA-256 question fingerprint, issue timestamp, and active consent-event ID. Raw question and learner-response text are not stored.
 2. On the next request, the server loads the pending session using the authenticated user, thread, and same active consent grant. It checks that the last assistant message in the submitted conversation history ends with the exact server-recorded question fingerprint.
 3. The server claims a short-lived per-assessment request lease before calling the AI provider. A competing request cannot run against that pending assessment while the lease is active; it receives a retryable conflict response. Expired leases can be reclaimed.
 4. A model-assessed result can be attached only when the extracted assessed concept and outcome match the pending assessment and the question-history fingerprint matches.
@@ -19,6 +19,8 @@ The agent uses a private `learning_assessment_sessions` row, scoped to the authe
 7. The server re-checks consent after model generation and requires the same consent-event ID before lifecycle writes. Consent withdrawal or a new grant invalidates sessions tied to the earlier grant.
 
 Only the `server_assessment_lifecycle` independence basis qualifies in the mastery projection. Older `tutor_model_assessment` records remain historically stored but no longer count as independent mastery or independent spaced-review evidence.
+
+The HMAC uses the server-only Supabase service-role key; the key is never stored in the session row or returned to the browser. A key rotation intentionally invalidates any pending fingerprint, causing that attempt to fail closed rather than being counted as independent.
 
 The session table has RLS enabled, no browser-role table grants, and service-role-only select/insert/update access. The completion function is executable only by the service role. The evidence-event table remains append-only. User deletion cascades to the lifecycle and evidence rows through their user foreign keys.
 
