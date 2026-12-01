@@ -80,8 +80,28 @@ jobs:
           test -n "$migration_file"
           cat supabase/r42/learning_evidence_events.sql > "$migration_file"
           supabase start
-          # Supabase CLI v3 replaced -o env with --env --output-format text.
-          supabase status --env --output-format text > /tmp/supabase-local.env
+          # Read the legacy local stack through machine-readable status JSON.
+          # The --env switch belongs to Supabase's separate experimental stack backend.
+          supabase status --output-format json > /tmp/supabase-status.json
+          node <<'NODE'
+          const fs = require("node:fs");
+          const status = JSON.parse(fs.readFileSync("/tmp/supabase-status.json", "utf8"));
+          const env = {
+            API_URL: status.API_URL,
+            ANON_KEY: status.ANON_KEY,
+            SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
+          };
+          for (const name of Object.keys(env)) {
+            if (typeof env[name] !== "string" || env[name].length === 0) {
+              throw new Error("Supabase local status JSON is missing " + name);
+            }
+          }
+          fs.writeFileSync(
+            "/tmp/supabase-local.env",
+            Object.entries(env).map(([name, value]) => name + "=" + JSON.stringify(value)).join("\n") + "\n",
+            { mode: 0o600 },
+          );
+          NODE
           chmod 600 /tmp/supabase-local.env
           set -a
           source /tmp/supabase-local.env
