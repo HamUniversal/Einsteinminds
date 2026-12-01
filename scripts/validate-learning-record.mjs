@@ -548,6 +548,7 @@ assert.ok(!schemaProposal.includes("outcome = 'correct' and support_level = 'non
 assert.ok(schemaProposal.includes("learning_assessment_sessions"), "A private pending-assessment session is required.");
 assert.ok(schemaProposal.includes("create or replace function public.issue_learning_assessment"), "Assessment issuance is transactionally serialized.");
 assert.ok(schemaProposal.includes("create or replace function public.complete_learning_assessment"), "Evidence append and completion are atomic.");
+assert.ok(schemaProposal.includes("learning_record_eligibility_verified_at')::timestamptz <= clock_timestamp()"), "Assessment RPCs reject future eligibility timestamps.");
 assert.ok(schemaProposal.includes("pg_advisory_xact_lock"), "First-turn issuance is serialized per learner/thread.");
 assert.ok(schemaProposal.includes("set search_path = ''"), "Security-definer RPCs use an empty search path.");
 assert.ok(schemaProposal.includes("revoke all on function public.issue_learning_assessment"), "Assessment issuance is not callable by browser roles.");
@@ -580,6 +581,8 @@ assert.ok(postgresValidation.includes("concurrent first-turn issuance must not o
 assert.ok(postgresValidation.includes("stale supersedes ID must not replace"), "Assessment replacement requires the exact superseded assessment ID.");
 assert.ok(postgresValidation.includes("withdrawn consent grant must not issue"), "Assessment issuance is denied after consent withdrawal.");
 assert.ok(postgresValidation.includes("blocked learning-record account must not issue"), "Assessment issuance is denied when the server consent block is active.");
+assert.ok(postgresValidation.includes("future eligibility timestamp must not authorize assessment issuance"), "Future eligibility timestamps block assessment issuance.");
+assert.ok(postgresValidation.includes("future eligibility timestamp must not authorize assessment completion"), "Future eligibility timestamps block assessment completion.");
 assert.ok(localIntegration.includes("/rest/v1/rpc/issue_learning_assessment"), "Local Supabase integration must call the assessment issuance RPC.");
 assert.ok(localIntegration.includes("/rest/v1/rpc/complete_learning_assessment"), "Local Supabase integration must call atomic assessment completion.");
 assert.ok(localIntegration.includes("server_assessment_lifecycle"), "Local Supabase integration must verify the server-only independence basis.");
