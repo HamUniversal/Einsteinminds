@@ -638,7 +638,9 @@ Deno.serve(async(req:Request)=>{
       }
     }
     const base=(Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1").replace(/\/+$/,"");
-    if(!/^https:\/\//i.test(base)) { await releaseAssessmentLock(); return respond({error:"The AI provider configuration is invalid.",code:"AI_PROVIDER_CONFIG"},503,requestId); }
+    const allowLocalMockProvider = Deno.env.get("ALLOW_LOCAL_LLM_BASE_URL") === "true"
+      && /^http:\/\/kong:8000\/functions\/v1\/mock-openai$/i.test(base);
+    if(!/^https:\/\//i.test(base) && !allowLocalMockProvider) { await releaseAssessmentLock(); return respond({error:"The AI provider configuration is invalid.",code:"AI_PROVIDER_CONFIG"},503,requestId); }
     const model=await chooseModel(base,key,"",prompt,mode);
     const rolePlayContextCandidate=mode==="teach" && (isR39RolePlayTask(prompt) || (Array.isArray(body?.history) && body.history.slice(-8).some((m:any)=>m?.role==="user" && isR39RolePlayTask(text(m.content,1800)))));
     const r41SelfRegulatedLearningTask=mode==="teach" && isR41SelfRegulatedLearningTask(prompt);
