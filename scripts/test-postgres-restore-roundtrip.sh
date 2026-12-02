@@ -2,6 +2,8 @@
 set -Eeuo pipefail
 umask 077
 
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
 # Synthetic-only PostgreSQL 17 backup/restore rehearsal.
 # Uses two independent PostgreSQL servers. Never point this test at a hosted
 # Supabase project or a database containing real learner data.
