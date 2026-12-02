@@ -16,7 +16,7 @@ command -v dropdb >/dev/null 2>&1
 command -v pg_isready >/dev/null 2>&1
 
 pg_dump_version="$(pg_dump --version)"
-[[ "$pg_dump_version" =~ PostgreSQL\ 17\. ]] || {
+[[ "$pg_dump_version" =~ PostgreSQL\)\ 17\. ]] || {
   echo "PostgreSQL 17 pg_dump is required; detected: $pg_dump_version" >&2
   exit 1
 }
