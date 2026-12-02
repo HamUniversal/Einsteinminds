@@ -399,6 +399,13 @@ html[dir="rtl"] .drawer{transform:translateX(-101%)}
    11. Ask Einstein
    ========================================================================== */
 .ask-wrap{display:flex;flex-direction:column;height:calc(100dvh - var(--topbar-h) - 6rem);min-height:24rem}
+/* R42 staging: keep the Ask composer in view while the conversation scrolls. */
+#page-ask.page.on{display:flex;flex-direction:column;height:100%;min-height:0;padding:1.15rem 2rem .8rem}
+#page-ask .ask-wrap{flex:1 1 auto;height:auto;min-height:0}
+#page-ask .ask-log{flex:1 1 auto;min-height:0;overscroll-behavior:contain}
+#page-ask .composer{position:sticky;bottom:0;z-index:3;flex:none}
+#page-ask .composer textarea{display:block;min-height:3.2rem}
+@media(max-width:700px){#page-ask.page.on{padding:.9rem .75rem .65rem}}
 .ask-thread-tools{display:flex;align-items:center;gap:.55rem;flex:none;margin:0 0 .65rem;min-width:0}.ask-file-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 .ask-thread-tools label{font-size:.76rem;font-weight:650;color:var(--ink-3);white-space:nowrap}
 .ask-thread-tools select{min-width:0;max-width:min(28rem,60%);height:2.15rem;flex:1;border:1px solid var(--hair);border-radius:var(--r-ctrl);background:var(--elev-1);color:var(--ink);padding:0 .65rem;font:inherit;font-size:.82rem}
