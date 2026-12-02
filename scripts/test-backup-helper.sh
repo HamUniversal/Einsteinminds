@@ -25,6 +25,7 @@ target_mode=""
 target_value=""
 role_only=false
 data_only=false
+schema_list=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --linked) target_mode="linked"; target_value="linked"; shift ;;
@@ -32,6 +33,7 @@ while [[ $# -gt 0 ]]; do
     -f) outfile="$2"; shift 2 ;;
     --role-only) role_only=true; shift ;;
     --data-only) data_only=true; shift ;;
+    --schema) schema_list="$2"; shift 2 ;;
     *) shift ;;
   esac
 done
@@ -51,7 +53,7 @@ elif [[ "$data_only" == true ]]; then
 else
   printf '%s\n' '-- mocked application schema dump' > "$outfile"
 fi
-printf '%s|%s\n' "$target_mode" "$target_value" >> "$FAKE_SUPABASE_CALLS"
+printf '%s|%s|%s|%s|%s\n' "$target_mode" "$target_value" "$schema_list" "$role_only" "$data_only" >> "$FAKE_SUPABASE_CALLS"
 STUB
 
 chmod +x "$tmp/bin/docker" "$tmp/bin/supabase"
@@ -74,12 +76,17 @@ run_version_test() {
   backup_dir="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -print -quit)"
   [[ -n "$backup_dir" ]]
   [[ "$(wc -l < "$FAKE_SUPABASE_CALLS" | tr -d ' ')" == "3" ]]
-  while IFS='|' read -r mode target; do
+  while IFS='|' read -r mode target schema roles data; do
     [[ "$mode" == "$expected_mode" ]] || { echo "Wrong target flag for CLI $version: $mode" >&2; exit 1; }
     if [[ "$expected_mode" == "db-url" ]]; then
       [[ "$target" == "$SUPABASE_DB_URL" ]] || { echo "Wrong database target for CLI $version." >&2; exit 1; }
     else
       [[ "$target" == "linked" ]] || { echo "CLI $version did not use --linked." >&2; exit 1; }
+    fi
+    if [[ "$roles" == "true" ]]; then
+      [[ -z "$schema" && "$data" == "false" ]] || { echo "Role dump received unexpected schema/data flags." >&2; exit 1; }
+    else
+      [[ "$schema" == "public,private" ]] || { echo "CLI $version did not enforce public,private schema allowlist: $schema" >&2; exit 1; }
     fi
   done < "$FAKE_SUPABASE_CALLS"
   for file in roles.sql schema.sql data.sql BACKUP_SCOPE.txt SHA256SUMS; do
