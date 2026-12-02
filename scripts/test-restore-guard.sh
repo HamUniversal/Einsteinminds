@@ -111,10 +111,12 @@ expect_local_refusal "Wrong local database" \
 # A correctly constrained local target still requires the exact confirmation
 # phrase before any restore SQL is sent.
 rm -f "$PSQL_LOG"
-if output="$(printf '%s\\n' "RESTORE-LOCAL-EINSTEINMINDS-R42" | \
-  RESTORE_LOCAL_SUPABASE=1 \
+if output="$(RESTORE_LOCAL_SUPABASE=1 \
   RESTORE_TARGET_DATABASE_URL="postgresql://postgres:synthetic@127.0.0.1:5432/postgres" \
-  bash "$repo_root/scripts/restore-supabase-free-tier.sh" 2>&1)"; then
+  bash "$repo_root/scripts/restore-supabase-free-tier.sh" 2>&1 <<'CONFIRM'
+RESTORE-LOCAL-EINSTEINMINDS-R42
+CONFIRM
+)"; then
   grep -q "Restore completed" <<< "$output" || {
     echo "Local Supabase mode failed to complete its guarded test restore: $output" >&2
     exit 1
