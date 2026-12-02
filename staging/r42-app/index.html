@@ -2871,9 +2871,9 @@ async function emGetSupabase() {
       emSupabase = window.supabase.createClient(EM_BACKEND.url, EM_BACKEND.publishableKey, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: emSupabaseAuthStorage }
       });
-      // Staging-only bridge: the static callback stores the verified staging
-      // session in this tab's sessionStorage. Adopt it into Supabase JS so
-      // this full staging app can be opened in the same browser tab.
+      // Optional, backward-compatible staging handoff reader. Normal auth
+      // completions are processed by Supabase JS detectSessionInUrl on this
+      // staging app URL; use this key only for older staging QA handoffs.
       try {
         const handoff = JSON.parse(sessionStorage.getItem("r42_staging_auth") || "null");
         if (handoff && handoff.access_token && handoff.refresh_token) {
