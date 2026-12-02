@@ -1,6 +1,6 @@
 # R42 SECURITY DEFINER function execution hardening
 
-Status: migration and isolated-CI regression test prepared; **not yet applied to hosted staging or production**.
+Status: isolated CI validation passed and the ACL migration has been applied and verified on R42 staging only. Production has not been changed.
 
 ## Scope
 
@@ -56,8 +56,31 @@ The global `PUBLIC` default must be revoked globally for the creator role. Postg
 
 The regression test does not use hosted credentials, hosted data, or production.
 
-## Hosted staging rollout gate
+## Hosted staging rollout completed (2026-12-03)
 
-After the local CI test passes and the migration source is reviewed, apply the SQL only to project ref `ndbqwonnbxhrcgzhnulb` using the approved staging migration workflow. Then re-query `has_function_privilege` for all three functions and inspect `pg_default_acl` for the `postgres` creator role. Confirm the hosted Agent's server-side quota call remains authorized via `service_role`; do not submit unnecessary learner prompts merely to test this ACL.
+The migration was applied to **R42 staging only**, project ref `ndbqwonnbxhrcgzhnulb`, using the Supabase migration workflow:
 
-Do not apply this migration to project ref `fxxjainrhtdezyzbqynn` or any production database. No hosted SQL has been executed by this preparation change.
+- Migration name: `r42_privileged_function_execute_hardening`
+- Recorded migration version: `20261202181023`
+- Supabase returned success and the migration appears as the 12th staging migration.
+
+Post-migration read-only checks confirmed all three existing functions retain the intended ACL:
+
+| Function | anon | authenticated | service_role |
+|---|---:|---:|---:|
+| `consume_ask_quota` | denied | denied | allowed |
+| `issue_learning_assessment` | denied | denied | allowed |
+| `complete_learning_assessment` | denied | denied | allowed |
+
+The PostgreSQL default ACL inspection confirmed:
+
+- Global function EXECUTE default for `PUBLIC` is revoked for functions created by `postgres`.
+- The `public` schema no longer gives new postgres-created functions default EXECUTE to `anon`, `authenticated`, or `service_role`; future public functions need explicit per-function grants.
+- The existing `storage` schema default grants to `anon`, `authenticated`, and `service_role` remain present. The migration did not alter those schema-specific grants.
+- A transaction-scoped probe function created in `public` confirmed the new public-schema defaults and was rolled back. A follow-up query confirmed no probe function remained.
+
+The full isolated GitHub Actions workflow passed on commit `37279412e9c950b9ed327945efd439909f62ea3c`, including the new RPC/default-ACL regression test and the local Auth/JWT/Edge Function/RLS integration test.
+
+Supabase security advisors were rechecked. No new SECURITY DEFINER API-execution finding was returned. Existing unrelated findings remain: RLS-enabled tables with no policies (their API-role table privileges are denied) and disabled leaked-password protection.
+
+No migration, ACL change, or other write was made to production project ref `fxxjainrhtdezyzbqynn`. PR #35 remains draft and unmerged pending review.
