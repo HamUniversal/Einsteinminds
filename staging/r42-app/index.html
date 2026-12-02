@@ -4955,6 +4955,9 @@ function openAuth(mode, forceHard) {
      the regular modal in the stacking order, so leaving it visible would make
      sign-in appear unresponsive after Create account or validation failures. */
   const hard = !!forceHard || gateOpen() || (!!(state.preview && state.preview.ended) && !isSigned());
+  // Staging usability: pause the guest preview countdown while signing in or
+  // requesting a password reset; never let the timer cover the auth form.
+  stopPreview();
   if (gateOpen()) closeGate();
   /* CTA callers pass "signup" deliberately; send them straight to onboarding
      instead of silently opening the sign-in form. */
@@ -5141,6 +5144,8 @@ function wizardOpen() { const w = $("#wizard"); return !!(w && w.classList.conta
 function openWizard(hard) {
   if (wizardOpen()) return;
   const keepHardGate = !!hard || gateOpen() || (!!(state.preview && state.preview.ended) && !isSigned());
+  // Staging usability: pause the guest preview countdown during onboarding.
+  stopPreview();
   closeModal(true);
   if (gateOpen()) closeGate();
   wzState.step = 0; wzState.persona = "learner"; wzState.domains = [];
