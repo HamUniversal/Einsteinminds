@@ -99,6 +99,18 @@ run_version_test "2.99.0" "db-url"
 run_version_test "3.0.0" "linked"
 run_version_test "4.0.0" "linked"
 
+# Even CLI 2.x with an explicit --db-url must refuse a production project ref.
+export MOCK_SUPABASE_VERSION="2.99.0"
+export BACKUP_ROOT="$tmp/backups-production-ref"
+export FAKE_SUPABASE_CALLS="$tmp/calls-production-ref.log"
+if output="$(SUPABASE_DB_URL="postgresql://postgres.fxxjainrhtdezyzbqynn:example-secret@aws-0-us-west-1.pooler.supabase.com:5432/postgres" \
+  bash "$repo_root/scripts/backup-supabase-free-tier.sh" 2>&1)"; then
+  echo "Backup helper accepted the Einstein Minds production project." >&2
+  exit 1
+fi
+grep -q "not for the Einstein Minds R42 STAGING project" <<< "$output"
+[[ ! -f "$FAKE_SUPABASE_CALLS" ]]
+
 # A mismatched CLI v3+ linked ref must fail before any dump is attempted.
 export MOCK_SUPABASE_VERSION="3.0.0"
 export BACKUP_ROOT="$tmp/backups-mismatch"
