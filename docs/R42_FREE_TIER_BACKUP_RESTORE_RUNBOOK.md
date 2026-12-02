@@ -1,6 +1,6 @@
 # Einstein Minds — Free-tier Supabase backup and restore runbook
 
-Status: operator procedure prepared; **no live backup or hosted restore has been performed**.
+Status: **live R42 staging logical backup created and successfully restored into the dedicated local R42 rehearsal container** (2026-12-02). No hosted restore has been performed.
 
 ## Safety boundaries
 
@@ -133,3 +133,62 @@ This is metadata/count evidence only; no learner row contents are included in th
 - CLI `db dump` and its managed-schema filtering / default-privilege restore note: https://supabase.com/docs/reference/cli/supabase-db-dump
 - Current CLI backup and restore guide: https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
 - Platform backup policy and plan availability: https://supabase.com/docs/guides/platform/backups
+
+## Live staging backup and isolated local restore rehearsal — PASS (2026-12-02)
+
+A corrected logical backup was exported from the isolated R42 staging project using the staging-pinned backup helper. The earlier December 2 export that contained managed Auth/Storage data sections remains quarantined and was not restored.
+
+### Corrected backup verification
+
+- Backup timestamp folder: `20261202T155418Z` (local workstation path intentionally omitted).
+- SHA-256 verification passed for `roles.sql`, `schema.sql`, `data.sql` and `BACKUP_SCOPE.txt`.
+- The schema dump contained the `public` and `private` application schemas and eight table definitions:
+  - `private.ask_usage_daily`
+  - `public.learning_assessment_sessions`
+  - `public.learning_evidence_events`
+  - `public.learning_record_consent_events`
+  - `public.paypal_subscriptions`
+  - `public.profiles`
+  - `public.user_entitlements`
+  - `public.user_workspaces`
+- The data dump contained eight COPY sections, with populated records only in five tables. Its inspected COPY headers were limited to the application `public` schema; there were no Auth or Storage data sections.
+- Corrected backup row counts: 10 assessment sessions, 18 learning-evidence events, 1 consent event, 1 profile and 1 workspace (31 populated rows total). The other three tables were empty.
+
+### Local restore execution and validation
+
+The corrected backup was copied into the dedicated local Docker container `supabase_db_Einsteinminds-R42-restore-lab`, mapped to host port 54332. The separate earlier rehearsal container on host port 54322 was left untouched. The actual restore helper was invoked inside the R42 container with the explicit local-only mode and confirmation phrase.
+
+The helper reported **Restore completed**. It restored roles, schema and data in one transaction without a reported SQL error.
+
+Independent post-restore checks confirmed:
+
+| Application table | Restored rows |
+|---|---:|
+| `public.learning_assessment_sessions` | 10 |
+| `public.learning_evidence_events` | 18 |
+| `public.learning_record_consent_events` | 1 |
+| `public.profiles` | 1 |
+| `public.user_workspaces` | 1 |
+| `public.paypal_subscriptions` | 0 |
+| `public.user_entitlements` | 0 |
+| `private.ask_usage_daily` | 0 |
+| **Total** | **31** |
+
+All eight application tables had row-level security enabled. Eight policies were present:
+- `learning_evidence_events`: SELECT.
+- `paypal_subscriptions`: SELECT.
+- `profiles`: INSERT, SELECT and UPDATE.
+- `user_workspaces`: INSERT, SELECT and UPDATE.
+
+The assessment-session, consent-event, entitlement and private-usage tables had RLS enabled but no explicit policies in this restore. Their intended access path and backend-only requirements must be reviewed before any hosted recovery or release; this rehearsal did not test application authorization behavior.
+
+The local target also reported zero rows in `auth.users`, `auth.identities`, `storage.buckets` and `storage.objects`. This is consistent with the application-only backup scope. It does not restore the source staging Auth user or Storage bucket.
+
+### What this rehearsal proves — and does not prove
+
+**Passed:** a real logical export from hosted R42 staging was checksum-verified and restored into the dedicated isolated local Supabase container; the expected eight application tables, 31 populated rows, RLS flags and eight policies were independently inspected.
+
+**Not tested or claimed:** restore to a hosted Supabase project; login/authentication recovery; Storage bucket configuration or object bytes; Edge Function deployment; secrets and project settings; PayPal provider/webhook operation; Hostinger deployment; mobile acceptance; live user-facing tutor flows; or full production rollback.
+
+The encrypted off-device copy of the corrected backup is a separate outstanding retention requirement and must be confirmed by the operator. Keep both backup folders private; do not upload SQL data to GitHub or CI artifacts. PR #32 remains draft/unmerged. No production project, production deployment or production branch was changed by this rehearsal.
+
