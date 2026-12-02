@@ -42,7 +42,7 @@ if (( cli_major >= 3 )); then
   run_dump() { supabase db dump "--remote=$SUPABASE_DB_URL" "$@"; }
 else
   target_flag="--db-url <database-url>"
-  run_dump() { run_dump "$@"; }
+  run_dump() { supabase db dump --db-url "$SUPABASE_DB_URL" "$@"; }
 fi
 
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
