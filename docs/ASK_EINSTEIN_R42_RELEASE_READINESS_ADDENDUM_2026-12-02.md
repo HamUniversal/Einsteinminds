@@ -61,7 +61,7 @@ The rehearsal must demonstrate restoration to an isolated target, verify source 
 
 ## 4. Staging frontend and mobile product acceptance — prepared, not yet hosted
 
-The isolated R42 Supabase project is Einsteinminds-R42-Staging (ndbqwonnbxhrcgzhnulb). A dedicated noindex copy of the complete feature-branch frontend has been prepared in [PR #33](https://github.com/HamUniversal/Einsteinminds/pull/33), under `staging/r42-app/index.html`. Source inspection confirmed that it uses only the staging project URL and staging publishable key; it contains no production project reference, production publishable key, service-role key or secret key.
+The isolated R42 Supabase project is Einsteinminds-R42-Staging (ndbqwonnbxhrcgzhnulb). A dedicated noindex copy of the complete feature-branch frontend has been prepared in [PR #33](https://github.com/HamUniversal/Einsteinminds/pull/33), under `staging/r42-app/index.html`. Source inspection confirmed that it uses only the staging project URL and staging publishable key; it contains no production project reference, production publishable key, service-role key or secret key. The staging app's workspace, session preference, parent-managed cache and saved-resource cache keys are separately namespaced so they do not collide with production local-storage data. The only shared same-origin key is the short-lived `r42_staging_auth` session handoff intentionally written by the existing callback and consumed/cleared by the staging app in the same tab.
 
 Four additional Edge Functions have now been deployed to the staging project as version 1, all ACTIVE:
 
