@@ -76,10 +76,12 @@ jobs:
           migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_learning_record_preview.sql' -print -quit)"
           test -n "$migration_file"
           cat supabase/r42/learning_evidence_events.sql > "$migration_file"
+          sleep 1
           supabase migration new r42_security_definer_rpc_fixtures
           fixtures_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_fixtures.sql' -print -quit)"
           test -n "$fixtures_migration_file"
           cat scripts/r42-security-definer-acl-fixtures.sql > "$fixtures_migration_file"
+          sleep 1
           supabase migration new r42_security_definer_rpc_execute_hardening
           acl_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_execute_hardening.sql' -print -quit)"
           test -n "$acl_migration_file"
