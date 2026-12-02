@@ -21,8 +21,9 @@ if [[ "$SUPABASE_DB_URL" != postgres://* && "$SUPABASE_DB_URL" != postgresql://*
   exit 1
 fi
 
-# Supabase CLI v3+ replaces --db-url with --remote=<database-url>.
-# Keep v2 compatibility while failing closed for unknown CLI versions.
+# CLI 2.x accepts an explicit --db-url. CLI 3.x+ uses the explicitly
+# linked project target (--linked); the connection string is also checked
+# against the local Supabase project-ref so a stale link fails closed.
 cli_version_output="$(supabase --version 2>&1)" || {
   echo "Could not determine the Supabase CLI version." >&2
   exit 1
@@ -38,8 +39,34 @@ if (( cli_major < 2 )); then
   exit 1
 fi
 if (( cli_major >= 3 )); then
-  target_flag="--remote=<database-url>"
-  run_dump() { supabase db dump "--remote=$SUPABASE_DB_URL" "$@"; }
+  target_flag="--linked"
+  project_ref_file="${SUPABASE_PROJECT_REF_FILE:-$PWD/supabase/.temp/project-ref}"
+  if [[ ! -r "$project_ref_file" ]]; then
+    echo "CLI $cli_version requires an explicitly linked project. Run supabase link --project-ref <ref> first, then retry." >&2
+    exit 1
+  fi
+  linked_project_ref="$(tr -d '[:space:]' < "$project_ref_file")"
+  url_without_scheme="${SUPABASE_DB_URL#*://}"
+  url_authority="${url_without_scheme#*@}"
+  url_host_port="${url_authority%%/*}"
+  url_host="${url_host_port%%:*}"
+  url_userinfo="${url_without_scheme%@*}"
+  url_user="${url_userinfo%%:*}"
+  supplied_project_ref=""
+  if [[ "$url_host" =~ ^db\.([a-z0-9]+)\.supabase\.co$ ]]; then
+    supplied_project_ref="${BASH_REMATCH[1]}"
+  elif [[ "$url_host" == *.pooler.supabase.com && "$url_user" =~ ^postgres\.([a-z0-9]+)$ ]]; then
+    supplied_project_ref="${BASH_REMATCH[1]}"
+  fi
+  if [[ -z "$linked_project_ref" || -z "$supplied_project_ref" ]]; then
+    echo "Could not verify that the database URL and linked Supabase project match. Use a standard Supabase direct or Session Pooler URL." >&2
+    exit 1
+  fi
+  if [[ "$linked_project_ref" != "$supplied_project_ref" ]]; then
+    echo "Linked project ref does not match the supplied database URL; refusing to back up the wrong project." >&2
+    exit 1
+  fi
+  run_dump() { supabase db dump --linked "$@"; }
 else
   target_flag="--db-url <database-url>"
   run_dump() { supabase db dump --db-url "$SUPABASE_DB_URL" "$@"; }
