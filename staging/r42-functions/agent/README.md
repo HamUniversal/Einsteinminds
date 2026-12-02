@@ -25,4 +25,4 @@ The helper now parses the complete final addition expression (two or more operan
 - `6 + 11` with answer `17` → correct
 - A preceding worked example followed by a final check continues to evaluate only the final question
 
-These focused parser checks are not a substitute for an authenticated end-to-end staging turn. Production source, deployment, database, authentication, secrets, DNS, and hosting files are out of scope and must remain unchanged.
+Run the automated focused regression suite from the repository root with:\n\n\`\`\`sh\ndeno test staging/r42-functions/agent/tests/learning-evidence.test.js\n\`\`\`\n\nThe tests cover the complete operand sum, rejection of a trailing-pair-only answer, zero addends, the word plus, two-addend compatibility, final-question isolation, same-line transitions, and unsupported wording. These parser tests are not a substitute for an authenticated end-to-end staging turn. Production source, deployment, database, authentication, secrets, DNS, and hosting files are out of scope and must remain unchanged.
