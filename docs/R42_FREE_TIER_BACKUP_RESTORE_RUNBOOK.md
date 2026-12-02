@@ -20,7 +20,9 @@ The script `scripts/backup-supabase-free-tier.sh` creates:
 - `BACKUP_SCOPE.txt`: explicit backup-scope disclosure.
 - `SHA256SUMS`: SHA-256 integrity manifest.
 
-The current Supabase CLI `db dump` reference states that it filters Supabase-managed schemas, including `auth`, `storage`, and extension-created schemas. Treat the generated files as an application-database backup only; do not assume Auth records are included. Supabase's docs also note that passwords for custom LOGIN roles are not included in role dumps.
+The backup helper explicitly allowlists `public,private` for both schema and data exports. This is intentional defense in depth in addition to the CLI-managed-schema filtering behavior. The `roles.sql` output is still a separate role-only export. Review the actual generated file headers and counts; never assume an export matches its scope manifest without checking. Supabase's docs also note that passwords for custom LOGIN roles are not included in role dumps.
+
+A December 2, 2026 live export made by the earlier helper revision unexpectedly contained data COPY sections for `auth` and `storage` despite the then-current scope declaration. That original export is quarantined for this rehearsal and must not be restored as an application-only backup. The corrected helper and tests add the explicit `public,private` allowlist. Generate a fresh backup with the corrected helper, verify its checksum manifest, and verify that its COPY headers contain only `public` and `private` before any restore.
 
 The backup is **not a complete Supabase project backup**. It does not include:
 
