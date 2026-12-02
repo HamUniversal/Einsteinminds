@@ -183,3 +183,18 @@ The test uses synthetic fixture rows only. It does not connect to Einstein Minds
 A real hosted restore rehearsal is **blocked at present** because this organization is Free, has no Supabase development branches, and no separately authorized restore target is available. Do not create a paid project or enable a paid add-on without the user's explicit approval of the cost. Do not use the Supabase project-restore action against the existing staging project as a substitute for an isolated rehearsal.
 
 **Current disposition:** synthetic PostgreSQL restore test prepared; CI result pending verification; hosted staging logical backup not yet taken; hosted restore not performed; full platform backup remains incomplete. Production remains unchanged.
+
+
+## Synthetic backup/restore CI result — PASS, 2026-12-02
+
+GitHub Actions [run #46892520614](https://github.com/HamUniversal/Einsteinminds/actions/runs/46892520614) (run number 24) completed successfully. The workflow ran the mocked Supabase CLI compatibility tests and an isolated two-server PostgreSQL 17 round-trip using synthetic fixture data only. The output confirms:
+
+- All SHA-256 manifest entries verified.
+- Custom role, schema and data files were restored into the second database.
+- Source and restored row signatures matched.
+- Restored RLS, policy, grants, index, function and trigger checks passed.
+- The restricted reader role could select the expected rows.
+- Both ephemeral PostgreSQL service containers were removed by job cleanup.
+
+This closes the **synthetic restore logic** check only. No hosted Supabase database was exported or restored. The hosted staging backup and restore gates remain open because the Free-plan organization has no separate empty restore target available. Do not restore over the current staging project or production.
+
