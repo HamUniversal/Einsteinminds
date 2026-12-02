@@ -124,11 +124,19 @@ SELECT
   (SELECT count(*) = 1 FROM pg_policies WHERE schemaname = 'app_data' AND tablename = 'learning_records'),
   (SELECT count(*) = 1 FROM pg_trigger WHERE tgrelid = 'app_data.learning_records'::regclass AND NOT tgisinternal),
   (SELECT count(*) = 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app_data' AND p.proname = 'touch_updated_at'),
+  (SELECT count(*) = 1 FROM pg_indexes WHERE schemaname = 'app_data' AND indexname = 'learning_records_concept_idx'),
   (SELECT has_table_privilege('em_restore_reader', 'app_data.learning_records', 'SELECT')),
   (SELECT NOT has_table_privilege('em_restore_reader', 'app_data.learning_records', 'INSERT'))
 ")"
-[[ "$catalog_checks" == "t|t|1|1|1|t|t" ]] || {
+[[ "$catalog_checks" == "t|t|1|1|1|1|t|t" ]] || {
   echo "Restored schema/RLS/policy/trigger/function/grant checks failed: $catalog_checks" >&2
+  exit 1
+}
+
+psql -X -v ON_ERROR_STOP=1 "$TARGET_URL" -c "UPDATE app_data.learning_records SET updated_at = '2000-01-01T00:00:00Z' WHERE id = 101" >/dev/null
+trigger_result="$(psql -X -At -v ON_ERROR_STOP=1 "$TARGET_URL" -c "SELECT (updated_at > '2000-01-01T00:00:00Z'::timestamptz) FROM app_data.learning_records WHERE id = 101")"
+[[ "$trigger_result" == "t" ]] || {
+  echo "Restored update trigger did not execute as expected." >&2
   exit 1
 }
 
