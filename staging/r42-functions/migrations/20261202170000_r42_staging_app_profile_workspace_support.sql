@@ -18,8 +18,9 @@ create table if not exists public.user_workspaces (
 alter table public.profiles enable row level security;
 alter table public.user_workspaces enable row level security;
 
-revoke all on table public.profiles from public, anon;
-revoke all on table public.user_workspaces from public, anon;
+-- Clear project defaults before granting the narrow browser operations.
+revoke all on table public.profiles from public, anon, authenticated;
+revoke all on table public.user_workspaces from public, anon, authenticated;
 
 grant select, insert, update on table public.profiles to authenticated;
 grant select, insert, update on table public.user_workspaces to authenticated;
