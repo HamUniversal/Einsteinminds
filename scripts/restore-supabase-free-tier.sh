@@ -49,16 +49,35 @@ url_authority="${url_without_scheme%%/*}"
 url_userinfo="${url_authority%@*}"
 url_host_port="${url_authority#*@}"
 url_host="${url_host_port%%:*}"
+url_port="5432"
+if [[ "$url_host_port" == *:* ]]; then
+  url_port="${url_host_port##*:}"
+fi
 url_user="${url_userinfo%%:*}"
+url_database="${url_without_scheme#*/}"
+url_database="${url_database%%\?*}"
 
-# The only non-Supabase target accepted is loopback for the automated,
-# synthetic-only PostgreSQL restore test.
+local_supabase_mode=false
+synthetic_local_mode=false
+
 if [[ "${RESTORE_TEST_ALLOW_LOCAL:-0}" == "1" ]]; then
+  # CI-only synthetic PostgreSQL round-trip. This bypasses the interactive
+  # confirmation only for loopback test servers.
   [[ "$url_host" == "127.0.0.1" || "$url_host" == "localhost" ]] || {
-    echo "Local test mode only accepts localhost or 127.0.0.1." >&2
+    echo "Synthetic test mode only accepts localhost or 127.0.0.1." >&2
     exit 1
   }
+  synthetic_local_mode=true
   target_ref="local-test"
+elif [[ "${RESTORE_LOCAL_SUPABASE:-0}" == "1" ]]; then
+  # Explicit, confirmation-gated restore into the dedicated local Supabase
+  # database when this helper is run INSIDE its postgres Docker container.
+  [[ "$url_host" == "127.0.0.1" && "$url_port" == "5432" && "$url_database" == "postgres" ]] || {
+    echo "Local Supabase mode only accepts 127.0.0.1:5432/postgres from inside the local database container." >&2
+    exit 1
+  }
+  local_supabase_mode=true
+  target_ref="local-supabase-r42"
 else
   if [[ "$url_host" =~ ^db\.([a-z0-9]+)\.supabase\.(co|com)$ ]]; then
     target_ref="${BASH_REMATCH[1]}"
@@ -108,10 +127,16 @@ WHERE n.nspname = 'public'
   exit 1
 }
 
-if [[ "${RESTORE_TEST_ALLOW_LOCAL:-0}" != "1" ]]; then
-  printf "This will load SQL into the NEW project %s. Type RESTORE-%s to continue: " "$target_ref" "$target_ref"
+if [[ "$synthetic_local_mode" != "true" ]]; then
+  if [[ "$local_supabase_mode" == "true" ]]; then
+    required_confirmation="RESTORE-LOCAL-EINSTEINMINDS-R42"
+    printf "This will import the staging backup into the dedicated LOCAL Supabase container. Type %s to continue: " "$required_confirmation"
+  else
+    required_confirmation="RESTORE-$target_ref"
+    printf "This will load SQL into the NEW project %s. Type %s to continue: " "$target_ref" "$required_confirmation"
+  fi
   IFS= read -r confirmation
-  [[ "$confirmation" == "RESTORE-$target_ref" ]] || {
+  [[ "$confirmation" == "$required_confirmation" ]] || {
     echo "Confirmation did not match; no restore was run." >&2
     exit 1
   }
