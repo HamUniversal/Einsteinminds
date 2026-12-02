@@ -202,8 +202,13 @@ export function verifySimpleIntegerAdditionAssessment(questionReply, answerText,
   const question = extractFinalTutorQuestion(questionReply);
   if (!question) return null;
   const normalizedQuestion = question.replace(/^\*+|\*+$/g, "").trim();
+  // The model may put a brief transition before its final check on the same
+  // line (for example, "Correct. 15 + 9 = 24. Next: what is 6 + 11?").
+  // Match only the final, single arithmetic question; keep the outer
+  // question fingerprint extraction unchanged so issued-session provenance
+  // remains byte-for-byte compatible with existing pending assessments.
   const questionMatch = normalizedQuestion.match(
-    /^(?:(?:what\s+is|what's|how\s+much\s+is|calculate|compute|add)\s+)?(\d{1,7})\s*(?:\+|＋|plus)\s*(\d{1,7})\s*\?$/i,
+    /(?:^|[\\s:;.!—–-])(?:(?:what\\s+is|what[’']s|how\\s+much\\s+is|calculate|compute|add|work\\s+out|find|solve)\\s+)?(\\d{1,7})\\s*(?:\\+|＋|plus)\\s*(\\d{1,7})\\s*\\?$/i,
   );
   if (!questionMatch) return null;
 
