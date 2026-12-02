@@ -159,6 +159,20 @@ In the R42 source branch:
 
 This repository scan supports treating all three RPCs as backend-only for this release. It cannot rule out separately deployed code or an external caller not represented in the checked branch.
 
+### Local-only remediation test — PASS (2026-12-03)
+
+The proposed function privilege correction was applied only to the disposable local R42 restore lab. The SQL completed with three REVOKE/GRANT pairs. A post-change `has_function_privilege` query returned the intended values for every function:
+
+| Function | anon EXECUTE | authenticated EXECUTE | service_role EXECUTE |
+|---|---:|---:|---:|
+| `complete_learning_assessment` | false | false | true |
+| `consume_ask_quota` | false | false | true |
+| `issue_learning_assessment` | false | false | true |
+
+Because neither `anon` nor `authenticated` inherits EXECUTE, the check also confirms that there is no effective `PUBLIC` EXECUTE grant for these roles on the inspected functions.
+
+**Scope:** local Docker restore lab only. This was not applied to hosted staging or production. It does not yet prove the deployed staging Agent continues to work with the restricted ACLs. A reviewed migration must be added/applied through the staging-only workflow, followed by a staging Agent quota-call check and negative direct-RPC checks under anon/authenticated roles before the finding can be closed.
+
 ### Required remediation before database security sign-off
 
 In a reviewed migration for the intended project, remove client-role execution and retain backend service-role execution for each exact function signature above. The intended privilege shape is:
