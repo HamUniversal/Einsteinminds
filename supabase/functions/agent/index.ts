@@ -795,15 +795,8 @@ Deno.serve(async(req:Request)=>{
       }
     }
     const extracted=mode==="teach" ? extractTutorLearningState(rawReply,tutorState) : {reply:rawReply,learningState:null};
-    const learningStateUpdated = "updated" in extracted && extracted.updated === true;
+    let learningStateUpdated = "updated" in extracted && extracted.updated === true;
     let assessmentLearningState=extracted.learningState;
-    if(mode==="teach" && assessmentStateAvailable && assessmentConsentEventId && !learningStateUpdated){
-      console.warn("Tutor assessment issuance skipped; tutor-state marker was not accepted",{
-        requestId,
-        stateMarkerPresent:rawReply.includes("⟦EM_STATE⟧"),
-        stateMarkerClosed:rawReply.includes("⟦/EM_STATE⟧")
-      });
-    }
     const initialReply=cleanTutorReply(extracted.reply);
     const arithmeticAssessment=mode==="teach"
       && activeAssessment?.subject_area==="mathematics"
@@ -811,6 +804,37 @@ Deno.serve(async(req:Request)=>{
       && !isExplicitTutorSupportRequest(prompt)
       ? verifySimpleIntegerAdditionAssessment(priorAssessmentReply,prompt,initialReply)
       : null;
+
+    // Narrow recovery for a provider that omits the internal state marker:
+    // only a server-issued, HMAC-matched integer-addition question and a
+    // deterministically parsed numeric answer can create this state. The
+    // learner's answer is never trusted as a concept or outcome by itself.
+    if(arithmeticAssessment && !learningStateUpdated && activeAssessment
+      && priorAssessmentQuestionVerified && assessmentStateAvailable && assessmentConsentEventId){
+      const priorState=normalizeTutorState(tutorState);
+      assessmentLearningState={
+        ...priorState,
+        subjectArea:activeAssessment.subject_area,
+        lessonGoal:priorState.lessonGoal || activeAssessment.concept,
+        currentConcept:activeAssessment.concept,
+        assessedConcept:activeAssessment.concept,
+        independentCheck:arithmeticAssessment.outcome==="correct" && activeAssessment.support_seen!==true,
+        lastCheck:arithmeticAssessment.outcome,
+        evidence:"Server-verified integer addition: expected sum "+arithmeticAssessment.expected
+          +"; submitted numeric answer "+(arithmeticAssessment.outcome==="correct"?"matched":"did not match")+"."
+      };
+      learningStateUpdated=true;
+      console.warn("Tutor state marker absent; deterministic server assessment state recovered",{
+        requestId,outcome:arithmeticAssessment.outcome,concept:activeAssessment.concept
+      });
+    }
+    if(mode==="teach" && assessmentStateAvailable && assessmentConsentEventId && !learningStateUpdated){
+      console.warn("Tutor assessment issuance skipped; tutor-state marker was not accepted",{
+        requestId,
+        stateMarkerPresent:rawReply.includes("⟦EM_STATE⟧"),
+        stateMarkerClosed:rawReply.includes("⟦/EM_STATE⟧")
+      });
+    }
     let reply=initialReply;
     if(arithmeticAssessment){
       if(learningStateUpdated && assessmentLearningState){
