@@ -1,0 +1,108 @@
+# Einstein Minds — Free-tier Supabase backup and restore runbook
+
+Status: operator procedure prepared; **no live backup or hosted restore has been performed**.
+
+## Safety boundaries
+
+- Use this procedure only for the isolated R42 staging project unless a separate release change explicitly authorizes another target.
+- Never restore onto the existing production project ref `fxxjainrhtdezyzbqynn` or the existing staging project ref `ndbqwonnbxhrcgzhnulb`. The restore helper hard-blocks both.
+- Never put a database password, connection string, access token, service-role key, backup SQL file or learner data into ChatGPT, GitHub, email, tickets or ordinary CI artifacts.
+- Only restore into a newly provisioned, empty, disposable Supabase project. Do not rehearse on the existing staging project.
+- The helper creates permission-restricted plaintext SQL files. File mode 600/700 is not encryption; keep the backup on an encrypted device and make any off-device copy encrypted.
+
+## What the logical backup covers
+
+The script `scripts/backup-supabase-free-tier.sh` creates:
+
+- `roles.sql`: custom database role definitions emitted by Supabase CLI.
+- `schema.sql`: application database schema definitions.
+- `data.sql`: application table data.
+- `BACKUP_SCOPE.txt`: explicit backup-scope disclosure.
+- `SHA256SUMS`: SHA-256 integrity manifest.
+
+The backup is **not a complete Supabase project backup**. It does not include:
+
+- Supabase-managed Auth schema or `auth.users`.
+- Supabase Storage schema, bucket settings or Storage object bytes.
+- Edge Function source/configuration or function secrets.
+- Project secrets, Auth provider/redirect configuration, project settings, DNS, custom domains or network restrictions.
+- Hostinger files, assets, `.htaccess`, deployment configuration or DNS.
+
+These excluded components need separate inventories, secure exports/source control and their own recovery procedures.
+
+## Create the staging logical backup
+
+This operation requires a trusted local workstation with:
+
+- A locally authenticated Supabase CLI.
+- Docker Desktop installed and running.
+- A standard Supabase Session Pooler connection string for the staging project.
+- Access to the repository branch containing the helper.
+
+1. Open a Terminal in the Einstein Minds repository checkout on branch `hardening/r42-backup-mobile-release-checklist`.
+2. Sign in to the Supabase CLI locally if necessary. Do not paste CLI access tokens into chat.
+3. For CLI 3.x or later, explicitly link this checkout to the **staging** project:
+
+   ```sh
+   supabase link --project-ref ndbqwonnbxhrcgzhnulb
+   ```
+
+   The helper checks the linked project ref against the project ref in the connection string and refuses a mismatch. CLI 2.x uses the explicit `--db-url` target instead.
+4. Run:
+
+   ```sh
+   bash scripts/backup-supabase-free-tier.sh
+   ```
+
+5. When prompted, paste the staging Session Pooler connection string into the Terminal. Input is hidden. Never paste it into ChatGPT or commit it.
+6. The default output folder is `$HOME/Einsteinminds-backups/<UTC timestamp>/`. Record the exact folder path locally. Do not upload that folder to GitHub.
+7. Verify the manifest:
+
+   ```sh
+   cd "$HOME/Einsteinminds-backups/<UTC timestamp>"
+   shasum -a 256 -c SHA256SUMS
+   ```
+
+8. Keep the backup on encrypted local storage and create a separate encrypted off-device copy. Preserve the password/key in the approved password manager; it must not be stored beside the backup.
+
+A successful dump and checksum only show that files were created and match their manifest. They do not prove the data can be restored.
+
+## Restore into a new disposable project
+
+**This step is not currently available to execute under the connected Free-plan organization**, because no separate restore target/project slot has been authorized. Do not create a paid project or paid add-on without explicit cost approval.
+
+When an isolated empty target is available:
+
+1. Provision a new, disposable Supabase project with a compatible PostgreSQL major version and region. Do not use either protected Einstein Minds project.
+2. Obtain the new project's Session Pooler connection string locally.
+3. Run:
+
+   ```sh
+   BACKUP_DIR="$HOME/Einsteinminds-backups/<UTC timestamp>" \
+     bash scripts/restore-supabase-free-tier.sh
+   ```
+
+4. Enter the new project's connection string when prompted (hidden input), confirm the displayed project ref, and type `RESTORE-<project-ref>` exactly.
+5. The helper verifies all checksums, requires the target public schema to be empty, restores custom roles first, then schema, then data, and prints a summary. It refuses the existing production and staging project refs.
+6. Compare the restored application schema and table counts against the recorded source inventory. Verify RLS is enabled on every expected table, policies and grants are present, functions/triggers/indexes/extensions exist, and representative application queries work.
+7. Validate Auth and Storage recovery separately; they are not part of these SQL files. Reconfigure Edge Functions, secrets, Auth providers/redirects, project settings and Hostinger assets separately.
+8. Keep the restore log and checksums without recording passwords or tokens. Dispose of the test project only after verifying the result and obtaining the appropriate authorization.
+
+The restore helper is fail-closed but not a substitute for a fresh disposable target. A failed restore can leave that target partially restored; discard/recreate the disposable target rather than attempting to use it as a production replacement.
+
+## Automated synthetic rehearsal
+
+`scripts/test-postgres-restore-roundtrip.sh` uses two isolated PostgreSQL 17 servers and synthetic fixture rows only. It invokes the same guarded restore helper in loopback-only test mode and checks row equality, role creation, RLS, policy, grants, index, function and trigger behavior.
+
+The workflow `.github/workflows/r42-backup-restore.yml` also runs the mocked Supabase CLI version/target tests. Passing this workflow demonstrates the helper and restore order against synthetic PostgreSQL fixtures. It does **not** constitute a live Supabase staging dump or a hosted restore rehearsal.
+
+## Current staging baseline (read-only, 2026-12-02)
+
+- PostgreSQL 17.12.
+- 7 application tables; all 7 have RLS enabled.
+- 8 public RLS policies; 3 public functions; 0 public triggers.
+- 18 learning-evidence events; 10 assessment sessions; 1 consent event; 1 profile; 1 workspace.
+- 1 Auth user; 1 Storage bucket; 0 Storage objects.
+- Free-plan organization; no Supabase development branches were available.
+
+This is metadata/count evidence only; no learner row contents are included in this document.
