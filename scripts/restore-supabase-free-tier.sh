@@ -60,7 +60,7 @@ if [[ "${RESTORE_TEST_ALLOW_LOCAL:-0}" == "1" ]]; then
   }
   target_ref="local-test"
 else
-  if [[ "$url_host" =~ ^db\.([a-z0-9]+)\.supabase\.co$ ]]; then
+  if [[ "$url_host" =~ ^db\.([a-z0-9]+)\.supabase\.(co|com)$ ]]; then
     target_ref="${BASH_REMATCH[1]}"
   elif [[ "$url_host" == *.pooler.supabase.com && "$url_user" =~ ^postgres\.([a-z0-9]+)$ ]]; then
     target_ref="${BASH_REMATCH[1]}"
@@ -117,12 +117,16 @@ if [[ "${RESTORE_TEST_ALLOW_LOCAL:-0}" != "1" ]]; then
   }
 fi
 
-echo "Restoring custom roles..."
-psql -X -v ON_ERROR_STOP=1 "$target_url" --file="$backup_dir/roles.sql"
-echo "Restoring application schema..."
-psql -X -v ON_ERROR_STOP=1 "$target_url" --file="$backup_dir/schema.sql"
-echo "Restoring application data..."
-psql -X -v ON_ERROR_STOP=1 "$target_url" --file="$backup_dir/data.sql"
+echo "Restoring roles, schema and data in one transaction..."
+psql -X \
+  --single-transaction \
+  --set ON_ERROR_STOP=1 \
+  --file "$backup_dir/roles.sql" \
+  --command 'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;' \
+  --file "$backup_dir/schema.sql" \
+  --command 'SET session_replication_role = replica' \
+  --file "$backup_dir/data.sql" \
+  --dbname "$target_url"
 
 summary="$(psql -X -q -At -F '|' -v ON_ERROR_STOP=1 "$target_url" -c "
 SELECT
