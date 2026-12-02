@@ -78,7 +78,7 @@ if (( cli_major >= 3 )); then
     echo "Linked project ref does not match the supplied database URL; refusing to back up the wrong project." >&2
     exit 1
   fi
-  run_dump() { supabase db dump --linked "$@"; }
+  run_dump() { supabase db dump --remote "$@"; }
 else
   target_flag="--db-url <database-url>"
   run_dump() { supabase db dump --db-url "$SUPABASE_DB_URL" "$@"; }
