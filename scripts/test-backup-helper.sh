@@ -27,7 +27,7 @@ role_only=false
 data_only=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --remote=*) target_mode="remote"; target_value="${1#--remote=}"; shift ;;
+    --linked) target_mode="linked"; target_value="linked"; shift ;;
     --db-url) target_mode="db-url"; target_value="$2"; shift 2 ;;
     -f) outfile="$2"; shift 2 ;;
     --role-only) role_only=true; shift ;;
@@ -35,7 +35,14 @@ while [[ $# -gt 0 ]]; do
     *) shift ;;
   esac
 done
-[[ -n "$outfile" && "$target_value" == "$SUPABASE_DB_URL" ]] || exit 91
+[[ -n "$outfile" ]] || exit 91
+if [[ "$target_mode" == "db-url" ]]; then
+  [[ "$target_value" == "$SUPABASE_DB_URL" ]] || exit 92
+elif [[ "$target_mode" == "linked" ]]; then
+  [[ "$target_value" == "linked" ]] || exit 93
+else
+  exit 94
+fi
 mkdir -p "$(dirname "$outfile")"
 if [[ "$role_only" == true ]]; then
   printf '%s\n' '-- mocked role dump' > "$outfile"
@@ -49,7 +56,9 @@ STUB
 
 chmod +x "$tmp/bin/docker" "$tmp/bin/supabase"
 export PATH="$tmp/bin:$PATH"
-export SUPABASE_DB_URL="postgresql://example-user:example-secret@127.0.0.1:5432/example-db"
+export SUPABASE_DB_URL="postgresql://postgres.ndbqwonnbxhrcgzhnulb:example-secret@aws-0-us-west-1.pooler.supabase.com:5432/postgres"
+export SUPABASE_PROJECT_REF_FILE="$tmp/project-ref"
+printf '%s\n' "ndbqwonnbxhrcgzhnulb" > "$SUPABASE_PROJECT_REF_FILE"
 
 run_version_test() {
   local version="$1" expected_mode="$2" suffix="$1"
@@ -67,7 +76,11 @@ run_version_test() {
   [[ "$(wc -l < "$FAKE_SUPABASE_CALLS" | tr -d ' ')" == "3" ]]
   while IFS='|' read -r mode target; do
     [[ "$mode" == "$expected_mode" ]] || { echo "Wrong target flag for CLI $version: $mode" >&2; exit 1; }
-    [[ "$target" == "$SUPABASE_DB_URL" ]] || { echo "Wrong database target for CLI $version." >&2; exit 1; }
+    if [[ "$expected_mode" == "db-url" ]]; then
+      [[ "$target" == "$SUPABASE_DB_URL" ]] || { echo "Wrong database target for CLI $version." >&2; exit 1; }
+    else
+      [[ "$target" == "linked" ]] || { echo "CLI $version did not use --linked." >&2; exit 1; }
+    fi
   done < "$FAKE_SUPABASE_CALLS"
   for file in roles.sql schema.sql data.sql BACKUP_SCOPE.txt SHA256SUMS; do
     [[ -f "$backup_dir/$file" ]] || { echo "Missing backup file: $file" >&2; exit 1; }
@@ -83,7 +96,19 @@ run_version_test() {
 }
 
 run_version_test "2.99.0" "db-url"
-run_version_test "3.0.0" "remote"
-run_version_test "4.0.0" "remote"
+run_version_test "3.0.0" "linked"
+run_version_test "4.0.0" "linked"
 
-echo "Backup helper tests passed for Supabase CLI 2.x, 3.x and 4.x: explicit target, three mocked dumps, checksum verification, private permissions, scope disclosure and no credential echo."
+# A mismatched CLI v3+ linked ref must fail before any dump is attempted.
+export MOCK_SUPABASE_VERSION="3.0.0"
+export BACKUP_ROOT="$tmp/backups-mismatch"
+export FAKE_SUPABASE_CALLS="$tmp/calls-mismatch.log"
+printf '%s\n' "fxxjainrhtdezyzbqynn" > "$SUPABASE_PROJECT_REF_FILE"
+if output="$(bash "$repo_root/scripts/backup-supabase-free-tier.sh" 2>&1)"; then
+  echo "Backup helper accepted a mismatched linked Supabase project." >&2
+  exit 1
+fi
+grep -q "Linked project ref does not match" <<< "$output"
+[[ ! -f "$FAKE_SUPABASE_CALLS" ]]
+
+echo "Backup helper tests passed for CLI 2.x (--db-url), 3.x and 4.x (--linked): project-target validation, three mocked dumps, checksums, private permissions, scope disclosure and no credential echo."
