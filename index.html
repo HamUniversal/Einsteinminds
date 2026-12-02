@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="einsteinminds-environment" content="R42 staging only — never production">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Einsteinminds. Reinventing education for the future. 24 knowledge domains, a growing learning-resource directory, and 1,000+ learning games, Ask Einstein, Portfolio, Assessment and Focus.">
-<title>Einsteinminds · Reinventing Education for the Future</title>
+<title>Einsteinminds · R42 STAGING — Not Production</title>
 
 <!-- SF typography: local() SF Pro faces plus the system stack (no third-party font hosts,
      no network font requests, zero console errors). -->
@@ -2701,7 +2703,7 @@ const GOAL_PRESETS = [
 { id: "ip2", persona: "institution", key: "gp.ip2" }
 ];
 
-const STORE_KEY = "einsteinminds.pure.v1";
+const STORE_KEY = "einsteinminds.pure.r42-staging.v1";
 const DEFAULT_STATE = {
   sbMin: false,
   lang: "en", theme: "", tsize: "L", tsMig: false, onboarded: false, route: "home", routeParam: null,
@@ -2770,7 +2772,7 @@ function load() {
   merged.sbMin = !!merged.sbMin;
   return merged;
 }
-const SESSION_KEY = "einsteinminds.session.v1";
+const SESSION_KEY = "einsteinminds.session.r42-staging.v1";
 let SESSION_ONLY = (() => {
   try { return sessionStorage.getItem(SESSION_KEY) === "session"; }
   catch (_) { return false; }
@@ -2810,8 +2812,8 @@ function emSetSessionPersistence(remember) {
   if (state && state.session) state.session.remember = !!remember;
 }
 const EM_BACKEND = {
-  url: "https://fxxjainrhtdezyzbqynn.supabase.co",
-  publishableKey: "sb_publishable_FHZJ_i63UsIX4Eqf0FlYkg_3YAmynUa",
+  url: "https://ndbqwonnbxhrcgzhnulb.supabase.co",
+  publishableKey: "sb_publishable_6rOgUAAlzMFPR1oMVZwWCg_noEMD5tL",
   sdkUrl: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js",
   sdkFallbackUrl: "https://unpkg.com/@supabase/supabase-js@2.119.0/dist/umd/supabase.js",
   sdkIntegrity: "sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O"
@@ -2862,6 +2864,24 @@ async function emGetSupabase() {
       emSupabase = window.supabase.createClient(EM_BACKEND.url, EM_BACKEND.publishableKey, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: emSupabaseAuthStorage }
       });
+      // Staging-only bridge: the static callback stores the verified staging
+      // session in this tab's sessionStorage. Adopt it into Supabase JS so
+      // this full staging app can be opened in the same browser tab.
+      try {
+        const handoff = JSON.parse(sessionStorage.getItem("r42_staging_auth") || "null");
+        if (handoff && handoff.access_token && handoff.refresh_token) {
+          const restored = await emSupabase.auth.setSession({
+            access_token: handoff.access_token,
+            refresh_token: handoff.refresh_token
+          });
+          if (restored.error) throw restored.error;
+          sessionStorage.removeItem("r42_staging_auth");
+        }
+      } catch (handoffError) {
+        if (handoffError && handoffError.message) {
+          console.warn("R42 staging session handoff could not be completed:", handoffError.message);
+        }
+      }
       return emSupabase;
     })().catch(err => { emSupabasePromise = null; throw err; });
   }
@@ -3272,7 +3292,7 @@ function emR42PaintAskMastery() {
   }
   list.appendChild(block);
 }
-function emParentLocalKey(userId) { return "einsteinminds.parent-local." + String(userId || ""); }
+function emParentLocalKey(userId) { return "einsteinminds.parent-local.r42-staging." + String(userId || ""); }
 function emStoreParentLocalState() {
   const u = state.user;
   if (!u || !u.userId || u.accountType !== "parent_managed_child") return;
@@ -3581,7 +3601,7 @@ function sha256Sync(bytes) {
 function savedIds() { return state.user ? (state.user.saved || []) : (state.guestSaved || []); }
 function isSaved(id) { return savedIds().indexOf(id) !== -1; }
 function emReadSavedResourceCache() {
-  try { const v = JSON.parse(localStorage.getItem("einsteinminds.saved-resource-cache.v1") || "{}"); return v && typeof v === "object" ? v : {}; }
+  try { const v = JSON.parse(localStorage.getItem("einsteinminds.saved-resource-cache.r42-staging.v1") || "{}"); return v && typeof v === "object" ? v : {}; }
   catch (_) { return {}; }
 }
 function emCacheSavedResource(record) {
@@ -3590,7 +3610,7 @@ function emCacheSavedResource(record) {
   cache[record.id] = { id: record.id, domain: record.domain, name: record.name, url: record.url, desc: record.desc, cats: record.cats, access: record.access, level: record.level, sourceStatus: record.sourceStatus, evidenceStatus: record.evidenceStatus, editorialStatus: record.editorialStatus, officialDomain: record.officialDomain, liveDatabase: true };
   const keys = Object.keys(cache);
   while (keys.length > 400) delete cache[keys.shift()];
-  try { localStorage.setItem("einsteinminds.saved-resource-cache.v1", JSON.stringify(cache)); } catch (_) {}
+  try { localStorage.setItem("einsteinminds.saved-resource-cache.r42-staging.v1", JSON.stringify(cache)); } catch (_) {}
 }
 function toggleSave(id) {
   if (!isSigned()) { openWizard(gateOpen()); return false; }
