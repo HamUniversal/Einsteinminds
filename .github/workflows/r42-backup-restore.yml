@@ -6,12 +6,14 @@ on:
       - hardening/r42-backup-mobile-release-checklist
     paths:
       - "scripts/test-postgres-restore-roundtrip.sh"
+      - "scripts/restore-supabase-free-tier.sh"
       - "scripts/backup-supabase-free-tier.sh"
       - "scripts/test-backup-helper.sh"
       - ".github/workflows/r42-backup-restore.yml"
   pull_request:
     paths:
       - "scripts/test-postgres-restore-roundtrip.sh"
+      - "scripts/restore-supabase-free-tier.sh"
       - "scripts/backup-supabase-free-tier.sh"
       - "scripts/test-backup-helper.sh"
       - ".github/workflows/r42-backup-restore.yml"
