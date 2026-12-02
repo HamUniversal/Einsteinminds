@@ -19,7 +19,7 @@ The paypal-subscriptions and paypal-webhook production functions are intentional
 
 ## Staging-only schema
 
-The migration file migrations/20261202170000_r42_staging_app_profile_workspace_support.sql creates only public.profiles and public.user_workspaces in the isolated staging database. Both tables have RLS enabled, and authenticated users can select/insert/update only rows whose key matches auth.uid(). No browser delete policy or delete grant is added.
+The migrations create only public.profiles and public.user_workspaces in the isolated staging database. Both tables have RLS enabled. A follow-up hardening migration explicitly clears inherited default grants before allowing authenticated SELECT/INSERT/UPDATE only; row policies restrict each operation to the row matching auth.uid(). No browser DELETE, TRUNCATE, or privileged table grant is retained.
 
 ## Explicit limitations
 
