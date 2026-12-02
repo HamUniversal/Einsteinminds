@@ -103,8 +103,8 @@ run_version_test() {
 }
 
 run_version_test "2.99.0" "db-url"
-run_version_test "3.0.0" "linked"
-run_version_test "4.0.0" "linked"
+run_version_test "3.0.0" "remote"
+run_version_test "4.0.0" "remote"
 
 # Even CLI 2.x with an explicit --db-url must refuse a production project ref.
 export MOCK_SUPABASE_VERSION="2.99.0"
@@ -118,7 +118,7 @@ fi
 grep -q "not for the Einstein Minds R42 STAGING project" <<< "$output"
 [[ ! -f "$FAKE_SUPABASE_CALLS" ]]
 
-# A mismatched CLI v3+ linked ref must fail before any dump is attempted.
+# A mismatched CLI v3+ remote project ref must fail before any dump is attempted.
 export MOCK_SUPABASE_VERSION="3.0.0"
 export BACKUP_ROOT="$tmp/backups-mismatch"
 export FAKE_SUPABASE_CALLS="$tmp/calls-mismatch.log"
@@ -130,4 +130,4 @@ fi
 grep -q "Linked project ref does not match" <<< "$output"
 [[ ! -f "$FAKE_SUPABASE_CALLS" ]]
 
-echo "Backup helper tests passed for CLI 2.x (--db-url), 3.x and 4.x (--linked): project-target validation, three mocked dumps, checksums, private permissions, scope disclosure and no credential echo."
+echo "Backup helper tests passed for CLI 2.x (--db-url), 3.x and 4.x (--remote): project-target validation, three mocked dumps, checksums, private permissions, scope disclosure and no credential echo."
