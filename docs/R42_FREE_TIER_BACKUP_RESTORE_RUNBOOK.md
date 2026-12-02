@@ -209,6 +209,21 @@ After the migration, verify the function ACLs on the intended staging project an
 
 **Status: OPEN — database security review is not complete until this privilege issue is corrected and re-verified.** The above inspection was performed on the dedicated local restore lab. No hosted database privileges were changed. PR #32 remains draft/unmerged; production remains untouched.
 
+## Follow-up: live staging function ACLs and default privileges — 2026-12-03
+
+A read-only query against hosted project ref `ndbqwonnbxhrcgzhnulb` confirmed that the three existing R42 SECURITY DEFINER functions already have direct execution grants only for `postgres` and `service_role`. Effective EXECUTE checks returned false for `anon` and `authenticated`, true for `service_role`. No hosted permissions were changed during this inspection.
+
+A separate read-only inspection of `pg_default_acl` identified the remaining issue: functions created in schema `public` by role `postgres` inherit direct default EXECUTE grants to `anon`, `authenticated` and `service_role`. PostgreSQL's built-in global default also grants EXECUTE to `PUBLIC` unless globally revoked. This leaves future functions exposed even though the three current functions are directly restricted.
+
+The follow-up fix is being tracked separately in [PR #35](https://github.com/HamUniversal/Einsteinminds/pull/35). It:
+- Reasserts the current three function ACLs (client roles denied, `service_role` allowed).
+- Revokes the global default EXECUTE grant to `PUBLIC` for functions created by `postgres`.
+- Revokes the public-schema default EXECUTE grants to `anon`, `authenticated` and `service_role` for functions created by `postgres`.
+- Leaves the Supabase-managed `supabase_admin` default ACL unchanged.
+- Adds isolated local regression tests for existing function grants and a function created after the migration.
+
+No hosted staging migration has yet been applied. Production remains untouched. PR #35 remains draft pending isolated validation and review.
+
 ## Supabase documentation references
 
 - CLI `db dump` and its managed-schema filtering / default-privilege restore note: https://supabase.com/docs/reference/cli/supabase-db-dump
