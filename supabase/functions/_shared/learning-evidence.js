@@ -208,7 +208,7 @@ export function verifySimpleIntegerAdditionAssessment(questionReply, answerText,
   // question fingerprint extraction unchanged so issued-session provenance
   // remains byte-for-byte compatible with existing pending assessments.
   const questionMatch = normalizedQuestion.match(
-    /(?:^|[\\s:;.!—–-])(?:(?:what\\s+is|what[’']s|how\\s+much\\s+is|calculate|compute|add|work\\s+out|find|solve)\\s+)?(\\d{1,7})\\s*(?:\\+|＋|plus)\\s*(\\d{1,7})\\s*\\?$/i,
+    /(?:^|[\s:;.!—–-])(?:(?:what\s+is|what[’']s|how\s+much\s+is|calculate|compute|add|work\s+out|find|solve)\s+)?(\d{1,7})\s*(?:\+|＋|plus)\s*(\d{1,7})\s*\?$/i,
   );
   if (!questionMatch) return null;
 
