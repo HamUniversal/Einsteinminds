@@ -144,3 +144,40 @@ References:
 - Supabase db dump CLI reference: https://supabase.com/docs/reference/cli/supabase-db-dump
 - Supabase backup guidance: https://supabase.com/docs/guides/platform/backups
 - R42 controlled release runbook: docs/ASK_EINSTEIN_R42_CONTROLLED_RELEASE_RUNBOOK_2026-11-30.md
+
+
+## 8. Backup assurance preflight — 2026-12-02
+
+The connected Einstein Minds organization was checked read-only and reports the **Free** plan. The staging project is active and healthy, but its development-branch inventory is empty. Supabase's current Free-plan documentation states that daily automatic database backups and downloadable managed backups are not included; Point-in-Time Recovery and restore-to-new-project are paid-plan capabilities. No paid feature was enabled and no project was created.
+
+A read-only inventory snapshot was captured from the staging project before any backup rehearsal:
+
+- Application tables: 7; all 7 have RLS enabled.
+- Application data: 18 learning-evidence events, 10 assessment sessions, 1 consent event, 1 profile, 1 workspace; entitlement and PayPal subscription tables are empty.
+- Public RLS policies: 8; public functions: 3; public triggers: 0.
+- Auth users: 1.
+- Storage buckets: 1; Storage objects: 0.
+- Database engine: PostgreSQL 17.12.
+
+This is an inventory baseline only—not a backup. It contains no learner identifiers or row contents.
+
+### Synthetic restore automation added
+
+The following source-only additions are on this branch:
+
+- `scripts/test-postgres-restore-roundtrip.sh` — creates synthetic source data on one PostgreSQL 17 server, exports role/schema/data files, restores to a separate PostgreSQL 17 server, and checks row equality, RLS, policy, grants, function and trigger preservation.
+- `.github/workflows/r42-backup-restore.yml` — provisions two separate ephemeral PostgreSQL 17 service containers and runs that synthetic round-trip test on pushes to this branch.
+
+The test uses synthetic fixture rows only. It does not connect to Einstein Minds staging or production, does not export real learner data, and does not prove that the Supabase CLI helper can access a live hosted project. The workflow file has been committed; its run result must be inspected before marking the synthetic restore check passed.
+
+### What is still required for the live backup gate
+
+1. Run the Free-tier logical backup helper against the explicitly linked **staging** project from a trusted local workstation with the Supabase CLI and Docker installed. Use the hidden password prompt; do not paste a database URL or password into chat or GitHub.
+2. Verify every file and SHA-256 checksum, and retain the output in a private, encrypted location outside GitHub. The current helper creates permission-restricted plaintext SQL files, so local disk encryption and an encrypted off-device copy are required; file permissions alone are not encryption.
+3. Restore that backup only into a separately provisioned, empty disposable PostgreSQL/Supabase target. Never restore over the existing staging project, and never point a rehearsal at production.
+4. Compare restored schema, table row counts, RLS policies, grants, functions, triggers, sequences and required extensions against the source inventory. Record the target ref, CLI version, dump hashes, restore results and cleanup.
+5. Separately document the protection and recovery method for the one Auth user, Storage bucket configuration/objects, Edge Function bundles and settings/secrets, Auth provider/redirect configuration, and Hostinger website assets. The logical helper does not include these platform assets.
+
+A real hosted restore rehearsal is **blocked at present** because this organization is Free, has no Supabase development branches, and no separately authorized restore target is available. Do not create a paid project or enable a paid add-on without the user's explicit approval of the cost. Do not use the Supabase project-restore action against the existing staging project as a substitute for an isolated rehearsal.
+
+**Current disposition:** synthetic PostgreSQL restore test prepared; CI result pending verification; hosted staging logical backup not yet taken; hosted restore not performed; full platform backup remains incomplete. Production remains unchanged.
