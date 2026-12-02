@@ -98,9 +98,11 @@ trap cleanup EXIT
 echo "Creating protected logical backup in: $backup_dir"
 echo "Supabase CLI: $cli_version (target flag: $target_flag)"
 run_dump -f "$backup_dir/roles.sql" --role-only
-run_dump -f "$backup_dir/schema.sql"
-run_dump -f "$backup_dir/data.sql" --use-copy --data-only \
-  -x "storage.buckets_vectors" -x "storage.vector_indexes"
+# Explicitly allowlist application schemas. This prevents managed auth/storage
+# records from entering the logical application backup even if CLI filtering
+# behavior changes between versions.
+run_dump -f "$backup_dir/schema.sql" --schema public,private
+run_dump -f "$backup_dir/data.sql" --use-copy --data-only --schema public,private
 
 test -s "$backup_dir/schema.sql" || { echo "Schema dump is empty; refusing to mark backup complete." >&2; exit 1; }
 test -f "$backup_dir/roles.sql"
@@ -112,9 +114,11 @@ Einstein Minds Supabase logical backup
 Included:
 - Custom database roles emitted by the Supabase CLI role-only dump.
 - Application-managed database schema definitions.
-- Application-managed table data.
+- Application-managed table data from the explicitly allowlisted public and private schemas.
 
-Excluded by Supabase CLI filtering:
+Schema allowlist: public, private.
+
+Excluded:
 - Supabase-managed auth and storage schemas, including auth.users and Storage metadata.
 - Extension-created schemas and objects filtered by the CLI.
 - Storage object bytes.
