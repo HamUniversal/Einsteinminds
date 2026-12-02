@@ -2703,7 +2703,7 @@ const GOAL_PRESETS = [
 { id: "ip2", persona: "institution", key: "gp.ip2" }
 ];
 
-const STORE_KEY = "einsteinminds.pure.v1";
+const STORE_KEY = "einsteinminds.pure.r42-staging.v1";
 const DEFAULT_STATE = {
   sbMin: false,
   lang: "en", theme: "", tsize: "L", tsMig: false, onboarded: false, route: "home", routeParam: null,
@@ -2772,7 +2772,7 @@ function load() {
   merged.sbMin = !!merged.sbMin;
   return merged;
 }
-const SESSION_KEY = "einsteinminds.session.v1";
+const SESSION_KEY = "einsteinminds.session.r42-staging.v1";
 let SESSION_ONLY = (() => {
   try { return sessionStorage.getItem(SESSION_KEY) === "session"; }
   catch (_) { return false; }
@@ -3292,7 +3292,7 @@ function emR42PaintAskMastery() {
   }
   list.appendChild(block);
 }
-function emParentLocalKey(userId) { return "einsteinminds.parent-local." + String(userId || ""); }
+function emParentLocalKey(userId) { return "einsteinminds.parent-local.r42-staging." + String(userId || ""); }
 function emStoreParentLocalState() {
   const u = state.user;
   if (!u || !u.userId || u.accountType !== "parent_managed_child") return;
@@ -3601,7 +3601,7 @@ function sha256Sync(bytes) {
 function savedIds() { return state.user ? (state.user.saved || []) : (state.guestSaved || []); }
 function isSaved(id) { return savedIds().indexOf(id) !== -1; }
 function emReadSavedResourceCache() {
-  try { const v = JSON.parse(localStorage.getItem("einsteinminds.saved-resource-cache.v1") || "{}"); return v && typeof v === "object" ? v : {}; }
+  try { const v = JSON.parse(localStorage.getItem("einsteinminds.saved-resource-cache.r42-staging.v1") || "{}"); return v && typeof v === "object" ? v : {}; }
   catch (_) { return {}; }
 }
 function emCacheSavedResource(record) {
@@ -3610,7 +3610,7 @@ function emCacheSavedResource(record) {
   cache[record.id] = { id: record.id, domain: record.domain, name: record.name, url: record.url, desc: record.desc, cats: record.cats, access: record.access, level: record.level, sourceStatus: record.sourceStatus, evidenceStatus: record.evidenceStatus, editorialStatus: record.editorialStatus, officialDomain: record.officialDomain, liveDatabase: true };
   const keys = Object.keys(cache);
   while (keys.length > 400) delete cache[keys.shift()];
-  try { localStorage.setItem("einsteinminds.saved-resource-cache.v1", JSON.stringify(cache)); } catch (_) {}
+  try { localStorage.setItem("einsteinminds.saved-resource-cache.r42-staging.v1", JSON.stringify(cache)); } catch (_) {}
 }
 function toggleSave(id) {
   if (!isSigned()) { openWizard(gateOpen()); return false; }
