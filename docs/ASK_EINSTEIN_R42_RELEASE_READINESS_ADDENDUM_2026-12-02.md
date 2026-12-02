@@ -198,3 +198,18 @@ GitHub Actions [run #46892520614](https://github.com/HamUniversal/Einsteinminds/
 
 This closes the **synthetic restore logic** check only. No hosted Supabase database was exported or restored. The hosted staging backup and restore gates remain open because the Free-plan organization has no separate empty restore target available. Do not restore over the current staging project or production.
 
+
+
+## Restore guard and Supabase privilege hardening — PASS, 2026-12-02
+
+GitHub Actions [run #46895854152](https://github.com/HamUniversal/Einsteinminds/actions/runs/46895854152) (run number 33) completed successfully:
+
+- Mocked CLI compatibility and backup-scope tests passed.
+- The restore guard refused both the existing Einstein Minds production and staging refs before any restore SQL ran.
+- The restore guard refused a non-empty target before any restore SQL ran.
+- The PostgreSQL 17 synthetic round-trip passed after testing that broad target default privileges do not carry over to the restored public table for `anon` or `authenticated`.
+- Role, schema, data, RLS, policy, grants, index, function, trigger and row-content checks passed.
+- The workflow removed its disposable PostgreSQL service containers.
+
+The current restore helper uses one transaction, revokes target default table grants to `anon` and `authenticated` before schema creation, and disables triggers during the data import. This hardens the **synthetic restore procedure** only. No live hosted staging database backup or restore has been performed. The live backup and separate hosted restore target remain release gates.
+
