@@ -2,10 +2,11 @@
 set -Eeuo pipefail
 umask 077
 
-# Restore an application-database logical backup into a NEW, EMPTY Supabase
-# project. This intentionally refuses the existing production and staging
-# Einstein Minds projects. It does not restore Auth, Storage, Edge Functions,
-# secrets, project settings, DNS or Hostinger assets.
+# Restore an application-database logical backup into either a NEW, EMPTY
+# hosted Supabase project or an explicitly confirmed dedicated local Supabase
+# rehearsal container. This intentionally refuses the existing Einstein Minds
+# production and staging projects. It does not restore Auth, Storage, Edge
+# Functions, secrets, project settings, DNS or Hostinger assets.
 
 command -v psql >/dev/null 2>&1 || { echo "psql is required." >&2; exit 1; }
 command -v pg_isready >/dev/null 2>&1 || { echo "pg_isready is required." >&2; exit 1; }
@@ -59,6 +60,10 @@ url_database="${url_database%%\?*}"
 
 local_supabase_mode=false
 synthetic_local_mode=false
+if [[ "${RESTORE_TEST_ALLOW_LOCAL:-0}" == "1" && "${RESTORE_LOCAL_SUPABASE:-0}" == "1" ]]; then
+  echo "Synthetic test mode and real local Supabase mode cannot be combined." >&2
+  exit 1
+fi
 
 if [[ "${RESTORE_TEST_ALLOW_LOCAL:-0}" == "1" ]]; then
   # CI-only synthetic PostgreSQL round-trip. This bypasses the interactive
