@@ -1,0 +1,38 @@
+name: Package R42 staging index ZIP
+
+on:
+  push:
+    branches:
+      - delivery/r42-staging-composer-zip-2026-12-02
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out packaging branch
+        uses: actions/checkout@v4
+
+      - name: Package exact staging HTML commit
+        env:
+          SOURCE_COMMIT: 1d2c7573f5e4b361cc4be5b2f36188efd704ddc9
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          git show "${SOURCE_COMMIT}:staging/r42-app/index.html" > dist/index.html
+          test -s dist/index.html
+          grep -q 'R42 staging only — never production' dist/index.html
+          grep -q '#page-ask .composer{position:sticky;bottom:0;z-index:3;flex:none}' dist/index.html
+          cd dist
+          zip -9 Einsteinminds-R42-Staging-Composer-Fix.zip index.html
+          sha256sum index.html Einsteinminds-R42-Staging-Composer-Fix.zip
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Einsteinminds-R42-Staging-Composer-Fix
+          path: dist/Einsteinminds-R42-Staging-Composer-Fix.zip
+          if-no-files-found: error
+          retention-days: 3
