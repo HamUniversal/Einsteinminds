@@ -20,6 +20,8 @@ The script `scripts/backup-supabase-free-tier.sh` creates:
 - `BACKUP_SCOPE.txt`: explicit backup-scope disclosure.
 - `SHA256SUMS`: SHA-256 integrity manifest.
 
+The current Supabase CLI `db dump` reference states that it filters Supabase-managed schemas, including `auth`, `storage`, and extension-created schemas. Treat the generated files as an application-database backup only; do not assume Auth records are included. Supabase's docs also note that passwords for custom LOGIN roles are not included in role dumps.
+
 The backup is **not a complete Supabase project backup**. It does not include:
 
 - Supabase-managed Auth schema or `auth.users`.
@@ -65,7 +67,7 @@ This operation requires a trusted local workstation with:
 
 8. Keep the backup on encrypted local storage and create a separate encrypted off-device copy. Preserve the password/key in the approved password manager; it must not be stored beside the backup.
 
-A successful dump and checksum only show that files were created and match their manifest. They do not prove the data can be restored.
+A successful dump and checksum only show that files were created and match their manifest. They do not prove the data can be restored. When restoring, Supabase's CLI reference specifically warns that a new project may have broad default table privileges for `anon` and `authenticated`; the restore helper revokes those before importing the schema.
 
 ## Restore into a new disposable project
 
@@ -106,3 +108,10 @@ The workflow `.github/workflows/r42-backup-restore.yml` also runs the mocked Sup
 - Free-plan organization; no Supabase development branches were available.
 
 This is metadata/count evidence only; no learner row contents are included in this document.
+
+
+## Supabase documentation references
+
+- CLI `db dump` and its managed-schema filtering / default-privilege restore note: https://supabase.com/docs/reference/cli/supabase-db-dump
+- Current CLI backup and restore guide: https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+- Platform backup policy and plan availability: https://supabase.com/docs/guides/platform/backups
