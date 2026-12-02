@@ -132,7 +132,7 @@ SELECT
   exit 1
 }
 
-reader_rows="$(psql -X -At -v ON_ERROR_STOP=1 "$TARGET_URL" -c "SET ROLE em_restore_reader; SELECT count(*) FROM app_data.learning_records;")"
+reader_rows="$(psql -X -q -At -v ON_ERROR_STOP=1 "$TARGET_URL" -c "SET ROLE em_restore_reader" -c "SELECT count(*) FROM app_data.learning_records;")"
 [[ "$reader_rows" == "2" ]] || {
   echo "RLS reader role did not read the expected rows: $reader_rows" >&2
   exit 1
