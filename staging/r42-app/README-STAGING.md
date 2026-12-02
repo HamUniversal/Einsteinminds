@@ -11,6 +11,8 @@ Source: `feature/ask-einstein-r42-learning-intelligence` at `76179f5764c7d6c871d
 - It contains no production Supabase project ref or production publishable key.
 - It uses only the staging project's public publishable key. No service-role or secret key is included.
 - It includes a staging-only same-tab session handoff: the existing static callback stores a verified staging session in sessionStorage; opening this app in the same browser tab adopts that session using Supabase JS `auth.setSession`.
+- Its app workspace, remember/session preference, parent-managed local cache, and saved-resource cache use separate `r42-staging` browser-storage keys. They do not reuse the production app's local-storage keys.
+- The only intentionally shared browser-storage item is the short-lived `r42_staging_auth` same-tab callback handoff. The app consumes and clears this key after `auth.setSession` succeeds.
 
 ## Hostinger placement
 
@@ -42,13 +44,16 @@ If the app does not show an authenticated session, stop. Do not paste tokens int
 
 ## Important service limitations
 
-This isolated Supabase staging project currently contains the R42 Agent and learning-record functions plus the callback shell. The full app also uses other backend functions that are not currently deployed in staging, including `platform-api`, `resource-search`, `provider-introduction`, `resource-outbound`, and `paypal-subscriptions`.
+Four additional staging-only fixture functions are now deployed and active:
 
-Therefore this copy is a **staging shell for focused R42/mobile UI acceptance**, not full backend parity or production regression acceptance. Those secondary features may show unavailable/error states. Do not use its PayPal, provider, billing, resource-directory or production account workflows. Do not interpret those unavailable endpoints as a defect in production.
+- `platform-api`: signed-in staging account summary/profile/workspace only; free/non-admin entitlement; writes are scoped to the signed-in staging user by RLS.
+- `resource-search`: synthetic Mathematics and Science entries only; no live catalogue data.
+- `provider-introduction`: fixed fixture metadata only; no external provider fetch.
+- `resource-outbound`: reserved `example.org` / `example.com` fixture links only; no click tracking.
 
-Before declaring complete mobile acceptance, either:
-- safely deploy the required non-R42 functions and necessary non-production configuration/data to staging after a dependency/secret review, or
-- explicitly scope this acceptance to Ask Einstein and R42 only, with separate existing-feature regression testing against the release candidate.
+These are test shims, **not full backend parity or production function copies**. No `paypal-subscriptions` or `paypal-webhook` function is deployed in staging. Staging does not enable admin, contribution, provider-review, live metadata crawling, click analytics, billing or PayPal checkout. No production secrets, service-role keys, provider data or learner records were copied.
+
+This copy can support focused R42 plus limited account and resource-directory UI acceptance only after the Hostinger upload. It is not a complete existing-feature regression pass. Do not interpret intentionally disabled staging billing/admin/provider functions as production defects.
 
 ## Verification boundary
 
