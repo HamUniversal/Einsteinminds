@@ -213,3 +213,11 @@ GitHub Actions [run #46895854152](https://github.com/HamUniversal/Einsteinminds/
 
 The current restore helper uses one transaction, revokes target default table grants to `anon` and `authenticated` before schema creation, and disables triggers during the data import. This hardens the **synthetic restore procedure** only. No live hosted staging database backup or restore has been performed. The live backup and separate hosted restore target remain release gates.
 
+
+
+## Staging-only backup target allowlist — 2026-12-02
+
+The live backup helper now pins its expected connection target to the isolated R42 staging project ref and refuses any other project ref before creating backup files or invoking the Supabase CLI. This check runs for both CLI 2.x (`--db-url`) and CLI 3.x+ (`--linked`); CLI 3.x+ also requires the local linked project ref to match the supplied connection string.
+
+A mocked regression case was added to `scripts/test-backup-helper.sh` proving that a CLI 2.x production connection string is refused before any dump command runs. CI result for this newest allowlist addition is pending verification.
+
