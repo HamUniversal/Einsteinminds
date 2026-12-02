@@ -166,6 +166,7 @@ This is an inventory baseline only—not a backup. It contains no learner identi
 The following source-only additions are on this branch:
 
 - `scripts/restore-supabase-free-tier.sh` — verifies the SHA-256 manifest, requires a standard Supabase target ref and explicit confirmation, refuses the existing Einstein Minds production and staging refs, and refuses a non-empty public schema. It restores roles, schema and data in order; it does not restore excluded platform assets.
+- `docs/R42_FREE_TIER_BACKUP_RESTORE_RUNBOOK.md` — operator instructions, safety boundaries, included/excluded scope, and exact backup/restore procedure. The live restore steps are deliberately blocked until a separate empty target is available.
 - `scripts/test-postgres-restore-roundtrip.sh` — creates synthetic source data on one PostgreSQL 17 server, exports role/schema/data files, invokes the guarded restore helper against a separate PostgreSQL 17 server, and checks row equality, RLS, policy, grants, index, function and trigger preservation.
 - `.github/workflows/r42-backup-restore.yml` — provisions two separate ephemeral PostgreSQL 17 service containers and runs both the mocked Supabase CLI helper tests and the synthetic restore round-trip test on pushes to this branch.
 
