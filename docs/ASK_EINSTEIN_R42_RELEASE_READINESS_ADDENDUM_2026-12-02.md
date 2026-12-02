@@ -221,3 +221,18 @@ The live backup helper now pins its expected connection target to the isolated R
 
 A mocked regression case was added to `scripts/test-backup-helper.sh` proving that a CLI 2.x production connection string is refused before any dump command runs. CI result for this newest allowlist addition is pending verification.
 
+
+
+## Final staging-only backup-source allowlist CI — PASS, 2026-12-02
+
+GitHub Actions [run #46896438506](https://github.com/HamUniversal/Einsteinminds/actions/runs/46896438506) (run number 40) completed successfully:
+
+- The mocked Supabase CLI compatibility tests passed for CLI 2.x, 3.x and 4.x.
+- The CLI 2.x explicit-URL path refused a production connection string before running any dump.
+- The protected production and staging restore refs were refused before SQL execution.
+- The restore guard refused a non-empty public schema.
+- The hardened synthetic PostgreSQL 17 round-trip passed, including the default-privilege checks for `anon` and `authenticated`.
+- All disposable CI database containers were cleaned up.
+
+The backup helper is therefore source-locked to the R42 staging project in both supported CLI command paths. This is a tooling/CI pass only. **No live staging database export has yet been run**; the first actual backup still must be created locally using the hidden Terminal prompt for the database connection string.
+
