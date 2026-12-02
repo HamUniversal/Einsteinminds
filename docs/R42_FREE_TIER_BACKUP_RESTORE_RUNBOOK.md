@@ -34,6 +34,9 @@ These excluded components need separate inventories, secure exports/source contr
 
 ## Create the staging logical backup
 
+The current helper is hard-pinned to the isolated staging project ref `ndbqwonnbxhrcgzhnulb`. It refuses a connection string for any other project before creating files or running a dump. On CLI 3.x+, it additionally checks that the checkout is linked to the same staging project.
+
+
 This operation requires a trusted local workstation with:
 
 - A locally authenticated Supabase CLI.
