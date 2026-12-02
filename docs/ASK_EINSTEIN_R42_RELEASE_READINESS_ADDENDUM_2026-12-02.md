@@ -165,8 +165,9 @@ This is an inventory baseline only—not a backup. It contains no learner identi
 
 The following source-only additions are on this branch:
 
-- `scripts/test-postgres-restore-roundtrip.sh` — creates synthetic source data on one PostgreSQL 17 server, exports role/schema/data files, restores to a separate PostgreSQL 17 server, and checks row equality, RLS, policy, grants, function and trigger preservation.
-- `.github/workflows/r42-backup-restore.yml` — provisions two separate ephemeral PostgreSQL 17 service containers and runs that synthetic round-trip test on pushes to this branch.
+- `scripts/restore-supabase-free-tier.sh` — verifies the SHA-256 manifest, requires a standard Supabase target ref and explicit confirmation, refuses the existing Einstein Minds production and staging refs, and refuses a non-empty public schema. It restores roles, schema and data in order; it does not restore excluded platform assets.
+- `scripts/test-postgres-restore-roundtrip.sh` — creates synthetic source data on one PostgreSQL 17 server, exports role/schema/data files, invokes the guarded restore helper against a separate PostgreSQL 17 server, and checks row equality, RLS, policy, grants, index, function and trigger preservation.
+- `.github/workflows/r42-backup-restore.yml` — provisions two separate ephemeral PostgreSQL 17 service containers and runs both the mocked Supabase CLI helper tests and the synthetic restore round-trip test on pushes to this branch.
 
 The test uses synthetic fixture rows only. It does not connect to Einstein Minds staging or production, does not export real learner data, and does not prove that the Supabase CLI helper can access a live hosted project. The workflow file has been committed; its run result must be inspected before marking the synthetic restore check passed.
 
