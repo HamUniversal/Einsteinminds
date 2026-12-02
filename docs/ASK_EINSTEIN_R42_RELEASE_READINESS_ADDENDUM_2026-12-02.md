@@ -11,16 +11,20 @@ R42 must remain additive. It must not remove or replace unrelated Einstein Minds
 
 ## 2. Supabase CLI backup helper compatibility
 
-The supabase db dump target flags changed in Supabase CLI v3. The current CLI documentation states that --db-url remains accepted but is deprecated in v3 and removed in v4; v3+ must use --remote=<database-url>. The CLI also defaults database commands to the local stack unless a remote target is explicit.
+Supabase CLI database-command target behavior differs by command. The current local-development workflow guide says `db dump` defaults to the linked remote project, and recommends passing `--linked` explicitly when the target must be unambiguous. For self-hosted/custom databases, the CLI reference documents `--db-url`. This helper uses:
 
-scripts/backup-supabase-free-tier.sh now reads supabase --version and selects the correct explicit target form:
+- CLI 2.x: explicit `--db-url <database-url>`.
+- CLI 3.x and later: explicit `--linked`, after the local repo has been linked with `supabase link --project-ref <ref>`.
 
-- CLI 2.x: --db-url <database-url>
-- CLI 3.x and later: --remote=<database-url>
+For CLI 3.x+, the helper reads the linked project ref from `supabase/.temp/project-ref` (or `SUPABASE_PROJECT_REF_FILE`) and compares it with the project ref parsed from a standard Supabase direct or Session Pooler connection string. It refuses to dump if the linked ref and supplied URL do not match. Run the helper from the linked repository root. The connection string is used for target confirmation; the CLI command itself uses the explicitly linked project.
 
-The target is always explicit. The helper creates separate role, schema and data dumps, applies restrictive local file permissions, writes a scope disclosure, and verifies SHA-256 checksums. It does not print the database password.
+The helper creates separate role, schema and data dumps, applies restrictive local file permissions, writes a scope disclosure, and verifies SHA-256 checksums. It does not print the database password.
 
-scripts/test-backup-helper.sh uses a mock CLI to exercise 2.x, 3.x and 4.x argument selection and checks the three dump calls, file permissions, checksums and scope disclosure. This is a mocked helper test. It is not a live Supabase dump and is not evidence that a database can be restored.
+scripts/test-backup-helper.sh uses a mock CLI to exercise 2.x, 3.x and 4.x argument selection, linked-project mismatch rejection, the three dump calls, file permissions, checksums and scope disclosure. This is a mocked helper test. It is not a live Supabase dump and is not evidence that a database can be restored.
+
+Current references:
+- Supabase local development workflow (explicit `--linked` target): https://supabase.com/docs/guides/local-development/cli-workflows
+- Supabase `db dump` reference: https://supabase.com/docs/reference/cli/supabase-db-dump
 
 ### Backup scope limitations
 
