@@ -128,6 +128,73 @@ The workflow `.github/workflows/r42-backup-restore.yml` also runs the mocked Sup
 This is metadata/count evidence only; no learner row contents are included in this document.
 
 
+## Post-restore database permission review — OPEN FINDING (2026-12-03)
+
+The isolated local R42 restore was inspected for table grants, RLS, function privileges and schema creation rights.
+
+### Positive observations
+
+- No table grants to `anon` or `PUBLIC` were present in the inspected application schemas.
+- `authenticated` had only the observed SELECT access to learning evidence and PayPal subscriptions, and INSERT/SELECT/UPDATE access to profiles and workspaces; the RLS policies were also inspected separately.
+- `anon`, `authenticated` and `service_role` had no CREATE privilege on either `public` or `private`.
+- The three inspected PL/pgSQL functions are `SECURITY DEFINER`, owned by `postgres`, with pinned search paths (`''` for the two assessment functions and `pg_catalog, private` for quota accounting).
+- No explicit `PUBLIC` EXECUTE grant appeared in the inspected function ACL output.
+
+### Open finding: backend functions executable by client roles
+
+The local restore showed EXECUTE grants to both `anon` and `authenticated` on all three `SECURITY DEFINER` functions:
+
+- `public.consume_ask_quota(uuid, date, integer)`
+- `public.issue_learning_assessment(uuid, text, uuid, uuid, text, text, text, text, text, text, text, boolean, uuid)`
+- `public.complete_learning_assessment(uuid, text, uuid, uuid, text, text)`
+
+The reviewed definitions accept `p_user_id` but do not bind that value to the caller's `auth.uid()`. The quota function increments a caller-supplied user's daily usage record. The assessment functions check session/lock/consent/eligibility state, but the function definitions do not establish that the caller owns the supplied user ID. These controls do not justify exposing the functions directly to anonymous or authenticated PostgREST callers.
+
+### Current R42 application call-site review
+
+In the R42 source branch:
+
+- `supabase/functions/agent/index.ts` validates the incoming bearer token with `supabase.auth.getUser(token)`, then calls `consume_ask_quota` through a server-side Supabase client created with `SUPABASE_SERVICE_ROLE_KEY`.
+- No call to `issue_learning_assessment` or `complete_learning_assessment` was found in the checked R42 Edge Function files or the main client `index.html`.
+
+This repository scan supports treating all three RPCs as backend-only for this release. It cannot rule out separately deployed code or an external caller not represented in the checked branch.
+
+### Required remediation before database security sign-off
+
+In a reviewed migration for the intended project, remove client-role execution and retain backend service-role execution for each exact function signature above. The intended privilege shape is:
+
+- `anon`: no EXECUTE.
+- `authenticated`: no EXECUTE.
+- `PUBLIC`: no EXECUTE.
+- `service_role`: EXECUTE.
+
+Illustrative SQL (apply only through the approved staging migration workflow after confirming no separately deployed caller relies on direct client RPC):
+
+```sql
+REVOKE EXECUTE ON FUNCTION public.consume_ask_quota(uuid, date, integer)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.consume_ask_quota(uuid, date, integer)
+  TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.issue_learning_assessment(
+  uuid, text, uuid, uuid, text, text, text, text, text, text, text, boolean, uuid
+) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.issue_learning_assessment(
+  uuid, text, uuid, uuid, text, text, text, text, text, text, text, boolean, uuid
+) TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.complete_learning_assessment(
+  uuid, text, uuid, uuid, text, text
+) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.complete_learning_assessment(
+  uuid, text, uuid, uuid, text, text
+) TO service_role;
+```
+
+After the migration, verify the function ACLs on the intended staging project and test the Agent Edge Function's quota call with an authenticated staging session. Also test that direct RPC attempts as `anon` and `authenticated` are denied. Do not test these writes on production.
+
+**Status: OPEN — database security review is not complete until this privilege issue is corrected and re-verified.** The above inspection was performed on the dedicated local restore lab. No hosted database privileges were changed. PR #32 remains draft/unmerged; production remains untouched.
+
 ## Supabase documentation references
 
 - CLI `db dump` and its managed-schema filtering / default-privilege restore note: https://supabase.com/docs/reference/cli/supabase-db-dump
