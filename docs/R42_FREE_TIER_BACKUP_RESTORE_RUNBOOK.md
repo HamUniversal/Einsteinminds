@@ -97,6 +97,19 @@ When an isolated empty target is available:
 
 The restore helper is fail-closed but not a substitute for a fresh disposable target. A failed restore can leave that target partially restored; discard/recreate the disposable target rather than attempting to use it as a production replacement.
 
+
+## Restore into the dedicated local Supabase rehearsal container
+
+For an isolated local restore, the same helper supports a separate explicit mode. Run it from inside the PostgreSQL container of the dedicated local project, not from a linked remote checkout:
+
+1. Copy the verified backup files and this restore helper into the dedicated local database container.
+2. Use only `postgresql://postgres:postgres@127.0.0.1:5432/postgres` from inside that container.
+3. Invoke the helper with `RESTORE_LOCAL_SUPABASE=1` and `RESTORE_TARGET_DATABASE_URL` set to that loopback URL.
+4. The helper verifies checksums, enforces the exact loopback host/port/database, verifies the public schema is empty, and requires the confirmation phrase `RESTORE-LOCAL-EINSTEINMINDS-R42`.
+5. Do not set `RESTORE_TEST_ALLOW_LOCAL=1` for real staging data; that flag is reserved for synthetic CI fixtures.
+
+This mode does not connect to or modify either hosted project. The calling operator must ensure the helper is executed only inside the Docker container named for the dedicated R42 restore lab. The existing rehearsal container on port 54322 must not be targeted.
+
 ## Automated synthetic rehearsal
 
 `scripts/test-postgres-restore-roundtrip.sh` uses two isolated PostgreSQL 17 servers and synthetic fixture rows only. It invokes the same guarded restore helper in loopback-only test mode and checks row equality, role creation, RLS, policy, grants, index, function and trigger behavior.
