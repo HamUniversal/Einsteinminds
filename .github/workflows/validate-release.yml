@@ -2,6 +2,8 @@ name: Validate Einstein Minds release
 on:
   pull_request:
     branches: [main, feature/ask-einstein-r42-learning-intelligence]
+  push:
+    branches: [hardening/r42-function-execute-defaults]
   workflow_dispatch:
 
 permissions:
