@@ -126,12 +126,14 @@ psql -X -v ON_ERROR_STOP=1 "$target_url" --file="$backup_dir/data.sql"
 
 summary="$(psql -X -q -At -F '|' -v ON_ERROR_STOP=1 "$target_url" -c "
 SELECT
-  (SELECT count(*) FROM information_schema.tables
-    WHERE table_schema = 'public' AND table_type = 'BASE TABLE'),
-  (SELECT count(*) FROM pg_class c
-    JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND c.relrowsecurity),
-  (SELECT count(*) FROM pg_policies WHERE schemaname = 'public')
+  (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname NOT IN ('pg_catalog','information_schema','auth','storage','extensions','graphql_public','realtime','vault','supabase_migrations','supabase_functions')
+      AND n.nspname NOT LIKE 'pg_toast%' AND c.relkind IN ('r','p')),
+  (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname NOT IN ('pg_catalog','information_schema','auth','storage','extensions','graphql_public','realtime','vault','supabase_migrations','supabase_functions')
+      AND n.nspname NOT LIKE 'pg_toast%' AND c.relkind IN ('r','p') AND c.relrowsecurity),
+  (SELECT count(*) FROM pg_policies
+    WHERE schemaname NOT IN ('pg_catalog','information_schema','auth','storage','extensions','graphql_public','realtime','vault','supabase_migrations','supabase_functions'))
 ")"
 echo "Restore completed. Public tables | RLS-enabled tables | RLS policies: $summary"
 echo "This is an application-database restore only. Auth, Storage objects, Edge Functions, secrets, settings and hosting files require separate recovery procedures."
