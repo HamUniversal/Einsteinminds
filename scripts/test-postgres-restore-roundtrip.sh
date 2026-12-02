@@ -58,6 +58,15 @@ trap cleanup EXIT
 createdb --maintenance-db="$SOURCE_ADMIN_URL" "$SOURCE_DB"
 createdb --maintenance-db="$TARGET_ADMIN_URL" "$TARGET_DB"
 
+# Mimic Supabase's built-in API roles and deliberately over-broad target
+# default privileges. The restore helper must revoke these before importing.
+psql -X -v ON_ERROR_STOP=1 "$TARGET_URL" <<'SQL'
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  GRANT ALL ON TABLES TO anon, authenticated;
+SQL
+
 # Synthetic app schema with representative data, RLS, grants, a function,
 # a trigger and an index. No production or learner data is used.
 psql -X -v ON_ERROR_STOP=1 "$SOURCE_URL" <<'SQL'
@@ -96,6 +105,11 @@ SQL
 # order and role-dependent grants without copying cluster built-in roles.
 printf '%s\n' 'CREATE ROLE em_restore_reader NOLOGIN;' > "$work/roles.sql"
 pg_dump --schema-only --schema=app_data --no-owner --file="$work/schema.sql" "$SOURCE_URL"
+# Include one public table to test that target default API-role grants are
+# revoked before schema creation, as required by Supabase's restore guidance.
+cat >> "$work/schema.sql" <<'SQL'
+CREATE TABLE public.restore_acl_probe (id integer PRIMARY KEY);
+SQL
 pg_dump --data-only --schema=app_data --no-owner --file="$work/data.sql" "$SOURCE_URL"
 cat > "$work/BACKUP_SCOPE.txt" <<'EOF'
 Synthetic-only application-database test fixture.
@@ -132,9 +146,11 @@ SELECT
   (SELECT count(*) = 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app_data' AND p.proname = 'touch_updated_at'),
   (SELECT count(*) = 1 FROM pg_indexes WHERE schemaname = 'app_data' AND indexname = 'learning_records_concept_idx'),
   (SELECT has_table_privilege('em_restore_reader', 'app_data.learning_records', 'SELECT')),
-  (SELECT NOT has_table_privilege('em_restore_reader', 'app_data.learning_records', 'INSERT'))
+  (SELECT NOT has_table_privilege('em_restore_reader', 'app_data.learning_records', 'INSERT')),
+  (SELECT NOT has_table_privilege('anon', 'public.restore_acl_probe', 'SELECT')),
+  (SELECT NOT has_table_privilege('authenticated', 'public.restore_acl_probe', 'SELECT'))
 ")"
-[[ "$catalog_checks" == "t|t|t|t|t|t|t|t" ]] || {
+[[ "$catalog_checks" == "t|t|t|t|t|t|t|t|t|t" ]] || {
   echo "Restored schema/RLS/policy/trigger/function/grant checks failed: $catalog_checks" >&2
   exit 1
 }
