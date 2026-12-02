@@ -1,0 +1,56 @@
+name: R42 synthetic backup and restore rehearsal
+
+on:
+  push:
+    branches:
+      - hardening/r42-backup-mobile-release-checklist
+    paths:
+      - "scripts/test-postgres-restore-roundtrip.sh"
+      - ".github/workflows/r42-backup-restore.yml"
+  pull_request:
+    paths:
+      - "scripts/test-postgres-restore-roundtrip.sh"
+      - ".github/workflows/r42-backup-restore.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-17-roundtrip:
+    name: Restore synthetic backup into a separate PostgreSQL 17 server
+    runs-on: ubuntu-latest
+    services:
+      source:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      restore:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out the backup rehearsal scripts
+        uses: actions/checkout@v4
+      - name: Run isolated PostgreSQL 17 dump and restore rehearsal
+        run: |
+          docker run --rm --network host \
+            -e SOURCE_ADMIN_URL='postgresql://postgres:postgres@127.0.0.1:5432/postgres' \
+            -e TARGET_ADMIN_URL='postgresql://postgres:postgres@127.0.0.1:5433/postgres' \
+            -v "$PWD:/repo:ro" -w /repo postgres:17 \
+            bash scripts/test-postgres-restore-roundtrip.sh
