@@ -21,6 +21,30 @@ if [[ "$SUPABASE_DB_URL" != postgres://* && "$SUPABASE_DB_URL" != postgresql://*
   exit 1
 fi
 
+# This helper is dedicated to the isolated R42 staging project. Enforce the
+# expected project ref for every CLI generation, including CLI 2.x --db-url.
+expected_project_ref="ndbqwonnbxhrcgzhnulb"
+url_without_scheme="${SUPABASE_DB_URL#*://}"
+url_authority="${url_without_scheme#*@}"
+url_host_port="${url_authority%%/*}"
+url_host="${url_host_port%%:*}"
+url_userinfo="${url_without_scheme%@*}"
+url_user="${url_userinfo%%:*}"
+supplied_project_ref=""
+if [[ "$url_host" =~ ^db\.([a-z0-9]+)\.supabase\.(co|com)$ ]]; then
+  supplied_project_ref="${BASH_REMATCH[1]}"
+elif [[ "$url_host" == *.pooler.supabase.com && "$url_user" =~ ^postgres\.([a-z0-9]+)$ ]]; then
+  supplied_project_ref="${BASH_REMATCH[1]}"
+fi
+if [[ -z "$supplied_project_ref" ]]; then
+  echo "Could not identify a standard Supabase project ref in the connection string; refusing backup." >&2
+  exit 1
+fi
+if [[ "$supplied_project_ref" != "$expected_project_ref" ]]; then
+  echo "Connection string is not for the Einstein Minds R42 STAGING project; refusing backup." >&2
+  exit 1
+fi
+
 # CLI 2.x accepts an explicit --db-url. CLI 3.x+ uses the explicitly
 # linked project target (--linked); the connection string is also checked
 # against the local Supabase project-ref so a stale link fails closed.
@@ -46,18 +70,6 @@ if (( cli_major >= 3 )); then
     exit 1
   fi
   linked_project_ref="$(tr -d '[:space:]' < "$project_ref_file")"
-  url_without_scheme="${SUPABASE_DB_URL#*://}"
-  url_authority="${url_without_scheme#*@}"
-  url_host_port="${url_authority%%/*}"
-  url_host="${url_host_port%%:*}"
-  url_userinfo="${url_without_scheme%@*}"
-  url_user="${url_userinfo%%:*}"
-  supplied_project_ref=""
-  if [[ "$url_host" =~ ^db\.([a-z0-9]+)\.supabase\.co$ ]]; then
-    supplied_project_ref="${BASH_REMATCH[1]}"
-  elif [[ "$url_host" == *.pooler.supabase.com && "$url_user" =~ ^postgres\.([a-z0-9]+)$ ]]; then
-    supplied_project_ref="${BASH_REMATCH[1]}"
-  fi
   if [[ -z "$linked_project_ref" || -z "$supplied_project_ref" ]]; then
     echo "Could not verify that the database URL and linked Supabase project match. Use a standard Supabase direct or Session Pooler URL." >&2
     exit 1
