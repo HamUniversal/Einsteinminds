@@ -28,7 +28,7 @@ data_only=false
 schema_list=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --linked) target_mode="linked"; target_value="linked"; shift ;;
+    --remote) target_mode="remote"; target_value="remote"; shift ;;
     --db-url) target_mode="db-url"; target_value="$2"; shift 2 ;;
     -f) outfile="$2"; shift 2 ;;
     --role-only) role_only=true; shift ;;
@@ -81,7 +81,7 @@ run_version_test() {
     if [[ "$expected_mode" == "db-url" ]]; then
       [[ "$target" == "$SUPABASE_DB_URL" ]] || { echo "Wrong database target for CLI $version." >&2; exit 1; }
     else
-      [[ "$target" == "linked" ]] || { echo "CLI $version did not use --linked." >&2; exit 1; }
+      [[ "$target" == "remote" ]] || { echo "CLI $version did not use --remote." >&2; exit 1; }
     fi
     if [[ "$roles" == "true" ]]; then
       [[ -z "$schema" && "$data" == "false" ]] || { echo "Role dump received unexpected schema/data flags." >&2; exit 1; }
