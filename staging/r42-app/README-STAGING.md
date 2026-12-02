@@ -10,9 +10,8 @@ Source: `feature/ask-einstein-r42-learning-intelligence` at `76179f5764c7d6c871d
 - The file title and metadata say R42 STAGING, and search indexing is disabled.
 - It contains no production Supabase project ref or production publishable key.
 - It uses only the staging project's public publishable key. No service-role or secret key is included.
-- It includes a staging-only same-tab session handoff: the existing static callback stores a verified staging session in sessionStorage; opening this app in the same browser tab adopts that session using Supabase JS `auth.setSession`.
-- Its app workspace, remember/session preference, parent-managed local cache, and saved-resource cache use separate `r42-staging` browser-storage keys. They do not reuse the production app's local-storage keys.
-- The only intentionally shared browser-storage item is the short-lived `r42_staging_auth` same-tab callback handoff. The app consumes and clears this key after `auth.setSession` succeeds.
+- Supabase JS URL-session detection is enabled in the app, and the app includes a password-recovery screen that calls `auth.updateUser({ password })` after a verified recovery link returns.
+- A backward-compatible, optional `r42_staging_auth` session handoff reader remains in the app, but the normal current flow uses the Supabase callback URL directly. Do not manually edit browser storage or paste tokens.
 
 ## Hostinger placement
 
@@ -32,15 +31,23 @@ Staging app URL after upload:
 
 The existing root `.htaccess` does not intentionally block this folder. If Hostinger shows a 403 or unexpected redirect, stop and inspect the folder's inherited configuration rather than modifying the production root.
 
-## Sign-in handoff
+## Auth redirect configuration — staging project only
 
-1. Open the existing `https://einsteinminds.com/r42-staging-callback/` page and complete the staging-only sign-in as before.
-2. Keep the same browser tab open.
-3. In that same tab, navigate to `https://einsteinminds.com/r42-staging-app/`. Do not use a new tab or private window.
-4. The staging app reads the callback's same-tab session handoff and calls Supabase JS `auth.setSession`.
-5. Confirm the app is connected to the staging project before submitting any learner prompt.
+The isolated Supabase project `ndbqwonnbxhrcgzhnulb` is configured as follows:
 
-If the app does not show an authenticated session, stop. Do not paste tokens into chat or manually edit localStorage.
+- Site URL: `https://einsteinminds.com/r42-staging-app/`
+- Additional redirect URLs:
+  - `https://einsteinminds.com/r42-staging-app/`
+  - `https://einsteinminds.com/r42-staging-app/**`
+  - Legacy bridge retained: `https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/r42-auth-callback`
+
+The staging app's sign-up and password-reset flows use the app URL as their redirect destination. Supabase JS in the staging app processes the returned URL session; for recovery links, the app detects `auth=recovery` or `type=recovery` and presents the new-password form.
+
+The staging-only `r42-auth-callback` Edge Function is tracked at `staging/r42-functions/r42-auth-callback/index.ts`. Its active staging deployment redirects legacy email links to the staging app URL. It is deliberately public for GET redirects (`verify_jwt=false`) and does not read, store, or expose credentials.
+
+**Do not use `https://einsteinminds.com/r42-staging-callback/` as the sign-in or password-reset destination.** That is an old static QA/status page; it has no JavaScript and cannot process Supabase auth links. Keep it separate from production.
+
+For password recovery, open the R42 staging app, choose **Forgot password**, request a fresh email for the staging account, and open the newest link. It should return to `/r42-staging-app/` in the same browser tab and display the staging app's set-new-password form. Never share the email link or tokens.
 
 ## Important service limitations
 
@@ -49,7 +56,7 @@ Four additional staging-only fixture functions are now deployed and active:
 - `platform-api`: signed-in staging account summary/profile/workspace only; free/non-admin entitlement; writes are scoped to the signed-in staging user by RLS.
 - `resource-search`: synthetic Mathematics and Science entries only; no live catalogue data.
 - `provider-introduction`: fixed fixture metadata only; no external provider fetch.
-- `resource-outbound`: reserved `example.org` / `example.com` fixture links only; no click tracking.
+- `resource-outbound`: reserved `example.org` / `example.com` fixture URLs only; no click tracking.
 
 These are test shims, **not full backend parity or production function copies**. No `paypal-subscriptions` or `paypal-webhook` function is deployed in staging. Staging does not enable admin, contribution, provider-review, live metadata crawling, click analytics, billing or PayPal checkout. No production secrets, service-role keys, provider data or learner records were copied.
 
@@ -57,4 +64,4 @@ This copy can support focused R42 plus limited account and resource-directory UI
 
 ## Verification boundary
 
-The frontend copy was checked for zero occurrences of the production Supabase project ref and zero occurrences of the production publishable key; exactly one staging project URL and exactly one staging publishable key remain. This is a source-level check, not a browser test. No live database, production function, production file, DNS record or production setting was changed by creating this staging copy.
+The frontend copy was checked for zero occurrences of the production Supabase project ref and zero occurrences of the production publishable key; exactly one staging project URL and exactly one staging publishable key remain. The callback bridge and Auth URL settings were separately verified in the isolated staging project. No production database, production function, production website file, DNS record or production setting was changed.
