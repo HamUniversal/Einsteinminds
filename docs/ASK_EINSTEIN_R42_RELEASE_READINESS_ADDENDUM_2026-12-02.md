@@ -59,25 +59,44 @@ The R42 schema/evidence ledger is append-only. Rollback must disable the R42 UI/
 
 The rehearsal must demonstrate restoration to an isolated target, verify source hashes and smoke-test ordinary Ask Einstein after rollback. Do not restore a production database or overwrite the live Hostinger root during a rehearsal.
 
-## 4. Real mobile product acceptance — blocked until a staging frontend exists
+## 4. Staging frontend and mobile product acceptance — prepared, not yet hosted
 
-The isolated R42 Supabase project is Einsteinminds-R42-Staging (ndbqwonnbxhrcgzhnulb). The current feature-branch index.html still embeds the production Supabase project URL and production publishable key. The hosted /r42-staging-callback/ page is a narrow authentication/assessment test harness, not the full Einstein Minds app.
+The isolated R42 Supabase project is Einsteinminds-R42-Staging (ndbqwonnbxhrcgzhnulb). A dedicated noindex copy of the complete feature-branch frontend has been prepared in [PR #33](https://github.com/HamUniversal/Einsteinminds/pull/33), under `staging/r42-app/index.html`. Source inspection confirmed that it uses only the staging project URL and staging publishable key; it contains no production project reference, production publishable key, service-role key or secret key.
 
-Therefore, testing the current production-bound frontend is not valid R42 mobile staging acceptance. First prepare a separate static staging copy of the actual feature-branch frontend, configured only with the staging project URL and its staging publishable key. Keep it under a dedicated staging path or host; do not replace the production root and do not copy a service-role/secret key into any browser file.
+Four additional Edge Functions have now been deployed to the staging project as version 1, all ACTIVE:
 
-After the staging frontend is available, test at minimum:
+- `platform-api`: authenticated staging-user summary/profile/workspace support only; uses the caller's staging JWT and RLS-scoped client, returns free/non-admin staging entitlement, and disables privileged/admin/contribution/provider-review operations.
+- `resource-search`: two static synthetic Mathematics and Science fixtures; no production directory data or database read.
+- `provider-introduction`: fixed synthetic metadata for those fixture IDs; no external HTTP request and no database cache write.
+- `resource-outbound`: reserved `example.org` / `example.com` links only; no provider redirect or click-tracking write.
 
-- iOS Safari and Android Chrome on real devices, plus responsive widths near 375, 390 and 430 CSS pixels and tablet width.
-- Sign-in, session refresh, sign-out, navigation drawer, back navigation, orientation change, keyboard opening, safe-area spacing, scrolling and modal/popup dismissal.
-- Ask Einstein: new conversation, message submission, follow-up questions, interactive tutor start/end, lesson continuity after navigation/reload, and no duplicate/lost messages.
-- R42 consent: notice display, explicit grant, status refresh, withdrawal, blocked follow-up writes and correct behavior when a request is interrupted.
-- Assessment behavior: unaided check, hint-supported check, same-question retry, genuinely new question, duplicate submission and server-record consistency.
-- Learning insights, mastery summary, learning pathway, diagnostic/readiness panels and review queue.
-- Existing imports/exports, conversation backup/restore controls and admin-only restrictions.
-- Search popup open/close and outside-click behavior, language switching, light/dark theme, Settings/legal pages and support contact.
-- Keyboard accessibility, visible focus, VoiceOver/TalkBack reading order, reduced motion, touch target size and readable error/empty/offline states.
+These services are test fixtures, not production backend parity. The staging project intentionally does not contain `paypal-subscriptions` or `paypal-webhook`; no PayPal secret, live billing, production provider data, production learner record, service-role key or production function source was copied. Admin functions, live contribution/provider workflows, production catalogue queries, provider crawling and click analytics remain unavailable in staging.
 
-For every test, record device/browser/version, viewport, steps, expected result, actual result and evidence. A successful desktop callback test, code inspection or browser resize alone does not pass this gate. Child/supervised accounts remain excluded until separate guardian-authority and child-privacy governance is implemented and independently reviewed.
+The staging database now has separate `profiles` and `user_workspaces` tables. RLS is enabled on both with three owner-scoped policies per table. A follow-up grant-hardening migration removed inherited broad privileges; the verified authenticated grants are SELECT, INSERT and UPDATE only, with no DELETE or TRUNCATE permission. These tables contain staging-account data only.
+
+The functions are deployed and the schema/grants are verified, but the frontend has **not** been uploaded to Hostinger and no browser-level integration or real-device mobile acceptance has been performed. A function inventory showing ACTIVE status is not the same as a successful authenticated browser test.
+
+### Required Hostinger staging upload
+
+After reviewing PR #33, upload only its `staging/r42-app/index.html` file to the dedicated path `public_html/r42-staging-app/index.html`. Create the `r42-staging-app` folder if needed. Do not replace `public_html/index.html` or modify `classic/`, `upgrade-preview/`, or `r42-staging-callback/`.
+
+The callback flow uses same-origin, same-tab session storage: sign in first at `https://einsteinminds.com/r42-staging-callback/`, then navigate in that same tab to `https://einsteinminds.com/r42-staging-app/`. Do not open the staging app in a new tab for this handoff, and never paste or share a session token.
+
+### Required real mobile acceptance (not yet performed)
+
+Once hosted, test on real iOS Safari and Android Chrome devices, plus responsive widths near 375, 390 and 430 CSS pixels and tablet width. At minimum verify:
+
+- Sign-in, same-tab session handoff, refresh, sign-out, navigation, back navigation, orientation, keyboard, safe areas, scroll, popup dismissal and network error handling.
+- Ask Einstein: new conversation, prompt submission, follow-ups, interactive tutor start/end, lesson continuity after navigation/reload, and no duplicate/lost messages.
+- R42 consent: notice display, explicit grant, status refresh, withdrawal, blocked follow-up writes and interrupted requests.
+- Assessment: unaided check, hint-supported check, retry, new question, duplicate submission and server-record consistency.
+- Learning insights, mastery, pathway, diagnostic/readiness, review queue and existing conversation/history persistence.
+- Profile/workspace persistence, resource search/detail, fixture metadata and the safe fixture outbound behavior.
+- Import/export and admin-only backup controls; verify staging explicitly remains non-admin.
+- Search popup/outside-click behavior, translation, themes, Settings/legal/support pages and `Hello@einsteinminds.com`.
+- Keyboard access, visible focus, VoiceOver/TalkBack reading order, reduced motion, touch targets and readable error/empty/offline states.
+
+Record device/browser/version, viewport, steps, expected result, actual result and evidence for every check. The staging service fixtures intentionally do not test live subscriptions, PayPal checkout/webhooks, production catalogue content, admin workflows, live provider introductions or click analytics; those require separately designed staging implementations with synthetic data and non-production credentials. A desktop callback test, code inspection or browser resize alone does not pass this mobile gate. Child/supervised accounts remain excluded until guardian authority and child-privacy governance have been implemented and independently reviewed.
 
 ## 5. Existing feature preservation checklist
 
@@ -112,7 +131,8 @@ After the R42 security PR and other release prerequisites are resolved, inspect 
 - Backup helper: source correction prepared and mocked version-matrix test passed locally in the isolated work session.
 - Live Supabase backup: not run.
 - Real restore: not run.
-- Full frontend staging copy: not yet prepared.
+- Full frontend staging copy: prepared in PR #33, with no Hostinger upload yet.
+- Isolated staging fixture backend: four version-1 Edge Functions deployed and active; profile/workspace schema and restricted RLS grants verified. This is limited test support, not production backend parity.
 - Mobile app acceptance: not run.
 - Complete rollback rehearsal: not run.
 - GitHub branch protection: not configured.
