@@ -95,20 +95,24 @@ SQL
 printf '%s\n' 'CREATE ROLE em_restore_reader NOLOGIN;' > "$work/roles.sql"
 pg_dump --schema-only --schema=app_data --no-owner --file="$work/schema.sql" "$SOURCE_URL"
 pg_dump --data-only --schema=app_data --no-owner --file="$work/data.sql" "$SOURCE_URL"
+cat > "$work/BACKUP_SCOPE.txt" <<'EOF'
+Synthetic-only application-database test fixture.
+No Supabase Auth users, Storage objects, project secrets or real learner records.
+EOF
 
-for file in roles.sql schema.sql data.sql; do
+for file in roles.sql schema.sql data.sql BACKUP_SCOPE.txt; do
   test -s "$work/$file" || { echo "Missing or empty dump file: $file" >&2; exit 1; }
 done
 (
   cd "$work"
-  sha256sum roles.sql schema.sql data.sql > SHA256SUMS
+  sha256sum roles.sql schema.sql data.sql BACKUP_SCOPE.txt > SHA256SUMS
   sha256sum --check SHA256SUMS
 )
 
-# Restore role definitions before schema grants/policies, then schema, then data.
-psql -X -v ON_ERROR_STOP=1 "$TARGET_ADMIN_URL" --file="$work/roles.sql"
-psql -X -v ON_ERROR_STOP=1 "$TARGET_URL" --file="$work/schema.sql"
-psql -X -v ON_ERROR_STOP=1 "$TARGET_URL" --file="$work/data.sql"
+# Exercise the same fail-closed restore entrypoint, restricted to loopback
+# in this synthetic-only CI rehearsal.
+BACKUP_DIR="$work" RESTORE_TARGET_DATABASE_URL="$TARGET_URL" RESTORE_TEST_ALLOW_LOCAL=1 \
+  bash "$repo_root/scripts/restore-supabase-free-tier.sh"
 
 source_signature="$(psql -X -At -v ON_ERROR_STOP=1 "$SOURCE_URL" -c "SELECT string_agg(id::text || '|' || learner_ref || '|' || concept || '|' || outcome, ';' ORDER BY id) FROM app_data.learning_records")"
 target_signature="$(psql -X -At -v ON_ERROR_STOP=1 "$TARGET_URL" -c "SELECT string_agg(id::text || '|' || learner_ref || '|' || concept || '|' || outcome, ';' ORDER BY id) FROM app_data.learning_records")"
