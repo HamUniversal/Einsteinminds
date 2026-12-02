@@ -134,7 +134,7 @@ SELECT
   (SELECT has_table_privilege('em_restore_reader', 'app_data.learning_records', 'SELECT')),
   (SELECT NOT has_table_privilege('em_restore_reader', 'app_data.learning_records', 'INSERT'))
 ")"
-[[ "$catalog_checks" == "t|t|1|1|1|1|t|t" ]] || {
+[[ "$catalog_checks" == "t|t|t|t|t|t|t|t" ]] || {
   echo "Restored schema/RLS/policy/trigger/function/grant checks failed: $catalog_checks" >&2
   exit 1
 }
