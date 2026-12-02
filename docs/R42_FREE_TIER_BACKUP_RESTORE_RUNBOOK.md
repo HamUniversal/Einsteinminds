@@ -48,7 +48,7 @@ This operation requires a trusted local workstation with:
 
 1. Open a Terminal in the Einstein Minds repository checkout on branch `hardening/r42-backup-mobile-release-checklist`.
 2. Sign in to the Supabase CLI locally if necessary. Do not paste CLI access tokens into chat.
-3. For CLI 3.x or later, explicitly link this checkout to the **staging** project:
+3. For CLI 3.x or later, explicitly link this checkout to the **staging** project (the dump helper uses the current `--remote` target flag):
 
    ```sh
    supabase link --project-ref ndbqwonnbxhrcgzhnulb
