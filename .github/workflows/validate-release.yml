@@ -120,7 +120,11 @@ jobs:
             echo "Local Edge Functions did not become ready."
             exit 1
           fi
-          node scripts/test-learning-record-supabase-local.mjs
+          sleep 2
+          node scripts/test-learning-record-supabase-local.mjs || {
+            cat /tmp/r42-edge-functions.log
+            exit 1
+          }
         env:
           SUPABASE_LOCAL_URL: ${{ env.SUPABASE_LOCAL_URL }}
           SUPABASE_LOCAL_ANON_KEY: ${{ env.SUPABASE_LOCAL_ANON_KEY }}
