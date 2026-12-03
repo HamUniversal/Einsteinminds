@@ -36,6 +36,19 @@ if (root && root.includes("classic-workspace-link")) fail.push("Classic workspac
 if (root && !/https:\/\/fxxjainrhtdezyzbqynn\.supabase\.co/.test(root)) fail.push("Expected Supabase project URL is missing from root homepage");
 if (/service_role|SUPABASE_SERVICE_ROLE_KEY|sb_secret_[A-Za-z0-9_-]+/i.test(root + classic)) fail.push("Potential Supabase service-role/secret key marker found in browser HTML");
 else pass.push("No service-role/secret-key marker in browser HTML");
+const r42Flag = root.match(/const EM_R42_LEARNING_RECORDS_ENABLED = (true|false);/);
+const r42RefreshStart = root.indexOf("async function emR42RefreshConsent(force)");
+const r42RefreshGuard = root.indexOf("if (!EM_R42_LEARNING_RECORDS_ENABLED) {", r42RefreshStart);
+const r42ConsentInvoke = root.indexOf('emR42Invoke("learning-record-consent"', r42RefreshStart);
+const r42ChangeStart = root.indexOf("async function emR42ChangeConsent(action)");
+const r42ChangeGuard = root.indexOf("if (!EM_R42_LEARNING_RECORDS_ENABLED) {", r42ChangeStart);
+if (!r42Flag || r42Flag[1] !== "false") fail.push("R42 learning-record client feature must remain explicitly disabled in this release");
+else pass.push("R42 learning-record client feature is explicitly default-off");
+if (r42RefreshStart < 0 || r42RefreshGuard < r42RefreshStart || r42ConsentInvoke < 0 || r42RefreshGuard > r42ConsentInvoke) fail.push("Disabled R42 client must short-circuit before its consent-status network call");
+else pass.push("R42 consent status polling is gated before any network request");
+if (r42ChangeStart < 0 || r42ChangeGuard < r42ChangeStart) fail.push("Disabled R42 consent-change action is not protected by the client feature gate");
+else pass.push("R42 consent-change action is blocked while the feature is disabled");
+
 for (const asset of ["/resource-network.css", "/resource-network-core.js", "/einsteinminds-resource-network.js", "/auth-route-guard.js"]) {
   if (!classic.includes(asset)) fail.push(`Classic workspace does not reference ${asset}`);
   else pass.push(`Classic workspace references ${asset}`);
