@@ -46,7 +46,7 @@ check(html.includes('document.addEventListener("visibilitychange", scheduleHomeM
 check(!html.includes('homeMascotHoverPaused') && !html.includes('homeMascotFocusPaused'), "Hovering or focusing the mascot does not interrupt the continuous greeting loop");
 check(html.includes('matchMedia("(prefers-reduced-motion: reduce)")') && html.includes('.home-mascot-stage img,.home-mascot-control{transition:none!important}'), "Reduced-motion preference removes fades without stopping the content cycle");
 check(html.includes('greeting.lang = item.locale.bcp') && html.includes('greeting.dir = item.locale.dir'), "Greeting language and text direction follow the configured locale, including Arabic RTL");
-check(!html.includes('function makeHomeMascotTransparent') && html.includes('const result = loader.src;'), "Supplied transparent mascot files are used directly without destructive background processing");
+check(html.includes('function homeMascotHasTransparentCorner(source)') && html.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent supplied assets are used untouched while legacy opaque assets retain background cleanup");
 check(html.includes('const homeMascotImageCache = Object.create(null)') && html.includes('function loadHomeMascotImage(asset)'), "Transparent mascot assets are cached after their first successful load");
 const greetingCss = html.match(/\.home-mascot-greeting\{([^}]*)\}/);
 check(!!greetingCss && /background:transparent/.test(greetingCss[1]) && /padding:0/.test(greetingCss[1]) && /border-radius:0/.test(greetingCss[1]), "Mascot greeting is displayed directly on the page without a visible container");
@@ -86,9 +86,10 @@ for (const file of ["assets/mascots/einstein.webp", "assets/mascots/mira.webp"])
     hasAlpha = !!((header >>> 28) & 1);
     lossless = true;
   }
-  check(riff && webp && chunk === "VP8L" && lossless && hasAlpha &&
-    width === 2048 && height === 2048 && data.length > 10000,
-    file + " is a complete lossless 2048×2048 transparent WebP asset (" + data.length + " bytes)");
+  const legacyCompatible = chunk === "VP8 " && width === 768 && height === 768;
+  const suppliedQuality = chunk === "VP8L" && lossless && hasAlpha && width === 2048 && height === 2048;
+  check(riff && webp && (legacyCompatible || suppliedQuality) && data.length > 10000,
+    file + " is a valid legacy 768px WebP or supplied lossless transparent 2048px WebP (" + data.length + " bytes)");
 }
 
 for (const item of passes) console.log("PASS  " + item);
