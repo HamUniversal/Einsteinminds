@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
@@ -480,8 +481,10 @@ Deno.serve(async(req:Request)=>{
     let body:any;
     try { body=JSON.parse(raw); } catch { return respond({error:"The request could not be read. Please try again.",code:"INVALID_JSON"},400,requestId); }
     const action=text(body?.action,40).toLowerCase();
-    const key=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY");
+    const trustedAdmin = isTrustedAdmin(user, Deno.env.get("ADMIN_EMAILS"));
     if(action==="health"){
+      if(!trustedAdmin)return respond({error:"Administrator access is required to check provider health.",code:"ADMIN_REQUIRED"},403,requestId);
+      const key=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY");
       if(!key)return respond({ready:false,provider:"Groq",message:"The AI provider key is not configured."},200,requestId);
       let base=Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1";
       while(base.endsWith("/"))base=base.slice(0,-1);
@@ -496,16 +499,12 @@ Deno.serve(async(req:Request)=>{
     }
     const prompt=text(body?.prompt,6000);
     if(!prompt) return respond({error:"Please enter a question or task.",code:"EMPTY_PROMPT"},400,requestId);
+    const key=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY");
     if(!key)return respond({error:"Ask Einstein is not connected to its AI provider. Please contact the site administrator.",code:"AI_PROVIDER_NOT_CONFIGURED",demo:false},503,requestId);
     const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
     if(!serviceKey)return respond({error:"The learning quota service is not configured.",code:"QUOTA_SERVICE_CONFIG"},503,requestId);
     const serverDb=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
-    const appMeta=user.app_metadata||{};
-    const appRoles=Array.isArray(appMeta.roles)?appMeta.roles.map((v:any)=>String(v).toLowerCase()):[];
-    const appRole=String(appMeta.role||"").toLowerCase();
-    const adminEmails=(Deno.env.get("ADMIN_EMAILS")||"").split(",").map((v:string)=>v.trim().toLowerCase()).filter(Boolean);
-    const verifiedEmail=!!user.email_confirmed_at && !!user.email && adminEmails.includes(String(user.email).trim().toLowerCase());
-    const trustedAdmin=appRole==="admin"||appRoles.includes("admin")||appMeta.is_admin===true||verifiedEmail;
+
     let planKey=trustedAdmin?"admin":"free";
     let billingCycle="monthly";
     let unlimited=trustedAdmin;
