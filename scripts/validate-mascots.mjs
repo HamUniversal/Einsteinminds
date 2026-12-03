@@ -46,7 +46,7 @@ check(html.includes('document.addEventListener("visibilitychange", scheduleHomeM
 check(!html.includes('homeMascotHoverPaused') && !html.includes('homeMascotFocusPaused'), "Hovering or focusing the mascot does not interrupt the continuous greeting loop");
 check(html.includes('matchMedia("(prefers-reduced-motion: reduce)")') && html.includes('.home-mascot-stage img,.home-mascot-control{transition:none!important}'), "Reduced-motion preference removes fades without stopping the content cycle");
 check(html.includes('greeting.lang = item.locale.bcp') && html.includes('greeting.dir = item.locale.dir'), "Greeting language and text direction follow the configured locale, including Arabic RTL");
-check(html.includes('function makeHomeMascotTransparent(source)') && html.includes('getImageData(0, 0, width, height)') && html.includes('putImageData(frame, 0, 0)') && html.includes('toDataURL("image/png")'), "White image backgrounds are converted to transparent PNGs at runtime");
+check(!html.includes('function makeHomeMascotTransparent') && html.includes('const result = loader.src;'), "Supplied transparent mascot files are used directly without destructive background processing");
 check(html.includes('const homeMascotImageCache = Object.create(null)') && html.includes('function loadHomeMascotImage(asset)'), "Transparent mascot assets are cached after their first successful load");
 const greetingCss = html.match(/\.home-mascot-greeting\{([^}]*)\}/);
 check(!!greetingCss && /background:transparent/.test(greetingCss[1]) && /padding:0/.test(greetingCss[1]) && /border-radius:0/.test(greetingCss[1]), "Mascot greeting is displayed directly on the page without a visible container");
@@ -62,55 +62,6 @@ check(!!canRotate && canRotate[1].includes('state.route === "home"') && canRotat
 check(html.includes('if (state.route !== "home") stopHomeMascotRotation()'), "Mascot timer is stopped when navigating away from the home page");
 check(html.includes('const EM_R42_LEARNING_RECORDS_ENABLED = false;'), "Existing R42 learning-record feature remains explicitly disabled");
 
-const transparencyMatch = html.match(/function makeHomeMascotTransparent\(source\) \{[\s\S]*?\n\}/);
-if (transparencyMatch) {
-  const width = 7, height = 7;
-  const syntheticPixels = new Uint8ClampedArray(width * height * 4);
-  for (let i = 0; i < width * height; i++) {
-    syntheticPixels[i * 4] = 250;
-    syntheticPixels[i * 4 + 1] = 250;
-    syntheticPixels[i * 4 + 2] = 250;
-    syntheticPixels[i * 4 + 3] = 255;
-  }
-  const setPixel = (x, y, r, g, b) => {
-    const offset = (y * width + x) * 4;
-    syntheticPixels[offset] = r;
-    syntheticPixels[offset + 1] = g;
-    syntheticPixels[offset + 2] = b;
-  };
-  for (let y = 2; y <= 4; y++) {
-    for (let x = 2; x <= 4; x++) setPixel(x, y, 20, 20, 20);
-  }
-  setPixel(3, 3, 255, 255, 255); // Enclosed white robot panel must remain opaque.
-  let processedPixels = null;
-  const context = {
-    drawImage() {},
-    getImageData() { return { data: syntheticPixels }; },
-    putImageData(frame) { processedPixels = frame.data; }
-  };
-  const stubDocument = {
-    createElement() {
-      return {
-        width: 0, height: 0,
-        getContext() { return context; },
-        toDataURL() { return "data:image/png;base64,synthetic"; }
-      };
-    }
-  };
-  try {
-    const makeTransparent = vm.runInNewContext("(" + transparencyMatch[0] + ")", { document: stubDocument, Uint8Array, Uint32Array, Math });
-    const dataUrl = makeTransparent({ naturalWidth: width, naturalHeight: height });
-    const backgroundAlpha = processedPixels[3];
-    const enclosedWhiteAlpha = processedPixels[(3 * width + 3) * 4 + 3];
-    check(dataUrl === "data:image/png;base64,synthetic" && backgroundAlpha === 0 && enclosedWhiteAlpha === 255,
-      "Transparency flood fill removes edge-connected white background while preserving enclosed white robot panels");
-  } catch (error) {
-    check(false, "Transparency flood-fill synthetic test: " + (error && error.message ? error.message : String(error)));
-  }
-} else {
-  check(false, "Transparency flood-fill function is available for synthetic testing");
-}
-
 for (const file of ["assets/mascots/einstein.webp", "assets/mascots/mira.webp"]) {
   if (!fs.existsSync(file)) {
     check(false, file + " exists");
@@ -119,12 +70,25 @@ for (const file of ["assets/mascots/einstein.webp", "assets/mascots/mira.webp"])
   const data = fs.readFileSync(file);
   const riff = data.toString("ascii", 0, 4) === "RIFF";
   const webp = data.toString("ascii", 8, 12) === "WEBP";
-  const vp8 = data.toString("ascii", 12, 16) === "VP8 ";
-  const sync = data[23] === 0x9d && data[24] === 0x01 && data[25] === 0x2a;
-  const width = vp8 && sync ? data.readUInt16LE(26) & 0x3fff : 0;
-  const height = vp8 && sync ? data.readUInt16LE(28) & 0x3fff : 0;
-  check(riff && webp && vp8 && sync && width === 768 && height === 768 && data.length > 10000,
-    file + " is a complete 768×768 WebP asset (" + data.length + " bytes)");
+  const chunk = data.toString("ascii", 12, 16);
+  let width = 0;
+  let height = 0;
+  let hasAlpha = false;
+  let lossless = false;
+  if (chunk === "VP8 " && data.length >= 30) {
+    const sync = data[23] === 0x9d && data[24] === 0x01 && data[25] === 0x2a;
+    width = sync ? data.readUInt16LE(26) & 0x3fff : 0;
+    height = sync ? data.readUInt16LE(28) & 0x3fff : 0;
+  } else if (chunk === "VP8L" && data.length >= 25 && data[20] === 0x2f) {
+    const header = data.readUInt32LE(21);
+    width = (header & 0x3fff) + 1;
+    height = ((header >>> 14) & 0x3fff) + 1;
+    hasAlpha = !!((header >>> 28) & 1);
+    lossless = true;
+  }
+  check(riff && webp && chunk === "VP8L" && lossless && hasAlpha &&
+    width === 2048 && height === 2048 && data.length > 10000,
+    file + " is a complete lossless 2048×2048 transparent WebP asset (" + data.length + " bytes)");
 }
 
 for (const item of passes) console.log("PASS  " + item);
