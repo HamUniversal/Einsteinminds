@@ -48,6 +48,10 @@ check(html.includes('matchMedia("(prefers-reduced-motion: reduce)")') && html.in
 check(html.includes('greeting.lang = item.locale.bcp') && html.includes('greeting.dir = item.locale.dir'), "Greeting language and text direction follow the configured locale, including Arabic RTL");
 check(html.includes('function makeHomeMascotTransparent(source)') && html.includes('getImageData(0, 0, width, height)') && html.includes('putImageData(frame, 0, 0)') && html.includes('toDataURL("image/png")'), "White image backgrounds are converted to transparent PNGs at runtime");
 check(html.includes('const homeMascotImageCache = Object.create(null)') && html.includes('function loadHomeMascotImage(asset)'), "Transparent mascot assets are cached after their first successful load");
+const greetingCss = html.match(/\.home-mascot-greeting\{([^}]*)\}/);
+check(!!greetingCss && /background:transparent/.test(greetingCss[1]) && /padding:0/.test(greetingCss[1]) && /border-radius:0/.test(greetingCss[1]), "Mascot greeting is displayed directly on the page without a visible container");
+const speakerCss = html.match(/\.home-mascot-speaker\{([^}]*)\}/);
+check(!!speakerCss && /display:none/.test(speakerCss[1]), "Only the greeting text is shown; the speaker label is hidden");
 const mascotStageCss = html.match(/\.home-mascot-stage\{([^}]*)\}/);
 check(!!mascotStageCss && /background:transparent/.test(mascotStageCss[1]) && /box-shadow:none/.test(mascotStageCss[1]), "Mascot stage itself has a fully transparent background");
 const mascotPositionCss = html.match(/\.home-mascot\{([^}]*)\}/);
