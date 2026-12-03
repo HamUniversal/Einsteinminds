@@ -1,0 +1,43 @@
+name: Package Einstein Minds R42 staging mascot update
+on:
+  push:
+    branches:
+      - delivery/r42-staging-mascot-update-20261204
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out staging release source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate staging mascot integration and isolation
+        run: node scripts/validate-r42-staging-mascots.mjs
+      - name: Package only the staging homepage
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp staging/r42-app/index.html dist/index.html
+          test -s dist/index.html
+          grep -q 'R42 staging only — never production' dist/index.html
+          grep -q 'ndbqwonnbxhrcgzhnulb.supabase.co' dist/index.html
+          ! grep -q 'fxxjainrhtdezyzbqynn' dist/index.html
+          grep -q 'src="/assets/mascots/einstein.webp"' dist/index.html
+          grep -q 'function makeHomeMascotTransparent(source)' dist/index.html
+          cd dist
+          zip -9 Einsteinminds-R42-Staging-Mascot-Update.zip index.html
+          sha256sum index.html Einsteinminds-R42-Staging-Mascot-Update.zip
+      - name: Upload Hostinger staging ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Einsteinminds-R42-Staging-Mascot-Update
+          path: dist/Einsteinminds-R42-Staging-Mascot-Update.zip
+          if-no-files-found: error
+          retention-days: 14
