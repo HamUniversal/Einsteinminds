@@ -52,8 +52,8 @@ jobs:
         run: deno check --no-config supabase/functions/learning-record/index.ts
       - name: Type-check Ask Einstein consent Edge Function
         run: deno check --no-config supabase/functions/learning-record-consent/index.ts
-      - name: Type-check Ask Einstein Agent Edge Function
-        run: deno check --no-config supabase/functions/agent/index.ts
+      - name: Check trusted Agent admin authorization helper
+        run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Ask Einstein Tutor R41 adaptive learning runtime, compact task policies and R37–R40 safeguards
