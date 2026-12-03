@@ -17,41 +17,7 @@ AS $function$
   SELECT true, 1;
 $function$;
 
-CREATE FUNCTION public.issue_learning_assessment(
-  p_user_id uuid,
-  p_thread_id text,
-  p_assessment_id uuid,
-  p_consent_event_id uuid,
-  p_subject_area text,
-  p_concept_key text,
-  p_concept text,
-  p_path_id text,
-  p_question_sha256 text,
-  p_assessment_key text,
-  p_context_key text,
-  p_support_seen boolean,
-  p_supersedes_assessment_id uuid
-)
-RETURNS TABLE(issued boolean, assessment_id uuid)
-LANGUAGE sql
-SECURITY DEFINER
-SET search_path TO ''
-AS $function$
-  SELECT true, p_assessment_id;
-$function$;
+-- issue_learning_assessment and complete_learning_assessment are created
+-- by the R42 schema migration itself; test those real definitions rather than
+-- creating duplicate stubs here.
 
-CREATE FUNCTION public.complete_learning_assessment(
-  p_user_id uuid,
-  p_thread_id text,
-  p_assessment_id uuid,
-  p_lock_token uuid,
-  p_outcome text,
-  p_attempt_key text
-)
-RETURNS TABLE(event_id uuid, completed boolean)
-LANGUAGE sql
-SECURITY DEFINER
-SET search_path TO ''
-AS $function$
-  SELECT p_assessment_id, true;
-$function$;
