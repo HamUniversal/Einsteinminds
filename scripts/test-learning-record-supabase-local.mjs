@@ -155,6 +155,21 @@ const supervised = await createTestUser("supervised", {
   trusted: true,
   userMetadata: { age_band: "parent_managed" },
 });
+const forgedAdmin = await createTestUser("forged-admin-metadata", {
+  trusted: false,
+  userMetadata: { role: "admin", roles: ["admin"], is_admin: true },
+});
+
+// The Agent provider-health action is reserved for server-trusted administrators.
+for (const slug of ["agent", "agent-tutor-preview"]) {
+  const ordinaryHealth = await invoke(slug, owner, { action: "health" });
+  assertHttp(ordinaryHealth, 403, slug + " ordinary user's provider-health action");
+  assert.equal(ordinaryHealth.data.code, "ADMIN_REQUIRED");
+
+  const forgedAdminHealth = await invoke(slug, forgedAdmin, { action: "health" });
+  assertHttp(forgedAdminHealth, 403, slug + " user-metadata self-promoted provider-health action");
+  assert.equal(forgedAdminHealth.data.code, "ADMIN_REQUIRED");
+}
 
 // A fresh eligible account has no permission until an explicit consent event exists.
 let status = await consent(owner, "status");
