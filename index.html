@@ -1089,6 +1089,26 @@ body.r35-review-mode #r35ReviewNotice{display:block}
   #r35ReviewNotice{top:.45rem;font-size:.65rem;padding:.4rem .65rem}
 }
 
+
+/* Einstein & Mira home companions — focused, responsive enhancement. */
+.home-intro-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(18rem,.9fr);gap:clamp(1.25rem,2.5vw,2.5rem);align-items:center;width:100%;min-width:0}
+.home-intro-grid>.hero{max-width:none;min-width:0}
+.home-mascot{width:100%;max-width:31rem;justify-self:end;display:flex;flex-direction:column;align-items:center;gap:.72rem;min-width:0;padding:0 0 .75rem}
+.home-mascot-stage{width:100%;aspect-ratio:1/1;max-height:34rem;background:#fff;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.045)}
+.home-mascot-stage img{display:block;width:100%;height:100%;object-fit:contain;opacity:1;transform:scale(1);transition:opacity 180ms ease,transform 180ms ease}
+.home-mascot-stage img.is-changing{opacity:.35;transform:scale(.99)}
+.home-mascot-greeting{width:100%;min-height:5.15rem;padding:.85rem 1.05rem;border-radius:17px;background:var(--elev-1);text-align:center;display:flex;flex-direction:column;justify-content:center;gap:.22rem}
+.home-mascot-speaker{font-size:.73rem;font-weight:700;letter-spacing:.025em;color:var(--ink-3)}
+.home-mascot-greeting p{font-size:clamp(.9rem,1.1vw,1.02rem);line-height:1.45;color:var(--ink);margin:0;overflow-wrap:anywhere}
+.home-mascot-controls{display:flex;align-items:center;justify-content:center;gap:.45rem}
+.home-mascot-control{width:2.15rem;height:2.15rem;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--elev-1);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--hair-soft);cursor:pointer;transition:background 140ms ease,color 140ms ease}
+.home-mascot-control:hover{background:var(--elev-2);color:var(--ink)}
+.home-mascot-control:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.home-mascot-control[hidden]{display:none!important}
+@media(max-width:860px){.home-intro-grid{grid-template-columns:minmax(0,1fr);gap:1rem}.home-mascot{max-width:27rem;justify-self:center}.home-mascot-stage{max-height:27rem}}
+@media(max-width:520px){.home-intro-grid{gap:.55rem}.home-mascot{max-width:min(100%,22rem);padding-bottom:.4rem}.home-mascot-stage{border-radius:18px}.home-mascot-greeting{min-height:4.8rem;padding:.75rem .85rem}}
+@media(prefers-reduced-motion:reduce){.home-mascot-stage img,.home-mascot-control{transition:none!important}}
+
 </style>
 <meta name="einsteinminds-release" content="einsteinminds-r3.5-production-2026-11-28">
 <!-- EINSTEIN MINDS R3.5: production root promotion; classic workspace preserved at /classic/ -->
@@ -1155,6 +1175,7 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 
     <!-- ---------- HOME ---------- -->
     <section class="page" id="page-home" data-page="home">
+      <div class="home-intro-grid">
       <div class="hero">
         <div class="micro eyebrow" data-i18n="home.eyebrow"></div>
         <h1 data-i18n="home.title"></h1>
@@ -1172,6 +1193,25 @@ body.r35-review-mode #r35ReviewNotice{display:block}
           </div>
         </div>
         <div class="chip-row" id="homeChips"></div>
+      </div>
+
+      <aside class="home-mascot" id="homeMascot" aria-label="Einstein Minds learning companions">
+        <div class="home-mascot-stage">
+          <img id="homeMascotImage" src="assets/mascots/einstein.webp" width="768" height="768" alt="Einstein, the green Einstein Minds learning companion" decoding="async" fetchpriority="high">
+        </div>
+        <div class="home-mascot-greeting" id="homeMascotGreeting" lang="en-GB" dir="ltr" aria-live="off">
+          <div class="home-mascot-speaker" id="homeMascotSpeaker">Einstein</div>
+          <p id="homeMascotText">Hello! What would you love to discover today?</p>
+        </div>
+        <div class="home-mascot-controls" aria-label="Greeting controls">
+          <button class="home-mascot-control" id="homeMascotPause" type="button" aria-label="Pause greetings" title="Pause greetings" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 5v14M16 5v14"/></svg>
+          </button>
+          <button class="home-mascot-control" id="homeMascotNext" type="button" aria-label="Next greeting" title="Next greeting">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </aside>
       </div>
 
       <div class="railwrap" id="homeRailWrap">
@@ -5430,8 +5470,157 @@ async function wzCreate() {
   }
 }
 
+
+/* --------------------------------------------------- Home mascot greetings */
+const HOME_MASCOT_ROTATION_CODES = ["en", "es", "zh"].concat(LANG_ORDER.filter(code => !["en", "es", "zh"].includes(code)));
+const HOME_MASCOT_GREETINGS = {
+  en: "Hello! What would you love to discover today?",
+  es: "¡Hola! ¿Qué te gustaría descubrir hoy?",
+  zh: "你好！今天想一起探索什么？",
+  fr: "Bonjour ! Qu’aimerais-tu découvrir aujourd’hui ?",
+  de: "Hallo! Was möchtest du heute entdecken?",
+  it: "Ciao! Che cosa ti piacerebbe scoprire oggi?",
+  pt: "Olá! O que gostarias de descobrir hoje?",
+  ru: "Привет! Что интересного мы сегодня откроем?",
+  tr: "Merhaba! Bugün birlikte ne keşfetmek istersin?",
+  ar: "مرحبًا! ما الذي تودّ اكتشافه اليوم؟",
+  ko: "안녕하세요! 오늘은 무엇을 함께 알아볼까요?",
+  ja: "こんにちは！今日は何を一緒に見つけようか？",
+  hi: "नमस्ते! आज आप क्या नया जानना चाहेंगे?",
+  sw: "Habari! Ungependa kugundua nini leo?"
+};
+const HOME_MASCOT_UI_LABELS = {
+  en: { pause: "Pause greetings", resume: "Resume greetings", next: "Next greeting" },
+  es: { pause: "Pausar saludos", resume: "Reanudar saludos", next: "Siguiente saludo" },
+  zh: { pause: "暂停问候", resume: "继续问候", next: "下一条问候" },
+  fr: { pause: "Mettre les salutations en pause", resume: "Reprendre les salutations", next: "Salutation suivante" },
+  de: { pause: "Begrüßungen pausieren", resume: "Begrüßungen fortsetzen", next: "Nächste Begrüßung" },
+  it: { pause: "Metti in pausa i saluti", resume: "Riprendi i saluti", next: "Saluto successivo" },
+  pt: { pause: "Pausar saudações", resume: "Retomar saudações", next: "Saudação seguinte" },
+  ru: { pause: "Приостановить приветствия", resume: "Возобновить приветствия", next: "Следующее приветствие" },
+  tr: { pause: "Selamlamaları duraklat", resume: "Selamlamaları sürdür", next: "Sonraki selamlama" },
+  ar: { pause: "إيقاف التحيات مؤقتًا", resume: "استئناف التحيات", next: "التحية التالية" },
+  ko: { pause: "인사 일시 정지", resume: "인사 다시 시작", next: "다음 인사" },
+  ja: { pause: "あいさつを一時停止", resume: "あいさつを再開", next: "次のあいさつ" },
+  hi: { pause: "अभिवादन रोकें", resume: "अभिवादन फिर शुरू करें", next: "अगला अभिवादन" },
+  sw: { pause: "Sitisha salamu", resume: "Endelea na salamu", next: "Salamu inayofuata" }
+};
+const HOME_MASCOT_ALT = {
+  en: { einstein: "Einstein, the green Einstein Minds learning companion", mira: "Mira, the orange Einstein Minds learning companion" },
+  es: { einstein: "Einstein, el compañero de aprendizaje verde de Einstein Minds", mira: "Mira, la compañera de aprendizaje naranja de Einstein Minds" },
+  zh: { einstein: "Einstein，Einstein Minds 的绿色学习伙伴", mira: "Mira，Einstein Minds 的橙色学习伙伴" },
+  fr: { einstein: "Einstein, le compagnon d’apprentissage vert d’Einstein Minds", mira: "Mira, la compagne d’apprentissage orange d’Einstein Minds" },
+  de: { einstein: "Einstein, der grüne Lernbegleiter von Einstein Minds", mira: "Mira, die orangefarbene Lernbegleiterin von Einstein Minds" },
+  it: { einstein: "Einstein, il compagno di apprendimento verde di Einstein Minds", mira: "Mira, la compagna di apprendimento arancione di Einstein Minds" },
+  pt: { einstein: "Einstein, o companheiro de aprendizagem verde da Einstein Minds", mira: "Mira, a companheira de aprendizagem laranja da Einstein Minds" },
+  ru: { einstein: "Эйнштейн, зелёный помощник в обучении Einstein Minds", mira: "Мира, оранжевая помощница в обучении Einstein Minds" },
+  tr: { einstein: "Einstein Minds’in yeşil öğrenme arkadaşı Einstein", mira: "Einstein Minds’in turuncu öğrenme arkadaşı Mira" },
+  ar: { einstein: "أينشتاين، رفيق التعلّم الأخضر من Einstein Minds", mira: "ميرا، رفيقة التعلّم البرتقالية من Einstein Minds" },
+  ko: { einstein: "Einstein Minds의 초록색 학습 친구 아인슈타인", mira: "Einstein Minds의 주황색 학습 친구 미라" },
+  ja: { einstein: "Einstein Mindsの緑色の学習パートナー、アインシュタイン", mira: "Einstein Mindsのオレンジ色の学習パートナー、ミラ" },
+  hi: { einstein: "Einstein Minds के हरे रंग के सीखने के साथी आइंस्टीन", mira: "Einstein Minds की नारंगी रंग की सीखने की साथी मीरा" },
+  sw: { einstein: "Einstein, rafiki wa kujifunza wa kijani wa Einstein Minds", mira: "Mira, rafiki wa kujifunza wa rangi ya chungwa wa Einstein Minds" }
+};
+const HOME_MASCOT_SEQUENCE = HOME_MASCOT_ROTATION_CODES.map((code, index) => ({
+  code,
+  locale: LOCALES[LANG_IDX[code]],
+  speaker: index % 2 === 0 ? "Einstein" : "Mira",
+  asset: index % 2 === 0 ? "einstein" : "mira",
+  greeting: HOME_MASCOT_GREETINGS[code]
+}));
+let homeMascotIndex = 0;
+let homeMascotTimer = null;
+let homeMascotPaused = false;
+let homeMascotHoverPaused = false;
+let homeMascotFocusPaused = false;
+let homeMascotBound = false;
+let homeMascotMotionQuery = null;
+function homeMascotCanRotate() {
+  return !!(state.route === "home" && !document.hidden && !homeMascotPaused && !homeMascotHoverPaused && !homeMascotFocusPaused && !(homeMascotMotionQuery && homeMascotMotionQuery.matches));
+}
+function stopHomeMascotRotation() {
+  if (homeMascotTimer) { clearTimeout(homeMascotTimer); homeMascotTimer = null; }
+}
+function scheduleHomeMascotRotation() {
+  if (!homeMascotCanRotate()) {
+    stopHomeMascotRotation();
+    return;
+  }
+  if (!homeMascotTimer) homeMascotTimer = setTimeout(() => advanceHomeMascot(1), 3000);
+}
+function paintHomeMascot() {
+  const host = $("#homeMascot");
+  const image = $("#homeMascotImage");
+  const greeting = $("#homeMascotGreeting");
+  const speaker = $("#homeMascotSpeaker");
+  const textNode = $("#homeMascotText");
+  const pause = $("#homeMascotPause");
+  const next = $("#homeMascotNext");
+  if (!host || !image || !greeting || !speaker || !textNode || !pause || !next) return;
+  const item = HOME_MASCOT_SEQUENCE[homeMascotIndex];
+  if (!item) return;
+  const src = "assets/mascots/" + item.asset + ".webp";
+  if (!image.getAttribute("src") || !image.getAttribute("src").endsWith("/" + item.asset + ".webp")) {
+    image.classList.add("is-changing");
+    image.setAttribute("src", src);
+    requestAnimationFrame(() => image.classList.remove("is-changing"));
+  }
+  const labels = HOME_MASCOT_UI_LABELS[item.code] || HOME_MASCOT_UI_LABELS.en;
+  const alt = HOME_MASCOT_ALT[item.code] || HOME_MASCOT_ALT.en;
+  image.alt = alt[item.asset];
+  greeting.lang = item.locale.bcp;
+  greeting.dir = item.locale.dir;
+  greeting.setAttribute("aria-label", item.speaker + ": " + item.greeting);
+  speaker.textContent = item.speaker;
+  textNode.textContent = item.greeting;
+  pause.setAttribute("aria-label", homeMascotPaused ? labels.resume : labels.pause);
+  pause.title = homeMascotPaused ? labels.resume : labels.pause;
+  pause.setAttribute("aria-pressed", homeMascotPaused ? "true" : "false");
+  next.setAttribute("aria-label", labels.next);
+  next.title = labels.next;
+  pause.hidden = !!(homeMascotMotionQuery && homeMascotMotionQuery.matches);
+  host.setAttribute("data-mascot-code", item.code);
+  host.setAttribute("data-mascot-speaker", item.speaker.toLowerCase());
+}
+function advanceHomeMascot(step) {
+  homeMascotIndex = (homeMascotIndex + (step || 1) + HOME_MASCOT_SEQUENCE.length) % HOME_MASCOT_SEQUENCE.length;
+  paintHomeMascot();
+  scheduleHomeMascotRotation();
+}
+function initHomeMascot() {
+  const host = $("#homeMascot");
+  if (!host) return;
+  if (!homeMascotBound) {
+    homeMascotBound = true;
+    const pause = $("#homeMascotPause");
+    const next = $("#homeMascotNext");
+    host.addEventListener("pointerenter", () => { homeMascotHoverPaused = true; scheduleHomeMascotRotation(); });
+    host.addEventListener("pointerleave", () => { homeMascotHoverPaused = false; scheduleHomeMascotRotation(); });
+    host.addEventListener("focusin", () => { homeMascotFocusPaused = true; scheduleHomeMascotRotation(); });
+    host.addEventListener("focusout", event => {
+      if (!host.contains(event.relatedTarget)) { homeMascotFocusPaused = false; scheduleHomeMascotRotation(); }
+    });
+    if (pause) pause.addEventListener("click", () => {
+      homeMascotPaused = !homeMascotPaused;
+      paintHomeMascot();
+      scheduleHomeMascotRotation();
+    });
+    if (next) next.addEventListener("click", () => advanceHomeMascot(1));
+    document.addEventListener("visibilitychange", scheduleHomeMascotRotation);
+    try {
+      homeMascotMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const onMotionChange = () => { paintHomeMascot(); scheduleHomeMascotRotation(); };
+      if (homeMascotMotionQuery.addEventListener) homeMascotMotionQuery.addEventListener("change", onMotionChange);
+      else if (homeMascotMotionQuery.addListener) homeMascotMotionQuery.addListener(onMotionChange);
+    } catch (e) { homeMascotMotionQuery = null; }
+  }
+  paintHomeMascot();
+  scheduleHomeMascotRotation();
+}
+
 /* ---------------------------------------------------------- 11. home page */
 function renderHome() {
+  initHomeMascot();
   renderQuota("#homeQuota");
   renderRail();
   const ha = $("#homeAsk"); if (ha) ha.value = "";
@@ -13910,6 +14099,7 @@ render = function () {
   stopBreathTimer();
   clearAskTimers();
   _render();
+  if (state.route !== "home") stopHomeMascotRotation();
   if (state.route === "explore") renderSyncPanel();
   renderQuota("#askQuota"); renderQuota("#homeQuota");
 };
