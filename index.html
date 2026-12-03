@@ -1097,8 +1097,8 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 .home-mascot-stage{width:100%;aspect-ratio:1/1;max-height:34rem;background:transparent;border-radius:0;overflow:visible;box-shadow:none}
 .home-mascot-stage img{display:block;width:100%;height:100%;object-fit:contain;opacity:1;transform:scale(1);transition:opacity 180ms ease,transform 180ms ease}
 .home-mascot-stage img.is-changing{opacity:.35;transform:scale(.99)}
-.home-mascot-greeting{width:100%;min-height:5.15rem;padding:.85rem 1.05rem;border-radius:17px;background:var(--elev-1);text-align:center;display:flex;flex-direction:column;justify-content:center;gap:.22rem}
-.home-mascot-speaker{font-size:.73rem;font-weight:700;letter-spacing:.025em;color:var(--ink-3)}
+.home-mascot-greeting{width:100%;min-height:0;padding:0;border-radius:0;background:transparent;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:0}
+.home-mascot-speaker{display:none}
 .home-mascot-greeting p{font-size:clamp(.9rem,1.1vw,1.02rem);line-height:1.45;color:var(--ink);margin:0;overflow-wrap:anywhere}
 .home-mascot-controls{display:flex;align-items:center;justify-content:center;gap:.45rem}
 .home-mascot-control{width:2.15rem;height:2.15rem;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--elev-1);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--hair-soft);cursor:pointer;transition:background 140ms ease,color 140ms ease}
@@ -1106,7 +1106,7 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 .home-mascot-control:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .home-mascot-control[hidden]{display:none!important}
 @media(max-width:860px){.home-intro-grid{grid-template-columns:minmax(0,1fr);gap:1rem}.home-mascot{max-width:27rem;justify-self:center;transform:translateY(1rem)}.home-mascot-stage{max-height:27rem}}
-@media(max-width:520px){.home-intro-grid{gap:.55rem}.home-mascot{max-width:min(100%,22rem);padding-bottom:.4rem;transform:translateY(.7rem)}.home-mascot-stage{border-radius:0}.home-mascot-greeting{min-height:4.8rem;padding:.75rem .85rem}}
+@media(max-width:520px){.home-intro-grid{gap:.55rem}.home-mascot{max-width:min(100%,22rem);padding-bottom:.4rem;transform:translateY(.7rem)}.home-mascot-stage{border-radius:0}.home-mascot-greeting{min-height:0;padding:0}}
 @media(prefers-reduced-motion:reduce){.home-mascot-stage img,.home-mascot-control{transition:none!important}}
 
 </style>
