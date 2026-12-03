@@ -20,20 +20,21 @@ check(html.includes("function makeHomeMascotTransparent(source)") && html.includ
 check(html.includes("function loadHomeMascotImage(asset)") && html.includes("homeMascotImageCache"), "Mascot images are loaded with fallback handling and cached");
 check(html.includes('candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href)'), "Nested staging route resolves mascot assets from the website root");
 check(html.includes('const HOME_MASCOT_ROTATION_CODES = ["en", "es", "zh"].concat(LANG_ORDER.filter(code => !["en", "es", "zh"].includes(code)));'), "Greeting sequence starts English, Spanish, Simplified Chinese, then all other locales");
+
 for (const key of ["HOME_MASCOT_GREETINGS", "HOME_MASCOT_UI_LABELS", "HOME_MASCOT_ALT"]) {
   const block = html.match(new RegExp("const " + key + " = \\{([\\s\\S]*?)\\n\\};"));
-  const keys = block ? [...block[1].matchAll(/^\\s{2}([a-z]{2}):/gm)].map(m => m[1]) : [];
+  const keys = block ? [...block[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(m => m[1]) : [];
   check(JSON.stringify(keys.sort()) === JSON.stringify([...expected].sort()), key + " contains all 14 locales");
 }
 check(html.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && html.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Einstein and Mira alternate as the greeting speaker and image");
-check(html.includes("}, 3000);") && html.includes("homeMascotTimer = null;\\n    advanceHomeMascot(1);"), "Three-second timer clears and re-arms for continuous looping");
-const canRotate = html.match(/function homeMascotCanRotate\\(\\)\\s*\\{([^}]*)\\}/);
+check(html.includes("}, 3000);") && html.includes("homeMascotTimer = null;\n    advanceHomeMascot(1);"), "Three-second timer clears and re-arms for continuous looping");
+const canRotate = html.match(/function homeMascotCanRotate\(\)\s*\{([^}]*)\}/);
 check(!!canRotate && canRotate[1].includes('state.route === "home"') && canRotate[1].includes("!document.hidden") && canRotate[1].includes("!homeMascotPaused") && !canRotate[1].includes("homeMascotHoverPaused") && !canRotate[1].includes("homeMascotFocusPaused"), "Greeting loop is not interrupted by hover, focus, or reduced-motion preference");
 check(html.includes('document.addEventListener("visibilitychange", scheduleHomeMascotRotation)'), "Cycle pauses while the browser tab is hidden");
-check(html.includes("function renderHome() {\\n  initHomeMascot();"), "Mascot initialization is attached to the staging Home route");
+check(html.includes("function renderHome() {\n  initHomeMascot();"), "Mascot initialization is attached to the staging Home route");
 check(html.includes("prefers-reduced-motion:reduce") && html.includes(".home-mascot-stage img,.home-mascot-control{transition:none!important}"), "Reduced-motion setting removes transitions but does not halt text rotation");
 
-const transparencyMatch = html.match(/function makeHomeMascotTransparent\\(source\\) \\{[\\s\\S]*?\\n\\}/);
+const transparencyMatch = html.match(/function makeHomeMascotTransparent\(source\) \{[\s\S]*?\n\}/);
 if (transparencyMatch) {
   const width = 7, height = 7;
   const pixels = new Uint8ClampedArray(width * height * 4);
@@ -74,5 +75,5 @@ if (transparencyMatch) {
 
 for (const item of passes) console.log("PASS  " + item);
 for (const item of failures) console.error("FAIL  " + item);
-console.log("\\nR42 staging mascot validation: " + passes.length + " passed, " + failures.length + " failed");
+console.log("\nR42 staging mascot validation: " + passes.length + " passed, " + failures.length + " failed");
 if (failures.length) process.exit(1);
