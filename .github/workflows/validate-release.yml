@@ -1,7 +1,9 @@
 name: Validate Einstein Minds release
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence]
+  push:
+    branches: [hardening/r42-function-execute-defaults]
   workflow_dispatch:
 
 permissions:
@@ -81,6 +83,16 @@ jobs:
           migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_learning_record_preview.sql' -print -quit)"
           test -n "$migration_file"
           cat supabase/r42/learning_evidence_events.sql > "$migration_file"
+          sleep 1
+          supabase migration new r42_security_definer_rpc_fixtures
+          fixtures_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_fixtures.sql' -print -quit)"
+          test -n "$fixtures_migration_file"
+          cat scripts/r42-security-definer-acl-fixtures.sql > "$fixtures_migration_file"
+          sleep 1
+          supabase migration new r42_security_definer_rpc_execute_hardening
+          acl_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_execute_hardening.sql' -print -quit)"
+          test -n "$acl_migration_file"
+          cat supabase/r42/privileged_function_execute_hardening.sql > "$acl_migration_file"
           supabase start
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
@@ -133,6 +145,12 @@ jobs:
             echo "R42_LOCAL_NOTICE_SHA256=$NOTICE_HASH"
             echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
+      - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-r42-security-definer-acl.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
         run: |
           set -euo pipefail
