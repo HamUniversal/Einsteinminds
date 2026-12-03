@@ -2882,6 +2882,8 @@ async function emPlatform(action, fields = {}) {
 }
 
 
+/* Keep R42 learning records off until consent policy, notice, retention, deletion, and backend rollout are approved together. */
+const EM_R42_LEARNING_RECORDS_ENABLED = false;
 let emR42Consent = {
   checkedAt: 0, loading: false, enabled: false, decision: "none",
   eligibilityVerified: false, consentAvailable: false, noticeText: "",
@@ -2945,6 +2947,10 @@ function emR42RefreshVisiblePanels() {
   }
 }
 async function emR42RefreshConsent(force) {
+  if (!EM_R42_LEARNING_RECORDS_ENABLED) {
+    emR42ResetLocalState();
+    return null;
+  }
   if (!isSigned() || !state.user || !state.user.userId || emR42IsSupervised()) {
     emR42ResetLocalState();
     return null;
@@ -3055,6 +3061,9 @@ async function emR42FetchReviewQueue(force) {
   return emR42ReviewPromise;
 }
 async function emR42ChangeConsent(action) {
+  if (!EM_R42_LEARNING_RECORDS_ENABLED) {
+    throw new Error("The optional learning-record feature is not currently enabled.");
+  }
   if (!isSigned()) throw new Error("Sign in to manage your learning record.");
   if (action === "grant" && (!emR42Consent.consentAvailable || !emR42Consent.noticeHash || !emR42Consent.policyVersion)) {
     throw new Error("The approved consent notice is not currently available.");
@@ -3075,7 +3084,7 @@ function emR42RenderConsentSettings() {
   const host = $("#r42ConsentSettingsPanel");
   if (!host) return;
   host.replaceChildren();
-  if (!isSigned() || emR42IsSupervised() || emR42Consent.unavailable) return;
+  if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised() || emR42Consent.unavailable) return;
   const currentGrant = emR42Consent.decision === "granted";
   if (!emR42Consent.enabled && !emR42Consent.consentAvailable && !currentGrant) return;
 
