@@ -13,6 +13,12 @@ Source: `feature/ask-einstein-r42-learning-intelligence` at `76179f5764c7d6c871d
 - Supabase JS URL-session detection is enabled in the app, and the app includes a password-recovery screen that calls `auth.updateUser({ password })` after a verified recovery link returns.
 - A backward-compatible, optional `r42_staging_auth` session handoff reader remains in the app, but the normal current flow uses the Supabase callback URL directly. Do not manually edit browser storage or paste tokens.
 
+## Home mascots — 2026-12-04
+
+This staging-only copy now includes the verified Einstein and Mira home greeting panel, 14-language rotation, transparent image rendering and root-safe loading. It loads the two public mascot images from `/assets/mascots/einstein.webp` and `/assets/mascots/mira.webp`, which are deployed at the production site's public root and are shared static artwork only. No staging Supabase configuration, key, Auth callback, workspace storage key or Edge Function was changed by this frontend update.
+
+To keep production and staging separate, upload only the packaged `index.html` to the staging folder below. Do not upload the production root `index.html` to this staging path.
+
 ## Hostinger placement
 
 Create only this new folder:
