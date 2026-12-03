@@ -62,6 +62,8 @@ jobs:
         run: deno check --no-config supabase/functions/mock-openai/index.ts
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
+      - name: Validate Einstein and Mira multilingual home mascots
+        run: node scripts/validate-mascots.mjs
       - name: Validate Ask Einstein Tutor R41 adaptive learning runtime, compact task policies and R37–R40 safeguards
         run: node scripts/validate-tutor.mjs
       - name: Validate R42 evidence, mastery and review projections
