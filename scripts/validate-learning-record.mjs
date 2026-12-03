@@ -351,14 +351,15 @@ import fs from "node:fs";
 const agentSource = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
 const adminAuthSource = fs.readFileSync("supabase/functions/_shared/admin-auth.mjs", "utf8");
 const healthActionIndex = agentSource.indexOf('if(action==="health"){');
-const healthProviderFetchIndex = agentSource.indexOf('fetch(base+"/models"');
 const healthAdminGuardIndex = agentSource.indexOf('if(!trustedAdmin)return respond({error:"Administrator access is required to check provider health."');
+const healthProviderKeyIndex = agentSource.indexOf('const key=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY");', healthActionIndex);
+const healthProviderFetchIndex = agentSource.indexOf('fetch(base+"/models"');
 assert.ok(agentSource.includes('import { isTrustedAdmin } from "../_shared/admin-auth.mjs";'),
   "The Agent must use the shared server-trusted administrator policy.");
 assert.ok(adminAuthSource.includes("user?.app_metadata") && !adminAuthSource.includes("user?.user_metadata"),
   "Administrator authorization must rely on trusted app_metadata, never user-editable user_metadata.");
-assert.ok(healthActionIndex >= 0 && healthAdminGuardIndex > healthActionIndex && healthProviderFetchIndex > healthAdminGuardIndex,
-  "The health action must reject non-administrators before checking provider configuration or contacting the provider.");
+assert.ok(healthActionIndex >= 0 && healthAdminGuardIndex > healthActionIndex && healthProviderKeyIndex > healthAdminGuardIndex && healthProviderFetchIndex > healthProviderKeyIndex,
+  "The health action must reject non-administrators before reading provider configuration or contacting the provider.");
 assert.ok(agentSource.includes('code:"ADMIN_REQUIRED"'),
   "Unauthorized provider-health requests must return an explicit administrator-required response.");
 
