@@ -159,22 +159,28 @@ jobs:
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
           # so the mock provider can receive the CI-only provider bearer token without a Supabase JWT.
           nohup supabase functions serve --no-verify-jwt --env-file supabase/functions/.env > /tmp/r42-edge-functions.log 2>&1 &
-          ready=false
-          for attempt in $(seq 1 90); do
-            code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-              -X POST "$SUPABASE_LOCAL_URL/functions/v1/learning-record-consent" \
-              -H "apikey: $SUPABASE_LOCAL_ANON_KEY" \
-              -H 'Content-Type: application/json' \
-              --data '{"action":"status"}' || true)"
-            if [ "$code" = "401" ]; then ready=true; break; fi
-            sleep 2
+          for slug in learning-record-consent agent agent-tutor-preview; do
+            ready=false
+            for attempt in $(seq 1 90); do
+              code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+                -X POST "$SUPABASE_LOCAL_URL/functions/v1/$slug" \
+                -H "apikey: $SUPABASE_LOCAL_ANON_KEY" \
+                -H 'Content-Type: application/json' \
+                --data '{"action":"status"}' || true)"
+              if [ "$code" = "401" ]; then ready=true; break; fi
+              sleep 2
+            done
+            if [ "$ready" != true ]; then
+              cat /tmp/r42-edge-functions.log
+              echo "Local Edge Function $slug did not become ready."
+              exit 1
+            fi
           done
-          if [ "$ready" != true ]; then
+          sleep 2
+          node scripts/test-learning-record-supabase-local.mjs || {
             cat /tmp/r42-edge-functions.log
-            echo "Local Edge Functions did not become ready."
             exit 1
-          fi
-          node scripts/test-learning-record-supabase-local.mjs
+          }
         env:
           SUPABASE_LOCAL_URL: ${{ env.SUPABASE_LOCAL_URL }}
           SUPABASE_LOCAL_ANON_KEY: ${{ env.SUPABASE_LOCAL_ANON_KEY }}
