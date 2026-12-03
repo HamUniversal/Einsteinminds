@@ -5546,7 +5546,10 @@ function scheduleHomeMascotRotation() {
     stopHomeMascotRotation();
     return;
   }
-  if (!homeMascotTimer) homeMascotTimer = setTimeout(() => advanceHomeMascot(1), 3000);
+  if (!homeMascotTimer) homeMascotTimer = setTimeout(() => {
+    homeMascotTimer = null;
+    advanceHomeMascot(1);
+  }, 3000);
 }
 function paintHomeMascot() {
   const host = $("#homeMascot");

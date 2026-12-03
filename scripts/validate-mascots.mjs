@@ -26,7 +26,8 @@ check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort(
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
 check(html.includes('src="assets/mascots/einstein.webp"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Einstein image and accessible pause/next controls are present");
 check(html.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && html.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Mascots alternate Einstein first, then Mira");
-check(html.includes('setTimeout(() => advanceHomeMascot(1), 3000)'), "Greeting slot advances at exactly 3,000 milliseconds");
+check(html.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout(() => {') && html.includes('}, 3000);'), "Greeting slot advances at exactly 3,000 milliseconds");
+check(html.includes('homeMascotTimer = null;\n    advanceHomeMascot(1);') && html.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout'), "Three-second greeting timer re-arms continuously without duplicate timers");
 check(html.includes('document.addEventListener("visibilitychange", scheduleHomeMascotRotation)'), "Rotation pauses when the document is hidden");
 check(html.includes('pointerenter') && html.includes('pointerleave') && html.includes('focusin') && html.includes('focusout'), "Rotation pauses while the mascot region is hovered or focused");
 check(html.includes('matchMedia("(prefers-reduced-motion: reduce)")') && html.includes('homeMascotMotionQuery.matches'), "Reduced-motion preference disables automatic rotation");
