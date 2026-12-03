@@ -1,7 +1,9 @@
 name: Validate Einstein Minds release
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence]
+  push:
+    branches: [hardening/r42-function-execute-defaults]
   workflow_dispatch:
 
 permissions:
@@ -10,6 +12,21 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: r42_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d r42_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/r42_test
     steps:
       - name: Checkout release
         uses: actions/checkout@v4
@@ -17,12 +34,159 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install and verify the locked node-forge security version
+      - name: Install and verify node-forge security dependency
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm ls node-forge --all
           node -e "const v = require('./node_modules/node-forge/package.json').version; console.log('node-forge:', v); if (v !== '1.4.4') process.exit(1);"
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+          cache: true
+      - name: Validate Free-tier backup helper syntax
+        run: bash -n scripts/backup-supabase-free-tier.sh
+      - name: Test Free-tier backup helper with mocked CLI and database URL
+        run: bash scripts/test-backup-helper.sh
+      - name: Type-check Ask Einstein learning-record Edge Function
+        run: deno check --no-config supabase/functions/learning-record/index.ts
+      - name: Type-check Ask Einstein consent Edge Function
+        run: deno check --no-config supabase/functions/learning-record-consent/index.ts
+      - name: Check trusted Agent admin authorization helper
+        run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
+      - name: Type-check Ask Einstein agent Edge Function and assessment lifecycle
+        run: deno check --no-config supabase/functions/agent/index.ts
+      - name: Type-check Ask Einstein preview Agent Edge Function
+        run: deno check --no-config supabase/functions/agent-tutor-preview/index.ts
+      - name: Type-check CI-only mock OpenAI-compatible provider
+        run: deno check --no-config supabase/functions/mock-openai/index.ts
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Ask Einstein Tutor R41 adaptive learning runtime, compact task policies and R37–R40 safeguards
         run: node scripts/validate-tutor.mjs
+      - name: Validate R42 evidence, mastery and review projections
+        run: node scripts/validate-learning-record.mjs
+      - name: Install PostgreSQL client for isolated schema tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Validate R42 schema, RLS and append-only privileges on PostgreSQL 17
+        run: bash scripts/test-learning-record-postgres.sh
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Initialize isolated local Supabase and apply generated R42 preview migration
+        run: |
+          set -euo pipefail
+          CI=true supabase init
+          supabase migration new r42_learning_record_preview
+
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_learning_record_preview.sql' -print -quit)"
+          test -n "$migration_file"
+          cat supabase/r42/learning_evidence_events.sql > "$migration_file"
+          sleep 1
+          supabase migration new r42_security_definer_rpc_fixtures
+          fixtures_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_fixtures.sql' -print -quit)"
+          test -n "$fixtures_migration_file"
+          cat scripts/r42-security-definer-acl-fixtures.sql > "$fixtures_migration_file"
+          sleep 1
+          supabase migration new r42_security_definer_rpc_execute_hardening
+          acl_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_execute_hardening.sql' -print -quit)"
+          test -n "$acl_migration_file"
+          cat supabase/r42/privileged_function_execute_hardening.sql > "$acl_migration_file"
+          supabase start
+          # Read the legacy local stack through machine-readable status JSON.
+          # The --env switch belongs to Supabase's separate experimental stack backend.
+          supabase status --output-format json > /tmp/supabase-status.json
+          node <<'NODE'
+          const fs = require("node:fs");
+          const status = JSON.parse(fs.readFileSync("/tmp/supabase-status.json", "utf8"));
+          const env = {
+            API_URL: status.API_URL,
+            ANON_KEY: status.ANON_KEY,
+            SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
+          };
+          for (const name of Object.keys(env)) {
+            if (typeof env[name] !== "string" || env[name].length === 0) {
+              throw new Error("Supabase local status JSON is missing " + name);
+            }
+          }
+          fs.writeFileSync(
+            "/tmp/supabase-local.env",
+            Object.entries(env).map(([name, value]) => name + "=" + JSON.stringify(value)).join("\n") + "\n",
+            { mode: 0o600 },
+          );
+          NODE
+          chmod 600 /tmp/supabase-local.env
+          set -a
+          source /tmp/supabase-local.env
+          set +a
+          test -n "$API_URL"
+          test -n "$ANON_KEY"
+          test -n "$SERVICE_ROLE_KEY"
+          NOTICE_TEXT="R42 local CI-only consent notice fixture; not an approved production notice"
+          NOTICE_HASH="$(NOTICE_TEXT="$NOTICE_TEXT" node -e 'process.stdout.write(require("node:crypto").createHash("sha256").update(process.env.NOTICE_TEXT).digest("hex"))')"
+          cat > supabase/functions/.env <<EOF
+          SUPABASE_URL=$API_URL
+          SUPABASE_ANON_KEY=$ANON_KEY
+          SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
+          LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED=true
+          LEARNING_RECORD_CONSENT_NOTICE_SHA256=$NOTICE_HASH
+          LEARNING_RECORD_CONSENT_NOTICE_TEXT=$NOTICE_TEXT
+          LLM_API_KEY=r42-local-mock-key
+          LLM_BASE_URL=http://kong:8000/functions/v1/mock-openai
+          ALLOW_LOCAL_LLM_BASE_URL=true
+          R42_TEST_MOCK_PROVIDER=true
+          EOF
+          chmod 600 supabase/functions/.env
+          {
+            echo "SUPABASE_LOCAL_URL=$API_URL"
+            echo "SUPABASE_LOCAL_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_LOCAL_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "R42_LOCAL_NOTICE_SHA256=$NOTICE_HASH"
+            echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
+          } >> "$GITHUB_ENV"
+      - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-r42-security-definer-acl.sql
+      - name: Validate real local Auth, JWT, Edge Functions and RLS integration
+        run: |
+          set -euo pipefail
+          # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
+          # so the mock provider can receive the CI-only provider bearer token without a Supabase JWT.
+          nohup supabase functions serve --no-verify-jwt --env-file supabase/functions/.env > /tmp/r42-edge-functions.log 2>&1 &
+          for slug in learning-record-consent agent agent-tutor-preview; do
+            ready=false
+            for attempt in $(seq 1 90); do
+              code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+                -X POST "$SUPABASE_LOCAL_URL/functions/v1/$slug" \
+                -H "apikey: $SUPABASE_LOCAL_ANON_KEY" \
+                -H 'Content-Type: application/json' \
+                --data '{"action":"status"}' || true)"
+              if [ "$code" = "401" ]; then ready=true; break; fi
+              sleep 2
+            done
+            if [ "$ready" != true ]; then
+              cat /tmp/r42-edge-functions.log
+              echo "Local Edge Function $slug did not become ready."
+              exit 1
+            fi
+          done
+          sleep 2
+          node scripts/test-learning-record-supabase-local.mjs || {
+            cat /tmp/r42-edge-functions.log
+            exit 1
+          }
+        env:
+          SUPABASE_LOCAL_URL: ${{ env.SUPABASE_LOCAL_URL }}
+          SUPABASE_LOCAL_ANON_KEY: ${{ env.SUPABASE_LOCAL_ANON_KEY }}
+          SUPABASE_LOCAL_SERVICE_ROLE_KEY: ${{ env.SUPABASE_LOCAL_SERVICE_ROLE_KEY }}
+          R42_LOCAL_NOTICE_SHA256: ${{ env.R42_LOCAL_NOTICE_SHA256 }}
+          R42_LOCAL_NOTICE_TEXT: ${{ env.R42_LOCAL_NOTICE_TEXT }}
+      - name: Stop isolated local Supabase stack
+        if: always()
+        run: supabase stop --no-backup || true
