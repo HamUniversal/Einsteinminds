@@ -1,7 +1,9 @@
 name: Validate Einstein Minds release
 on:
+  push:
+    branches: [security/r42-agent-health-admin-guard-20261203]
   pull_request:
-    branches: [main]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence]
   workflow_dispatch:
 
 permissions:
