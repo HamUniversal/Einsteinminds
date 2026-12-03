@@ -8,6 +8,19 @@ function check(condition, message) {
 }
 
 const html = fs.readFileSync("index.html", "utf8");
+const htaccess = fs.readFileSync(".htaccess", "utf8");
+const mascotAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.webp$ - [L]";
+const assetDenyRule = "RewriteRule ^(?:assets|assets\\.[0-9]+|einsteinminds-groq-ask-hostinger";
+const mascotAllowAt = htaccess.indexOf(mascotAllowRule);
+const assetDenyAt = htaccess.indexOf(assetDenyRule);
+check(
+  mascotAllowAt >= 0 && assetDenyAt > mascotAllowAt,
+  "Only the two required mascot WebP files are explicitly allowed before the broad legacy assets deny rule",
+);
+check(
+  htaccess.includes("RewriteRule ^(?:assets|assets\\.[0-9]+") && mascotAllowAt >= 0,
+  "The legacy assets directory remains denied except for the two exact homepage mascot files",
+);
 const expected = ["en", "es", "zh", "fr", "de", "it", "pt", "ru", "tr", "ar", "ko", "ja", "hi", "sw"];
 const sequenceMatch = html.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
 check(!!sequenceMatch, "Greeting rotation promotes Simplified Chinese into slot three and preserves remaining locale order");
