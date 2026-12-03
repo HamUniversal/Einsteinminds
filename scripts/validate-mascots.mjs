@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import vm from "node:vm";
 
 const failures = [];
 const passes = [];
@@ -24,16 +25,74 @@ const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(
 check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort()), "Both mascots have localized alternative text for all 14 languages");
 
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
-check(html.includes('src="assets/mascots/einstein.webp"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Einstein image and accessible pause/next controls are present");
+check(html.includes('src="/assets/mascots/einstein.webp"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Einstein image uses a root-safe asset URL and accessible pause/next controls are present");
 check(html.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && html.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Mascots alternate Einstein first, then Mira");
 check(html.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout(() => {') && html.includes('}, 3000);'), "Greeting slot advances at exactly 3,000 milliseconds");
 check(html.includes('homeMascotTimer = null;\n    advanceHomeMascot(1);') && html.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout'), "Three-second greeting timer re-arms continuously without duplicate timers");
-check(html.includes('document.addEventListener("visibilitychange", scheduleHomeMascotRotation)'), "Rotation pauses when the document is hidden");
-check(html.includes('pointerenter') && html.includes('pointerleave') && html.includes('focusin') && html.includes('focusout'), "Rotation pauses while the mascot region is hovered or focused");
-check(html.includes('matchMedia("(prefers-reduced-motion: reduce)")') && html.includes('homeMascotMotionQuery.matches'), "Reduced-motion preference disables automatic rotation");
+check(html.includes('document.addEventListener("visibilitychange", scheduleHomeMascotRotation)'), "Rotation pauses only while the browser tab is hidden");
+check(!html.includes('homeMascotHoverPaused') && !html.includes('homeMascotFocusPaused'), "Hovering or focusing the mascot does not interrupt the continuous greeting loop");
+check(html.includes('matchMedia("(prefers-reduced-motion: reduce)")') && html.includes('.home-mascot-stage img,.home-mascot-control{transition:none!important}'), "Reduced-motion preference removes fades without stopping the content cycle");
 check(html.includes('greeting.lang = item.locale.bcp') && html.includes('greeting.dir = item.locale.dir'), "Greeting language and text direction follow the configured locale, including Arabic RTL");
+check(html.includes('function makeHomeMascotTransparent(source)') && html.includes('getImageData(0, 0, width, height)') && html.includes('putImageData(frame, 0, 0)') && html.includes('toDataURL("image/png")'), "White image backgrounds are converted to transparent PNGs at runtime");
+check(html.includes('const homeMascotImageCache = Object.create(null)') && html.includes('function loadHomeMascotImage(asset)'), "Transparent mascot assets are cached after their first successful load");
+const mascotStageCss = html.match(/\.home-mascot-stage\{([^}]*)\}/);
+check(!!mascotStageCss && /background:transparent/.test(mascotStageCss[1]) && /box-shadow:none/.test(mascotStageCss[1]), "Mascot stage itself has a fully transparent background");
+const mascotPositionCss = html.match(/\.home-mascot\{([^}]*)\}/);
+check(!!mascotPositionCss && /translateY\(clamp\(/.test(mascotPositionCss[1]), "Mascot panel is shifted down into the vertical space below the top navigation");
+const canRotate = html.match(/function homeMascotCanRotate\(\)\s*\{([^}]*)\}/);
+check(!!canRotate && canRotate[1].includes('state.route === "home"') && canRotate[1].includes('!document.hidden') && canRotate[1].includes('!homeMascotPaused') && !canRotate[1].includes('homeMascotMotionQuery'), "Automatic rotation runs continuously on visible Home regardless of hover, focus, or reduced-motion settings");
+
 check(html.includes('if (state.route !== "home") stopHomeMascotRotation()'), "Mascot timer is stopped when navigating away from the home page");
 check(html.includes('const EM_R42_LEARNING_RECORDS_ENABLED = false;'), "Existing R42 learning-record feature remains explicitly disabled");
+
+const transparencyMatch = html.match(/function makeHomeMascotTransparent\(source\) \{[\s\S]*?\n\}/);
+if (transparencyMatch) {
+  const width = 7, height = 7;
+  const syntheticPixels = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    syntheticPixels[i * 4] = 250;
+    syntheticPixels[i * 4 + 1] = 250;
+    syntheticPixels[i * 4 + 2] = 250;
+    syntheticPixels[i * 4 + 3] = 255;
+  }
+  const setPixel = (x, y, r, g, b) => {
+    const offset = (y * width + x) * 4;
+    syntheticPixels[offset] = r;
+    syntheticPixels[offset + 1] = g;
+    syntheticPixels[offset + 2] = b;
+  };
+  for (let y = 2; y <= 4; y++) {
+    for (let x = 2; x <= 4; x++) setPixel(x, y, 20, 20, 20);
+  }
+  setPixel(3, 3, 255, 255, 255); // Enclosed white robot panel must remain opaque.
+  let processedPixels = null;
+  const context = {
+    drawImage() {},
+    getImageData() { return { data: syntheticPixels }; },
+    putImageData(frame) { processedPixels = frame.data; }
+  };
+  const stubDocument = {
+    createElement() {
+      return {
+        width: 0, height: 0,
+        getContext() { return context; },
+        toDataURL() { return "data:image/png;base64,synthetic"; }
+      };
+    }
+  };
+  try {
+    const makeTransparent = vm.runInNewContext("(" + transparencyMatch[0] + ")", { document: stubDocument, Uint8Array, Uint32Array, Math });
+    const dataUrl = makeTransparent({ naturalWidth: width, naturalHeight: height });
+    const backgroundAlpha = processedPixels[3];
+    const enclosedWhiteAlpha = processedPixels[(3 * width + 3) * 4 + 3];
+    check(dataUrl === "data:image/png;base64,synthetic" && backgroundAlpha === 0 && enclosedWhiteAlpha === 255,
+      "Transparency flood fill removes edge-connected white background while preserving enclosed white robot panels");
+  } catch (error) {
+    check(false, "Transparency flood-fill synthetic test: " + (error && error.message ? error.message : String(error)));
+  }
+} else {
+  check(false, "Transparency flood-fill function is available for synthetic testing");
+}
 
 for (const file of ["assets/mascots/einstein.webp", "assets/mascots/mira.webp"]) {
   if (!fs.existsSync(file)) {
