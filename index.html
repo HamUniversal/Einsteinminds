@@ -1093,8 +1093,8 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 /* Einstein & Mira home companions — focused, responsive enhancement. */
 .home-intro-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(18rem,.9fr);gap:clamp(1.25rem,2.5vw,2.5rem);align-items:center;width:100%;min-width:0}
 .home-intro-grid>.hero{max-width:none;min-width:0}
-.home-mascot{width:100%;max-width:31rem;justify-self:end;display:flex;flex-direction:column;align-items:center;gap:.72rem;min-width:0;padding:0 0 .75rem}
-.home-mascot-stage{width:100%;aspect-ratio:1/1;max-height:34rem;background:#fff;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.045)}
+.home-mascot{width:100%;max-width:31rem;justify-self:end;display:flex;flex-direction:column;align-items:center;gap:.72rem;min-width:0;padding:0 0 .75rem;transform:translateY(clamp(1.3rem,3.4vh,2.4rem))}
+.home-mascot-stage{width:100%;aspect-ratio:1/1;max-height:34rem;background:transparent;border-radius:0;overflow:visible;box-shadow:none}
 .home-mascot-stage img{display:block;width:100%;height:100%;object-fit:contain;opacity:1;transform:scale(1);transition:opacity 180ms ease,transform 180ms ease}
 .home-mascot-stage img.is-changing{opacity:.35;transform:scale(.99)}
 .home-mascot-greeting{width:100%;min-height:5.15rem;padding:.85rem 1.05rem;border-radius:17px;background:var(--elev-1);text-align:center;display:flex;flex-direction:column;justify-content:center;gap:.22rem}
@@ -1105,8 +1105,8 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 .home-mascot-control:hover{background:var(--elev-2);color:var(--ink)}
 .home-mascot-control:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .home-mascot-control[hidden]{display:none!important}
-@media(max-width:860px){.home-intro-grid{grid-template-columns:minmax(0,1fr);gap:1rem}.home-mascot{max-width:27rem;justify-self:center}.home-mascot-stage{max-height:27rem}}
-@media(max-width:520px){.home-intro-grid{gap:.55rem}.home-mascot{max-width:min(100%,22rem);padding-bottom:.4rem}.home-mascot-stage{border-radius:18px}.home-mascot-greeting{min-height:4.8rem;padding:.75rem .85rem}}
+@media(max-width:860px){.home-intro-grid{grid-template-columns:minmax(0,1fr);gap:1rem}.home-mascot{max-width:27rem;justify-self:center;transform:translateY(1rem)}.home-mascot-stage{max-height:27rem}}
+@media(max-width:520px){.home-intro-grid{gap:.55rem}.home-mascot{max-width:min(100%,22rem);padding-bottom:.4rem;transform:translateY(.7rem)}.home-mascot-stage{border-radius:0}.home-mascot-greeting{min-height:4.8rem;padding:.75rem .85rem}}
 @media(prefers-reduced-motion:reduce){.home-mascot-stage img,.home-mascot-control{transition:none!important}}
 
 </style>
@@ -1197,7 +1197,7 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 
       <aside class="home-mascot" id="homeMascot" aria-label="Einstein Minds learning companions">
         <div class="home-mascot-stage">
-          <img id="homeMascotImage" src="assets/mascots/einstein.webp" width="768" height="768" alt="Einstein, the green Einstein Minds learning companion" decoding="async" fetchpriority="high">
+          <img id="homeMascotImage" src="/assets/mascots/einstein.webp" width="768" height="768" alt="Einstein, the green Einstein Minds learning companion" decoding="async" loading="eager" fetchpriority="high">
         </div>
         <div class="home-mascot-greeting" id="homeMascotGreeting" lang="en-GB" dir="ltr" aria-live="off">
           <div class="home-mascot-speaker" id="homeMascotSpeaker">Einstein</div>
@@ -5531,15 +5531,121 @@ const HOME_MASCOT_SEQUENCE = HOME_MASCOT_ROTATION_CODES.map((code, index) => ({
 let homeMascotIndex = 0;
 let homeMascotTimer = null;
 let homeMascotPaused = false;
-let homeMascotHoverPaused = false;
-let homeMascotFocusPaused = false;
 let homeMascotBound = false;
 let homeMascotMotionQuery = null;
+const homeMascotImageCache = Object.create(null);
+const homeMascotImageLoads = Object.create(null);
 function homeMascotCanRotate() {
-  return !!(state.route === "home" && !document.hidden && !homeMascotPaused && !homeMascotHoverPaused && !homeMascotFocusPaused && !(homeMascotMotionQuery && homeMascotMotionQuery.matches));
+  // Keep the 14-language cycle running continuously while Home is visible.
+  // It pauses only when the user explicitly pauses, leaves Home, or hides the tab.
+  return !!(state.route === "home" && !document.hidden && !homeMascotPaused);
 }
 function stopHomeMascotRotation() {
   if (homeMascotTimer) { clearTimeout(homeMascotTimer); homeMascotTimer = null; }
+}
+function makeHomeMascotTransparent(source) {
+  const width = source.naturalWidth || source.width || 768;
+  const height = source.naturalHeight || source.height || 768;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("Mascot transparency canvas is unavailable");
+  context.drawImage(source, 0, 0, width, height);
+  const frame = context.getImageData(0, 0, width, height);
+  const pixels = frame.data;
+  const count = width * height;
+  const visited = new Uint8Array(count);
+  const queue = new Uint32Array(count);
+  let head = 0;
+  let tail = 0;
+  const isBackground = index => {
+    const offset = index * 4;
+    const red = pixels[offset];
+    const green = pixels[offset + 1];
+    const blue = pixels[offset + 2];
+    return red >= 244 && green >= 244 && blue >= 244 &&
+      Math.max(red, green, blue) - Math.min(red, green, blue) <= 16;
+  };
+  const seed = index => {
+    if (!visited[index] && isBackground(index)) {
+      visited[index] = 1;
+      queue[tail++] = index;
+    }
+  };
+  for (let x = 0; x < width; x++) {
+    seed(x);
+    seed((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y++) {
+    seed(y * width);
+    seed(y * width + width - 1);
+  }
+  // Four-way flood fill removes only near-white pixels connected to the
+  // canvas edge, preserving the robot's enclosed white body panels.
+  while (head < tail) {
+    const index = queue[head++];
+    const x = index % width;
+    if (x > 0) seed(index - 1);
+    if (x + 1 < width) seed(index + 1);
+    if (index >= width) seed(index - width);
+    if (index + width < count) seed(index + width);
+  }
+  for (let index = 0; index < count; index++) {
+    const offset = index * 4;
+    if (visited[index]) {
+      pixels[offset + 3] = 0;
+      continue;
+    }
+    const x = index % width;
+    const touchesBackground =
+      (x > 0 && visited[index - 1]) ||
+      (x + 1 < width && visited[index + 1]) ||
+      (index >= width && visited[index - width]) ||
+      (index + width < count && visited[index + width]);
+    if (touchesBackground) {
+      const red = pixels[offset];
+      const green = pixels[offset + 1];
+      const blue = pixels[offset + 2];
+      const light = (red + green + blue) / 3;
+      const chroma = Math.max(red, green, blue) - Math.min(red, green, blue);
+      if (light > 232 && chroma <= 18) {
+        const edgeAlpha = Math.max(0, Math.min(255, Math.round((255 - light) * 255 / 23)));
+        pixels[offset + 3] = Math.min(pixels[offset + 3], edgeAlpha);
+      }
+    }
+  }
+  context.putImageData(frame, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+function loadHomeMascotImage(asset) {
+  if (homeMascotImageCache[asset]) return Promise.resolve(homeMascotImageCache[asset]);
+  if (homeMascotImageLoads[asset]) return homeMascotImageLoads[asset];
+  const candidates = [];
+  try {
+    candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href);
+    candidates.push(new URL("assets/mascots/" + asset + ".webp", location.href).href);
+  } catch (error) {}
+  const uniqueCandidates = [...new Set(candidates)];
+  const pending = new Promise(resolve => {
+    if (!uniqueCandidates.length) { resolve(null); return; }
+    const loader = new Image();
+    let candidateIndex = 0;
+    loader.onload = () => {
+      let result = loader.src;
+      try { result = makeHomeMascotTransparent(loader); } catch (error) {}
+      if (result) homeMascotImageCache[asset] = result;
+      resolve(result);
+    };
+    loader.onerror = () => {
+      candidateIndex += 1;
+      if (candidateIndex < uniqueCandidates.length) loader.src = uniqueCandidates[candidateIndex];
+      else resolve(null);
+    };
+    loader.src = uniqueCandidates[candidateIndex];
+  });
+  homeMascotImageLoads[asset] = pending;
+  return pending;
 }
 function scheduleHomeMascotRotation() {
   if (!homeMascotCanRotate()) {
@@ -5562,11 +5668,20 @@ function paintHomeMascot() {
   if (!host || !image || !greeting || !speaker || !textNode || !pause || !next) return;
   const item = HOME_MASCOT_SEQUENCE[homeMascotIndex];
   if (!item) return;
-  const src = "assets/mascots/" + item.asset + ".webp";
-  if (!image.getAttribute("src") || !image.getAttribute("src").endsWith("/" + item.asset + ".webp")) {
+  if (image.dataset.mascotAsset !== item.asset) {
+    const asset = item.asset;
+    image.dataset.mascotAsset = asset;
     image.classList.add("is-changing");
-    image.setAttribute("src", src);
-    requestAnimationFrame(() => image.classList.remove("is-changing"));
+    loadHomeMascotImage(asset).then(src => {
+      if (image.dataset.mascotAsset !== asset) return;
+      if (src) {
+        image.src = src;
+        host.setAttribute("data-image-status", "loaded");
+      } else {
+        host.setAttribute("data-image-status", "unavailable");
+      }
+      requestAnimationFrame(() => image.classList.remove("is-changing"));
+    });
   }
   const labels = HOME_MASCOT_UI_LABELS[item.code] || HOME_MASCOT_UI_LABELS.en;
   const alt = HOME_MASCOT_ALT[item.code] || HOME_MASCOT_ALT.en;
@@ -5581,7 +5696,6 @@ function paintHomeMascot() {
   pause.setAttribute("aria-pressed", homeMascotPaused ? "true" : "false");
   next.setAttribute("aria-label", labels.next);
   next.title = labels.next;
-  pause.hidden = !!(homeMascotMotionQuery && homeMascotMotionQuery.matches);
   host.setAttribute("data-mascot-code", item.code);
   host.setAttribute("data-mascot-speaker", item.speaker.toLowerCase());
 }
@@ -5597,12 +5711,6 @@ function initHomeMascot() {
     homeMascotBound = true;
     const pause = $("#homeMascotPause");
     const next = $("#homeMascotNext");
-    host.addEventListener("pointerenter", () => { homeMascotHoverPaused = true; scheduleHomeMascotRotation(); });
-    host.addEventListener("pointerleave", () => { homeMascotHoverPaused = false; scheduleHomeMascotRotation(); });
-    host.addEventListener("focusin", () => { homeMascotFocusPaused = true; scheduleHomeMascotRotation(); });
-    host.addEventListener("focusout", event => {
-      if (!host.contains(event.relatedTarget)) { homeMascotFocusPaused = false; scheduleHomeMascotRotation(); }
-    });
     if (pause) pause.addEventListener("click", () => {
       homeMascotPaused = !homeMascotPaused;
       paintHomeMascot();
@@ -5612,7 +5720,7 @@ function initHomeMascot() {
     document.addEventListener("visibilitychange", scheduleHomeMascotRotation);
     try {
       homeMascotMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const onMotionChange = () => { paintHomeMascot(); scheduleHomeMascotRotation(); };
+      const onMotionChange = () => { paintHomeMascot(); };
       if (homeMascotMotionQuery.addEventListener) homeMascotMotionQuery.addEventListener("change", onMotionChange);
       else if (homeMascotMotionQuery.addListener) homeMascotMotionQuery.addListener(onMotionChange);
     } catch (e) { homeMascotMotionQuery = null; }
