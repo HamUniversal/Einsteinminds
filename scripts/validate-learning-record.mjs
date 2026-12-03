@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isTrustedAdmin } from "../supabase/functions/_shared/admin-auth.mjs";
 import {
   buildTutorEvidenceEvent,
   buildTutorAssessmentSession,
@@ -19,6 +20,23 @@ import {
   reviewDueAt,
   normalizeConceptKey,
 } from "../supabase/functions/_shared/learning-evidence.js";
+
+const trustedAdminByRole = { id: "admin-role", app_metadata: { role: "admin" } };
+const trustedAdminByRoles = { id: "admin-roles", app_metadata: { roles: ["learner", "ADMIN"] } };
+const trustedAdminByFlag = { id: "admin-flag", app_metadata: { is_admin: true } };
+const trustedAdminByEmail = {
+  id: "admin-email",
+  email: "Owner@Example.com",
+  email_confirmed_at: "2026-12-01T12:00:00.000Z",
+  app_metadata: {},
+};
+assert.equal(isTrustedAdmin(trustedAdminByRole, ""), true);
+assert.equal(isTrustedAdmin(trustedAdminByRoles, ""), true);
+assert.equal(isTrustedAdmin(trustedAdminByFlag, ""), true);
+assert.equal(isTrustedAdmin(trustedAdminByEmail, "owner@example.com"), true);
+assert.equal(isTrustedAdmin({ ...trustedAdminByEmail, email_confirmed_at: null }, "owner@example.com"), false);
+assert.equal(isTrustedAdmin({ ...trustedAdminByEmail, email: "other@example.com" }, "owner@example.com"), false);
+assert.equal(isTrustedAdmin({ id: "forged", user_metadata: { role: "admin", is_admin: true } }, ""), false);
 
 const consentedAdult = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -663,4 +681,18 @@ assert.ok(localIntegration.includes("mock deliberately claims independence"), "T
 assert.ok(workflowSource.includes("deno check --no-config supabase/functions/mock-openai/index.ts"), "CI must type-check the local mock provider.");
 assert.ok(workflowSource.includes("ALLOW_LOCAL_LLM_BASE_URL=true"), "CI must explicitly opt in to the tightly scoped local mock provider.");
 assert.ok(workflowSource.includes("supabase status --output-format json"), "Classic local Supabase CI must use status JSON rather than the experimental-stack-only --env flag.");
+const adminAuthSource = fs.readFileSync("supabase/functions/_shared/admin-auth.mjs", "utf8");
+const adminHealthGuard = 'if(!trustedAdmin)return respond({error:"Administrator access is required to check provider health.",code:"ADMIN_REQUIRED"},403,requestId);';
+for (const [label, source] of [["Agent", agentSource], ["Preview Agent", previewAgentSource]]) {
+  const healthActionIndex = source.indexOf('if(action==="health"){');
+  const healthGuardIndex = source.indexOf(adminHealthGuard, healthActionIndex);
+  const providerKeyIndex = source.indexOf('const key=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY");', healthActionIndex);
+  const providerFetchIndex = source.indexOf('fetch(base+"/models"', healthActionIndex);
+  assert.ok(source.includes('import { isTrustedAdmin } from "../_shared/admin-auth.mjs";'), label + " must use the shared server-trusted administrator policy.");
+  assert.ok(healthActionIndex >= 0 && healthGuardIndex > healthActionIndex && providerKeyIndex > healthGuardIndex && providerFetchIndex > providerKeyIndex,
+    label + " must reject non-administrators before reading provider credentials or contacting the provider.");
+}
+assert.ok(adminAuthSource.includes("user?.app_metadata") && !adminAuthSource.includes("user?.user_metadata"),
+  "Administrator authorization must use server-trusted app_metadata, never user-editable user_metadata.");
+
 console.log("R42 integration guards passed: server-issued assessments, keyed question binding, support provenance, atomic evidence, mastery projection, JWT/RLS, consent and CI wiring.");
