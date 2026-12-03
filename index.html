@@ -5543,81 +5543,6 @@ function homeMascotCanRotate() {
 function stopHomeMascotRotation() {
   if (homeMascotTimer) { clearTimeout(homeMascotTimer); homeMascotTimer = null; }
 }
-function makeHomeMascotTransparent(source) {
-  const width = source.naturalWidth || source.width || 768;
-  const height = source.naturalHeight || source.height || 768;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("Mascot transparency canvas is unavailable");
-  context.drawImage(source, 0, 0, width, height);
-  const frame = context.getImageData(0, 0, width, height);
-  const pixels = frame.data;
-  const count = width * height;
-  const visited = new Uint8Array(count);
-  const queue = new Uint32Array(count);
-  let head = 0;
-  let tail = 0;
-  const isBackground = index => {
-    const offset = index * 4;
-    const red = pixels[offset];
-    const green = pixels[offset + 1];
-    const blue = pixels[offset + 2];
-    return red >= 244 && green >= 244 && blue >= 244 &&
-      Math.max(red, green, blue) - Math.min(red, green, blue) <= 16;
-  };
-  const seed = index => {
-    if (!visited[index] && isBackground(index)) {
-      visited[index] = 1;
-      queue[tail++] = index;
-    }
-  };
-  for (let x = 0; x < width; x++) {
-    seed(x);
-    seed((height - 1) * width + x);
-  }
-  for (let y = 0; y < height; y++) {
-    seed(y * width);
-    seed(y * width + width - 1);
-  }
-  // Four-way flood fill removes only near-white pixels connected to the
-  // canvas edge, preserving the robot's enclosed white body panels.
-  while (head < tail) {
-    const index = queue[head++];
-    const x = index % width;
-    if (x > 0) seed(index - 1);
-    if (x + 1 < width) seed(index + 1);
-    if (index >= width) seed(index - width);
-    if (index + width < count) seed(index + width);
-  }
-  for (let index = 0; index < count; index++) {
-    const offset = index * 4;
-    if (visited[index]) {
-      pixels[offset + 3] = 0;
-      continue;
-    }
-    const x = index % width;
-    const touchesBackground =
-      (x > 0 && visited[index - 1]) ||
-      (x + 1 < width && visited[index + 1]) ||
-      (index >= width && visited[index - width]) ||
-      (index + width < count && visited[index + width]);
-    if (touchesBackground) {
-      const red = pixels[offset];
-      const green = pixels[offset + 1];
-      const blue = pixels[offset + 2];
-      const light = (red + green + blue) / 3;
-      const chroma = Math.max(red, green, blue) - Math.min(red, green, blue);
-      if (light > 232 && chroma <= 18) {
-        const edgeAlpha = Math.max(0, Math.min(255, Math.round((255 - light) * 255 / 23)));
-        pixels[offset + 3] = Math.min(pixels[offset + 3], edgeAlpha);
-      }
-    }
-  }
-  context.putImageData(frame, 0, 0);
-  return canvas.toDataURL("image/png");
-}
 function loadHomeMascotImage(asset) {
   if (homeMascotImageCache[asset]) return Promise.resolve(homeMascotImageCache[asset]);
   if (homeMascotImageLoads[asset]) return homeMascotImageLoads[asset];
@@ -5632,9 +5557,8 @@ function loadHomeMascotImage(asset) {
     const loader = new Image();
     let candidateIndex = 0;
     loader.onload = () => {
-      let result = loader.src;
-      try { result = makeHomeMascotTransparent(loader); } catch (error) {}
-      if (result) homeMascotImageCache[asset] = result;
+      const result = loader.src;
+      homeMascotImageCache[asset] = result;
       resolve(result);
     };
     loader.onerror = () => {
