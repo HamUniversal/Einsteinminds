@@ -541,7 +541,7 @@ assert.ok(agentSource.includes("p_outcome:assessmentLearningState.lastCheck"),
 assert.ok(agentSource.includes("lastCheck:arithmeticAssessment.outcome"),
   "A model-authored arithmetic outcome must not override the deterministic result.");
 
-assert.ok(agentSource.includes('const learningStateUpdated = "updated" in extracted'), "Tutor update flag must be safely narrowed for TypeScript.");
+assert.ok(agentSource.includes('let learningStateUpdated = "updated" in extracted && extracted.updated === true;'), "Tutor update flag must use a safe discriminant check before the guarded fallback can set it.");
 assert.ok(recordFunction.includes("hasTrustedLearningRecordEligibility(user)"), "Learning-record reads require server-trusted eligibility.");
 assert.ok(recordFunction.includes("getLatestLearningRecordConsent(consentDb, user)"), "Learning-record reads verify the latest server-side consent event before querying learner evidence.");
 assert.ok(recordFunction.includes('replace(/^Bearer\\s+/i, "")'), "Bearer token parsing must match normal Authorization headers.");
