@@ -1,4 +1,28 @@
 import assert from "node:assert/strict";
+import { isTrustedAdmin } from "../supabase/functions/_shared/admin-auth.mjs";
+const adminClaimUser = { id: "admin-1", app_metadata: { role: "admin" } };
+const adminRolesUser = { id: "admin-2", app_metadata: { roles: ["learner", "ADMIN"] } };
+const adminFlagUser = { id: "admin-3", app_metadata: { is_admin: true } };
+const allowlistedAdminUser = {
+  id: "admin-4",
+  email: "Owner@Example.com",
+  email_confirmed_at: "2026-12-01T12:00:00.000Z",
+  app_metadata: {},
+};
+assert.equal(isTrustedAdmin(adminClaimUser, ""), true, "A trusted server app_metadata role grants administrator access.");
+assert.equal(isTrustedAdmin(adminRolesUser, ""), true, "A trusted server app_metadata roles list grants administrator access.");
+assert.equal(isTrustedAdmin(adminFlagUser, ""), true, "A trusted server app_metadata admin flag grants administrator access.");
+assert.equal(isTrustedAdmin(allowlistedAdminUser, " owner@example.com, other@example.com "), true,
+  "A confirmed email in the server-side ADMIN_EMAILS allowlist grants administrator access case-insensitively.");
+assert.equal(isTrustedAdmin({ ...allowlistedAdminUser, email_confirmed_at: null }, "owner@example.com"), false,
+  "An unconfirmed email cannot use the administrator allowlist.");
+assert.equal(isTrustedAdmin({ ...allowlistedAdminUser, email: "other@example.com" }, "owner@example.com"), false,
+  "A non-allowlisted email is not an administrator.");
+assert.equal(isTrustedAdmin({ id: "self-promoted", user_metadata: { role: "admin", is_admin: true } }, ""), false,
+  "User-editable user_metadata can never grant administrator access.");
+assert.equal(isTrustedAdmin({ id: "ordinary-user", app_metadata: {}, user_metadata: { is_admin: true } }, ""), false,
+  "A normal signed-in user remains denied even if user_metadata claims administrator status.");
+
 import {
   buildTutorEvidenceEvent,
   fetchProjectionHistory,
@@ -325,6 +349,19 @@ console.log("R42 learning evidence tests passed: consent provenance, withdrawal,
 
 import fs from "node:fs";
 const agentSource = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
+const adminAuthSource = fs.readFileSync("supabase/functions/_shared/admin-auth.mjs", "utf8");
+const healthActionIndex = agentSource.indexOf('if(action==="health"){');
+const healthProviderFetchIndex = agentSource.indexOf('fetch(base+"/models"');
+const healthAdminGuardIndex = agentSource.indexOf('if(!trustedAdmin)return respond({error:"Administrator access is required to check provider health."');
+assert.ok(agentSource.includes('import { isTrustedAdmin } from "../_shared/admin-auth.mjs";'),
+  "The Agent must use the shared server-trusted administrator policy.");
+assert.ok(adminAuthSource.includes("user?.app_metadata") && !adminAuthSource.includes("user?.user_metadata"),
+  "Administrator authorization must rely on trusted app_metadata, never user-editable user_metadata.");
+assert.ok(healthActionIndex >= 0 && healthAdminGuardIndex > healthActionIndex && healthProviderFetchIndex > healthAdminGuardIndex,
+  "The health action must reject non-administrators before checking provider configuration or contacting the provider.");
+assert.ok(agentSource.includes('code:"ADMIN_REQUIRED"'),
+  "Unauthorized provider-health requests must return an explicit administrator-required response.");
+
 const frontendSource = fs.readFileSync("index.html", "utf8");
 const recordFunction = fs.readFileSync("supabase/functions/learning-record/index.ts", "utf8");
 const consentFunction = fs.readFileSync("supabase/functions/learning-record-consent/index.ts", "utf8");
