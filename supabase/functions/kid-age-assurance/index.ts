@@ -183,7 +183,7 @@ async function applyProviderEligibility(db: any, userId: string, row: any, sessi
   const user = await getAccount(db, userId);
   if (isSupervisedAccount(user)) return false;
   const accountType = requestedAccountType(user);
-  if (!accountType || !canGrantEligibility(accountType, ageStatus, row.age_assurance_required, false)) return false;
+  if (!accountType || !canGrantEligibility(accountType, ageStatus, row.age_assurance_required, false, row.guardian_flow_status || "unknown")) return false;
 
   const livePolicyReference = await policyReferenceForJurisdiction(row.jurisdiction);
   if (!livePolicyReference || livePolicyReference !== row.jurisdiction_policy_reference) {
@@ -194,7 +194,8 @@ async function applyProviderEligibility(db: any, userId: string, row: any, sessi
   }
 
   const verificationHash = await sha256Hex(sessionId);
-  if (trustedEligibilityUser(user)) {
+  if (trustedEligibilityUser(user) &&
+      user.app_metadata?.account_type === accountType) {
     if (user.app_metadata?.learning_record_eligibility_source !== "kid" ||
         user.app_metadata?.learning_record_eligibility_policy_reference === row.jurisdiction_policy_reference) {
       return true;
@@ -496,7 +497,10 @@ async function handleWebhook(req: Request) {
         patch.age_status = ageStatus;
         patch.verified_at = new Date().toISOString();
         if (ageStatus === "LEGAL_ADULT") patch.guardian_flow_status = "not_required";
-        await applyProviderEligibility(db, row.user_id, row, sessionId, ageStatus);
+        await applyProviderEligibility(db, row.user_id, {
+          ...row,
+          guardian_flow_status: patch.guardian_flow_status || row.guardian_flow_status,
+        }, sessionId, ageStatus);
       }
     }
   } else if (eventType === "Session.ChangePermissions") {
