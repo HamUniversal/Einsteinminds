@@ -166,6 +166,7 @@ declare
   evidence_rls boolean;
   consent_rls boolean;
   assessment_rls boolean;
+  eligibility_rls boolean;
 begin
   select relrowsecurity into evidence_rls
   from pg_class where oid = 'public.learning_evidence_events'::regclass;
@@ -173,10 +174,13 @@ begin
   from pg_class where oid = 'public.learning_record_consent_events'::regclass;
   select relrowsecurity into assessment_rls
   from pg_class where oid = 'public.learning_assessment_sessions'::regclass;
+  select relrowsecurity into eligibility_rls
+  from pg_class where oid = 'public.learning_record_eligibility_events'::regclass;
 
   if evidence_rls is distinct from true
     or consent_rls is distinct from true
-    or assessment_rls is distinct from true then
+    or assessment_rls is distinct from true
+    or eligibility_rls is distinct from true then
     raise exception 'RLS must be enabled on all R42 learning-record tables';
   end if;
 
@@ -195,6 +199,14 @@ begin
     or has_table_privilege('anon','public.learning_record_consent_events','SELECT') then
     raise exception 'Client roles must have no consent-ledger access';
   end if;
+  if has_table_privilege('authenticated','public.learning_record_eligibility_events','SELECT')
+    or has_table_privilege('authenticated','public.learning_record_eligibility_events','INSERT')
+    or has_table_privilege('authenticated','public.learning_record_eligibility_events','UPDATE')
+    or has_table_privilege('authenticated','public.learning_record_eligibility_events','DELETE')
+    or has_table_privilege('anon','public.learning_record_eligibility_events','SELECT')
+    or has_table_privilege('anon','public.learning_record_eligibility_events','INSERT') then
+    raise exception 'Client roles must have no eligibility-audit access';
+  end if;
 
   if not has_table_privilege('service_role','public.learning_evidence_events','SELECT')
     or not has_table_privilege('service_role','public.learning_evidence_events','INSERT')
@@ -209,6 +221,13 @@ begin
     or has_table_privilege('service_role','public.learning_record_consent_events','DELETE')
     or has_table_privilege('service_role','public.learning_record_consent_events','TRUNCATE') then
     raise exception 'Service role consent privileges are not append-only';
+  end if;
+  if not has_table_privilege('service_role','public.learning_record_eligibility_events','SELECT')
+    or not has_table_privilege('service_role','public.learning_record_eligibility_events','INSERT')
+    or has_table_privilege('service_role','public.learning_record_eligibility_events','UPDATE')
+    or has_table_privilege('service_role','public.learning_record_eligibility_events','DELETE')
+    or has_table_privilege('service_role','public.learning_record_eligibility_events','TRUNCATE') then
+    raise exception 'Service role eligibility-audit privileges are not append-only';
   end if;
   if has_table_privilege('authenticated','public.learning_assessment_sessions','SELECT')
     or has_table_privilege('authenticated','public.learning_assessment_sessions','INSERT')
@@ -250,6 +269,11 @@ begin
     or has_sequence_privilege('authenticated','public.learning_record_consent_events_event_sequence_seq','USAGE')
     or has_sequence_privilege('anon','public.learning_record_consent_events_event_sequence_seq','USAGE') then
     raise exception 'Consent sequence access must be service-role only';
+  end if;
+  if not has_sequence_privilege('service_role','public.learning_record_eligibility_events_event_sequence_seq','USAGE')
+    or has_sequence_privilege('authenticated','public.learning_record_eligibility_events_event_sequence_seq','USAGE')
+    or has_sequence_privilege('anon','public.learning_record_eligibility_events_event_sequence_seq','USAGE') then
+    raise exception 'Eligibility sequence access must be service-role only';
   end if;
 end $$;
 -- User 1 can read only user 1 evidence through the RLS policy.

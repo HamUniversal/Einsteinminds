@@ -78,9 +78,11 @@ check(!!canRotate && canRotate[1].includes('state.route === "home"') && canRotat
 
 check(html.includes('if (state.route !== "home") stopHomeMascotRotation()'), "Mascot timer is stopped when navigating away from the home page");
 const isR42StagingUiPreview =
-  process.env.GITHUB_EVENT_NAME === "pull_request" &&
-  process.env.GITHUB_HEAD_REF === "staging/r42-privacy-ui-preview-20261204" &&
-  process.env.GITHUB_BASE_REF === "main";
+  (process.env.GITHUB_EVENT_NAME === "pull_request" &&
+    process.env.GITHUB_HEAD_REF === "staging/r42-privacy-ui-preview-20261204" &&
+    process.env.GITHUB_BASE_REF === "main") ||
+  (process.env.GITHUB_EVENT_NAME === "push" &&
+    process.env.GITHUB_REF === "refs/heads/staging/r42-eligibility-verification-20261204");
 const expectedR42Flag = isR42StagingUiPreview ? "true" : "false";
 check(
   html.includes(`const EM_R42_LEARNING_RECORDS_ENABLED = ${expectedR42Flag};`),
