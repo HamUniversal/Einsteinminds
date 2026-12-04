@@ -1,0 +1,33 @@
+name: Validate k-ID age assurance staging adapter
+
+on:
+  push:
+    branches:
+      - staging/r42-kid-age-assurance-20261204
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check provider Edge Function
+        run: deno check --no-config supabase/functions/kid-age-assurance/index.ts
+      - name: Type-check shared provider security helpers
+        run: deno check --no-config supabase/functions/_shared/kid-age-assurance.mjs
+      - name: Run provider adapter security tests
+        run: deno test --no-check supabase/functions/_shared/kid-age-assurance.test.ts
+      - name: Run release invariant checks
+        run: node scripts/validate-kid-age-assurance.mjs
