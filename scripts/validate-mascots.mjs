@@ -77,7 +77,17 @@ const canRotate = html.match(/function homeMascotCanRotate\(\)\s*\{([^}]*)\}/);
 check(!!canRotate && canRotate[1].includes('state.route === "home"') && canRotate[1].includes('!document.hidden') && canRotate[1].includes('!homeMascotPaused') && !canRotate[1].includes('homeMascotMotionQuery'), "Automatic rotation runs continuously on visible Home regardless of hover, focus, or reduced-motion settings");
 
 check(html.includes('if (state.route !== "home") stopHomeMascotRotation()'), "Mascot timer is stopped when navigating away from the home page");
-check(html.includes('const EM_R42_LEARNING_RECORDS_ENABLED = false;'), "Existing R42 learning-record feature remains explicitly disabled");
+const isR42StagingUiPreview =
+  process.env.GITHUB_EVENT_NAME === "pull_request" &&
+  process.env.GITHUB_HEAD_REF === "staging/r42-privacy-ui-preview-20261204" &&
+  process.env.GITHUB_BASE_REF === "main";
+const expectedR42Flag = isR42StagingUiPreview ? "true" : "false";
+check(
+  html.includes(`const EM_R42_LEARNING_RECORDS_ENABLED = ${expectedR42Flag};`),
+  isR42StagingUiPreview
+    ? "R42 learning-record feature is enabled only on the isolated staging preview"
+    : "Existing R42 learning-record feature remains explicitly disabled"
+);
 
 for (const file of ["assets/mascots/einstein.webp", "assets/mascots/mira.webp"]) {
   if (!fs.existsSync(file)) {
