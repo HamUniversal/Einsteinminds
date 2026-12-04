@@ -695,4 +695,78 @@ for (const [label, source] of [["Agent", agentSource], ["Preview Agent", preview
 assert.ok(adminAuthSource.includes("user?.app_metadata") && !adminAuthSource.includes("user?.user_metadata"),
   "Administrator authorization must use server-trusted app_metadata, never user-editable user_metadata.");
 
+
+assert.ok(recordFunction.includes('action === "delete_record"'),
+  "The learning-record endpoint must support owner-requested deletion.");
+assert.ok(recordFunction.includes("learning_record_consent_blocked: true"),
+  "Deletion must block new evidence collection before purging records.");
+assert.ok(recordFunction.includes('rpc("delete_learning_record"'),
+  "Deletion must use the atomic backend-only deletion RPC.");
+assert.ok(recordFunction.includes('body.confirmation_phrase') && recordFunction.includes("DELETE MY LEARNING RECORD"),
+  "Deletion requires an exact explicit confirmation phrase.");
+assert.ok(schemaProposal.includes("create or replace function public.delete_learning_record"),
+  "The preview schema must include the atomic record deletion RPC.");
+assert.ok(schemaProposal.includes("security definer") && schemaProposal.includes("set search_path = ''"),
+  "The deletion RPC must use a hardened SECURITY DEFINER search path.");
+assert.ok(schemaProposal.includes("revoke all on function public.delete_learning_record(uuid, uuid)") &&
+  schemaProposal.includes("from public, anon, authenticated") &&
+  schemaProposal.includes("grant execute on function public.delete_learning_record(uuid, uuid)") &&
+  schemaProposal.includes("to service_role"),
+  "Only the service role may execute the deletion RPC.");
+assert.ok(frontendSource.includes("emR42DownloadLearningRecord") &&
+  frontendSource.includes("Download learning record"),
+  "The learner must have an explicit data-export control.");
+assert.ok(frontendSource.includes("Delete learning record") &&
+  frontendSource.includes("DELETE MY LEARNING RECORD") &&
+  frontendSource.includes("consent/withdrawal decision history remains"),
+  "The learner deletion control must clearly describe its scope and audit retention.");
+const isR42StagingUiPreview =
+  (process.env.GITHUB_EVENT_NAME === "pull_request" &&
+    process.env.GITHUB_HEAD_REF === "staging/r42-privacy-ui-preview-20261204" &&
+    process.env.GITHUB_BASE_REF === "main") ||
+  (process.env.GITHUB_EVENT_NAME === "pull_request" &&
+    [
+      "staging/r42-kid-age-assurance-20261204",
+      "staging/r42-kid-webhook-lifecycle-20261204",
+      "staging/r42-supabase-key-compat-20261204",
+      "staging/r42-widget-challenge-poll-fallback-20261204",
+      "staging/r43-human-interaction-engine-20261204",
+      "staging/r44-human-interaction-calibration-20261204",
+      "staging/r45-core-tutor-empathy-20261204",
+      "staging/r46-empathy-output-guard-20261204",
+      "staging/r47-answer-ownership-20261204",
+      "staging/r48-no-premature-answer-20261204",
+      "staging/r49-contextual-progression-20261204"
+    ].includes(process.env.GITHUB_HEAD_REF) &&
+    process.env.GITHUB_BASE_REF === "staging/r42-privacy-ui-preview-20261204") ||
+  (process.env.GITHUB_EVENT_NAME === "push" &&
+    [
+      "refs/heads/staging/r42-eligibility-verification-20261204",
+      "refs/heads/staging/r42-kid-age-assurance-20261204",
+      "refs/heads/staging/r42-kid-webhook-lifecycle-20261204",
+      "refs/heads/staging/r42-supabase-key-compat-20261204",
+      "refs/heads/staging/r42-widget-challenge-poll-fallback-20261204",
+      "refs/heads/staging/r43-human-interaction-engine-20261204",
+      "refs/heads/staging/r44-human-interaction-calibration-20261204",
+      "refs/heads/staging/r45-core-tutor-empathy-20261204",
+      "refs/heads/staging/r46-empathy-output-guard-20261204",
+      "refs/heads/staging/r47-answer-ownership-20261204",
+      "refs/heads/staging/r48-no-premature-answer-20261204",
+      "refs/heads/staging/r49-contextual-progression-20261204"
+    ].includes(process.env.GITHUB_REF));
+const expectedR42Flag = isR42StagingUiPreview ? "true" : "false";
+assert.ok(
+  frontendSource.includes(`const EM_R42_LEARNING_RECORDS_ENABLED = ${expectedR42Flag};`),
+  isR42StagingUiPreview
+    ? "R42 learner-record feature is enabled only in the isolated staging UI preview"
+    : "The R42 learner-record feature must remain disabled until production gates are complete."
+);
+assert.ok(localIntegration.includes("Owner learning-record deletion") &&
+  localIntegration.includes("Idempotent deletion replay") &&
+  localIntegration.includes("Other user's independent record after owner deletion"),
+  "The isolated Supabase integration must cover deletion, idempotency and cross-account isolation.");
+assert.ok(postgresValidation.includes("delete_learning_record(uuid,uuid)") &&
+  postgresValidation.includes("Deletion must remove all owner evidence and sessions while retaining consent audit"),
+  "The PostgreSQL suite must validate deletion RPC ACLs and atomic effects.");
+
 console.log("R42 integration guards passed: server-issued assessments, keyed question binding, support provenance, atomic evidence, mastery projection, JWT/RLS, consent and CI wiring.");

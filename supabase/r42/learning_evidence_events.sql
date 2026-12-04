@@ -468,3 +468,157 @@ revoke all on function public.issue_learning_assessment(uuid,text,uuid,uuid,text
   from public, anon, authenticated;
 grant execute on function public.issue_learning_assessment(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid)
   to service_role;
+
+
+-- Owner-requested learning-record deletion.
+-- Consent decisions remain append-only as the minimal authorization audit.
+-- Lock assessment sessions before the Auth row to match the assessment RPC
+-- lock order and avoid completion/issuance deadlocks.
+create or replace function public.delete_learning_record(
+  p_user_id uuid,
+  p_idempotency_key uuid
+)
+returns table(
+  deleted_evidence_events bigint,
+  deleted_assessment_sessions bigint,
+  consent_audit_retained boolean
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_app_metadata jsonb;
+  v_latest public.learning_record_consent_events%rowtype;
+  v_existing public.learning_record_consent_events%rowtype;
+  v_deleted_sessions bigint := 0;
+  v_deleted_events bigint := 0;
+begin
+  if p_user_id is null or p_idempotency_key is null then
+    raise exception 'A user and idempotency key are required';
+  end if;
+
+  perform 1
+  from public.learning_assessment_sessions
+  where user_id = p_user_id
+  order by thread_id, id
+  for update;
+
+  select auth_user.raw_app_meta_data
+  into v_app_metadata
+  from auth.users as auth_user
+  where auth_user.id = p_user_id
+  for update;
+
+  if not found then
+    raise exception 'Learning-record owner not found';
+  end if;
+  if v_app_metadata->>'learning_record_consent_blocked' is distinct from 'true' then
+    raise exception 'Learning-record access must be blocked before deletion';
+  end if;
+
+  select *
+  into v_latest
+  from public.learning_record_consent_events
+  where user_id = p_user_id
+  order by event_sequence desc
+  limit 1
+  for update;
+
+  if found and v_latest.decision = 'granted' then
+    select *
+    into v_existing
+    from public.learning_record_consent_events
+    where user_id = p_user_id
+      and idempotency_key = p_idempotency_key;
+
+    if found then
+      if v_existing.decision <> 'withdrawn' then
+        raise exception 'Idempotency key was already used for a different consent action';
+      end if;
+    else
+      insert into public.learning_record_consent_events (
+        user_id, actor_user_id, actor_type, decision, purpose,
+        consent_policy_version, notice_sha256, eligibility_policy_version,
+        eligibility_reference_id, idempotency_key, schema_version
+      ) values (
+        p_user_id, p_user_id, 'self', 'withdrawn', v_latest.purpose,
+        v_latest.consent_policy_version, v_latest.notice_sha256,
+        v_latest.eligibility_policy_version, v_latest.eligibility_reference_id,
+        p_idempotency_key, v_latest.schema_version
+      );
+    end if;
+  end if;
+
+  delete from public.learning_assessment_sessions
+  where user_id = p_user_id;
+  get diagnostics v_deleted_sessions = row_count;
+
+  delete from public.learning_evidence_events
+  where user_id = p_user_id;
+  get diagnostics v_deleted_events = row_count;
+
+  return query
+  select
+    v_deleted_events,
+    v_deleted_sessions,
+    exists (
+      select 1
+      from public.learning_record_consent_events
+      where user_id = p_user_id
+    );
+end;
+$$;
+
+revoke all on function public.delete_learning_record(uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function public.delete_learning_record(uuid, uuid)
+  to service_role;
+
+
+-- R42 trusted account-eligibility review audit. This table stores decisions and
+-- opaque provider-reference hashes only; never store dates of birth or ID images.
+create table if not exists public.learning_record_eligibility_events (
+  id uuid primary key default gen_random_uuid(),
+  event_sequence bigint generated always as identity unique,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  event_type text not null check (event_type in ('requested','verified','rejected','revoked')),
+  requested_account_type text not null check (requested_account_type in ('learner_minimum_age','adult_role_minimum_age')),
+  eligibility_policy_version text not null check (char_length(eligibility_policy_version) between 1 and 80),
+  eligibility_reference_id uuid,
+  verification_method text,
+  jurisdiction_policy_reference text,
+  verification_reference_sha256 text,
+  reviewer_user_id uuid references auth.users(id),
+  idempotency_key uuid not null unique,
+  schema_version integer not null default 1 check (schema_version = 1),
+  created_at timestamptz not null default now(),
+  constraint learning_record_eligibility_verified_evidence_check check (
+    (event_type = 'verified'
+      and eligibility_reference_id is not null
+      and verification_method = 'independent_age_assurance'
+      and jurisdiction_policy_reference is not null
+      and char_length(jurisdiction_policy_reference) between 3 and 128
+      and verification_reference_sha256 ~ '^[0-9a-f]{64}$'
+      and reviewer_user_id is not null)
+    or
+    (event_type <> 'verified'
+      and eligibility_reference_id is null
+      and verification_method is null
+      and jurisdiction_policy_reference is null
+      and verification_reference_sha256 is null
+      and ((event_type = 'requested' and reviewer_user_id is null)
+        or (event_type in ('rejected','revoked') and reviewer_user_id is not null)))
+  )
+);
+
+create index if not exists learning_record_eligibility_events_user_sequence_idx
+  on public.learning_record_eligibility_events (user_id, event_sequence desc);
+revoke all on sequence public.learning_record_eligibility_events_event_sequence_seq from public, anon, authenticated;
+grant usage on sequence public.learning_record_eligibility_events_event_sequence_seq to service_role;
+
+
+alter table public.learning_record_eligibility_events enable row level security;
+revoke all on table public.learning_record_eligibility_events from public, anon, authenticated;
+grant select, insert on table public.learning_record_eligibility_events to service_role;
+revoke update, delete, truncate, references, trigger on table public.learning_record_eligibility_events from service_role;

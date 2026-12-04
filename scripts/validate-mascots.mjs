@@ -9,17 +9,21 @@ function check(condition, message) {
 
 const html = fs.readFileSync("index.html", "utf8");
 const htaccess = fs.readFileSync(".htaccess", "utf8");
-const mascotAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.webp$ - [L]";
+const mascotWebpAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.webp$ - [L]";
+const mascotPngAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.png$ - [L]";
 const assetDenyRule = "RewriteRule ^(?:assets|assets\\.[0-9]+|einsteinminds-groq-ask-hostinger";
-const mascotAllowAt = htaccess.indexOf(mascotAllowRule);
+const mascotWebpAllowAt = htaccess.indexOf(mascotWebpAllowRule);
+const mascotPngAllowAt = htaccess.indexOf(mascotPngAllowRule);
 const assetDenyAt = htaccess.indexOf(assetDenyRule);
 check(
-  mascotAllowAt >= 0 && assetDenyAt > mascotAllowAt,
-  "Only the two required mascot WebP files are explicitly allowed before the broad legacy assets deny rule",
+  mascotWebpAllowAt >= 0 && mascotPngAllowAt >= 0 &&
+    assetDenyAt > mascotWebpAllowAt && assetDenyAt > mascotPngAllowAt,
+  "Only the two exact homepage mascot WebP and PNG files are allowed before the broad legacy assets deny rule",
 );
 check(
-  htaccess.includes("RewriteRule ^(?:assets|assets\\.[0-9]+") && mascotAllowAt >= 0,
-  "The legacy assets directory remains denied except for the two exact homepage mascot files",
+  htaccess.includes("RewriteRule ^(?:assets|assets\\.[0-9]+") &&
+    mascotWebpAllowAt >= 0 && mascotPngAllowAt >= 0,
+  "The legacy assets directory remains denied except for the four exact mascot compatibility paths",
 );
 const expected = ["en", "es", "zh", "fr", "de", "it", "pt", "ru", "tr", "ar", "ko", "ja", "hi", "sw"];
 const sequenceMatch = html.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
@@ -38,7 +42,20 @@ const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(
 check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort()), "Both mascots have localized alternative text for all 14 languages");
 
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
-check(html.includes('src="/assets/mascots/einstein.webp"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Einstein image uses a root-safe asset URL and accessible pause/next controls are present");
+const initialEinsteinPngIsRootSafe =
+  html.includes('src="/assets/mascots/einstein.png"') ||
+  html.includes('src="https://einsteinminds.com/assets/mascots/einstein.png"');
+const absoluteEinsteinMiraPngFallbacks =
+  [...html.matchAll(/new URL\("https:\/\/einsteinminds\.com\/assets\/mascots\/" \+ asset \+ "\.png", location\.href\)\.href/g)].length;
+const localEinsteinMiraPngFallbacks =
+  html.includes('new URL("/assets/mascots/" + asset + ".png", location.href).href') &&
+  html.includes('new URL("assets/mascots/" + asset + ".png", location.href).href');
+check(
+  initialEinsteinPngIsRootSafe &&
+    (localEinsteinMiraPngFallbacks || absoluteEinsteinMiraPngFallbacks >= 2) &&
+    html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'),
+  "Initial Einstein image and both rotation fallbacks use root-safe PNG URLs with accessible pause/next controls",
+);
 check(html.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && html.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Mascots alternate Einstein first, then Mira");
 check(html.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout(() => {') && html.includes('}, 3000);'), "Greeting slot advances at exactly 3,000 milliseconds");
 check(html.includes('homeMascotTimer = null;\n    advanceHomeMascot(1);') && html.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout'), "Three-second greeting timer re-arms continuously without duplicate timers");
@@ -60,7 +77,47 @@ const canRotate = html.match(/function homeMascotCanRotate\(\)\s*\{([^}]*)\}/);
 check(!!canRotate && canRotate[1].includes('state.route === "home"') && canRotate[1].includes('!document.hidden') && canRotate[1].includes('!homeMascotPaused') && !canRotate[1].includes('homeMascotMotionQuery'), "Automatic rotation runs continuously on visible Home regardless of hover, focus, or reduced-motion settings");
 
 check(html.includes('if (state.route !== "home") stopHomeMascotRotation()'), "Mascot timer is stopped when navigating away from the home page");
-check(html.includes('const EM_R42_LEARNING_RECORDS_ENABLED = false;'), "Existing R42 learning-record feature remains explicitly disabled");
+const isR42StagingUiPreview =
+  (process.env.GITHUB_EVENT_NAME === "pull_request" &&
+    process.env.GITHUB_HEAD_REF === "staging/r42-privacy-ui-preview-20261204" &&
+    process.env.GITHUB_BASE_REF === "main") ||
+  (process.env.GITHUB_EVENT_NAME === "pull_request" &&
+    [
+      "staging/r42-kid-age-assurance-20261204",
+      "staging/r42-kid-webhook-lifecycle-20261204",
+      "staging/r42-supabase-key-compat-20261204",
+      "staging/r42-widget-challenge-poll-fallback-20261204",
+      "staging/r43-human-interaction-engine-20261204",
+      "staging/r44-human-interaction-calibration-20261204",
+      "staging/r45-core-tutor-empathy-20261204",
+      "staging/r46-empathy-output-guard-20261204",
+      "staging/r47-answer-ownership-20261204",
+      "staging/r48-no-premature-answer-20261204",
+      "staging/r49-contextual-progression-20261204"
+    ].includes(process.env.GITHUB_HEAD_REF) &&
+    process.env.GITHUB_BASE_REF === "staging/r42-privacy-ui-preview-20261204") ||
+  (process.env.GITHUB_EVENT_NAME === "push" &&
+    [
+      "refs/heads/staging/r42-eligibility-verification-20261204",
+      "refs/heads/staging/r42-kid-age-assurance-20261204",
+      "refs/heads/staging/r42-kid-webhook-lifecycle-20261204",
+      "refs/heads/staging/r42-supabase-key-compat-20261204",
+      "refs/heads/staging/r42-widget-challenge-poll-fallback-20261204",
+      "refs/heads/staging/r43-human-interaction-engine-20261204",
+      "refs/heads/staging/r44-human-interaction-calibration-20261204",
+      "refs/heads/staging/r45-core-tutor-empathy-20261204",
+      "refs/heads/staging/r46-empathy-output-guard-20261204",
+      "refs/heads/staging/r47-answer-ownership-20261204",
+      "refs/heads/staging/r48-no-premature-answer-20261204",
+      "refs/heads/staging/r49-contextual-progression-20261204"
+    ].includes(process.env.GITHUB_REF));
+const expectedR42Flag = isR42StagingUiPreview ? "true" : "false";
+check(
+  html.includes(`const EM_R42_LEARNING_RECORDS_ENABLED = ${expectedR42Flag};`),
+  isR42StagingUiPreview
+    ? "R42 learning-record feature is enabled only on the isolated staging preview"
+    : "Existing R42 learning-record feature remains explicitly disabled"
+);
 
 for (const file of ["assets/mascots/einstein.webp", "assets/mascots/mira.webp"]) {
   if (!fs.existsSync(file)) {

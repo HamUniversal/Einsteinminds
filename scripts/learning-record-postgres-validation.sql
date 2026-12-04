@@ -166,6 +166,7 @@ declare
   evidence_rls boolean;
   consent_rls boolean;
   assessment_rls boolean;
+  eligibility_rls boolean;
 begin
   select relrowsecurity into evidence_rls
   from pg_class where oid = 'public.learning_evidence_events'::regclass;
@@ -173,10 +174,13 @@ begin
   from pg_class where oid = 'public.learning_record_consent_events'::regclass;
   select relrowsecurity into assessment_rls
   from pg_class where oid = 'public.learning_assessment_sessions'::regclass;
+  select relrowsecurity into eligibility_rls
+  from pg_class where oid = 'public.learning_record_eligibility_events'::regclass;
 
   if evidence_rls is distinct from true
     or consent_rls is distinct from true
-    or assessment_rls is distinct from true then
+    or assessment_rls is distinct from true
+    or eligibility_rls is distinct from true then
     raise exception 'RLS must be enabled on all R42 learning-record tables';
   end if;
 
@@ -195,6 +199,14 @@ begin
     or has_table_privilege('anon','public.learning_record_consent_events','SELECT') then
     raise exception 'Client roles must have no consent-ledger access';
   end if;
+  if has_table_privilege('authenticated','public.learning_record_eligibility_events','SELECT')
+    or has_table_privilege('authenticated','public.learning_record_eligibility_events','INSERT')
+    or has_table_privilege('authenticated','public.learning_record_eligibility_events','UPDATE')
+    or has_table_privilege('authenticated','public.learning_record_eligibility_events','DELETE')
+    or has_table_privilege('anon','public.learning_record_eligibility_events','SELECT')
+    or has_table_privilege('anon','public.learning_record_eligibility_events','INSERT') then
+    raise exception 'Client roles must have no eligibility-audit access';
+  end if;
 
   if not has_table_privilege('service_role','public.learning_evidence_events','SELECT')
     or not has_table_privilege('service_role','public.learning_evidence_events','INSERT')
@@ -209,6 +221,13 @@ begin
     or has_table_privilege('service_role','public.learning_record_consent_events','DELETE')
     or has_table_privilege('service_role','public.learning_record_consent_events','TRUNCATE') then
     raise exception 'Service role consent privileges are not append-only';
+  end if;
+  if not has_table_privilege('service_role','public.learning_record_eligibility_events','SELECT')
+    or not has_table_privilege('service_role','public.learning_record_eligibility_events','INSERT')
+    or has_table_privilege('service_role','public.learning_record_eligibility_events','UPDATE')
+    or has_table_privilege('service_role','public.learning_record_eligibility_events','DELETE')
+    or has_table_privilege('service_role','public.learning_record_eligibility_events','TRUNCATE') then
+    raise exception 'Service role eligibility-audit privileges are not append-only';
   end if;
   if has_table_privilege('authenticated','public.learning_assessment_sessions','SELECT')
     or has_table_privilege('authenticated','public.learning_assessment_sessions','INSERT')
@@ -250,6 +269,11 @@ begin
     or has_sequence_privilege('authenticated','public.learning_record_consent_events_event_sequence_seq','USAGE')
     or has_sequence_privilege('anon','public.learning_record_consent_events_event_sequence_seq','USAGE') then
     raise exception 'Consent sequence access must be service-role only';
+  end if;
+  if not has_sequence_privilege('service_role','public.learning_record_eligibility_events_event_sequence_seq','USAGE')
+    or has_sequence_privilege('authenticated','public.learning_record_eligibility_events_event_sequence_seq','USAGE')
+    or has_sequence_privilege('anon','public.learning_record_eligibility_events_event_sequence_seq','USAGE') then
+    raise exception 'Eligibility sequence access must be service-role only';
   end if;
 end $$;
 -- User 1 can read only user 1 evidence through the RLS policy.
@@ -743,3 +767,89 @@ reset role;
 -- explicit has_table_privilege checks above for anon and authenticated roles.
 
 select 'R42 PostgreSQL schema, RLS, append-only, assessment locking and atomic completion checks passed.' as result;
+
+
+-- Owner-requested deletion is service-role-only, atomic, idempotent, and
+-- leaves the separate append-only consent audit intact.
+do $delete_acl$
+begin
+  if has_function_privilege('anon','public.delete_learning_record(uuid,uuid)','EXECUTE')
+    or has_function_privilege('authenticated','public.delete_learning_record(uuid,uuid)','EXECUTE')
+    or not has_function_privilege('service_role','public.delete_learning_record(uuid,uuid)','EXECUTE') then
+    raise exception 'Learning-record deletion RPC must be service-role only';
+  end if;
+end $delete_acl$;
+
+reset role;
+update auth.users
+set raw_app_meta_data = raw_app_meta_data || '{"learning_record_consent_blocked":"true"}'::jsonb
+where id = '11111111-1111-4111-8111-111111111111';
+set role service_role;
+
+do $delete_record$
+declare
+  v_user_id uuid := '11111111-1111-4111-8111-111111111111';
+  v_other_id uuid := '22222222-2222-4222-8222-222222222222';
+  v_idempotency_key uuid := 'abababab-abab-4bab-8bab-abababababab';
+  v_evidence_before bigint;
+  v_sessions_before bigint;
+  v_consent_before bigint;
+  v_deleted_evidence bigint;
+  v_deleted_sessions bigint;
+  v_audit_retained boolean;
+  v_replay_evidence bigint;
+  v_replay_sessions bigint;
+  v_replay_audit boolean;
+begin
+  select count(*) into v_evidence_before
+  from public.learning_evidence_events where user_id = v_user_id;
+  select count(*) into v_sessions_before
+  from public.learning_assessment_sessions where user_id = v_user_id;
+  select count(*) into v_consent_before
+  from public.learning_record_consent_events where user_id = v_user_id;
+
+  if v_evidence_before < 3 or v_sessions_before < 2 or v_consent_before < 3 then
+    raise exception 'Deletion fixture must contain multiple evidence events, sessions and consent decisions';
+  end if;
+  if (select count(*) from public.learning_evidence_events where user_id = v_other_id) <> 1 then
+    raise exception 'Cross-account preservation fixture is missing';
+  end if;
+
+  select deleted_evidence_events, deleted_assessment_sessions, consent_audit_retained
+  into v_deleted_evidence, v_deleted_sessions, v_audit_retained
+  from public.delete_learning_record(v_user_id, v_idempotency_key);
+
+  if v_deleted_evidence <> v_evidence_before
+    or v_deleted_sessions <> v_sessions_before
+    or v_audit_retained is distinct from true then
+    raise exception 'Deletion must remove all owner evidence and sessions while retaining consent audit';
+  end if;
+  if exists (select 1 from public.learning_evidence_events where user_id = v_user_id)
+    or exists (select 1 from public.learning_assessment_sessions where user_id = v_user_id) then
+    raise exception 'Owner evidence and assessment sessions must be empty after deletion';
+  end if;
+  if (select count(*) from public.learning_record_consent_events where user_id = v_user_id) <> v_consent_before + 1 then
+    raise exception 'A current grant must receive exactly one append-only withdrawal audit event';
+  end if;
+  if (select decision from public.learning_record_consent_events
+      where user_id = v_user_id order by event_sequence desc limit 1) <> 'withdrawn' then
+    raise exception 'Deletion must leave the latest consent decision withdrawn';
+  end if;
+  if (select count(*) from public.learning_evidence_events where user_id = v_other_id) <> 1 then
+    raise exception 'Deleting one learner must not delete another learner evidence';
+  end if;
+
+  select deleted_evidence_events, deleted_assessment_sessions, consent_audit_retained
+  into v_replay_evidence, v_replay_sessions, v_replay_audit
+  from public.delete_learning_record(v_user_id, v_idempotency_key);
+  if v_replay_evidence <> 0 or v_replay_sessions <> 0 or v_replay_audit is distinct from true then
+    raise exception 'Replaying deletion must be idempotent and preserve consent audit';
+  end if;
+  if (select count(*) from public.learning_record_consent_events where user_id = v_user_id) <> v_consent_before + 1 then
+    raise exception 'Replaying deletion must not duplicate the withdrawal audit event';
+  end if;
+end $delete_record$;
+
+reset role;
+
+select 'R42 PostgreSQL schema, RLS, append-only, assessment locking, atomic completion and owner deletion checks passed.' as result;

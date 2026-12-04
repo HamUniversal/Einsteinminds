@@ -1197,7 +1197,7 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 
       <aside class="home-mascot" id="homeMascot" aria-label="Einstein Minds learning companions">
         <div class="home-mascot-stage">
-          <img id="homeMascotImage" src="/assets/mascots/einstein.png" width="768" height="768" alt="Einstein, the green Einstein Minds learning companion" decoding="async" loading="eager" fetchpriority="high">
+          <img id="homeMascotImage" src="https://einsteinminds.com/assets/mascots/einstein.png" width="768" height="768" alt="Einstein, the green Einstein Minds learning companion" decoding="async" loading="eager" fetchpriority="high">
         </div>
         <div class="home-mascot-greeting" id="homeMascotGreeting" lang="en-GB" dir="ltr" aria-live="off">
           <div class="home-mascot-speaker" id="homeMascotSpeaker">Einstein</div>
@@ -2850,8 +2850,8 @@ function emSetSessionPersistence(remember) {
   if (state && state.session) state.session.remember = !!remember;
 }
 const EM_BACKEND = {
-  url: "https://fxxjainrhtdezyzbqynn.supabase.co",
-  publishableKey: "sb_publishable_FHZJ_i63UsIX4Eqf0FlYkg_3YAmynUa",
+  url: "https://ndbqwonnbxhrcgzhnulb.supabase.co",
+  publishableKey: "sb_publishable_6rOgUAAlzMFPR1oMVZwWCg_noEMD5tL",
   sdkUrl: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js",
   sdkFallbackUrl: "https://unpkg.com/@supabase/supabase-js@2.119.0/dist/umd/supabase.js",
   sdkIntegrity: "sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O"
@@ -2923,7 +2923,7 @@ async function emPlatform(action, fields = {}) {
 
 
 /* Keep R42 learning records off until consent policy, notice, retention, deletion, and backend rollout are approved together. */
-const EM_R42_LEARNING_RECORDS_ENABLED = false;
+const EM_R42_LEARNING_RECORDS_ENABLED = true;
 let emR42Consent = {
   checkedAt: 0, loading: false, enabled: false, decision: "none",
   eligibilityVerified: false, consentAvailable: false, noticeText: "",
@@ -2934,6 +2934,8 @@ let emR42ConsentPromise = null, emR42SummaryPromise = null, emR42ReviewPromise =
 let emR42SummaryAt = 0, emR42ReviewAt = 0, emR42MasteryToggleBound = false;
 
 function emR42ResetLocalState() {
+  emR42Eligibility = { status: "not_requested", reviewer: false, items: [], unavailable: false };
+  emR42KidAssurance = { status: "not_started", providerConfigured: false, widgetUrl: "", jurisdiction: "", ageStatus: null, guardianFlowStatus: "unknown", eligibilityVerified: false, unavailable: false };
   emR42Consent = {
     checkedAt: 0, loading: false, enabled: false, decision: "none",
     eligibilityVerified: false, consentAvailable: false, noticeText: "",
@@ -2977,6 +2979,200 @@ async function emR42Invoke(functionName, body, idempotencyKey) {
     throw wrapped;
   }
   return data;
+}
+
+let emR42Eligibility = { status: "not_requested", reviewer: false, items: [], unavailable: false };
+let emR42KidAssurance = { status: "not_started", providerConfigured: false, widgetUrl: "", jurisdiction: "", ageStatus: null, guardianFlowStatus: "unknown", eligibilityVerified: false, unavailable: false };
+async function emR42RefreshKidAssuranceStatus() {
+  if (!isSigned() || emR42IsSupervised()) {
+    emR42KidAssurance = { status: "not_started", providerConfigured: false, widgetUrl: "", jurisdiction: "", ageStatus: null, guardianFlowStatus: "unknown", eligibilityVerified: false, unavailable: false };
+    return emR42KidAssurance;
+  }
+  try {
+    const data = await emR42Invoke("kid-age-assurance", { action: "status" });
+    emR42KidAssurance = {
+      status: String(data.status || "not_started"),
+      providerConfigured: data.provider_configured === true,
+      widgetUrl: typeof data.widget_url === "string" ? data.widget_url : "",
+      jurisdiction: String(data.jurisdiction || ""),
+      ageStatus: data.age_status ? String(data.age_status) : null,
+      guardianFlowStatus: String(data.guardian_flow_status || "unknown"),
+      eligibilityVerified: data.eligibility_verified === true,
+      verifiedAt: data.verified_at || null,
+      unavailable: false
+    };
+  } catch (error) {
+    emR42KidAssurance = { ...emR42KidAssurance, widgetUrl: "", unavailable: true, errorCode: String(error && error.code || "") };
+  }
+  return emR42KidAssurance;
+}
+async function emR42StartKidAssurance(jurisdiction) {
+  const code = String(jurisdiction || "").trim().toUpperCase();
+  if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,3})?$/.test(code)) throw new Error("Enter a valid country or country-region code, such as US-CA or GB.");
+  const data = await emR42Invoke("kid-age-assurance", { action: "start", jurisdiction: code }, crypto.randomUUID());
+  emR42KidAssurance = {
+    ...emR42KidAssurance,
+    status: String(data.status || "created"),
+    providerConfigured: data.provider_configured === true,
+    widgetUrl: typeof data.widget_url === "string" ? data.widget_url : "",
+    jurisdiction: code,
+    unavailable: false
+  };
+  return data;
+}
+async function emR42RefreshEligibilityStatus() {
+  if (!isSigned() || emR42IsSupervised()) {
+    emR42Eligibility = { status: "not_requested", reviewer: false, items: [], unavailable: false };
+    return emR42Eligibility;
+  }
+  try {
+    const status = await emR42Invoke("learning-record-eligibility", { action: "status" });
+    let items = [];
+    if (status.reviewer === true) {
+      const queue = await emR42Invoke("learning-record-eligibility", { action: "queue" });
+      items = Array.isArray(queue.items) ? queue.items : [];
+    }
+    emR42Eligibility = {
+      status: String(status.status || "not_requested"),
+      reviewer: status.reviewer === true,
+      eligibilityVerified: status.eligibility_verified === true,
+      accountType: String(status.account_type || ""),
+      items,
+      unavailable: false
+    };
+  } catch (_) {
+    emR42Eligibility = { status: "unavailable", reviewer: false, items: [], unavailable: true };
+  }
+  return emR42Eligibility;
+}
+async function emR42RequestEligibilityReview() {
+  const result = await emR42Invoke("learning-record-eligibility", { action: "request" }, crypto.randomUUID());
+  await emR42RefreshEligibilityStatus();
+  emR42RenderConsentSettings();
+  return result;
+}
+async function emR42SubmitEligibilityDecision(targetUserId, decision, policyReference, providerReference) {
+  const body = { action: "decide", target_user_id: targetUserId, decision };
+  if (decision === "verified") {
+    body.verification_method = "independent_age_assurance";
+    body.jurisdiction_policy_reference = policyReference;
+    body.verification_reference = providerReference;
+    body.confirmed_minimum_age = true;
+  }
+  const result = await emR42Invoke("learning-record-eligibility", body, crypto.randomUUID());
+  await emR42RefreshConsent(true);
+  return result;
+}
+function emR42RenderEligibilityPanel(host) {
+  const p = panel("Age and family verification", "A separate, secure check before optional learning-record consent");
+  const note = el("div", "notice");
+  const copy = el("span", "small");
+  const state = emR42KidAssurance.status;
+  if (emR42KidAssurance.unavailable) {
+    copy.textContent = "The age-assurance service could not be reached. Ordinary Ask Einstein tutoring remains available; no eligibility or learning-record access was granted.";
+  } else if (!emR42KidAssurance.providerConfigured) {
+    copy.textContent = "The secure age and family verification provider has not been connected to this staging environment yet. No manual approval, self-attestation, or learning-record access can be granted through this panel. Ordinary tutoring remains available.";
+  } else if (state === "created" || state === "pending") {
+    copy.textContent = "The secure verification flow is ready or in progress. Complete the hosted flow below, then use Check status. No learning-record consent is enabled.";
+  } else if (state === "in_challenge") {
+    copy.textContent = "A family or age-assurance challenge is in progress. The learner's access remains limited until the provider confirms the result.";
+  } else if (state === "completed") {
+    copy.textContent = emR42KidAssurance.eligibilityVerified
+      ? "Age eligibility is verified against the configured k-ID product requirements (" + String(emR42KidAssurance.ageStatus || "result available") + "). Optional learning-record collection remains off until a separate, unchecked consent decision is made."
+      : "The provider has completed the flow (" + String(emR42KidAssurance.ageStatus || "result available") + "), but this account has not passed the independent eligibility gate. No learning-record access was granted.";
+  } else if (state === "prohibited" || state === "failed" || state === "expired" || state === "revoked" || state === "refresh_required" || state === "incomplete") {
+    copy.textContent = "The provider flow is not currently approved (" + state.replace(/_/g, " ") + "). No eligibility or learning-record access was granted. Follow the provider's next-step guidance or contact support.";
+  } else {
+    copy.textContent = "Start a secure, provider-hosted age and family verification flow. Einstein Minds does not ask you to type a date of birth or upload identity documents into this form. Ordinary tutoring remains available.";
+  }
+  note.appendChild(copy);
+  p.appendChild(note);
+
+  if (emR42KidAssurance.guardianFlowStatus === "awaiting") {
+    const guardian = el("p", "small muted");
+    guardian.textContent = "A trusted adult response is pending.";
+    p.appendChild(guardian);
+  } else if (emR42KidAssurance.guardianFlowStatus === "approved") {
+    const guardian = el("p", "small muted");
+    guardian.textContent = "The provider has recorded a completed parental-consent challenge. Einstein Minds still applies its separate product policy and consent requirements.";
+    p.appendChild(guardian);
+  } else if (emR42KidAssurance.guardianFlowStatus === "denied") {
+    const guardian = el("p", "small muted");
+    guardian.textContent = "The parental-consent challenge was not approved. No access was granted.";
+    p.appendChild(guardian);
+  }
+
+  if (emR42KidAssurance.widgetUrl && ["created", "pending", "in_challenge"].includes(state)) {
+    const frameWrap = el("div", "notice");
+    frameWrap.style.padding = ".35rem";
+    const frame = el("iframe");
+    frame.src = emR42KidAssurance.widgetUrl;
+    frame.title = "Secure age and family verification";
+    frame.referrerPolicy = "no-referrer";
+    frame.style.display = "block";
+    frame.style.width = "100%";
+    frame.style.minHeight = "540px";
+    frame.style.border = "0";
+    frame.style.borderRadius = "12px";
+    frameWrap.appendChild(frame);
+    p.appendChild(frameWrap);
+  }
+
+  if (emR42KidAssurance.providerConfigured && (!["completed", "prohibited"].includes(state) || !emR42KidAssurance.eligibilityVerified)) {
+    const jurisdiction = el("input");
+    jurisdiction.type = "text";
+    jurisdiction.maxLength = 6;
+    jurisdiction.autocomplete = "country";
+    jurisdiction.autocapitalize = "characters";
+    jurisdiction.spellcheck = false;
+    jurisdiction.placeholder = "Country / region code (for example, US-CA or GB)";
+    jurisdiction.value = emR42KidAssurance.jurisdiction || "";
+    jurisdiction.setAttribute("aria-label", "Country or region for age-assurance rules");
+    jurisdiction.style.width = "100%";
+    jurisdiction.style.marginTop = ".6rem";
+    p.appendChild(jurisdiction);
+
+    const row = el("div", "flexrow");
+    row.style.marginTop = ".6rem";
+    const start = pillBtn(state === "not_started" || state === "failed" || state === "expired" || state === "revoked" || (state === "completed" && !emR42KidAssurance.eligibilityVerified) ? "Start secure age and family check" : "Start a new verification", async () => {
+      start.disabled = true;
+      try {
+        await emR42StartKidAssurance(jurisdiction.value);
+        toast("The secure provider flow is ready. Complete it below; learning-record consent remains separate.", "check");
+      } catch (error) {
+        toast(error.message || "The verification flow could not be started.", "info");
+      } finally {
+        start.disabled = false;
+        emR42RenderConsentSettings();
+      }
+    }, "btn-soft");
+    row.appendChild(start);
+
+    const refresh = pillBtn("Check status", async () => {
+      refresh.disabled = true;
+      try {
+        await emR42RefreshKidAssuranceStatus();
+        emR42RenderConsentSettings();
+      } finally {
+        refresh.disabled = false;
+      }
+    }, "btn-soft");
+    row.appendChild(refresh);
+    p.appendChild(row);
+  } else if (emR42KidAssurance.providerConfigured && state === "completed") {
+    const refresh = pillBtn("Refresh provider result", async () => {
+      refresh.disabled = true;
+      try {
+        await emR42RefreshKidAssuranceStatus();
+        emR42RenderConsentSettings();
+      } finally {
+        refresh.disabled = false;
+      }
+    }, "btn-soft");
+    p.appendChild(refresh);
+  }
+
+  host.appendChild(p);
 }
 function emR42RefreshVisiblePanels() {
   emR42RenderConsentSettings();
@@ -3024,6 +3220,7 @@ async function emR42RefreshConsent(force) {
         policyVersion: typeof data.consent_policy_version === "string" ? data.consent_policy_version : "",
         unavailable: false
       };
+      await emR42RefreshEligibilityStatus();
       if (!emR42Consent.enabled) {
         emR42Summary = null; emR42Review = null;
         emR42SummaryAt = 0; emR42ReviewAt = 0;
@@ -3040,6 +3237,7 @@ async function emR42RefreshConsent(force) {
       };
       emR42Summary = null; emR42Review = null;
       emR42SummaryAt = 0; emR42ReviewAt = 0;
+      await emR42RefreshEligibilityStatus();
       emR42RefreshVisiblePanels();
       return null;
     } finally {
@@ -3120,26 +3318,103 @@ async function emR42ChangeConsent(action) {
   await emR42RefreshConsent(true);
   return data;
 }
+async function emR42DownloadLearningRecord() {
+  if (!emR42Consent.enabled || !isSigned() || emR42IsSupervised()) {
+    throw new Error("Your learning record is not currently available to export.");
+  }
+  const records = [];
+  let offset = 0;
+  let snapshotAt = "";
+  let totalRecords = null;
+  for (let page = 0; page < 400; page += 1) {
+    const data = await emR42Invoke("learning-record", {
+      action: "export",
+      offset,
+      snapshot_at: snapshotAt || undefined
+    });
+    if (!Array.isArray(data.records) || typeof data.snapshot_at !== "string" ||
+        !Number.isInteger(data.total_records) || data.total_records < 0) {
+      throw new Error("The learning-record export was incomplete.");
+    }
+    if (!snapshotAt) {
+      snapshotAt = data.snapshot_at;
+      totalRecords = data.total_records;
+    } else if (data.snapshot_at !== snapshotAt || data.total_records !== totalRecords) {
+      throw new Error("The learning record changed during export. Please retry.");
+    }
+    records.push(...data.records);
+    if (data.next_offset === null) {
+      if (records.length !== totalRecords) throw new Error("The learning-record export did not include every record.");
+      const payload = {
+        export_version: 1,
+        exported_at: new Date().toISOString(),
+        snapshot_at: snapshotAt,
+        total_records: records.length,
+        records
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = "einsteinminds-learning-record-" + new Date().toISOString().slice(0, 10) + ".json";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+      return records.length;
+    }
+    if (!Number.isInteger(data.next_offset) || data.next_offset <= offset || data.next_offset > 100000) {
+      throw new Error("The learning-record export returned an invalid page cursor.");
+    }
+    offset = data.next_offset;
+  }
+  throw new Error("The learning record is too large to export in one operation.");
+}
+async function emR42DeleteLearningRecord() {
+  if (!isSigned() || emR42IsSupervised()) throw new Error("Sign in to manage your own learning record.");
+  const data = await emR42Invoke("learning-record", {
+    action: "delete_record",
+    confirmed: true,
+    confirmation_phrase: "DELETE MY LEARNING RECORD"
+  }, crypto.randomUUID());
+  emR42Summary = null;
+  emR42Review = null;
+  emR42SummaryAt = 0;
+  emR42ReviewAt = 0;
+  await emR42RefreshConsent(true);
+  return data;
+}
 function emR42RenderConsentSettings() {
   const host = $("#r42ConsentSettingsPanel");
   if (!host) return;
   host.replaceChildren();
-  if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised() || emR42Consent.unavailable) return;
+  if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised()) return;
+  if (!emR42Consent.eligibilityVerified || emR42Eligibility.reviewer) emR42RenderEligibilityPanel(host);
+  if (emR42Consent.unavailable) return;
   const currentGrant = emR42Consent.decision === "granted";
-  if (!emR42Consent.enabled && !emR42Consent.consentAvailable && !currentGrant) return;
+  const hasDeletionHistory = emR42Consent.decision === "withdrawn";
+  if (!emR42Consent.enabled && !emR42Consent.consentAvailable && !currentGrant && !hasDeletionHistory) return;
 
   const p = panel("Optional learning record", "A separate, optional learning-history setting");
   if (emR42Consent.enabled) {
     const note = el("div", "notice");
     const copy = el("span");
-    copy.textContent = "Your optional learning record is on. Ordinary Ask Einstein tutoring remains available independently of this setting. You can turn the record off here.";
+    copy.textContent = "Your optional learning record is on. Ordinary Ask Einstein tutoring remains available independently of this setting. You can turn the record off or delete its learning evidence here.";
     note.appendChild(copy); p.appendChild(note);
   } else if (currentGrant) {
     const note = el("div", "notice warn");
     const copy = el("span");
-    copy.textContent = "A previous grant is recorded, but the learning record is not currently active. You can withdraw that grant here.";
+    copy.textContent = "A previous grant is recorded, but the learning record is not currently active. You can withdraw that grant or delete its learning evidence here.";
     note.appendChild(copy); p.appendChild(note);
-  } else {
+  } else if (hasDeletionHistory) {
+    const note = el("div", "notice warn");
+    const copy = el("span");
+    copy.textContent = "You previously turned off the optional learning record. No new evidence is collected. Existing learning evidence can still be deleted here.";
+    note.appendChild(copy); p.appendChild(note);
+  }
+
+  if (!emR42Consent.enabled && !currentGrant && emR42Consent.consentAvailable) {
     const intro = el("p", "small muted");
     intro.textContent = "This feature is optional. Declining it does not limit ordinary tutoring. Independence/support labels are tutor-model assessments from lesson context, not human-verified. Read the current notice before deciding.";
     p.appendChild(intro);
@@ -3178,9 +3453,9 @@ function emR42RenderConsentSettings() {
     p.appendChild(actions);
   }
 
+  const actions = el("div", "flexrow");
+  actions.style.marginTop = ".7rem";
   if (emR42Consent.enabled || currentGrant) {
-    const actions = el("div", "flexrow");
-    actions.style.marginTop = ".7rem";
     const disable = pillBtn("Turn off learning record", () => {
       const body = el("div", "small muted");
       body.textContent = "Turning this off stops future learning-evidence collection and access through this feature. This action does not itself delete existing records.";
@@ -3206,8 +3481,76 @@ function emR42RenderConsentSettings() {
         ]
       });
     }, "btn-soft");
-    actions.appendChild(disable); p.appendChild(actions);
+    actions.appendChild(disable);
   }
+  if (emR42Consent.enabled) {
+    const exportButton = pillBtn("Download learning record", async () => {
+      exportButton.disabled = true;
+      try {
+        const count = await emR42DownloadLearningRecord();
+        toast("Downloaded " + count + " learning-record events.", "check");
+      } catch (error) {
+        toast(error.message || "Your learning record could not be exported.", "info");
+      } finally {
+        exportButton.disabled = false;
+      }
+    }, "btn-soft");
+    actions.appendChild(exportButton);
+  }
+  if (emR42Consent.enabled || currentGrant || hasDeletionHistory) {
+    const deleteButton = pillBtn("Delete learning record", () => {
+      const body = el("div", "small muted");
+      const description = el("p");
+      description.textContent = "This permanently deletes the saved learning-evidence events and assessment sessions for your account. It does not delete your Ask conversations, general workspace, imported files, account, or other Einstein Minds data. Your separate consent/withdrawal decision history remains as a minimal audit record.";
+      const instruction = el("p");
+      instruction.textContent = "Type DELETE MY LEARNING RECORD to confirm.";
+      const phrase = el("input");
+      phrase.type = "text";
+      phrase.autocomplete = "off";
+      phrase.spellcheck = false;
+      phrase.maxLength = 32;
+      phrase.placeholder = "DELETE MY LEARNING RECORD";
+      phrase.setAttribute("aria-label", "Type DELETE MY LEARNING RECORD to confirm deletion");
+      phrase.style.width = "100%";
+      phrase.style.marginTop = ".5rem";
+      body.append(description, instruction, phrase);
+      openModal({
+        title: "Delete learning record",
+        size: "slim",
+        body,
+        foot: [
+          { label: t("common.cancel"), cls: "btn-ghost", onClick: close => close() },
+          "spacer",
+          { label: "Permanently delete", cls: "btn-danger", onClick: async close => {
+            if (phrase.value.trim() !== "DELETE MY LEARNING RECORD") {
+              toast("Enter the exact confirmation phrase to continue.", "info");
+              phrase.focus();
+              return;
+            }
+            deleteButton.disabled = true;
+            try {
+              const result = await emR42DeleteLearningRecord();
+              close();
+              const auditNote = result.consent_audit_retained === true
+                ? " Consent/withdrawal audit history remains separately retained."
+                : "";
+              toast("Deleted " + (Number(result.deleted_evidence_events) || 0) +
+                " learning events and " + (Number(result.deleted_assessment_sessions) || 0) +
+                " assessment sessions." + auditNote, "check");
+            } catch (error) {
+              toast(error.message || "The learning record could not be deleted. Please retry.", "info");
+            } finally {
+              deleteButton.disabled = false;
+              emR42RenderConsentSettings();
+            }
+          } }
+        ]
+      });
+      phrase.focus();
+    }, "btn-danger");
+    actions.appendChild(deleteButton);
+  }
+  if (actions.childNodes.length) p.appendChild(actions);
   host.appendChild(p);
 }
 function emR42BindMasteryToggle() {
@@ -5632,8 +5975,8 @@ function loadHomeMascotImage(asset) {
   if (homeMascotImageLoads[asset]) return homeMascotImageLoads[asset];
   const candidates = [];
   try {
-    candidates.push(new URL("/assets/mascots/" + asset + ".png", location.href).href);
-    candidates.push(new URL("assets/mascots/" + asset + ".png", location.href).href);
+    candidates.push(new URL("https://einsteinminds.com/assets/mascots/" + asset + ".png", location.href).href);
+    candidates.push(new URL("https://einsteinminds.com/assets/mascots/" + asset + ".png", location.href).href);
   } catch (error) {}
   const uniqueCandidates = [...new Set(candidates)];
   const pending = new Promise(resolve => {
@@ -13544,7 +13887,8 @@ function paintSettingsData(host) {
   const consentSlot = el("div"); consentSlot.id = "r42ConsentSettingsPanel";
   host.appendChild(consentSlot);
   if (isSigned() && !emR42IsSupervised()) {
-    void emR42RefreshConsent(true).then(() => emR42RenderConsentSettings());
+    void Promise.all([emR42RefreshConsent(true), emR42RefreshKidAssuranceStatus()])
+      .then(() => emR42RenderConsentSettings());
   }
   const p = panel("set.import", canImport() ? "" : "err.unauthorised");
   const mode = importMode();
