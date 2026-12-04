@@ -258,7 +258,9 @@ async function applyProviderEligibility(db: any, userId: string, row: any, sessi
       requested_account_type: accountType,
       eligibility_policy_version: ELIGIBILITY_POLICY_VERSION,
       eligibility_reference_id: crypto.randomUUID(),
-      verification_method: "independent_age_assurance",
+      verification_method: independentAgeVerified
+        ? "independent_age_assurance"
+        : (ageStatus === "DIGITAL_MINOR" ? "k_id_vpc_age_gate" : "k_id_age_gate_session"),
       jurisdiction_policy_reference: row.jurisdiction_policy_reference,
       verification_reference_sha256: verificationHash,
       reviewer_user_id: null,
