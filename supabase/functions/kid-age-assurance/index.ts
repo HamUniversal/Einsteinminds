@@ -333,12 +333,12 @@ Deno.serve(async (req: Request) => {
       if (!UUID_RE.test(idempotencyKey)) return reply({ error: "A valid Idempotency-Key is required.", code: "IDEMPOTENCY_KEY_REQUIRED" }, 400, origin);
 
       const { data: prior, error: priorError } = await db.from(SESSION_TABLE)
-        .select("id,status,widget_id,created_at")
+        .select("id,status,widget_id,widget_url,created_at")
         .eq("user_id", authUser.id)
         .eq("idempotency_key", idempotencyKey)
         .maybeSingle();
       if (priorError) throw new Error("KID_SESSION_LOOKUP_FAILED");
-      if (prior) return reply({ status: prior.status, already_started: true, resume_by_refresh: true }, 200, origin);
+      if (prior) return reply({ status: prior.status, already_started: true, widget_url: prior.widget_url, resume_by_refresh: true }, 200, origin);
 
       const created = await kidRequest("/widget/generate-e2e-url", {
         method: "POST",
