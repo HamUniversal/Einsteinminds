@@ -1,5 +1,6 @@
 import {
   canGrantEligibility,
+  classifyWidgetChallenge,
   normalizeAgeStatus,
   normalizeJurisdiction,
   normalizeWidgetStatus,
@@ -85,5 +86,28 @@ Deno.test("adult-role eligibility requires independently verified legal-adult st
   }
   if (canGrantEligibility("unknown", "LEGAL_ADULT", true, false, "unknown", true)) {
     throw new Error("Unknown account type must fail closed");
+  }
+});
+
+Deno.test("widget status polling preserves distinct age-assurance and parental-consent states", () => {
+  const agePass = classifyWidgetChallenge("CHALLENGE_AGE_GATE_AGE_ASSURANCE", "PASS");
+  if (!agePass.ageAssuranceChallengeVerified || agePass.guardianFlowStatus !== "unknown") {
+    throw new Error("Independent age challenge PASS must be distinguished from VPC");
+  }
+  const vpcPass = classifyWidgetChallenge("CHALLENGE_PARENTAL_CONSENT", "PASS");
+  if (vpcPass.guardianFlowStatus !== "approved" || vpcPass.ageAssuranceChallengeVerified) {
+    throw new Error("Parental-consent PASS must grant only the VPC state");
+  }
+  const vpcPending = classifyWidgetChallenge("CHALLENGE_PARENTAL_CONSENT", "IN_PROGRESS");
+  if (vpcPending.guardianFlowStatus !== "awaiting" || !vpcPending.pending) {
+    throw new Error("Safe Start must not turn a pending VPC challenge into approval");
+  }
+  const vpcFail = classifyWidgetChallenge("CHALLENGE_PARENTAL_CONSENT", "FAIL");
+  if (vpcFail.guardianFlowStatus !== "denied" || !vpcFail.failed) {
+    throw new Error("A later VPC denial must override a prior widget PASS");
+  }
+  const unknown = classifyWidgetChallenge("UNKNOWN_CHALLENGE", "PASS");
+  if (unknown.guardianFlowStatus !== "unknown" || unknown.ageAssuranceChallengeVerified) {
+    throw new Error("Unknown provider challenge types must fail closed");
   }
 });
