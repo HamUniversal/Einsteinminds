@@ -55,7 +55,14 @@ function providerConfigured() {
 
 function getSupabaseConfig() {
   const url = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ||
+    (() => {
+      try {
+        return String(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default || "");
+      } catch {
+        return "";
+      }
+    })();
   const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ||
     (() => {
       try {
