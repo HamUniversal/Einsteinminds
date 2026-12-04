@@ -256,7 +256,19 @@ for (const phrase of [
   "do not count repetition of the visible answer as independent evidence",
   "finish the solved task without redundant repetition"
 ]) assert.ok(source.slice(r47Start,r47End).includes(phrase), `R47 policy is missing: ${phrase}`);
-assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R47 must be active on every Tutor turn.");
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R48_UNANSWERED_CHECK_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R48 and R47 must be active on every Tutor turn, with the unanswered-check gate first.");
+// R48 strict gate: a question posed to the learner must remain unanswered in that same Tutor turn.
+assert.ok(source.includes("const TUTOR_R48_UNANSWERED_CHECK_RUNTIME = "), "R48 unanswered-check runtime is missing.");
+for (const phrase of [
+  "If your response contains a check question, that check is unanswered",
+  "Do not state its answer, equivalent notation, computed result, simplified result",
+  "Never ask a question and answer that same question in one turn",
+  "A correct intermediate answer permits feedback on that step only",
+  "Never infer permission to reveal an answer merely because it seems obvious"
+]) assert.ok(source.includes(phrase), `R48 core policy is missing: ${phrase}`);
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R48_UNANSWERED_CHECK_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R48 must take priority on every Tutor turn.");
+assert.ok(source.includes("ANSWER-OWNERSHIP GATE — HARD RULE"), "R48 hard rule must be in the core Tutor system prompt.");
+
 
 
 // R43 human interaction engine: universal, bounded, truthful and non-manipulative.
@@ -285,4 +297,4 @@ assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "Existing task-specific output-token budgets must remain unchanged.");
 assert.ok(r43Policy.includes("Do not store inferred emotional states"), "R43 must not persist inferred emotional states.");
 
-console.log("Ask Einstein Tutor R47 validation: answer ownership, non-redundant checks, human interaction, R41 learning design, R37–R40 capabilities, byte parity and platform safeguards passed.");
+console.log("Ask Einstein Tutor R48 validation: strict unanswered-check gate, answer ownership, human interaction, R41 learning design, R37–R40 capabilities, byte parity and platform safeguards passed.");

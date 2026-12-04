@@ -734,7 +734,8 @@ const isR42StagingUiPreview =
       "staging/r44-human-interaction-calibration-20261204",
       "staging/r45-core-tutor-empathy-20261204",
       "staging/r46-empathy-output-guard-20261204",
-      "staging/r47-answer-ownership-20261204"
+      "staging/r47-answer-ownership-20261204",
+      "staging/r48-no-premature-answer-20261204"
     ].includes(process.env.GITHUB_HEAD_REF) &&
     process.env.GITHUB_BASE_REF === "staging/r42-privacy-ui-preview-20261204") ||
   (process.env.GITHUB_EVENT_NAME === "push" &&
@@ -748,7 +749,8 @@ const isR42StagingUiPreview =
       "refs/heads/staging/r44-human-interaction-calibration-20261204",
       "refs/heads/staging/r45-core-tutor-empathy-20261204",
       "refs/heads/staging/r46-empathy-output-guard-20261204",
-      "refs/heads/staging/r47-answer-ownership-20261204"
+      "refs/heads/staging/r47-answer-ownership-20261204",
+      "refs/heads/staging/r48-no-premature-answer-20261204"
     ].includes(process.env.GITHUB_REF));
 const expectedR42Flag = isR42StagingUiPreview ? "true" : "false";
 assert.ok(
