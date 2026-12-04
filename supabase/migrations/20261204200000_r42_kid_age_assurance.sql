@@ -60,6 +60,7 @@ comment on table public.kid_age_assurance_events is
   'Append-only minimal k-ID webhook audit. Only opaque event/session/widget UUIDs and coarse event status are stored.';
 ),
   age_assurance_required boolean not null default false,
+  age_assurance_challenge_verified boolean not null default false,
   jurisdiction_policy_reference text not null,
   status text not null default 'created'
     check (status in ('created','pending','in_challenge','completed','prohibited','failed','expired','revoked','refresh_required','incomplete')),
