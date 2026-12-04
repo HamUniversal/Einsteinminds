@@ -101,6 +101,9 @@ async function kidRequest(path: string, init: RequestInit = {}) {
     throw new Error("KID_PROVIDER_INVALID_RESPONSE");
   }
   if (!response.ok) {
+    if (path.startsWith("/session/get") && response.status === 400 && data?.error === "NOT_FOUND") {
+      throw new Error("KID_SESSION_NOT_FOUND");
+    }
     console.error("k-ID API request failed.", { status: response.status, code: String(data?.error || "PROVIDER_ERROR").slice(0, 80) });
     throw new Error("KID_PROVIDER_REQUEST_FAILED");
   }
@@ -119,7 +122,7 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
     .limit(1)
     .maybeSingle();
   if (error) throw new Error("KID_SESSION_LOOKUP_FAILED");
-  if (!row) return reply({ status: "not_started", age_status: null, guardian_flow_status: "unknown" }, 200, origin);
+  if (!row) return reply({ status: "not_started", age_status: null, guardian_flow_status: "unknown", provider_configured: providerConfigured() }, 200, origin);
   if (!providerConfigured()) {
     return reply({
       status: row.status,
@@ -132,7 +135,7 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
   }
 
   const lastPoll = row.last_provider_poll_at ? Date.parse(row.last_provider_poll_at) : 0;
-  if (Number.isFinite(lastPoll) && Date.now() - lastPoll < 15000) {
+  if (Number.isFinite(lastPoll) && Date.now() - lastPoll < 30000) {
     return reply({
       status: row.status,
       age_status: row.age_status,
@@ -160,7 +163,21 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
   else if (widgetStatus === "PASS") {
     const sessionId = cleanString(widget?.sessionId, 64);
     if (!UUID_RE.test(sessionId)) throw new Error("KID_PROVIDER_SESSION_MISSING");
-    const session = await kidRequest("/session/get?sessionId=" + encodeURIComponent(sessionId));
+    let session: any;
+    try {
+      session = await kidRequest("/session/get?sessionId=" + encodeURIComponent(sessionId));
+    } catch (error) {
+      if (error instanceof Error && error.message === "KID_SESSION_NOT_FOUND") {
+        patch.status = "revoked";
+        patch.age_status = null;
+        patch.session_id = null;
+        patch.guardian_flow_status = "unknown";
+        const { error: deleteError } = await db.from(SESSION_TABLE).update(patch).eq("id", row.id);
+        if (deleteError) throw new Error("KID_SESSION_UPDATE_FAILED");
+        return reply({ status: "revoked", age_status: null, guardian_flow_status: "unknown", jurisdiction: row.jurisdiction, verified_at: null, provider_configured: true }, 200, origin);
+      }
+      throw error;
+    }
     const ageStatus = normalizeAgeStatus(session?.ageStatus);
     if (session?.status !== "ACTIVE" || !ageStatus) {
       patch.status = "incomplete";
@@ -171,10 +188,6 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
       patch.verified_at = new Date().toISOString();
       if (ageStatus === "LEGAL_ADULT") {
         patch.guardian_flow_status = "not_required";
-      } else if (row.guardian_flow_status !== "approved" && row.guardian_flow_status !== "denied") {
-        // "completed" means the provider's configured end-to-end flow completed.
-        // Do not infer a separate guardian identity or claim legal consent.
-        patch.guardian_flow_status = "completed";
       }
     }
   }
@@ -218,7 +231,7 @@ async function handleWebhook(req: Request) {
   const widgetId = UUID_RE.test(cleanString(data?.widgetId, 64)) ? cleanString(data.widgetId, 64) : null;
   const sessionId = UUID_RE.test(cleanString(data?.sessionId, 64))
     ? cleanString(data.sessionId, 64)
-    : (eventType === "Session.Delete" ? providerEventId : null);
+    : ((eventType === "Session.Delete" || eventType === "Session.ChangePermissions") ? providerEventId : null);
 
   let query = db.from(SESSION_TABLE).select("id,user_id,widget_id,session_id,guardian_flow_status");
   if (widgetId) query = query.eq("widget_id", widgetId);
@@ -245,7 +258,7 @@ async function handleWebhook(req: Request) {
     updated_at: new Date().toISOString(),
   };
 
-  if (eventType === "Challenge.StateChange" && data?.type === "CHALLENGE_PARENTAL_CONSENT") {
+  if (eventType === "Challenge.StateChange") {
     if (providerStatus === "PASS") patch.guardian_flow_status = "approved";
     else if (providerStatus === "FAIL") {
       patch.guardian_flow_status = "denied";
@@ -255,6 +268,9 @@ async function handleWebhook(req: Request) {
       patch.status = "in_challenge";
     }
     if (sessionId) patch.session_id = sessionId;
+  } else if (eventType === "Session.ChangePermissions") {
+    patch.status = "refresh_required";
+    patch.last_provider_poll_at = null;
   } else if (eventType === "Session.Delete") {
     patch.status = "revoked";
     patch.age_status = null;
@@ -325,7 +341,7 @@ Deno.serve(async (req: Request) => {
         method: "POST",
         body: JSON.stringify({ jurisdiction }),
       });
-      const widgetId = cleanString(created?.widgetId, 64);
+      const widgetId = cleanString(created?.id, 64);
       const widgetUrl = trustedWidgetUrl(created?.url);
       if (!UUID_RE.test(widgetId) || !widgetUrl) throw new Error("KID_PROVIDER_INVALID_WIDGET");
       const { error: insertError } = await db.from(SESSION_TABLE).insert({
