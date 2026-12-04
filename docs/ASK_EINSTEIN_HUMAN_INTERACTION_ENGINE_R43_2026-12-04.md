@@ -122,3 +122,24 @@ Use these skills only when requested or directly useful. Explain limits and unce
 10. Automated validation confirms R43 prompt requirements, compact size, unchanged token budgets and exact byte parity of the two function files.
 11. Staging CI passes before changes are merged into the existing staging preview branch.
 12. Production remains unchanged.
+
+
+## R43.1 interaction calibration — 2026-12-04
+
+The first live staging fraction lesson showed two concrete weaknesses: Einstein did not acknowledge the learner's explicit statement that they were frustrated, and its first check question was repeated in a second sentence. Later feedback also relied on generic openers such as “Great” and “Exactly” rather than consistently identifying the learner's reasoning.
+
+R43.1 adds three concise runtime rules:
+
+1. **Acknowledge explicit feelings first.** When a learner directly names frustration, worry, confusion or overwhelm, briefly acknowledge it in the first sentence before teaching. Do not minimize the feeling, ask an unnecessary emotional check-in, or delay the actual help. When frustration affects learning, reduce the task to one smaller step or change the explanation.
+2. **Make encouragement evidence-based.** When an answer is correct, identify the specific reasoning or strategy that worked. Keep appreciation proportionate and vary the wording; avoid repeating generic praise openers on consecutive turns.
+3. **Ask once, then wait.** An interactive lesson should contain one clear check question. Do not repeat the same question in a second sentence, italicized line or paraphrase.
+
+These rules do not require emotional language when no relevant cue is present. They do not change the curriculum, mathematical content, Tutor/Agent routing, IPO model, learning records, EM_STATE, output budgets beyond the small prompt addition, provider calls, quotas, database schema or production deployment.
+
+### R43.1 acceptance checks
+
+- A learner who says “I'm frustrated” receives a brief acknowledgement before the next teaching step.
+- The acknowledgement is calm and respectful, not “don't worry,” forced cheerfulness or a claim that the AI feels the learner's emotion.
+- A correct fraction response receives feedback tied to the learner's actual reasoning, not empty praise alone.
+- A lesson turn asks one unambiguous check question exactly once and then waits.
+- A simple factual or Agent-mode request remains direct and is not turned into an emotional interview.
