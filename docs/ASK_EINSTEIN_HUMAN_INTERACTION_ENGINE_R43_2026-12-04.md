@@ -143,3 +143,16 @@ These rules do not require emotional language when no relevant cue is present. T
 - A correct fraction response receives feedback tied to the learner's actual reasoning, not empty praise alone.
 - A lesson turn asks one unambiguous check question exactly once and then waits.
 - A simple factual or Agent-mode request remains direct and is not turned into an emotional interview.
+
+
+## R45 core tutoring priority — 2026-12-04
+
+The next staging lesson confirmed that R43.1's general instruction to acknowledge human context was not sufficiently forceful in actual tutoring output. Einstein used a useful pizza analogy but omitted the learner's explicit statement of frustration. It also asked a compound check requesting both a slice count and an explanation of the denominator.
+
+R45 moves these two requirements into the core system teaching contract, ahead of the existing adaptive tutor rules:
+
+1. **Explicit emotion first:** when the learner's latest message explicitly states frustration, worry, confusion or overwhelm, the first learner-facing sentence must briefly acknowledge it before any teaching, praise, correction or transition. Continue the learning task immediately after the acknowledgement; do not interrogate the learner about feelings.
+2. **One response target:** each interactive lesson check must request one answer only. Questions such as “How many slices are there, and what does that tell you about the denominator?” are prohibited because they ask for two deliverables. Ask one now and reserve any related second check for a later turn.
+3. **No question duplication:** do not restate the check in a second line, italicized prompt or “Your answer” sentence. Ask once, then wait.
+
+The R45 acceptance tests are embedded in `scripts/validate-tutor.mjs`. The two Edge Function source copies remain byte-identical. No database, EM_STATE, learner profile, frontend, authentication, routing, quotas, provider selection or output-token-budget changes are intended. Staging only; production remains untouched.
