@@ -256,7 +256,7 @@ for (const phrase of [
   "do not count repetition of the visible answer as independent evidence",
   "finish the solved task without redundant repetition"
 ]) assert.ok(source.slice(r47Start,r47End).includes(phrase), `R47 policy is missing: ${phrase}`);
-assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R47 must be active on every Tutor turn.");
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R48_UNANSWERED_CHECK_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R48 and R47 must be active on every Tutor turn, with the unanswered-check gate first.");
 // R48 strict gate: a question posed to the learner must remain unanswered in that same Tutor turn.
 assert.ok(source.includes("const TUTOR_R48_UNANSWERED_CHECK_RUNTIME = "), "R48 unanswered-check runtime is missing.");
 for (const phrase of [
