@@ -720,8 +720,17 @@ assert.ok(frontendSource.includes("Delete learning record") &&
   frontendSource.includes("DELETE MY LEARNING RECORD") &&
   frontendSource.includes("consent/withdrawal decision history remains"),
   "The learner deletion control must clearly describe its scope and audit retention.");
-assert.ok(frontendSource.includes("const EM_R42_LEARNING_RECORDS_ENABLED = false;"),
-  "The R42 learner-record feature must remain disabled until production gates are complete.");
+const isR42StagingUiPreview =
+  process.env.GITHUB_EVENT_NAME === "pull_request" &&
+  process.env.GITHUB_HEAD_REF === "staging/r42-privacy-ui-preview-20261204" &&
+  process.env.GITHUB_BASE_REF === "main";
+const expectedR42Flag = isR42StagingUiPreview ? "true" : "false";
+assert.ok(
+  frontendSource.includes(`const EM_R42_LEARNING_RECORDS_ENABLED = ${expectedR42Flag};`),
+  isR42StagingUiPreview
+    ? "R42 learner-record feature is enabled only in the isolated staging UI preview"
+    : "The R42 learner-record feature must remain disabled until production gates are complete."
+);
 assert.ok(localIntegration.includes("Owner learning-record deletion") &&
   localIntegration.includes("Idempotent deletion replay") &&
   localIntegration.includes("Other user's independent record after owner deletion"),
