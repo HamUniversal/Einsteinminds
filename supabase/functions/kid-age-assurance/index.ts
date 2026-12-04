@@ -11,6 +11,7 @@ import {
 const PROJECT_URL = "https://ndbqwonnbxhrcgzhnulb.supabase.co";
 const SESSION_TABLE = "kid_age_assurance_sessions";
 const EVENT_TABLE = "kid_age_assurance_events";
+const REVOCATION_TABLE = "kid_age_assurance_revocations";
 const ELIGIBILITY_TABLE = "learning_record_eligibility_events";
 const ELIGIBILITY_POLICY_VERSION = "r42-eligibility-v1";
 const ACCOUNT_TYPES = new Set(["learner_minimum_age", "adult_role_minimum_age"]);
@@ -210,6 +211,25 @@ async function applyProviderEligibility(db: any, userId: string, row: any, sessi
   // For adult-role eligibility, hash the independent verification ID. For learner
   // accounts relying on a completed VPC/age-gate session, hash the opaque session ID.
   const evidenceId = independentAgeVerified ? cleanString(row.verification_id, 64) : sessionId;
+  if (independentAgeVerified) {
+    const { data: revoked, error: revokeLookupError } = await db.from(REVOCATION_TABLE)
+      .select("verification_id")
+      .eq("verification_id", evidenceId)
+      .maybeSingle();
+    if (revokeLookupError) throw new Error("KID_REVOCATION_STATUS_LOOKUP_FAILED");
+    if (revoked) {
+      await revokeProviderEligibility(db, userId);
+      const { error: sessionRevokeError } = await db.from(SESSION_TABLE).update({
+        status: "refresh_required",
+        age_assurance_challenge_verified: false,
+        verification_id: null,
+        last_provider_poll_at: null,
+        updated_at: new Date().toISOString(),
+      }).eq("id", row.id);
+      if (sessionRevokeError) throw new Error("KID_REVOCATION_SESSION_UPDATE_FAILED");
+      return false;
+    }
+  }
   const verificationHash = await sha256Hex(evidenceId);
   if (trustedEligibilityUser(user) && user.app_metadata?.account_type === accountType) {
     if (user.app_metadata?.learning_record_eligibility_source !== "kid" ||
@@ -479,6 +499,17 @@ async function handleWebhook(req: Request) {
     for (const item of verifications) {
       const verificationId = cleanString(item?.id, 64);
       if (!UUID_RE.test(verificationId)) continue;
+      const suppliedReason = cleanString(item?.reason, 80);
+      const reason = suppliedReason === "fraudulent-activity-detected" || suppliedReason === "provider-reported-error"
+        ? suppliedReason
+        : "provider-reported-error";
+      // Save the revocation even when its session webhook/mapping has not arrived yet.
+      const { error: pendingError } = await db.from(REVOCATION_TABLE).upsert({
+        verification_id: verificationId,
+        reason,
+      }, { onConflict: "verification_id", ignoreDuplicates: true });
+      if (pendingError) throw new Error("KID_VERIFICATION_REVOCATION_PENDING_WRITE_FAILED");
+
       const { data: row, error } = await db.from(SESSION_TABLE)
         .select("id,user_id,widget_id,session_id,verification_id")
         .eq("verification_id", verificationId)
@@ -511,7 +542,7 @@ async function handleWebhook(req: Request) {
       if (updateError) throw new Error("KID_VERIFICATION_REVOCATION_UPDATE_FAILED");
       matched += 1;
     }
-    return reply({ received: true, matched, event_type: eventType }, 200);
+    return reply({ received: true, matched, pending: verifications.length - matched, event_type: eventType }, 200);
   }
 
   const providerEventId = cleanString(data?.id, 64);
