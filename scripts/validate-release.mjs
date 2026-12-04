@@ -25,9 +25,11 @@ const root = fs.existsSync("index.html") ? fs.readFileSync("index.html", "utf8")
 const classic = fs.existsSync("classic/index.html") ? fs.readFileSync("classic/index.html", "utf8") : "";
 const htaccess = fs.existsSync(".htaccess") ? fs.readFileSync(".htaccess", "utf8") : "";
 const isR42StagingUiPreview =
-  process.env.GITHUB_EVENT_NAME === "pull_request" &&
-  process.env.GITHUB_HEAD_REF === "staging/r42-privacy-ui-preview-20261204" &&
-  process.env.GITHUB_BASE_REF === "main";
+  (process.env.GITHUB_EVENT_NAME === "pull_request" &&
+    process.env.GITHUB_HEAD_REF === "staging/r42-privacy-ui-preview-20261204" &&
+    process.env.GITHUB_BASE_REF === "main") ||
+  (process.env.GITHUB_EVENT_NAME === "push" &&
+    process.env.GITHUB_REF === "refs/heads/staging/r42-eligibility-verification-20261204");
 const expectedSupabaseProjectUrl = isR42StagingUiPreview
   ? "https://ndbqwonnbxhrcgzhnulb.supabase.co"
   : "https://fxxjainrhtdezyzbqynn.supabase.co";
@@ -56,7 +58,7 @@ if (/service_role|SUPABASE_SERVICE_ROLE_KEY|sb_secret_[A-Za-z0-9_-]+/i.test(root
 else pass.push("No service-role/secret-key marker in browser HTML");
 const r42Flag = root.match(/const EM_R42_LEARNING_RECORDS_ENABLED = (true|false);/);
 
-if (isR42StagingUiPreview) {
+if (process.env.GITHUB_EVENT_NAME === "pull_request" && process.env.GITHUB_HEAD_REF === "staging/r42-privacy-ui-preview-20261204" && isR42StagingUiPreview) {
   const previewOrigin = "https://deploy-preview-42--einsteinminds.netlify.app";
   const previewCorsFiles = [
     "supabase/functions/agent/index.ts",
