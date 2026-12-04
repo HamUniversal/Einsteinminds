@@ -52,13 +52,38 @@ Deno.test("verifies timestamped HMAC-SHA256 webhook signatures", async () => {
   if (await verifyWebhookSignature(body, String(Number(timestamp) - 900), signature, secret)) throw new Error("Stale signature must fail");
 });
 
-Deno.test("grants eligibility only for active independent-age assurance and valid account types", () => {
-  if (canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", true, false)) throw new Error("A digital minor requires provider-confirmed guardian consent");
-  if (!canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", true, false, "approved")) throw new Error("A digital minor may pass after the guardian challenge is approved");
-  if (!canGrantEligibility("learner_minimum_age", "LEGAL_ADULT", true, false)) throw new Error("Adult learner status should pass");
-  if (!canGrantEligibility("adult_role_minimum_age", "LEGAL_ADULT", true, false)) throw new Error("Adult role must require legal-adult status");
-  if (canGrantEligibility("adult_role_minimum_age", "DIGITAL_YOUTH", true, false)) throw new Error("A youth cannot be approved for an adult role");
-  if (canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", false, false)) throw new Error("Age assurance policy must be enabled");
-  if (canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", true, true)) throw new Error("Supervised accounts cannot use the independent path");
-  if (canGrantEligibility("unknown", "LEGAL_ADULT", true, false)) throw new Error("Unknown account type must fail closed");
+Deno.test("learner eligibility follows the completed k-ID session and VPC result", () => {
+  if (!canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", true, false, "approved", false)) {
+    throw new Error("A learner below digital-consent age may qualify after trusted-adult VPC");
+  }
+  if (canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", true, false, "unknown", false)) {
+    throw new Error("A digital minor without trusted-adult approval must fail closed");
+  }
+  if (!canGrantEligibility("learner_minimum_age", "DIGITAL_YOUTH", true, false, "unknown", false)) {
+    throw new Error("A digital youth may qualify through the provider's completed age-gate session");
+  }
+  if (!canGrantEligibility("learner_minimum_age", "LEGAL_ADULT", true, false, "unknown", false)) {
+    throw new Error("An adult learner may qualify through the provider's completed session");
+  }
+  if (canGrantEligibility("learner_minimum_age", "DIGITAL_YOUTH", false, false, "unknown", false)) {
+    throw new Error("An inactive provider session must fail closed");
+  }
+  if (canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", true, true, "approved", false)) {
+    throw new Error("Parent-managed accounts cannot use the independent learner path");
+  }
+});
+
+Deno.test("adult-role eligibility requires independently verified legal-adult status", () => {
+  if (!canGrantEligibility("adult_role_minimum_age", "LEGAL_ADULT", true, false, "unknown", true)) {
+    throw new Error("An independently age-verified legal adult may qualify");
+  }
+  if (canGrantEligibility("adult_role_minimum_age", "LEGAL_ADULT", true, false, "unknown", false)) {
+    throw new Error("A self-declared legal adult must not qualify for an adult role");
+  }
+  if (canGrantEligibility("adult_role_minimum_age", "DIGITAL_YOUTH", true, false, "approved", true)) {
+    throw new Error("A youth must not qualify for an adult role even with guardian consent");
+  }
+  if (canGrantEligibility("unknown", "LEGAL_ADULT", true, false, "unknown", true)) {
+    throw new Error("Unknown account type must fail closed");
+  }
 });
