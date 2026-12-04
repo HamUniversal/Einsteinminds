@@ -40,5 +40,7 @@ jobs:
         run: node scripts/validate-mascots.mjs
       - name: Validate Ask Einstein Tutor regression safeguards
         run: node scripts/validate-tutor.mjs
+      - name: Test request-local Tutor emotion acknowledgement guard
+        run: deno test --no-check supabase/functions/_shared/tutor-interaction.test.ts
       - name: Validate R42 learning-record controls
         run: node scripts/validate-learning-record.mjs
