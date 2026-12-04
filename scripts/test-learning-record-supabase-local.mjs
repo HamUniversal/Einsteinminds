@@ -416,7 +416,106 @@ async function verifyAssessmentRpcLifecycle(user, supported) {
 }
 
 await verifyAssessmentRpcLifecycle(owner, false);
+
 await verifyAssessmentRpcLifecycle(owner, true);
+
+// Owner-requested deletion remains available after consent withdrawal/regrant,
+// but requires an exact confirmation, rejects client-supplied owner IDs, blocks
+// future collection first, and removes only this learner's evidence/session rows.
+const ownerEvidenceBeforeDelete = await jsonRequest(
+  "/rest/v1/learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(owner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+const ownerSessionsBeforeDelete = await jsonRequest(
+  "/rest/v1/learning_assessment_sessions?select=id&user_id=eq." + encodeURIComponent(owner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assertHttp(ownerEvidenceBeforeDelete, 200, "Owner evidence before deletion");
+assertHttp(ownerSessionsBeforeDelete, 200, "Owner assessment sessions before deletion");
+assert.ok(ownerEvidenceBeforeDelete.data.length >= 6, "Deletion fixture must contain multiple learner evidence events.");
+assert.ok(ownerSessionsBeforeDelete.data.length >= 2, "Deletion fixture must contain completed assessment sessions.");
+
+const invalidDelete = await invoke("learning-record", owner, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE THE WRONG THING",
+}, randomUUID());
+assertHttp(invalidDelete, 400, "Deletion without the exact confirmation phrase");
+assert.equal(invalidDelete.data.code, "DELETE_CONFIRMATION_REQUIRED");
+
+const forgedDelete = await invoke("learning-record", owner, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE MY LEARNING RECORD",
+  user_id: other.id,
+}, randomUUID());
+assertHttp(forgedDelete, 400, "Deletion with a client-supplied owner ID");
+assert.equal(forgedDelete.data.code, "INVALID_REQUEST_FIELDS");
+
+const otherEvidenceBeforeDelete = await jsonRequest(
+  "/rest/v1/learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(other.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assertHttp(otherEvidenceBeforeDelete, 200, "Other user's evidence before owner deletion");
+
+const deletionKey = randomUUID();
+const deletedOwnerRecord = await invoke("learning-record", owner, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE MY LEARNING RECORD",
+}, deletionKey);
+assertHttp(deletedOwnerRecord, 200, "Owner learning-record deletion");
+assert.equal(deletedOwnerRecord.data.future_collection_disabled, true);
+assert.equal(deletedOwnerRecord.data.deleted_evidence_events, ownerEvidenceBeforeDelete.data.length);
+assert.equal(deletedOwnerRecord.data.deleted_assessment_sessions, ownerSessionsBeforeDelete.data.length);
+assert.equal(deletedOwnerRecord.data.consent_audit_retained, true);
+
+const ownerEvidenceAfterDelete = await jsonRequest(
+  "/rest/v1/learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(owner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+const ownerSessionsAfterDelete = await jsonRequest(
+  "/rest/v1/learning_assessment_sessions?select=id&user_id=eq." + encodeURIComponent(owner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assertHttp(ownerEvidenceAfterDelete, 200, "Owner evidence after deletion");
+assertHttp(ownerSessionsAfterDelete, 200, "Owner assessment sessions after deletion");
+assert.deepEqual(ownerEvidenceAfterDelete.data, [], "Deletion must remove all owner learning evidence.");
+assert.deepEqual(ownerSessionsAfterDelete.data, [], "Deletion must remove all owner assessment sessions.");
+
+const ownerConsentAfterDelete = await jsonRequest(
+  "/rest/v1/learning_record_consent_events?select=decision,event_sequence&user_id=eq." +
+    encodeURIComponent(owner.id) + "&order=event_sequence.desc&limit=1",
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assertHttp(ownerConsentAfterDelete, 200, "Owner consent audit after deletion");
+assert.equal(ownerConsentAfterDelete.data[0]?.decision, "withdrawn",
+  "Deletion must preserve the append-only consent audit and record withdrawal.");
+
+const ownerRecordAfterDelete = await learnerRecord(owner, "summary");
+assertHttp(ownerRecordAfterDelete, 403, "Learning-record read after deletion");
+assert.equal(ownerRecordAfterDelete.data.code, "LEARNING_RECORD_NOT_ENABLED");
+
+const replayedDeletion = await invoke("learning-record", owner, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE MY LEARNING RECORD",
+}, deletionKey);
+assertHttp(replayedDeletion, 200, "Idempotent deletion replay");
+assert.equal(replayedDeletion.data.deleted_evidence_events, 0);
+assert.equal(replayedDeletion.data.deleted_assessment_sessions, 0);
+assert.equal(replayedDeletion.data.consent_audit_retained, true);
+
+const otherEvidenceAfterDelete = await jsonRequest(
+  "/rest/v1/learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(other.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assertHttp(otherEvidenceAfterDelete, 200, "Other user's evidence after owner deletion");
+assert.equal(otherEvidenceAfterDelete.data.length, otherEvidenceBeforeDelete.data.length,
+  "Deleting one learner's data must not touch another learner's evidence.");
+const otherStillEnabledAfterDelete = await learnerRecord(other, "summary");
+assertHttp(otherStillEnabledAfterDelete, 200, "Other user's independent record after owner deletion");
+
 
 // Exercise the actual Agent Edge Function with isolated Auth/JWT, consent,
 // assessment RPCs and a CI-only OpenAI-compatible mock provider.

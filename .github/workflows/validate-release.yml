@@ -3,7 +3,9 @@ on:
   pull_request:
     branches: [main, feature/ask-einstein-r42-learning-intelligence]
   push:
-    branches: [hardening/r42-function-execute-defaults]
+    branches:
+      - hardening/r42-function-execute-defaults
+      - feature/r42-privacy-lifecycle-20261204
   workflow_dispatch:
 
 permissions:

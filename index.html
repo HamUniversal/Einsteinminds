@@ -3120,26 +3120,101 @@ async function emR42ChangeConsent(action) {
   await emR42RefreshConsent(true);
   return data;
 }
+async function emR42DownloadLearningRecord() {
+  if (!emR42Consent.enabled || !isSigned() || emR42IsSupervised()) {
+    throw new Error("Your learning record is not currently available to export.");
+  }
+  const records = [];
+  let offset = 0;
+  let snapshotAt = "";
+  let totalRecords = null;
+  for (let page = 0; page < 400; page += 1) {
+    const data = await emR42Invoke("learning-record", {
+      action: "export",
+      offset,
+      snapshot_at: snapshotAt || undefined
+    });
+    if (!Array.isArray(data.records) || typeof data.snapshot_at !== "string" ||
+        !Number.isInteger(data.total_records) || data.total_records < 0) {
+      throw new Error("The learning-record export was incomplete.");
+    }
+    if (!snapshotAt) {
+      snapshotAt = data.snapshot_at;
+      totalRecords = data.total_records;
+    } else if (data.snapshot_at !== snapshotAt || data.total_records !== totalRecords) {
+      throw new Error("The learning record changed during export. Please retry.");
+    }
+    records.push(...data.records);
+    if (data.next_offset === null) {
+      if (records.length !== totalRecords) throw new Error("The learning-record export did not include every record.");
+      const payload = {
+        export_version: 1,
+        exported_at: new Date().toISOString(),
+        snapshot_at: snapshotAt,
+        total_records: records.length,
+        records
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = "einsteinminds-learning-record-" + new Date().toISOString().slice(0, 10) + ".json";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+      return records.length;
+    }
+    if (!Number.isInteger(data.next_offset) || data.next_offset <= offset || data.next_offset > 100000) {
+      throw new Error("The learning-record export returned an invalid page cursor.");
+    }
+    offset = data.next_offset;
+  }
+  throw new Error("The learning record is too large to export in one operation.");
+}
+async function emR42DeleteLearningRecord() {
+  if (!isSigned() || emR42IsSupervised()) throw new Error("Sign in to manage your own learning record.");
+  const data = await emR42Invoke("learning-record", {
+    action: "delete_record",
+    confirmed: true,
+    confirmation_phrase: "DELETE MY LEARNING RECORD"
+  }, crypto.randomUUID());
+  emR42Summary = null;
+  emR42Review = null;
+  emR42SummaryAt = 0;
+  emR42ReviewAt = 0;
+  await emR42RefreshConsent(true);
+  return data;
+}
 function emR42RenderConsentSettings() {
   const host = $("#r42ConsentSettingsPanel");
   if (!host) return;
   host.replaceChildren();
   if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised() || emR42Consent.unavailable) return;
   const currentGrant = emR42Consent.decision === "granted";
-  if (!emR42Consent.enabled && !emR42Consent.consentAvailable && !currentGrant) return;
+  const hasDeletionHistory = emR42Consent.decision === "withdrawn";
+  if (!emR42Consent.enabled && !emR42Consent.consentAvailable && !currentGrant && !hasDeletionHistory) return;
 
   const p = panel("Optional learning record", "A separate, optional learning-history setting");
   if (emR42Consent.enabled) {
     const note = el("div", "notice");
     const copy = el("span");
-    copy.textContent = "Your optional learning record is on. Ordinary Ask Einstein tutoring remains available independently of this setting. You can turn the record off here.";
+    copy.textContent = "Your optional learning record is on. Ordinary Ask Einstein tutoring remains available independently of this setting. You can turn the record off or delete its learning evidence here.";
     note.appendChild(copy); p.appendChild(note);
   } else if (currentGrant) {
     const note = el("div", "notice warn");
     const copy = el("span");
-    copy.textContent = "A previous grant is recorded, but the learning record is not currently active. You can withdraw that grant here.";
+    copy.textContent = "A previous grant is recorded, but the learning record is not currently active. You can withdraw that grant or delete its learning evidence here.";
     note.appendChild(copy); p.appendChild(note);
-  } else {
+  } else if (hasDeletionHistory) {
+    const note = el("div", "notice warn");
+    const copy = el("span");
+    copy.textContent = "You previously turned off the optional learning record. No new evidence is collected. Existing learning evidence can still be deleted here.";
+    note.appendChild(copy); p.appendChild(note);
+  }
+
+  if (!emR42Consent.enabled && !currentGrant && emR42Consent.consentAvailable) {
     const intro = el("p", "small muted");
     intro.textContent = "This feature is optional. Declining it does not limit ordinary tutoring. Independence/support labels are tutor-model assessments from lesson context, not human-verified. Read the current notice before deciding.";
     p.appendChild(intro);
@@ -3178,9 +3253,9 @@ function emR42RenderConsentSettings() {
     p.appendChild(actions);
   }
 
+  const actions = el("div", "flexrow");
+  actions.style.marginTop = ".7rem";
   if (emR42Consent.enabled || currentGrant) {
-    const actions = el("div", "flexrow");
-    actions.style.marginTop = ".7rem";
     const disable = pillBtn("Turn off learning record", () => {
       const body = el("div", "small muted");
       body.textContent = "Turning this off stops future learning-evidence collection and access through this feature. This action does not itself delete existing records.";
@@ -3206,8 +3281,76 @@ function emR42RenderConsentSettings() {
         ]
       });
     }, "btn-soft");
-    actions.appendChild(disable); p.appendChild(actions);
+    actions.appendChild(disable);
   }
+  if (emR42Consent.enabled) {
+    const exportButton = pillBtn("Download learning record", async () => {
+      exportButton.disabled = true;
+      try {
+        const count = await emR42DownloadLearningRecord();
+        toast("Downloaded " + count + " learning-record events.", "check");
+      } catch (error) {
+        toast(error.message || "Your learning record could not be exported.", "info");
+      } finally {
+        exportButton.disabled = false;
+      }
+    }, "btn-soft");
+    actions.appendChild(exportButton);
+  }
+  if (emR42Consent.enabled || currentGrant || hasDeletionHistory) {
+    const deleteButton = pillBtn("Delete learning record", () => {
+      const body = el("div", "small muted");
+      const description = el("p");
+      description.textContent = "This permanently deletes the saved learning-evidence events and assessment sessions for your account. It does not delete your Ask conversations, general workspace, imported files, account, or other Einstein Minds data. Your separate consent/withdrawal decision history remains as a minimal audit record.";
+      const instruction = el("p");
+      instruction.textContent = "Type DELETE MY LEARNING RECORD to confirm.";
+      const phrase = el("input");
+      phrase.type = "text";
+      phrase.autocomplete = "off";
+      phrase.spellcheck = false;
+      phrase.maxLength = 32;
+      phrase.placeholder = "DELETE MY LEARNING RECORD";
+      phrase.setAttribute("aria-label", "Type DELETE MY LEARNING RECORD to confirm deletion");
+      phrase.style.width = "100%";
+      phrase.style.marginTop = ".5rem";
+      body.append(description, instruction, phrase);
+      openModal({
+        title: "Delete learning record",
+        size: "slim",
+        body,
+        foot: [
+          { label: t("common.cancel"), cls: "btn-ghost", onClick: close => close() },
+          "spacer",
+          { label: "Permanently delete", cls: "btn-danger", onClick: async close => {
+            if (phrase.value.trim() !== "DELETE MY LEARNING RECORD") {
+              toast("Enter the exact confirmation phrase to continue.", "info");
+              phrase.focus();
+              return;
+            }
+            deleteButton.disabled = true;
+            try {
+              const result = await emR42DeleteLearningRecord();
+              close();
+              const auditNote = result.consent_audit_retained === true
+                ? " Consent/withdrawal audit history remains separately retained."
+                : "";
+              toast("Deleted " + (Number(result.deleted_evidence_events) || 0) +
+                " learning events and " + (Number(result.deleted_assessment_sessions) || 0) +
+                " assessment sessions." + auditNote, "check");
+            } catch (error) {
+              toast(error.message || "The learning record could not be deleted. Please retry.", "info");
+            } finally {
+              deleteButton.disabled = false;
+              emR42RenderConsentSettings();
+            }
+          } }
+        ]
+      });
+      phrase.focus();
+    }, "btn-danger");
+    actions.appendChild(deleteButton);
+  }
+  if (actions.childNodes.length) p.appendChild(actions);
   host.appendChild(p);
 }
 function emR42BindMasteryToggle() {
