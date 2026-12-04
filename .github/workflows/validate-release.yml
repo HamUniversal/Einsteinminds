@@ -6,6 +6,7 @@ on:
     branches:
       - hardening/r42-function-execute-defaults
       - feature/r42-privacy-lifecycle-20261204
+      - staging/r42-eligibility-verification-20261204
   workflow_dispatch:
 
 permissions:
@@ -54,6 +55,8 @@ jobs:
         run: deno check --no-config supabase/functions/learning-record/index.ts
       - name: Type-check Ask Einstein consent Edge Function
         run: deno check --no-config supabase/functions/learning-record-consent/index.ts
+      - name: Type-check Ask Einstein eligibility Edge Function
+        run: deno check --no-config supabase/functions/learning-record-eligibility/index.ts
       - name: Check trusted Agent admin authorization helper
         run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
       - name: Type-check Ask Einstein agent Edge Function and assessment lifecycle
@@ -163,7 +166,7 @@ jobs:
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
           # so the mock provider can receive the CI-only provider bearer token without a Supabase JWT.
           nohup supabase functions serve --no-verify-jwt --env-file supabase/functions/.env > /tmp/r42-edge-functions.log 2>&1 &
-          for slug in learning-record-consent agent agent-tutor-preview; do
+          for slug in learning-record-consent learning-record-eligibility agent agent-tutor-preview; do
             ready=false
             for attempt in $(seq 1 90); do
               code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
