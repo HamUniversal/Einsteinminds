@@ -7,6 +7,7 @@ create table if not exists public.kid_age_assurance_sessions (
   user_id uuid not null references auth.users(id) on delete cascade,
   idempotency_key uuid not null,
   widget_id uuid not null unique,
+  widget_url text not null,
   session_id uuid unique,
   jurisdiction text not null check (jurisdiction ~ '^[A-Z]{2}(-[A-Z0-9]{1,3})?$'),
   status text not null default 'created'
