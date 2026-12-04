@@ -194,6 +194,21 @@ jobs:
           SUPABASE_LOCAL_SERVICE_ROLE_KEY: ${{ env.SUPABASE_LOCAL_SERVICE_ROLE_KEY }}
           R42_LOCAL_NOTICE_SHA256: ${{ env.R42_LOCAL_NOTICE_SHA256 }}
           R42_LOCAL_NOTICE_TEXT: ${{ env.R42_LOCAL_NOTICE_TEXT }}
+      - name: Prepare Hostinger staging UI upload (index.html only)
+        if: success()
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/r42-eligibility-hostinger-staging
+          cp index.html /tmp/r42-eligibility-hostinger-staging/index.html
+          sha256sum /tmp/r42-eligibility-hostinger-staging/index.html
+      - name: Upload staging-only Hostinger index artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r42-eligibility-hostinger-staging-index
+          path: /tmp/r42-eligibility-hostinger-staging/index.html
+          if-no-files-found: error
+          retention-days: 3
       - name: Stop isolated local Supabase stack
         if: always()
         run: supabase stop --no-backup || true
