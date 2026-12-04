@@ -258,7 +258,7 @@ async function handleWebhook(req: Request) {
     updated_at: new Date().toISOString(),
   };
 
-  if (eventType === "Challenge.StateChange") {
+  if (eventType === "Challenge.StateChange" && data?.type === "CHALLENGE_PARENTAL_CONSENT") {
     if (providerStatus === "PASS") patch.guardian_flow_status = "approved";
     else if (providerStatus === "FAIL") {
       patch.guardian_flow_status = "denied";
@@ -341,7 +341,7 @@ Deno.serve(async (req: Request) => {
         method: "POST",
         body: JSON.stringify({ jurisdiction }),
       });
-      const widgetId = cleanString(created?.id, 64);
+      const widgetId = cleanString(created?.widgetId, 64);
       const widgetUrl = trustedWidgetUrl(created?.url);
       if (!UUID_RE.test(widgetId) || !widgetUrl) throw new Error("KID_PROVIDER_INVALID_WIDGET");
       const { error: insertError } = await db.from(SESSION_TABLE).insert({
