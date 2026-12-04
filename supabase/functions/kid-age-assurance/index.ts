@@ -315,7 +315,7 @@ function resumableWidgetUrl(row: any) {
 
 async function statusForUser(db: any, userId: string, origin: string | null) {
   const { data: row, error } = await db.from(SESSION_TABLE)
-    .select("id,status,age_status,guardian_flow_status,jurisdiction,age_assurance_required,age_assurance_challenge_verified,jurisdiction_policy_reference,widget_id,widget_url,session_id,created_at,last_provider_poll_at,verified_at")
+    .select("id,status,age_status,guardian_flow_status,jurisdiction,age_assurance_required,age_assurance_challenge_verified,jurisdiction_policy_reference,widget_id,widget_url,session_id,verification_id,created_at,last_provider_poll_at,verified_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -390,6 +390,8 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
         patch.status = "revoked";
         patch.age_status = null;
         patch.session_id = null;
+        patch.verification_id = null;
+        patch.age_assurance_challenge_verified = false;
         patch.guardian_flow_status = "unknown";
         await revokeProviderEligibility(db, userId);
         const { error: deleteError } = await db.from(SESSION_TABLE).update(patch).eq("id", row.id);
@@ -414,7 +416,9 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
       patch.session_id = sessionId;
       patch.age_status = ageStatus;
       patch.verified_at = new Date().toISOString();
-      sessionToApply = { sessionId, ageStatus };
+      const verificationId = cleanString(session?.ageVerification?.verificationId, 64);
+      patch.verification_id = UUID_RE.test(verificationId) ? verificationId : null;
+      sessionToApply = { sessionId, ageStatus, verificationId: patch.verification_id };
       if (ageStatus === "LEGAL_ADULT") patch.guardian_flow_status = "not_required";
     }
   }
@@ -422,7 +426,10 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
   const { error: updateError } = await db.from(SESSION_TABLE).update(patch).eq("id", row.id);
   if (updateError) throw new Error("KID_SESSION_UPDATE_FAILED");
   if (sessionToApply) {
-    eligibilityVerified = await applyProviderEligibility(db, userId, row, sessionToApply.sessionId, sessionToApply.ageStatus) || eligibilityVerified;
+    eligibilityVerified = await applyProviderEligibility(db, userId, {
+      ...row,
+      ...patch,
+    }, sessionToApply.sessionId, sessionToApply.ageStatus) || eligibilityVerified;
   }
 
   const finalStatus = String(patch.status || row.status);
@@ -499,6 +506,7 @@ async function handleWebhook(req: Request) {
       else if (providerStatus === "FAIL") {
         patch.status = "failed";
         patch.age_assurance_challenge_verified = false;
+        patch.verification_id = null;
       }
     }
     if (data?.type === "CHALLENGE_PARENTAL_CONSENT") {
