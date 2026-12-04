@@ -115,7 +115,7 @@ assert.ok(!source.includes("const TUTOR_R36_PROTOCOL ="), "Obsolete standalone R
 assert.ok(!source.includes("one completed exchange as one learner contribution followed by one corresponding in-character assistant response"), "Obsolete R40.1 role-play exchange definition remains.");
 assert.ok(source.includes('const complexProblemTask=mode==="teach" && isR40ComplexProblemTask(prompt);'), "R40 task detection is not restricted to teach mode.");
 assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME'), "R37 adaptive core and R41 universal runtime must be active in teach mode.");
-assert.ok(source.includes('content:SYSTEM+(mode==="teach"?tutorRuntime:"")'), "Teach mode does not use the selected compact runtime.");
+assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:"")'), "Universal R43 human interaction layer must precede mode-specific tutor runtime.");
 assert.ok(!source.includes('content:SYSTEM+(mode==="teach"?(rolePlayTask?TUTOR_R39_ROLEPLAY_RUNTIME'), "Obsolete oversized master-prompt runtime injection remains.");
 assert.ok(source.includes("function isR38StructuredTask(prompt:string)"), "R38 structured-task classifier missing.");
 assert.ok(source.includes("function isR39ScenarioTask(prompt:string)"), "R39 scenario-task classifier missing.");
@@ -228,4 +228,27 @@ assert.ok(source.includes('const history=historyOf(body?.history, documentContex
 assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME'), "Every teach turn must retain compact R37 adaptive capabilities.");
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "R41 output-token budget is not active.");
 
-console.log("Ask Einstein Tutor R41 validation: inclusive learning design, self-regulation coaching, compact task routing, R37–R40 overlays and platform safeguards passed.");
+
+// R43 human interaction engine: universal, bounded, truthful and non-manipulative.
+const previewSource = fs.readFileSync("supabase/functions/agent-tutor-preview/index.ts", "utf8");
+assert.equal(previewSource, source, "Production/staging agent and tutor-preview source copies must remain byte-identical.");
+assert.ok(source.includes("const HUMAN_INTERACTION_ENGINE_R43 = "), "R43 human interaction runtime is missing.");
+const r43Start = source.indexOf("const HUMAN_INTERACTION_ENGINE_R43 = ");
+const r43End = source.indexOf("\n\nconst TUTOR_R38_ASSESSMENT_RUNTIME", r43Start);
+assert.ok(r43End > r43Start, "R43 human interaction runtime boundary is missing.");
+const r43Statement = source.slice(r43Start, r43End).trim();
+const r43Literal = r43Statement.replace(/^const HUMAN_INTERACTION_ENGINE_R43 = /, "").replace(/;$/, "");
+const r43Policy = JSON.parse(r43Literal);
+assert.ok(r43Policy.length < 6200, "R43 universal policy exceeds its runtime efficiency budget.");
+for (const phrase of [
+  "TRUTHFUL WARMTH","TENTATIVE SOCIAL UNDERSTANDING","EMPATHY AND ACTIVE LISTENING",
+  "EMOTIONAL RESPONSE RANGE","DIGNITY AND FEEDBACK","AGENCY, SAFETY AND BOUNDARIES",
+  "SKILLS IN SERVICE OF THE TASK","STYLE AND PRECEDENCE",
+  "Never diagnose","Never infer age","Never use guilt","do not store inferred emotional states",
+  "Tutor mode retains all existing IPO","Agent modes execute the requested task"
+]) assert.ok(r43Policy.toLowerCase().includes(phrase.toLowerCase()), `R43 policy is missing: ${phrase}`);
+assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:"")'), "R43 must be applied to all Ask Einstein modes without displacing the existing Teach runtime.");
+assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "Existing task-specific output-token budgets must remain unchanged.");
+assert.ok(r43Policy.includes("Do not store inferred emotional states"), "R43 must not persist inferred emotional states.");
+
+console.log("Ask Einstein Tutor R43 validation: human interaction, R41 learning design, R37–R40 capabilities, byte parity and platform safeguards passed.");
