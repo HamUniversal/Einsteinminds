@@ -136,7 +136,9 @@ Deno.serve(async (req: Request) => {
 
   const url = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (url !== PROJECT_URL || !serviceKey) return reply({ error: "Eligibility service is not configured for this isolated staging project.", code: "SERVICE_CONFIG" }, 503, origin);
+  const localTestUrl = "http://127.0.0.1:54321";
+  const localTestAllowed = Deno.env.get("R42_TEST_MOCK_PROVIDER") === "true" && url === localTestUrl;
+  if ((url !== PROJECT_URL && !localTestAllowed) || !serviceKey) return reply({ error: "Eligibility service is not configured for this isolated staging project.", code: "SERVICE_CONFIG" }, 503, origin);
 
   try {
     const raw = await req.text();
@@ -155,10 +157,10 @@ Deno.serve(async (req: Request) => {
     })();
     if (!publicKey) return reply({ error: "Eligibility authentication is not configured.", code: "SERVICE_CONFIG" }, 503, origin);
 
-    const auth = createClient(PROJECT_URL, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const auth = createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await auth.auth.getUser(token);
     if (authError || !authData?.user) return reply({ error: "Your session is invalid or expired.", code: "INVALID_SESSION" }, 401, origin);
-    const adminDb = createClient(PROJECT_URL, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const adminDb = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const actor = await getUser(adminDb, authData.user.id);
     const reviewer = isTrustedReviewer(actor);
 
