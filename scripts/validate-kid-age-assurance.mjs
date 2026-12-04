@@ -18,6 +18,8 @@ assert.match(edge, /verifyWebhookSignature/);
 assert.match(edge, /applyProviderEligibility/);
 assert.match(edge, /policyReferenceForJurisdiction/);
 assert.match(edge, /ageAssuranceRequired/);
+assert.match(edge, /age_assurance_challenge_verified/);
+assert.match(edge, /CHALLENGE_AGE_GATE_AGE_ASSURANCE/);
 assert.match(edge, /provider_verified/);
 assert.match(edge, /guardian_flow_status/);
 assert.match(edge, /Session.Delete/);
