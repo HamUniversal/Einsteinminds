@@ -21,6 +21,69 @@ if [[ "$SUPABASE_DB_URL" != postgres://* && "$SUPABASE_DB_URL" != postgresql://*
   exit 1
 fi
 
+# This helper is dedicated to the isolated R42 staging project. Enforce the
+# expected project ref for every CLI generation, including CLI 2.x --db-url.
+expected_project_ref="ndbqwonnbxhrcgzhnulb"
+url_without_scheme="${SUPABASE_DB_URL#*://}"
+url_authority="${url_without_scheme#*@}"
+url_host_port="${url_authority%%/*}"
+url_host="${url_host_port%%:*}"
+url_userinfo="${url_without_scheme%@*}"
+url_user="${url_userinfo%%:*}"
+supplied_project_ref=""
+if [[ "$url_host" =~ ^db\.([a-z0-9]+)\.supabase\.(co|com)$ ]]; then
+  supplied_project_ref="${BASH_REMATCH[1]}"
+elif [[ "$url_host" == *.pooler.supabase.com && "$url_user" =~ ^postgres\.([a-z0-9]+)$ ]]; then
+  supplied_project_ref="${BASH_REMATCH[1]}"
+fi
+if [[ -z "$supplied_project_ref" ]]; then
+  echo "Could not identify a standard Supabase project ref in the connection string; refusing backup." >&2
+  exit 1
+fi
+if [[ "$supplied_project_ref" != "$expected_project_ref" ]]; then
+  echo "Connection string is not for the Einstein Minds R42 STAGING project; refusing backup." >&2
+  exit 1
+fi
+
+# CLI 2.x accepts an explicit --db-url. CLI 3.x+ uses the explicitly
+# linked project target (--linked); the connection string is also checked
+# against the local Supabase project-ref so a stale link fails closed.
+cli_version_output="$(supabase --version 2>&1)" || {
+  echo "Could not determine the Supabase CLI version." >&2
+  exit 1
+}
+cli_version="$(printf '%s\n' "$cli_version_output" | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
+if [[ -z "$cli_version" ]]; then
+  echo "Could not parse the Supabase CLI version; refusing to guess backup target flags." >&2
+  exit 1
+fi
+cli_major="$(printf '%s\n' "$cli_version" | cut -d. -f1)"
+if (( cli_major < 2 )); then
+  echo "Supabase CLI 2.x or later is required; detected $cli_version." >&2
+  exit 1
+fi
+if (( cli_major >= 3 )); then
+  target_flag="--linked"
+  project_ref_file="${SUPABASE_PROJECT_REF_FILE:-$PWD/supabase/.temp/project-ref}"
+  if [[ ! -r "$project_ref_file" ]]; then
+    echo "CLI $cli_version requires an explicitly linked project. Run supabase link --project-ref <ref> first, then retry." >&2
+    exit 1
+  fi
+  linked_project_ref="$(tr -d '[:space:]' < "$project_ref_file")"
+  if [[ -z "$linked_project_ref" || -z "$supplied_project_ref" ]]; then
+    echo "Could not verify that the database URL and linked Supabase project match. Use a standard Supabase direct or Session Pooler URL." >&2
+    exit 1
+  fi
+  if [[ "$linked_project_ref" != "$supplied_project_ref" ]]; then
+    echo "Linked project ref does not match the supplied database URL; refusing to back up the wrong project." >&2
+    exit 1
+  fi
+  run_dump() { supabase db dump --remote "$@"; }
+else
+  target_flag="--db-url <database-url>"
+  run_dump() { supabase db dump --db-url "$SUPABASE_DB_URL" "$@"; }
+fi
+
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 backup_root="${BACKUP_ROOT:-$HOME/Einsteinminds-backups}"
 backup_dir="$backup_root/$stamp"
@@ -33,21 +96,39 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Creating protected logical backup in: $backup_dir"
-supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/roles.sql" --role-only
-supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/schema.sql"
-supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/data.sql" --use-copy --data-only \
-  -x "storage.buckets_vectors" -x "storage.vector_indexes"
+echo "Supabase CLI: $cli_version (target flag: $target_flag)"
+run_dump -f "$backup_dir/roles.sql" --role-only
+# Explicitly allowlist application schemas. This prevents managed auth/storage
+# records from entering the logical application backup even if CLI filtering
+# behavior changes between versions.
+run_dump -f "$backup_dir/schema.sql" --schema public,private
+run_dump -f "$backup_dir/data.sql" --use-copy --data-only --schema public,private
 
 test -s "$backup_dir/schema.sql" || { echo "Schema dump is empty; refusing to mark backup complete." >&2; exit 1; }
 test -f "$backup_dir/roles.sql"
 test -f "$backup_dir/data.sql"
 
 cat > "$backup_dir/BACKUP_SCOPE.txt" <<'EOF'
-Einstein Minds Supabase Free-tier logical backup
-Includes: custom database roles, application-managed schema definitions, application-managed table data.
-Excluded by Supabase CLI: Supabase-managed auth and storage schemas, extension-created schemas, Storage object bytes, Edge Function source/configuration, project secrets, Auth provider settings, DNS and hosting files.
-This is not a complete platform backup. Preserve Auth/Storage and hosting assets separately before any destructive operation.
-Generated using Supabase CLI db dump. Keep this directory private and off Git.
+Einstein Minds Supabase logical backup
+
+Included:
+- Custom database roles emitted by the Supabase CLI role-only dump.
+- Application-managed database schema definitions.
+- Application-managed table data from the explicitly allowlisted public and private schemas.
+
+Schema allowlist: public, private.
+
+Excluded:
+- Supabase-managed auth and storage schemas, including auth.users and Storage metadata.
+- Extension-created schemas and objects filtered by the CLI.
+- Storage object bytes.
+- Edge Function source/configuration, project secrets, Auth provider settings,
+  DNS, custom-domain settings and Hostinger website files/assets.
+
+This is an application-database logical backup, NOT a complete Supabase or
+platform backup. Protect excluded assets separately using an approved,
+privacy-controlled process. Do not put user data, database URLs, passwords or
+this backup directory in GitHub, email or ordinary build artifacts.
 EOF
 chmod 600 "$backup_dir/"*.sql "$backup_dir/BACKUP_SCOPE.txt"
 (
