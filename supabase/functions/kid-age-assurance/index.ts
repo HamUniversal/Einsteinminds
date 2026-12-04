@@ -151,9 +151,15 @@ async function sha256Hex(value: string) {
 
 async function policyReferenceForJurisdiction(jurisdiction: string) {
   const requirements = await kidRequest("/age-gate/get-requirements?jurisdiction=" + encodeURIComponent(jurisdiction));
-  if (requirements?.shouldDisplay !== true || requirements?.ageAssuranceRequired !== true) return null;
+  // shouldDisplay controls whether this jurisdiction needs the age-gate flow.
+  // ageAssuranceRequired is only a Compliance Studio reporting field: it does not
+  // start or predict Adaptive Access challenges and is not treated as proof.
+  if (requirements?.shouldDisplay !== true) return null;
   const policyHash = await sha256Hex(stableJson(requirements));
-  return "kid-age-gate:" + jurisdiction + ":" + policyHash.slice(0, 32);
+  return {
+    reference: "kid-age-gate:" + jurisdiction + ":" + policyHash.slice(0, 32),
+    reportedAgeAssuranceRequired: requirements?.ageAssuranceRequired === true,
+  };
 }
 
 async function getAccount(db: any, userId: string) {
@@ -177,34 +183,45 @@ function trustedEligibilityUser(user: any) {
 }
 
 async function applyProviderEligibility(db: any, userId: string, row: any, sessionId: string, ageStatus: string) {
-  if (row.age_assurance_required !== true || row.age_assurance_challenge_verified !== true || !row.jurisdiction_policy_reference ||
-      !UUID_RE.test(sessionId) || !normalizeAgeStatus(ageStatus)) return false;
+  if (!row.jurisdiction_policy_reference || !UUID_RE.test(sessionId) || !normalizeAgeStatus(ageStatus)) return false;
 
   const user = await getAccount(db, userId);
   if (isSupervisedAccount(user)) return false;
   const accountType = requestedAccountType(user);
-  if (!accountType || !canGrantEligibility(accountType, ageStatus, row.age_assurance_required, false, row.guardian_flow_status || "unknown")) return false;
+  const independentAgeVerified = row.age_assurance_challenge_verified === true &&
+    UUID_RE.test(cleanString(row.verification_id, 64));
+  if (!accountType || !canGrantEligibility(
+    accountType,
+    ageStatus,
+    true, // The server has already fetched an ACTIVE k-ID session.
+    false,
+    row.guardian_flow_status || "unknown",
+    independentAgeVerified,
+  )) return false;
 
-  const livePolicyReference = await policyReferenceForJurisdiction(row.jurisdiction);
-  if (!livePolicyReference || livePolicyReference !== row.jurisdiction_policy_reference) {
+  const livePolicy = await policyReferenceForJurisdiction(row.jurisdiction);
+  if (!livePolicy || livePolicy.reference !== row.jurisdiction_policy_reference) {
     if (user.app_metadata?.learning_record_eligibility_source === "kid") {
       await revokeProviderEligibility(db, userId);
     }
     return false;
   }
 
-  const verificationHash = await sha256Hex(sessionId);
-  if (trustedEligibilityUser(user) &&
-      user.app_metadata?.account_type === accountType) {
+  // For adult-role eligibility, hash the independent verification ID. For learner
+  // accounts relying on a completed VPC/age-gate session, hash the opaque session ID.
+  const evidenceId = independentAgeVerified ? cleanString(row.verification_id, 64) : sessionId;
+  const verificationHash = await sha256Hex(evidenceId);
+  if (trustedEligibilityUser(user) && user.app_metadata?.account_type === accountType) {
     if (user.app_metadata?.learning_record_eligibility_source !== "kid" ||
         user.app_metadata?.learning_record_eligibility_policy_reference === row.jurisdiction_policy_reference) {
       return true;
     }
   }
+
   let event: any = null;
   const { data: prior, error: priorError } = await db.from(ELIGIBILITY_TABLE)
     .select("id,event_type,user_id,eligibility_reference_id,created_at,verification_reference_sha256,jurisdiction_policy_reference")
-    .eq("idempotency_key", sessionId)
+    .eq("idempotency_key", evidenceId)
     .maybeSingle();
   if (priorError) throw new Error("KID_ELIGIBILITY_AUDIT_LOOKUP_FAILED");
   if (prior) {
@@ -225,7 +242,7 @@ async function applyProviderEligibility(db: any, userId: string, row: any, sessi
       jurisdiction_policy_reference: row.jurisdiction_policy_reference,
       verification_reference_sha256: verificationHash,
       reviewer_user_id: null,
-      idempotency_key: sessionId,
+      idempotency_key: evidenceId,
       schema_version: 1,
     }).select("id,event_type,user_id,eligibility_reference_id,created_at").single();
     if (error || !data) throw new Error("KID_ELIGIBILITY_AUDIT_WRITE_FAILED");
@@ -595,13 +612,14 @@ Deno.serve(async (req: Request) => {
         return reply({ status: active.status, jurisdiction: active.jurisdiction, already_started: true, widget_url: active.widget_url, resume_by_refresh: true }, 200, origin);
       }
 
-      const policyReference = await policyReferenceForJurisdiction(jurisdiction);
-      if (!policyReference) {
+      const jurisdictionPolicy = await policyReferenceForJurisdiction(jurisdiction);
+      if (!jurisdictionPolicy) {
         return reply({
-          error: "The selected jurisdiction's k-ID product configuration does not require independent age assurance. This fails closed; configure the correct age-assurance rule in the staging product before starting.",
-          code: "KID_AGE_ASSURANCE_POLICY_NOT_ENABLED",
+          error: "k-ID reports that no age gate should be shown for the selected jurisdiction. Configure the intended age-gate and Adaptive Access policy in the staging product before starting.",
+          code: "KID_AGE_GATE_NOT_CONFIGURED",
         }, 409, origin);
       }
+      const policyReference = jurisdictionPolicy.reference;
 
       const created = await kidRequest("/widget/generate-e2e-url", {
         method: "POST",
@@ -616,7 +634,7 @@ Deno.serve(async (req: Request) => {
         widget_id: widgetId,
         widget_url: widgetUrl,
         jurisdiction,
-        age_assurance_required: true,
+        age_assurance_required: jurisdictionPolicy.reportedAgeAssuranceRequired,
         jurisdiction_policy_reference: policyReference,
         status: "created",
       });
