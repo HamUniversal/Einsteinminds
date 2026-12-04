@@ -463,18 +463,71 @@ async function handleWebhook(req: Request) {
   }
   const eventType = cleanString(event?.eventType, 80);
   const data = event?.data && typeof event.data === "object" ? event.data : {};
+  if (!eventType) return reply({ error: "Webhook event type is invalid.", code: "INVALID_WEBHOOK_EVENT" }, 400);
+
+  const db = adminClient();
+
+  // k-ID Verification.Revoke uses data.verifications[].id, not data.id. The
+  // verification UUID is mapped to the owning learner session saved from
+  // session.ageVerification.verificationId on the earlier ACTIVE session read.
+  if (eventType === "Verification.Revoke") {
+    const verifications = Array.isArray(data?.verifications) ? data.verifications : [];
+    if (!verifications.length || verifications.length > 100) {
+      return reply({ error: "Verification revocation payload is invalid.", code: "INVALID_VERIFICATION_REVOCATION" }, 400);
+    }
+    let matched = 0;
+    for (const item of verifications) {
+      const verificationId = cleanString(item?.id, 64);
+      if (!UUID_RE.test(verificationId)) continue;
+      const { data: row, error } = await db.from(SESSION_TABLE)
+        .select("id,user_id,widget_id,session_id,verification_id")
+        .eq("verification_id", verificationId)
+        .maybeSingle();
+      if (error) throw new Error("KID_VERIFICATION_REVOCATION_LOOKUP_FAILED");
+      if (!row) continue;
+
+      const { error: auditError } = await db.from(EVENT_TABLE).upsert({
+        user_id: row.user_id,
+        provider_event_id: verificationId,
+        event_type: eventType,
+        provider_status: "REVOKED",
+        widget_id: row.widget_id,
+        session_id: row.session_id,
+      }, { onConflict: "event_type,provider_event_id,provider_status", ignoreDuplicates: true });
+      if (auditError) throw new Error("KID_VERIFICATION_REVOCATION_AUDIT_FAILED");
+
+      // Revoke only eligibility sourced from k-ID; a distinct reviewer decision
+      // is not silently overwritten by the provider's revocation.
+      await revokeProviderEligibility(db, row.user_id);
+      const { error: updateError } = await db.from(SESSION_TABLE).update({
+        status: "refresh_required",
+        age_assurance_challenge_verified: false,
+        verification_id: null,
+        last_provider_event_type: eventType,
+        last_provider_event_status: "REVOKED",
+        last_provider_poll_at: null,
+        updated_at: new Date().toISOString(),
+      }).eq("id", row.id);
+      if (updateError) throw new Error("KID_VERIFICATION_REVOCATION_UPDATE_FAILED");
+      matched += 1;
+    }
+    return reply({ received: true, matched, event_type: eventType }, 200);
+  }
+
   const providerEventId = cleanString(data?.id, 64);
-  if (!eventType || !UUID_RE.test(providerEventId)) {
+  if (!UUID_RE.test(providerEventId)) {
+    // Verification.Result is informational here. The authoritative challenge
+    // webhook + ACTIVE session read supplies the account/session correlation.
+    if (eventType === "Verification.Result") return reply({ received: true, matched: false }, 200);
     return reply({ error: "Webhook event identifier is invalid.", code: "INVALID_WEBHOOK_EVENT" }, 400);
   }
 
-  const db = adminClient();
   const widgetId = UUID_RE.test(cleanString(data?.widgetId, 64)) ? cleanString(data.widgetId, 64) : null;
   const sessionId = UUID_RE.test(cleanString(data?.sessionId, 64))
     ? cleanString(data.sessionId, 64)
     : ((eventType === "Session.Delete" || eventType === "Session.ChangePermissions") ? providerEventId : null);
 
-  let query = db.from(SESSION_TABLE).select("id,user_id,widget_id,session_id,guardian_flow_status,status,jurisdiction,age_assurance_required,age_assurance_challenge_verified,jurisdiction_policy_reference");
+  let query = db.from(SESSION_TABLE).select("id,user_id,widget_id,session_id,verification_id,guardian_flow_status,status,jurisdiction,age_assurance_required,age_assurance_challenge_verified,jurisdiction_policy_reference");
   if (widgetId) query = query.eq("widget_id", widgetId);
   else if (sessionId) query = query.eq("session_id", sessionId);
   else return reply({ received: true, matched: false }, 200);
@@ -524,13 +577,16 @@ async function handleWebhook(req: Request) {
       const session = await kidRequest("/session/get?sessionId=" + encodeURIComponent(sessionId));
       const ageStatus = normalizeAgeStatus(session?.ageStatus);
       if (session?.status === "ACTIVE" && ageStatus) {
+        const verificationId = cleanString(session?.ageVerification?.verificationId, 64);
         patch.status = "completed";
         patch.session_id = sessionId;
         patch.age_status = ageStatus;
         patch.verified_at = new Date().toISOString();
+        patch.verification_id = UUID_RE.test(verificationId) ? verificationId : null;
         if (ageStatus === "LEGAL_ADULT") patch.guardian_flow_status = "not_required";
         await applyProviderEligibility(db, row.user_id, {
           ...row,
+          ...patch,
           guardian_flow_status: patch.guardian_flow_status || row.guardian_flow_status,
         }, sessionId, ageStatus);
       }
@@ -542,6 +598,8 @@ async function handleWebhook(req: Request) {
     patch.status = "revoked";
     patch.age_status = null;
     patch.session_id = null;
+    patch.verification_id = null;
+    patch.age_assurance_challenge_verified = false;
     patch.guardian_flow_status = "unknown";
     await revokeProviderEligibility(db, row.user_id);
   }
