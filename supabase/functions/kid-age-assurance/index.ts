@@ -177,7 +177,7 @@ function trustedEligibilityUser(user: any) {
 }
 
 async function applyProviderEligibility(db: any, userId: string, row: any, sessionId: string, ageStatus: string) {
-  if (row.age_assurance_required !== true || !row.jurisdiction_policy_reference ||
+  if (row.age_assurance_required !== true || row.age_assurance_challenge_verified !== true || !row.jurisdiction_policy_reference ||
       !UUID_RE.test(sessionId) || !normalizeAgeStatus(ageStatus)) return false;
 
   const user = await getAccount(db, userId);
@@ -298,7 +298,7 @@ function resumableWidgetUrl(row: any) {
 
 async function statusForUser(db: any, userId: string, origin: string | null) {
   const { data: row, error } = await db.from(SESSION_TABLE)
-    .select("id,status,age_status,guardian_flow_status,jurisdiction,age_assurance_required,jurisdiction_policy_reference,widget_id,widget_url,session_id,created_at,last_provider_poll_at,verified_at")
+    .select("id,status,age_status,guardian_flow_status,jurisdiction,age_assurance_required,age_assurance_challenge_verified,jurisdiction_policy_reference,widget_id,widget_url,session_id,created_at,last_provider_poll_at,verified_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -450,7 +450,7 @@ async function handleWebhook(req: Request) {
     ? cleanString(data.sessionId, 64)
     : ((eventType === "Session.Delete" || eventType === "Session.ChangePermissions") ? providerEventId : null);
 
-  let query = db.from(SESSION_TABLE).select("id,user_id,widget_id,session_id,guardian_flow_status,status,jurisdiction,age_assurance_required,jurisdiction_policy_reference");
+  let query = db.from(SESSION_TABLE).select("id,user_id,widget_id,session_id,guardian_flow_status,status,jurisdiction,age_assurance_required,age_assurance_challenge_verified,jurisdiction_policy_reference");
   if (widgetId) query = query.eq("widget_id", widgetId);
   else if (sessionId) query = query.eq("session_id", sessionId);
   else return reply({ received: true, matched: false }, 200);
@@ -477,6 +477,13 @@ async function handleWebhook(req: Request) {
   };
 
   if (eventType === "Challenge.StateChange") {
+    if (data?.type === "CHALLENGE_AGE_GATE_AGE_ASSURANCE" || data?.type === "CHALLENGE_SESSION_UPGRADE_BY_AGE_ASSURANCE") {
+      if (providerStatus === "PASS") patch.age_assurance_challenge_verified = true;
+      else if (providerStatus === "FAIL") {
+        patch.status = "failed";
+        patch.age_assurance_challenge_verified = false;
+      }
+    }
     if (data?.type === "CHALLENGE_PARENTAL_CONSENT") {
       if (providerStatus === "PASS") patch.guardian_flow_status = "approved";
       else if (providerStatus === "FAIL") {
