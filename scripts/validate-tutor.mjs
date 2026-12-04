@@ -115,7 +115,7 @@ assert.ok(!source.includes("const TUTOR_R36_PROTOCOL ="), "Obsolete standalone R
 assert.ok(!source.includes("one completed exchange as one learner contribution followed by one corresponding in-character assistant response"), "Obsolete R40.1 role-play exchange definition remains.");
 assert.ok(source.includes('const complexProblemTask=mode==="teach" && isR40ComplexProblemTask(prompt);'), "R40 task detection is not restricted to teach mode.");
 assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME'), "R37 adaptive core and R41 universal runtime must be active in teach mode.");
-assert.ok(source.includes('content:SYSTEM+(mode==="teach"?tutorRuntime:"")'), "Teach mode does not use the selected compact runtime.");
+assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:"")'), "Universal R43 human interaction layer must precede mode-specific tutor runtime.");
 assert.ok(!source.includes('content:SYSTEM+(mode==="teach"?(rolePlayTask?TUTOR_R39_ROLEPLAY_RUNTIME'), "Obsolete oversized master-prompt runtime injection remains.");
 assert.ok(source.includes("function isR38StructuredTask(prompt:string)"), "R38 structured-task classifier missing.");
 assert.ok(source.includes("function isR39ScenarioTask(prompt:string)"), "R39 scenario-task classifier missing.");
@@ -228,4 +228,95 @@ assert.ok(source.includes('const history=historyOf(body?.history, documentContex
 assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME'), "Every teach turn must retain compact R37 adaptive capabilities.");
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "R41 output-token budget is not active.");
 
-console.log("Ask Einstein Tutor R41 validation: inclusive learning design, self-regulation coaching, compact task routing, R37–R40 overlays and platform safeguards passed.");
+
+// R46 deterministic acknowledgement guard: no extra provider call, no persistent emotional state.
+assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement } from "../_shared/tutor-interaction.mjs";'), "R46 explicit-emotion output guard import is missing.");
+assert.ok(source.includes('if(mode==="teach") reply=ensureExplicitEmotionAcknowledgement(prompt,reply);'), "R46 guard must run on the final learner-facing Tutor reply.");
+assert.ok(source.includes("Do not store inferred emotional states"), "R46 must preserve the no-emotional-profile constraint.");
+
+// R45 core tutoring priorities: explicit emotions first; one-response-target checks.
+for (const phrase of [
+  "EXPLICIT EMOTION FIRST — HARD RULE",
+  "the first learner-facing sentence MUST briefly acknowledge that stated feeling",
+  "ONE-FOCUS CHECK — HARD RULE",
+  "exactly one short question with exactly one response target",
+  "save any second linked check for a later turn",
+  "Do not repeat or paraphrase the check in another line"
+]) assert.ok(source.includes(phrase), `R45 core teaching requirement missing: ${phrase}`);
+ 
+// R47 learner ownership: preserve the next unsolved step and never ask for a revealed answer.
+const r47Start=source.indexOf("const TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME = ");
+const r47End=source.indexOf("\n",r47Start);
+assert.ok(r47Start>=0 && r47End>r47Start && r47End-r47Start<2600, "R47 compact answer-ownership policy is missing or over budget.");
+for (const phrase of [
+  "Preserve the learner's next meaningful reasoning step",
+  "do not combine known pieces and disclose the final answer",
+  "Never disclose a target answer and then ask for that same answer",
+  "Never ask the learner to repeat, restate or confirm an answer",
+  "do not count repetition of the visible answer as independent evidence",
+  "finish the solved task without redundant repetition"
+]) assert.ok(source.slice(r47Start,r47End).includes(phrase), `R47 policy is missing: ${phrase}`);
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R48_UNANSWERED_CHECK_RUNTIME+TUTOR_R49_CONTEXTUAL_PROGRESSION_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R48 and R47 must be active on every Tutor turn, with the unanswered-check gate first.");
+// R48 strict gate: a question posed to the learner must remain unanswered in that same Tutor turn.
+assert.ok(source.includes("const TUTOR_R48_UNANSWERED_CHECK_RUNTIME = "), "R48 unanswered-check runtime is missing.");
+for (const phrase of [
+  "If your response contains a check question, that check is unanswered",
+  "Do not state its answer, equivalent notation, computed result, simplified result",
+  "Never ask a question and answer that same question in one turn",
+  "A correct intermediate answer permits feedback on that step only",
+  "Never infer permission to reveal an answer merely because it seems obvious"
+]) assert.ok(source.includes(phrase), `R48 core policy is missing: ${phrase}`);
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R48_UNANSWERED_CHECK_RUNTIME+TUTOR_R49_CONTEXTUAL_PROGRESSION_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R48 must take priority on every Tutor turn.");
+assert.ok(source.includes("ANSWER-OWNERSHIP GATE — HARD RULE"), "R48 hard rule must be in the core Tutor system prompt.");
+
+
+
+// R49 contextual progression: verify supplied work, skip completed steps, and advance to the next unresolved step.
+const r49Start=source.indexOf("const TUTOR_R49_CONTEXTUAL_PROGRESSION_RUNTIME = ");
+const r49End=source.indexOf("\n",r49Start);
+assert.ok(r49Start>=0 && r49End>r49Start && r49End-r49Start<2600, "R49 contextual-progression policy is missing or over budget.");
+for (const phrase of [
+  "inspect the latest learner message and recent messages from the current lesson",
+  "Accept an already supplied step as completed only after checking it is explicit, relevant, and correct",
+  "Never ask the learner to provide, reconfirm, or repeat a value",
+  "If one message contains several correct steps",
+  "address that step gently with one focused correction or clarification",
+  "recognize that both fractions already have denominator 6",
+  "Do not ask for the common denominator again",
+  "What is 2 + 1?",
+  "do not reveal the sum or simplified fraction",
+  "preserve the R48 unanswered-check gate"
+]) assert.ok(source.slice(r49Start,r49End).includes(phrase), `R49 policy is missing: ${phrase}`);
+assert.ok(source.includes("LEARNER-PROVIDED FACTS AND NEXT-STEP CONTINUITY — HARD RULE"), "R49 hard rule must be present in the core Tutor system prompt.");
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R48_UNANSWERED_CHECK_RUNTIME+TUTOR_R49_CONTEXTUAL_PROGRESSION_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R48 must retain first priority, followed by R49 contextual progression and R47 answer ownership.");
+const r49Policy=readStringConstant("TUTOR_R49_CONTEXTUAL_PROGRESSION_RUNTIME");
+assert.ok(r49Policy.length<2300, "R49 contextual-progression runtime exceeds its compact size budget.");
+assert.ok(!r49Policy.includes("2 + 1 = 3") && !r49Policy.includes("3/6") && !r49Policy.includes("1/2"), "R49 fixture must not disclose the requested arithmetic result or simplified fraction.");
+
+// R43 human interaction engine: universal, bounded, truthful and non-manipulative.
+const previewSource = fs.readFileSync("supabase/functions/agent-tutor-preview/index.ts", "utf8");
+assert.equal(previewSource, source, "Production/staging agent and tutor-preview source copies must remain byte-identical.");
+assert.ok(source.includes("const HUMAN_INTERACTION_ENGINE_R43 = "), "R43 human interaction runtime is missing.");
+const r43Start = source.indexOf("const HUMAN_INTERACTION_ENGINE_R43 = ");
+const r43End = source.indexOf("\n\nconst TUTOR_R38_ASSESSMENT_RUNTIME", r43Start);
+assert.ok(r43End > r43Start, "R43 human interaction runtime boundary is missing.");
+const r43Statement = source.slice(r43Start, r43End).trim();
+const r43Literal = r43Statement.replace(/^const HUMAN_INTERACTION_ENGINE_R43 = /, "").replace(/;$/, "");
+const r43Policy = JSON.parse(r43Literal);
+assert.ok(r43Policy.length < 6800, "R43.1 universal policy exceeds its runtime efficiency budget.");
+for (const phrase of [
+  "TRUTHFUL WARMTH","TENTATIVE SOCIAL UNDERSTANDING","EMPATHY AND ACTIVE LISTENING",
+  "EMOTIONAL RESPONSE RANGE","DIGNITY AND FEEDBACK","AGENCY, SAFETY AND BOUNDARIES",
+  "SKILLS IN SERVICE OF THE TASK","STYLE AND PRECEDENCE",
+  "Never diagnose","Never infer age","Never use guilt","do not store inferred emotional states",
+  "Tutor mode retains all existing IPO","Agent modes execute the requested task",
+  "EXPLICIT SIGNALS AND NATURAL ENCOURAGEMENT",
+  "acknowledge it briefly in the first sentence before teaching or task steps",
+  "name the specific reasoning or strategy that worked",
+  "Never repeat or paraphrase that same question elsewhere in the turn"
+]) assert.ok(r43Policy.toLowerCase().includes(phrase.toLowerCase()), `R43 policy is missing: ${phrase}`);
+assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:"")'), "R43 must be applied to all Ask Einstein modes without displacing the existing Teach runtime.");
+assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "Existing task-specific output-token budgets must remain unchanged.");
+assert.ok(r43Policy.includes("Do not store inferred emotional states"), "R43 must not persist inferred emotional states.");
+
+console.log("Ask Einstein Tutor R49 validation: contextual progression, verified learner-supplied steps, strict unanswered-check gate, answer ownership, human interaction, R41 learning design, byte parity and platform safeguards passed.");
