@@ -614,6 +614,9 @@ create table if not exists public.learning_record_eligibility_events (
 
 create index if not exists learning_record_eligibility_events_user_sequence_idx
   on public.learning_record_eligibility_events (user_id, event_sequence desc);
+revoke all on sequence public.learning_record_eligibility_events_event_sequence_seq from public, anon, authenticated;
+grant usage on sequence public.learning_record_eligibility_events_event_sequence_seq to service_role;
+
 
 alter table public.learning_record_eligibility_events enable row level security;
 revoke all on table public.learning_record_eligibility_events from public, anon, authenticated;
