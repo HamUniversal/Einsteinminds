@@ -54,6 +54,10 @@ jobs:
         run: deno check --no-config supabase/functions/learning-record-consent/index.ts
       - name: Check trusted Agent admin authorization helper
         run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
+      - name: Type-check explicit-emotion Tutor response guard
+        run: deno check --no-config supabase/functions/_shared/tutor-interaction.mjs
+      - name: Test explicit-emotion Tutor response guard
+        run: deno test --no-check supabase/functions/_shared/tutor-interaction.test.ts
       - name: Type-check Ask Einstein agent Edge Function and assessment lifecycle
         run: deno check --no-config supabase/functions/agent/index.ts
       - name: Type-check Ask Einstein preview Agent Edge Function
