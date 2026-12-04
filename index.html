@@ -2935,7 +2935,7 @@ let emR42SummaryAt = 0, emR42ReviewAt = 0, emR42MasteryToggleBound = false;
 
 function emR42ResetLocalState() {
   emR42Eligibility = { status: "not_requested", reviewer: false, items: [], unavailable: false };
-  emR42KidAssurance = { status: "not_started", providerConfigured: false, widgetUrl: "", jurisdiction: "", ageStatus: null, guardianFlowStatus: "unknown", unavailable: false };
+  emR42KidAssurance = { status: "not_started", providerConfigured: false, widgetUrl: "", jurisdiction: "", ageStatus: null, guardianFlowStatus: "unknown", eligibilityVerified: false, unavailable: false };
   emR42Consent = {
     checkedAt: 0, loading: false, enabled: false, decision: "none",
     eligibilityVerified: false, consentAvailable: false, noticeText: "",
@@ -2997,6 +2997,7 @@ async function emR42RefreshKidAssuranceStatus() {
       jurisdiction: String(data.jurisdiction || ""),
       ageStatus: data.age_status ? String(data.age_status) : null,
       guardianFlowStatus: String(data.guardian_flow_status || "unknown"),
+      eligibilityVerified: data.eligibility_verified === true,
       verifiedAt: data.verified_at || null,
       unavailable: false
     };
@@ -3076,7 +3077,9 @@ function emR42RenderEligibilityPanel(host) {
   } else if (state === "in_challenge") {
     copy.textContent = "A family or age-assurance challenge is in progress. The learner's access remains limited until the provider confirms the result.";
   } else if (state === "completed") {
-    copy.textContent = "The provider has completed the age-assurance flow (" + String(emR42KidAssurance.ageStatus || "result available") + "). This does not itself enable optional learning-record collection; applicable policy and a separate consent decision still apply.";
+    copy.textContent = emR42KidAssurance.eligibilityVerified
+      ? "Age eligibility is verified against the configured k-ID product requirements (" + String(emR42KidAssurance.ageStatus || "result available") + "). Optional learning-record collection remains off until a separate, unchecked consent decision is made."
+      : "The provider has completed the flow (" + String(emR42KidAssurance.ageStatus || "result available") + "), but this account has not passed the independent eligibility gate. No learning-record access was granted.";
   } else if (state === "prohibited" || state === "failed" || state === "expired" || state === "revoked" || state === "refresh_required" || state === "incomplete") {
     copy.textContent = "The provider flow is not currently approved (" + state.replace(/_/g, " ") + "). No eligibility or learning-record access was granted. Follow the provider's next-step guidance or contact support.";
   } else {
@@ -3116,7 +3119,7 @@ function emR42RenderEligibilityPanel(host) {
     p.appendChild(frameWrap);
   }
 
-  if (emR42KidAssurance.providerConfigured && !["completed", "prohibited"].includes(state)) {
+  if (emR42KidAssurance.providerConfigured && (!["completed", "prohibited"].includes(state) || !emR42KidAssurance.eligibilityVerified)) {
     const jurisdiction = el("input");
     jurisdiction.type = "text";
     jurisdiction.maxLength = 6;
@@ -3132,7 +3135,7 @@ function emR42RenderEligibilityPanel(host) {
 
     const row = el("div", "flexrow");
     row.style.marginTop = ".6rem";
-    const start = pillBtn(state === "not_started" || state === "failed" || state === "expired" || state === "revoked" ? "Start secure age and family check" : "Start a new verification", async () => {
+    const start = pillBtn(state === "not_started" || state === "failed" || state === "expired" || state === "revoked" || (state === "completed" && !emR42KidAssurance.eligibilityVerified) ? "Start secure age and family check" : "Start a new verification", async () => {
       start.disabled = true;
       try {
         await emR42StartKidAssurance(jurisdiction.value);
