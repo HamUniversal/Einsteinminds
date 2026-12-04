@@ -229,6 +229,16 @@ assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "R41 output-token budget is not active.");
 
 
+// R45 core tutoring priorities: explicit emotions first; one-response-target checks.
+for (const phrase of [
+  "EXPLICIT EMOTION FIRST — HARD RULE",
+  "the first learner-facing sentence MUST briefly acknowledge that stated feeling",
+  "ONE-FOCUS CHECK — HARD RULE",
+  "exactly one short question with exactly one response target",
+  "save any second linked check for a later turn",
+  "Do not repeat or paraphrase the check in another line"
+]) assert.ok(source.includes(phrase), `R45 core teaching requirement missing: ${phrase}`);
+
 // R43 human interaction engine: universal, bounded, truthful and non-manipulative.
 const previewSource = fs.readFileSync("supabase/functions/agent-tutor-preview/index.ts", "utf8");
 assert.equal(previewSource, source, "Production/staging agent and tutor-preview source copies must remain byte-identical.");
