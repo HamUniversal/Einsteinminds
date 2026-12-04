@@ -727,7 +727,7 @@ assert.ok(localIntegration.includes("Owner learning-record deletion") &&
   localIntegration.includes("Other user's independent record after owner deletion"),
   "The isolated Supabase integration must cover deletion, idempotency and cross-account isolation.");
 assert.ok(postgresValidation.includes("delete_learning_record(uuid,uuid)") &&
-  postgresValidation.includes("Deletion must remove all evidence and assessment sessions"),
+  postgresValidation.includes("Deletion must remove all owner evidence and sessions while retaining consent audit"),
   "The PostgreSQL suite must validate deletion RPC ACLs and atomic effects.");
 
 console.log("R42 integration guards passed: server-issued assessments, keyed question binding, support provenance, atomic evidence, mastery projection, JWT/RLS, consent and CI wiring.");
