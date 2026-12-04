@@ -50,11 +50,21 @@ export async function verifyWebhookSignature(rawBody, timestamp, signature, secr
   return constantTimeHexEqual(signature, expected);
 }
 
-export function canGrantEligibility(accountType, ageStatus, ageAssuranceRequired, supervised, guardianFlowStatus = "unknown") {
-  if (supervised || ageAssuranceRequired !== true) return false;
+export function canGrantEligibility(
+  accountType,
+  ageStatus,
+  providerSessionActive,
+  supervised,
+  guardianFlowStatus = "unknown",
+  independentAgeAssuranceVerified = false,
+) {
+  if (supervised || providerSessionActive !== true) return false;
   if (!AGE_STATUSES.has(ageStatus)) return false;
-  if (accountType === "adult_role_minimum_age") return ageStatus === "LEGAL_ADULT";
+  if (accountType === "adult_role_minimum_age") {
+    return ageStatus === "LEGAL_ADULT" && independentAgeAssuranceVerified === true;
+  }
   if (accountType === "learner_minimum_age") {
+    // Below the local digital-consent age, only a completed trusted-adult VPC challenge qualifies.
     if (ageStatus === "DIGITAL_MINOR" && guardianFlowStatus !== "approved") return false;
     return true;
   }
