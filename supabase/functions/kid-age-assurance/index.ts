@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   canGrantEligibility,
+  classifyWidgetChallenge,
   normalizeAgeStatus,
   normalizeJurisdiction,
   normalizeWidgetStatus,
@@ -402,6 +403,17 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
     updated_at: new Date().toISOString(),
   };
   let sessionToApply: any = null;
+  const challenge = classifyWidgetChallenge(widget?.challengeType, widget?.challengeStatus);
+  if (widget?.challengeType === "CHALLENGE_AGE_GATE_AGE_ASSURANCE" ||
+      widget?.challengeType === "CHALLENGE_SESSION_UPGRADE_BY_AGE_ASSURANCE") {
+    if (widget?.challengeStatus) patch.age_assurance_challenge_verified = challenge.ageAssuranceChallengeVerified;
+  } else if (widget?.challengeType === "CHALLENGE_PARENTAL_CONSENT" &&
+      challenge.guardianFlowStatus !== "unknown") {
+    patch.guardian_flow_status = challenge.guardianFlowStatus;
+  }
+
+  if (challenge.failed) patch.status = "failed";
+  else if (challenge.pending && widgetStatus === "PASS") patch.status = "in_challenge";
 
   if (widgetStatus === "PENDING") patch.status = "pending";
   else if (widgetStatus === "IN_CHALLENGE") patch.status = "in_challenge";
@@ -441,7 +453,9 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
     if (session?.status !== "ACTIVE" || !ageStatus) {
       patch.status = "incomplete";
     } else {
-      patch.status = "completed";
+      if (!challenge.failed && !challenge.pending) patch.status = "completed";
+      else if (challenge.failed) patch.status = "failed";
+      else patch.status = "in_challenge";
       patch.session_id = sessionId;
       patch.age_status = ageStatus;
       patch.verified_at = new Date().toISOString();
@@ -454,11 +468,16 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
 
   const { error: updateError } = await db.from(SESSION_TABLE).update(patch).eq("id", row.id);
   if (updateError) throw new Error("KID_SESSION_UPDATE_FAILED");
-  if (sessionToApply) {
+  if (sessionToApply && !challenge.failed && !challenge.pending) {
     eligibilityVerified = await applyProviderEligibility(db, userId, {
       ...row,
       ...patch,
     }, sessionToApply.sessionId, sessionToApply.ageStatus) || eligibilityVerified;
+  } else if (challenge.failed && row.status === "completed") {
+    // Safe Start can keep the widget/session ACTIVE after a later guardian denial.
+    // Never leave previously provider-granted eligibility active in that case.
+    await revokeProviderEligibility(db, userId);
+    eligibilityVerified = false;
   }
 
   const finalStatus = String(patch.status || row.status);
