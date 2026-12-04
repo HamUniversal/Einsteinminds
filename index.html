@@ -2934,6 +2934,7 @@ let emR42ConsentPromise = null, emR42SummaryPromise = null, emR42ReviewPromise =
 let emR42SummaryAt = 0, emR42ReviewAt = 0, emR42MasteryToggleBound = false;
 
 function emR42ResetLocalState() {
+  emR42Eligibility = { status: "not_requested", reviewer: false, items: [], unavailable: false };
   emR42Consent = {
     checkedAt: 0, loading: false, enabled: false, decision: "none",
     eligibilityVerified: false, consentAvailable: false, noticeText: "",
@@ -3020,7 +3021,6 @@ async function emR42SubmitEligibilityDecision(targetUserId, decision, policyRefe
     body.confirmed_minimum_age = true;
   }
   const result = await emR42Invoke("learning-record-eligibility", body, crypto.randomUUID());
-  await emR42RefreshEligibilityStatus();
   await emR42RefreshConsent(true);
   return result;
 }
