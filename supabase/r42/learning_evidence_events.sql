@@ -619,21 +619,3 @@ alter table public.learning_record_eligibility_events enable row level security;
 revoke all on table public.learning_record_eligibility_events from public, anon, authenticated;
 grant select, insert on table public.learning_record_eligibility_events to service_role;
 revoke update, delete, truncate, references, trigger on table public.learning_record_eligibility_events from service_role;
-
-create or replace function public.reject_learning_record_eligibility_event_mutation()
-returns trigger
-language plpgsql
-set search_path = ''
-as $$
-begin
-  raise exception 'Learning-record eligibility audit events are append-only';
-end;
-$$;
-
-revoke all on function public.reject_learning_record_eligibility_event_mutation() from public, anon, authenticated, service_role;
-
-drop trigger if exists learning_record_eligibility_events_append_only
-  on public.learning_record_eligibility_events;
-create trigger learning_record_eligibility_events_append_only
-  before update or delete on public.learning_record_eligibility_events
-  for each row execute function public.reject_learning_record_eligibility_event_mutation();
