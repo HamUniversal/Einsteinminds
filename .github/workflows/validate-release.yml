@@ -169,12 +169,20 @@ jobs:
           for slug in learning-record-consent learning-record-eligibility agent agent-tutor-preview; do
             ready=false
             for attempt in $(seq 1 90); do
-              code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-                -X POST "$SUPABASE_LOCAL_URL/functions/v1/$slug" \
-                -H "apikey: $SUPABASE_LOCAL_ANON_KEY" \
-                -H 'Content-Type: application/json' \
-                --data '{"action":"status"}' || true)"
-              if [ "$code" = "401" ]; then ready=true; break; fi
+              if [ "$slug" = "learning-record-eligibility" ]; then
+                code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+                  -X OPTIONS "$SUPABASE_LOCAL_URL/functions/v1/$slug" \
+                  -H 'Origin: http://localhost:8888' \
+                  -H 'Access-Control-Request-Method: POST' || true)"
+                if [ "$code" = "200" ]; then ready=true; break; fi
+              else
+                code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+                  -X POST "$SUPABASE_LOCAL_URL/functions/v1/$slug" \
+                  -H "apikey: $SUPABASE_LOCAL_ANON_KEY" \
+                  -H 'Content-Type: application/json' \
+                  --data '{"action":"status"}' || true)"
+                if [ "$code" = "401" ]; then ready=true; break; fi
+              fi
               sleep 2
             done
             if [ "$ready" != true ]; then
