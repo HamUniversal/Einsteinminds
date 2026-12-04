@@ -87,6 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           CI=true supabase init
+          supabase config convert --to toml --reason ci
           # Keep the isolated Supabase database away from runner/service ports.
           sed -i '/^\[db\]/,/^\[/{s/^port = 54322$/port = 55432/;}' supabase/config.toml
           grep -A 6 '^\[db\]' supabase/config.toml | grep -q '^port = 55432          supabase migration new r42_learning_record_preview
