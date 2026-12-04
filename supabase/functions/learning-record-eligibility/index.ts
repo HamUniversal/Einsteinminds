@@ -113,7 +113,10 @@ async function setEligibilityMetadata(db: any, target: any, event: any) {
     learning_record_eligibility_event_id: event.id,
     // Eligibility never implies learning-record consent.
     learning_record_consent_blocked: true,
+    learning_record_eligibility_source: "reviewer",
   };
+  delete (metadata as Record<string, unknown>).learning_record_eligibility_policy_reference;
+  delete (metadata as Record<string, unknown>).learning_record_eligibility_provider_session_hash;
   const { error } = await db.auth.admin.updateUserById(target.id, { app_metadata: metadata });
   if (error) throw new Error("ELIGIBILITY_ACTIVATION_FAILED");
 }
@@ -124,6 +127,9 @@ async function clearEligibilityMetadata(db: any, target: any) {
   delete metadata.learning_record_eligibility_reference;
   delete metadata.learning_record_eligibility_event_id;
   delete metadata.learning_record_eligibility_policy_version;
+  delete metadata.learning_record_eligibility_source;
+  delete metadata.learning_record_eligibility_policy_reference;
+  delete metadata.learning_record_eligibility_provider_session_hash;
   const { error } = await db.auth.admin.updateUserById(target.id, { app_metadata: metadata });
   if (error) throw new Error("ELIGIBILITY_REVOCATION_FAILED");
 }
