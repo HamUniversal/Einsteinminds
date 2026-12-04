@@ -134,10 +134,16 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
   if (req.method !== "POST") return reply({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405, origin);
 
-  const url = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  // Supabase reserves SUPABASE_* variables in local Edge Function env files.
+  // CI supplies equivalent credentials through non-reserved names, accepted only
+  // when the explicit mock flag and exact localhost URL are both present.
+  const localTestMode = Deno.env.get("R42_TEST_MOCK_PROVIDER") === "true";
   const localTestUrl = "http://127.0.0.1:54321";
-  const localTestAllowed = Deno.env.get("R42_TEST_MOCK_PROVIDER") === "true" && url === localTestUrl;
+  const url = ((localTestMode ? Deno.env.get("R42_TEST_SUPABASE_URL") : "") ||
+    Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
+  const serviceKey = (localTestMode ? Deno.env.get("R42_TEST_SUPABASE_SERVICE_ROLE_KEY") : "") ||
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const localTestAllowed = localTestMode && url === localTestUrl;
   if ((url !== PROJECT_URL && !localTestAllowed) || !serviceKey) return reply({ error: "Eligibility service is not configured for this isolated staging project.", code: "SERVICE_CONFIG" }, 503, origin);
 
   try {
@@ -152,9 +158,10 @@ Deno.serve(async (req: Request) => {
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return reply({ error: "Sign in to manage eligibility.", code: "AUTH_REQUIRED" }, 401, origin);
 
-    const publicKey = Deno.env.get("SUPABASE_ANON_KEY") || (() => {
-      try { return String(JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}").default || ""); } catch { return ""; }
-    })();
+    const publicKey = (localTestMode ? Deno.env.get("R42_TEST_SUPABASE_ANON_KEY") : "") ||
+      Deno.env.get("SUPABASE_ANON_KEY") || (() => {
+        try { return String(JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}").default || ""); } catch { return ""; }
+      })();
     if (!publicKey) return reply({ error: "Eligibility authentication is not configured.", code: "SERVICE_CONFIG" }, 503, origin);
 
     const auth = createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
