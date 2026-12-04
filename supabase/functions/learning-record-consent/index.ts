@@ -12,6 +12,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://einsteinminds.com",
   "https://www.einsteinminds.com",
   "http://localhost:8888",
+  "https://deploy-preview-42--einsteinminds.netlify.app",
 ]);
 const CONSENT_COLUMNS = "id,user_id,actor_user_id,actor_type,decision,purpose,consent_policy_version,notice_sha256,eligibility_policy_version,eligibility_reference_id,idempotency_key,schema_version,created_at";
 
@@ -19,7 +20,9 @@ function allowedOrigin(origin: string | null) {
   if (!origin || ALLOWED_ORIGINS.has(origin)) return true;
   try {
     const url = new URL(origin);
-    return url.protocol === "https:" && !url.port && url.hostname.endsWith(".hostingersite.com");
+    const projectUrl = Deno.env.get("SUPABASE_URL") || "";
+    const sameProjectOrigin = projectUrl ? new URL(projectUrl).origin : "";
+    return origin === sameProjectOrigin || (url.protocol === "https:" && !url.port && url.hostname.endsWith(".hostingersite.com"));
   } catch { return false; }
 }
 function headers(origin: string | null) {
