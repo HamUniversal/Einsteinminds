@@ -1,4 +1,5 @@
 import {
+  canGrantEligibility,
   normalizeAgeStatus,
   normalizeJurisdiction,
   normalizeWidgetStatus,
@@ -49,4 +50,14 @@ Deno.test("verifies timestamped HMAC-SHA256 webhook signatures", async () => {
   if (!await verifyWebhookSignature(body, timestamp, signature, secret)) throw new Error("Valid signature should pass");
   if (await verifyWebhookSignature(body, timestamp, signature, "wrong-secret")) throw new Error("Wrong secret must fail");
   if (await verifyWebhookSignature(body, String(Number(timestamp) - 900), signature, secret)) throw new Error("Stale signature must fail");
+});
+
+Deno.test("grants eligibility only for active independent-age assurance and valid account types", () => {
+  if (!canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", true, false)) throw new Error("A learner account may pass the configured provider gate");
+  if (!canGrantEligibility("learner_minimum_age", "LEGAL_ADULT", true, false)) throw new Error("Adult learner status should pass");
+  if (!canGrantEligibility("adult_role_minimum_age", "LEGAL_ADULT", true, false)) throw new Error("Adult role must require legal-adult status");
+  if (canGrantEligibility("adult_role_minimum_age", "DIGITAL_YOUTH", true, false)) throw new Error("A youth cannot be approved for an adult role");
+  if (canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", false, false)) throw new Error("Age assurance policy must be enabled");
+  if (canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", true, true)) throw new Error("Supervised accounts cannot use the independent path");
+  if (canGrantEligibility("unknown", "LEGAL_ADULT", true, false)) throw new Error("Unknown account type must fail closed");
 });
