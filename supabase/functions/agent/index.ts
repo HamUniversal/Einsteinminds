@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 
-const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
+const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888","https://deploy-preview-42--einsteinminds.netlify.app"]);
 const isAllowedOrigin = (origin: string | null) => {
   if (!origin || allowedOrigins.has(origin)) return true;
   try { const url = new URL(origin); return url.protocol === "https:" && !url.port && url.hostname.endsWith(".hostingersite.com"); }
