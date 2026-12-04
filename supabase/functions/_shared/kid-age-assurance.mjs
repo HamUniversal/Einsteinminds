@@ -49,3 +49,11 @@ export async function verifyWebhookSignature(rawBody, timestamp, signature, secr
   const expected = Array.from(new Uint8Array(signed)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
   return constantTimeHexEqual(signature, expected);
 }
+
+export function canGrantEligibility(accountType, ageStatus, ageAssuranceRequired, supervised) {
+  if (supervised || ageAssuranceRequired !== true) return false;
+  if (!AGE_STATUSES.has(ageStatus)) return false;
+  if (accountType === "adult_role_minimum_age") return ageStatus === "LEGAL_ADULT";
+  if (accountType === "learner_minimum_age") return true;
+  return false;
+}
