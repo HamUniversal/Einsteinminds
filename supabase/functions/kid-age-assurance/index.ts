@@ -116,7 +116,7 @@ function cleanString(value: unknown, max = 120) {
 
 async function statusForUser(db: any, userId: string, origin: string | null) {
   const { data: row, error } = await db.from(SESSION_TABLE)
-    .select("id,status,age_status,guardian_flow_status,jurisdiction,widget_id,session_id,created_at,last_provider_poll_at,verified_at")
+    .select("id,status,age_status,guardian_flow_status,jurisdiction,widget_id,widget_url,session_id,created_at,last_provider_poll_at,verified_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -131,6 +131,7 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
       jurisdiction: row.jurisdiction,
       verified_at: row.verified_at,
       provider_configured: false,
+      widget_url: row.widget_url,
     }, 200, origin);
   }
 
@@ -143,6 +144,7 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
       jurisdiction: row.jurisdiction,
       verified_at: row.verified_at,
       provider_configured: true,
+      widget_url: row.widget_url,
     }, 200, origin);
   }
 
@@ -201,6 +203,7 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
     jurisdiction: row.jurisdiction,
     verified_at: patch.verified_at || row.verified_at,
     provider_configured: true,
+    widget_url: (patch.status || row.status) === "created" || (patch.status || row.status) === "pending" || (patch.status || row.status) === "in_challenge" ? row.widget_url : null,
   }, 200, origin);
 }
 
@@ -348,11 +351,12 @@ Deno.serve(async (req: Request) => {
         user_id: authUser.id,
         idempotency_key: idempotencyKey,
         widget_id: widgetId,
+        widget_url: widgetUrl,
         jurisdiction,
         status: "created",
       });
       if (insertError) throw new Error("KID_SESSION_CREATE_FAILED");
-      return reply({ status: "created", widget_url: widgetUrl, jurisdiction }, 200, origin);
+      return reply({ status: "created", widget_url: widgetUrl, jurisdiction, provider_configured: true }, 200, origin);
     }
 
     if (action === "status") {
