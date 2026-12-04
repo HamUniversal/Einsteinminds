@@ -2982,10 +2982,10 @@ async function emR42Invoke(functionName, body, idempotencyKey) {
 }
 
 let emR42Eligibility = { status: "not_requested", reviewer: false, items: [], unavailable: false };
-let emR42KidAssurance = { status: "not_started", providerConfigured: false, widgetUrl: "", jurisdiction: "", ageStatus: null, guardianFlowStatus: "unknown", unavailable: false };
+let emR42KidAssurance = { status: "not_started", providerConfigured: false, widgetUrl: "", jurisdiction: "", ageStatus: null, guardianFlowStatus: "unknown", eligibilityVerified: false, unavailable: false };
 async function emR42RefreshKidAssuranceStatus() {
   if (!isSigned() || emR42IsSupervised()) {
-    emR42KidAssurance = { status: "not_started", providerConfigured: false, widgetUrl: "", jurisdiction: "", ageStatus: null, guardianFlowStatus: "unknown", unavailable: false };
+    emR42KidAssurance = { status: "not_started", providerConfigured: false, widgetUrl: "", jurisdiction: "", ageStatus: null, guardianFlowStatus: "unknown", eligibilityVerified: false, unavailable: false };
     return emR42KidAssurance;
   }
   try {
