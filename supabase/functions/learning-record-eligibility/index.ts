@@ -122,7 +122,7 @@ async function setEligibilityMetadata(db: any, target: any, event: any) {
 }
 async function clearEligibilityMetadata(db: any, target: any) {
   const current = target.app_metadata && typeof target.app_metadata === "object" ? target.app_metadata : {};
-  const metadata = { ...current, learning_record_eligibility_verified: false, learning_record_eligibility_pending: false, learning_record_consent_blocked: true };
+  const metadata: Record<string, unknown> = { ...current, learning_record_eligibility_verified: false, learning_record_eligibility_pending: false, learning_record_consent_blocked: true };
   delete metadata.learning_record_eligibility_verified_at;
   delete metadata.learning_record_eligibility_reference;
   delete metadata.learning_record_eligibility_event_id;
