@@ -3174,6 +3174,217 @@ function emR42RenderEligibilityPanel(host) {
 
   host.appendChild(p);
 }
+function emR42RefreshVisiblePanels() {
+  emR42RenderConsentSettings();
+  if (state.route === "ask") {
+    paintAskMastery();
+    const panel = $("#askMasteryPanel");
+    if (panel && panel.open && emR42Consent.enabled) void emR42FetchReviewQueue(false);
+  }
+}
+async function emR42RefreshConsent(force) {
+  if (!EM_R42_LEARNING_RECORDS_ENABLED) {
+    emR42ResetLocalState();
+    return null;
+  }
+  if (!isSigned() || !state.user || !state.user.userId || emR42IsSupervised()) {
+    emR42ResetLocalState();
+    return null;
+  }
+  if (!force && emR42Consent.checkedAt && Date.now() - emR42Consent.checkedAt < 60000) {
+    emR42RefreshVisiblePanels();
+    if (state.route === "ask" && emR42Consent.enabled && !emR42Summary && !emR42SummaryPromise) {
+      await emR42FetchSummary(false);
+    }
+    return emR42Consent;
+  }
+  if (emR42ConsentPromise) return emR42ConsentPromise;
+  emR42Consent.loading = true;
+  emR42ConsentPromise = (async () => {
+    try {
+      const data = await emR42Invoke("learning-record-consent", { action: "status" });
+      emR42Consent = {
+        checkedAt: Date.now(),
+        loading: false,
+        enabled: data.enabled === true,
+        decision: String(data.decision || "none"),
+        eligibilityVerified: data.eligibility_verified === true,
+        consentAvailable: data.consent_available === true &&
+          typeof data.consent_notice_text === "string" &&
+          data.consent_notice_text.length > 0 &&
+          data.consent_notice_text.length <= 8000 &&
+          typeof data.consent_notice_sha256 === "string" &&
+          typeof data.consent_policy_version === "string",
+        noticeText: typeof data.consent_notice_text === "string" ? data.consent_notice_text : "",
+        noticeHash: typeof data.consent_notice_sha256 === "string" ? data.consent_notice_sha256 : "",
+        policyVersion: typeof data.consent_policy_version === "string" ? data.consent_policy_version : "",
+        unavailable: false
+      };
+      await emR42RefreshEligibilityStatus();
+      if (!emR42Consent.enabled) {
+        emR42Summary = null; emR42Review = null;
+        emR42SummaryAt = 0; emR42ReviewAt = 0;
+      } else if (state.route === "ask") {
+        await emR42FetchSummary(true);
+      }
+      emR42RefreshVisiblePanels();
+      return emR42Consent;
+    } catch (error) {
+      emR42Consent = {
+        checkedAt: Date.now(), loading: false, enabled: false, decision: "none",
+        eligibilityVerified: false, consentAvailable: false, noticeText: "",
+        noticeHash: "", policyVersion: "", unavailable: true
+      };
+      emR42Summary = null; emR42Review = null;
+      emR42SummaryAt = 0; emR42ReviewAt = 0;
+      await emR42RefreshEligibilityStatus();
+      emR42RefreshVisiblePanels();
+      return null;
+    } finally {
+      emR42ConsentPromise = null;
+    }
+  })();
+  return emR42ConsentPromise;
+}
+async function emR42FetchSummary(force) {
+  if (!emR42Consent.enabled || !isSigned() || emR42IsSupervised()) return null;
+  if (!force && emR42Summary && Date.now() - emR42SummaryAt < 60000) return emR42Summary;
+  if (emR42SummaryPromise) return emR42SummaryPromise;
+  emR42SummaryPromise = (async () => {
+    try {
+      const data = await emR42Invoke("learning-record", { action: "summary" });
+      if (!Array.isArray(data.concepts) || !data.mastery || data.history_complete !== true) {
+        throw new Error("The learning summary is incomplete.");
+      }
+      emR42Summary = data;
+      emR42SummaryAt = Date.now();
+      emR42Review = null; emR42ReviewAt = 0;
+      paintAskMastery();
+      return emR42Summary;
+    } catch (_) {
+      emR42Summary = null;
+      emR42SummaryAt = 0;
+      paintAskMastery();
+      return null;
+    } finally {
+      emR42SummaryPromise = null;
+    }
+  })();
+  return emR42SummaryPromise;
+}
+async function emR42FetchReviewQueue(force) {
+  if (!emR42Consent.enabled || !isSigned() || emR42IsSupervised()) return null;
+  if (!force && emR42Review && Date.now() - emR42ReviewAt < 60000) {
+    paintAskMastery();
+    return emR42Review;
+  }
+  if (emR42ReviewPromise) return emR42ReviewPromise;
+  emR42ReviewPromise = (async () => {
+    try {
+      const data = await emR42Invoke("learning-record", { action: "review_queue" });
+      if (!Array.isArray(data.items) || !Array.isArray(data.upcoming_items) || data.history_complete !== true) throw new Error("The review queue is incomplete.");
+      emR42Review = data;
+      emR42ReviewAt = Date.now();
+      paintAskMastery();
+      return emR42Review;
+    } catch (_) {
+      emR42Review = null;
+      emR42ReviewAt = 0;
+      paintAskMastery();
+      return null;
+    } finally {
+      emR42ReviewPromise = null;
+    }
+  })();
+  return emR42ReviewPromise;
+}
+async function emR42ChangeConsent(action) {
+  if (!EM_R42_LEARNING_RECORDS_ENABLED) {
+    throw new Error("The optional learning-record feature is not currently enabled.");
+  }
+  if (!isSigned()) throw new Error("Sign in to manage your learning record.");
+  if (action === "grant" && (!emR42Consent.consentAvailable || !emR42Consent.noticeHash || !emR42Consent.policyVersion)) {
+    throw new Error("The approved consent notice is not currently available.");
+  }
+  if (action === "withdraw" && !(emR42Consent.enabled || emR42Consent.decision === "granted")) {
+    throw new Error("There is no active learning-record grant to withdraw.");
+  }
+  const data = await emR42Invoke("learning-record-consent", {
+    action,
+    confirmed: action === "grant" ? true : undefined,
+    policy_version: action === "grant" ? emR42Consent.policyVersion : undefined,
+    notice_sha256: action === "grant" ? emR42Consent.noticeHash : undefined
+  }, crypto.randomUUID());
+  await emR42RefreshConsent(true);
+  return data;
+}
+async function emR42DownloadLearningRecord() {
+  if (!emR42Consent.enabled || !isSigned() || emR42IsSupervised()) {
+    throw new Error("Your learning record is not currently available to export.");
+  }
+  const records = [];
+  let offset = 0;
+  let snapshotAt = "";
+  let totalRecords = null;
+  for (let page = 0; page < 400; page += 1) {
+    const data = await emR42Invoke("learning-record", {
+      action: "export",
+      offset,
+      snapshot_at: snapshotAt || undefined
+    });
+    if (!Array.isArray(data.records) || typeof data.snapshot_at !== "string" ||
+        !Number.isInteger(data.total_records) || data.total_records < 0) {
+      throw new Error("The learning-record export was incomplete.");
+    }
+    if (!snapshotAt) {
+      snapshotAt = data.snapshot_at;
+      totalRecords = data.total_records;
+    } else if (data.snapshot_at !== snapshotAt || data.total_records !== totalRecords) {
+      throw new Error("The learning record changed during export. Please retry.");
+    }
+    records.push(...data.records);
+    if (data.next_offset === null) {
+      if (records.length !== totalRecords) throw new Error("The learning-record export did not include every record.");
+      const payload = {
+        export_version: 1,
+        exported_at: new Date().toISOString(),
+        snapshot_at: snapshotAt,
+        total_records: records.length,
+        records
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = "einsteinminds-learning-record-" + new Date().toISOString().slice(0, 10) + ".json";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+      return records.length;
+    }
+    if (!Number.isInteger(data.next_offset) || data.next_offset <= offset || data.next_offset > 100000) {
+      throw new Error("The learning-record export returned an invalid page cursor.");
+    }
+    offset = data.next_offset;
+  }
+  throw new Error("The learning record is too large to export in one operation.");
+}
+async function emR42DeleteLearningRecord() {
+  if (!isSigned() || emR42IsSupervised()) throw new Error("Sign in to manage your own learning record.");
+  const data = await emR42Invoke("learning-record", {
+    action: "delete_record",
+    confirmed: true,
+    confirmation_phrase: "DELETE MY LEARNING RECORD"
+  }, crypto.randomUUID());
+  emR42Summary = null;
+  emR42Review = null;
+  emR42SummaryAt = 0;
+  emR42ReviewAt = 0;
+  await emR42RefreshConsent(true);
+  return data;
+}
 function emR42RenderConsentSettings() {
   const host = $("#r42ConsentSettingsPanel");
   if (!host) return;
