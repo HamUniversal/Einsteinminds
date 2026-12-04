@@ -42,10 +42,17 @@ const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(
 check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort()), "Both mascots have localized alternative text for all 14 languages");
 
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
+const initialEinsteinPngIsRootSafe =
+  html.includes('src="/assets/mascots/einstein.png"') ||
+  html.includes('src="https://einsteinminds.com/assets/mascots/einstein.png"');
+const absoluteEinsteinMiraPngFallbacks =
+  [...html.matchAll(/new URL\("https:\/\/einsteinminds\\.com\/assets\/mascots\/" \+ asset \+ "\\.png", location\.href\)\.href/g)].length;
+const localEinsteinMiraPngFallbacks =
+  html.includes('new URL("/assets/mascots/" + asset + ".png", location.href).href') &&
+  html.includes('new URL("assets/mascots/" + asset + ".png", location.href).href');
 check(
-  html.includes('src="/assets/mascots/einstein.png"') &&
-    html.includes('new URL("/assets/mascots/" + asset + ".png", location.href).href') &&
-    html.includes('new URL("assets/mascots/" + asset + ".png", location.href).href') &&
+  initialEinsteinPngIsRootSafe &&
+    (localEinsteinMiraPngFallbacks || absoluteEinsteinMiraPngFallbacks >= 2) &&
     html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'),
   "Initial Einstein image and both rotation fallbacks use root-safe PNG URLs with accessible pause/next controls",
 );
