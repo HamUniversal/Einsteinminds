@@ -8,7 +8,9 @@
 - Keeps the k-ID API key server-side. The learner browser receives only the provider-hosted URL and coarse workflow status.
 - Confirms the widget result from the server, then independently fetches the k-ID session and requires `status=ACTIVE`.
 - For learner accounts with `DIGITAL_MINOR` status, requires a signed `CHALLENGE_PARENTAL_CONSENT` PASS before eligibility is granted. Other learner age categories may qualify through the completed provider session, subject to the published jurisdiction rules.
-- For adult-role accounts, requires `LEGAL_ADULT` status **and** an independently passed Adaptive Access age-assurance challenge. A self-declared adult age is not enough.
+- For adult-role accounts, requires `LEGAL_ADULT` status **and** an independently passed Adaptive Access age-assurance challenge with its session `ageVerification.verificationId`. A self-declared adult age is not enough.
+- Stores the opaque `ageVerification.verificationId` on its owning session so a signed `Verification.Revoke` can be mapped to the learner. Early revocations are retained and checked before any later eligibility activation.
+- Records the evidence method accurately: `independent_age_assurance`, `k_id_vpc_age_gate`, or `k_id_age_gate_session`. A learner's trusted-adult VPC path is not mislabeled as adult age verification.
 - Does not infer a challenge from the `ageAssuranceRequired` field. k-ID documents this as a reporting value that neither starts nor predicts an age-assurance challenge. The adapter records it as reporting metadata only.
 - Uses the signed challenge result and server-side session state. DOM messages and browser redirect values never grant eligibility.
 - Persists only the account UUID, jurisdiction, opaque widget/session/challenge/verification UUIDs, a fingerprint of the jurisdiction's age-gate requirements, coarse age category, workflow state and timestamps.
@@ -40,7 +42,7 @@ Enable these event types:
 - `Challenge.StateChange` — captures age-assurance and parental-consent outcomes separately.
 - `Session.ChangePermissions` — marks the session for a fresh server-side read.
 - `Session.Delete` — marks the session revoked and clears provider-derived eligibility.
-- `Verification.Revoke` — maps revoked verification UUIDs to their stored k-ID session and revokes provider-derived eligibility.
+- `Verification.Revoke` — maps revoked verification UUIDs to their stored k-ID session and revokes provider-derived eligibility. If the revocation arrives before the session mapping, it is queued in a service-only table and enforced when the session result is later processed.
 
 Configure the webhook signature secret for this product. Turn off **Date of birth**, **Age**, and **Age category** in the Webhooks age-result channel. The adapter ignores age/identity payload fields and stores only opaque identifiers and coarse session state; the product should avoid sending unnecessary age information in the first place.
 
@@ -80,7 +82,7 @@ It is deployed with `verify_jwt=false` because the provider cannot send a Supaba
 6. Test a DIGITAL_MINOR account: the provider must complete the configured trusted-adult VPC flow, and the signed parental-consent PASS must arrive before eligibility is activated.
 7. Test a DIGITAL_YOUTH learner: eligibility can be activated only after a server-confirmed ACTIVE session and the configured market rules complete.
 8. Test an adult-role account: a LEGAL_ADULT session alone is not enough; the signed age-assurance challenge PASS and session `ageVerification.verificationId` must exist.
-9. Test `Verification.Revoke`: send a test revocation for a recorded verification ID. The mapped learner must lose provider-derived eligibility and the session must require refresh.
+9. Test `Verification.Revoke`: send a revocation for a recorded verification ID. The mapped learner must lose provider-derived eligibility and the session must require refresh. Also test out-of-order delivery by sending the revocation before the session mapping is saved; later processing must detect the pending revocation and must not activate eligibility.
 10. Test `Session.Delete`: the mapped learner must lose provider-derived eligibility and must restart the age gate.
 11. Confirm that no DOB, age number, ID evidence, biometric, parent email or raw webhook payload is present in Einstein Minds' database or logs.
 12. Confirm that eligibility alone did not create or grant a learning-record consent event, and that ordinary Ask Einstein tutoring remains available independently.
