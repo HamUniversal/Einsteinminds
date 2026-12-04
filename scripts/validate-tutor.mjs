@@ -256,7 +256,7 @@ for (const phrase of [
   "do not count repetition of the visible answer as independent evidence",
   "finish the solved task without redundant repetition"
 ]) assert.ok(source.slice(r47Start,r47End).includes(phrase), `R47 policy is missing: ${phrase}`);
-assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R48_UNANSWERED_CHECK_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R48 and R47 must be active on every Tutor turn, with the unanswered-check gate first.");
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R48_UNANSWERED_CHECK_RUNTIME+TUTOR_R49_CONTEXTUAL_PROGRESSION_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R48 and R47 must be active on every Tutor turn, with the unanswered-check gate first.");
 // R48 strict gate: a question posed to the learner must remain unanswered in that same Tutor turn.
 assert.ok(source.includes("const TUTOR_R48_UNANSWERED_CHECK_RUNTIME = "), "R48 unanswered-check runtime is missing.");
 for (const phrase of [
@@ -266,10 +266,32 @@ for (const phrase of [
   "A correct intermediate answer permits feedback on that step only",
   "Never infer permission to reveal an answer merely because it seems obvious"
 ]) assert.ok(source.includes(phrase), `R48 core policy is missing: ${phrase}`);
-assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R48_UNANSWERED_CHECK_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R48 must take priority on every Tutor turn.");
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R48_UNANSWERED_CHECK_RUNTIME+TUTOR_R49_CONTEXTUAL_PROGRESSION_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R48 must take priority on every Tutor turn.");
 assert.ok(source.includes("ANSWER-OWNERSHIP GATE — HARD RULE"), "R48 hard rule must be in the core Tutor system prompt.");
 
 
+
+// R49 contextual progression: verify supplied work, skip completed steps, and advance to the next unresolved step.
+const r49Start=source.indexOf("const TUTOR_R49_CONTEXTUAL_PROGRESSION_RUNTIME = ");
+const r49End=source.indexOf("\n",r49Start);
+assert.ok(r49Start>=0 && r49End>r49Start && r49End-r49Start<2600, "R49 contextual-progression policy is missing or over budget.");
+for (const phrase of [
+  "inspect the latest learner message and recent messages from the current lesson",
+  "Accept an already supplied step as completed only after checking it is explicit, relevant, and correct",
+  "Never ask the learner to provide, reconfirm, or repeat a value",
+  "If one message contains several correct steps",
+  "address that step gently with one focused correction or clarification",
+  "recognize that both fractions already have denominator 6",
+  "Do not ask for the common denominator again",
+  "What is 2 + 1?",
+  "do not reveal the sum or simplified fraction",
+  "preserve the R48 unanswered-check gate"
+]) assert.ok(source.slice(r49Start,r49End).includes(phrase), `R49 policy is missing: ${phrase}`);
+assert.ok(source.includes("LEARNER-PROVIDED FACTS AND NEXT-STEP CONTINUITY — HARD RULE"), "R49 hard rule must be present in the core Tutor system prompt.");
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R48_UNANSWERED_CHECK_RUNTIME+TUTOR_R49_CONTEXTUAL_PROGRESSION_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R48 must retain first priority, followed by R49 contextual progression and R47 answer ownership.");
+const r49Policy=readStringConstant("TUTOR_R49_CONTEXTUAL_PROGRESSION_RUNTIME");
+assert.ok(r49Policy.length<2300, "R49 contextual-progression runtime exceeds its compact size budget.");
+assert.ok(!r49Policy.includes("2 + 1 = 3") && !r49Policy.includes("3/6") && !r49Policy.includes("1/2"), "R49 fixture must not disclose the requested arithmetic result or simplified fraction.");
 
 // R43 human interaction engine: universal, bounded, truthful and non-manipulative.
 const previewSource = fs.readFileSync("supabase/functions/agent-tutor-preview/index.ts", "utf8");
@@ -297,4 +319,4 @@ assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "Existing task-specific output-token budgets must remain unchanged.");
 assert.ok(r43Policy.includes("Do not store inferred emotional states"), "R43 must not persist inferred emotional states.");
 
-console.log("Ask Einstein Tutor R48 validation: strict unanswered-check gate, answer ownership, human interaction, R41 learning design, R37–R40 capabilities, byte parity and platform safeguards passed.");
+console.log("Ask Einstein Tutor R49 validation: contextual progression, verified learner-supplied steps, strict unanswered-check gate, answer ownership, human interaction, R41 learning design, byte parity and platform safeguards passed.");
