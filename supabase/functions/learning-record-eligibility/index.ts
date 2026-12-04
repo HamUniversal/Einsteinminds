@@ -11,15 +11,12 @@ const ALLOWED_ORIGINS = new Set([
   "https://einsteinminds.com",
   "https://www.einsteinminds.com",
   "http://localhost:8888",
-  "https://deploy-preview-42--einsteinminds.netlify.app",
+  "https://just-darkgray-otter-89.hostingersite.com",
 ]);
 
 function allowedOrigin(origin: string | null) {
   if (!origin || ALLOWED_ORIGINS.has(origin)) return true;
-  try {
-    const url = new URL(origin);
-    return url.protocol === "https:" && !url.port && url.hostname.endsWith(".hostingersite.com");
-  } catch { return false; }
+  return false;
 }
 function headers(origin: string | null) {
   return {
@@ -256,6 +253,9 @@ Deno.serve(async (req: Request) => {
     const requestedAccountType = latest?.requested_account_type || accountTypeForRequest(target);
     if (!ACCOUNT_TYPES.has(requestedAccountType) || isSupervised(target)) {
       return reply({ error: "This account is not eligible for independent-account review.", code: "ACCOUNT_NOT_ELIGIBLE" }, 403, origin);
+    }
+    if (decision === "verified" && accountTypeForRequest(target) !== requestedAccountType) {
+      return reply({ error: "The account's age attestation changed after the review request. Submit a new request.", code: "ACCOUNT_ATTESTATION_CHANGED" }, 409, origin);
     }
 
     if (decision === "verified") {
