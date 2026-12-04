@@ -29,8 +29,11 @@ const isR42StagingUiPreview =
   process.env.GITHUB_HEAD_REF === "staging/r42-privacy-ui-preview-20261204" &&
   process.env.GITHUB_BASE_REF === "main";
 const expectedSupabaseProjectUrl = isR42StagingUiPreview
-  ? /https:\\/\\/ndbqwonnbxhrcgzhnulb\\.supabase\\.co/
-  : /https:\\/\\/fxxjainrhtdezyzbqynn\\.supabase\\.co/;
+  ? "https://ndbqwonnbxhrcgzhnulb.supabase.co"
+  : "https://fxxjainrhtdezyzbqynn.supabase.co";
+const forbiddenSupabaseProjectUrl = isR42StagingUiPreview
+  ? "https://fxxjainrhtdezyzbqynn.supabase.co"
+  : "https://ndbqwonnbxhrcgzhnulb.supabase.co";
 if (root && !root.includes("r3.5-production-root-promotion-2026-11-28")) fail.push("Root homepage R3.5 release marker is missing");
 if (root && !root.includes("final-production-release-r3.5-2026-11-28")) fail.push("Root homepage R3.5 production release identifier is missing");
 else if (root) pass.push("Root homepage R3.5 release markers found");
@@ -40,7 +43,7 @@ if (root && !root.includes('id="palClose"')) fail.push("Search palette close con
 if (root && !root.includes("askExportActiveThread(selectedExportThreadId)")) fail.push("Conversation export selection fix is missing");
 if (root && !root.includes("Hello@einsteinminds.com")) fail.push("Official support email is missing");
 if (root && root.includes("classic-workspace-link")) fail.push("Classic workspace shortcut should be removed from the sidebar");
-if (root && !expectedSupabaseProjectUrl.test(root)) {
+if (root && (!root.includes(expectedSupabaseProjectUrl) || root.includes(forbiddenSupabaseProjectUrl))) {
   fail.push(isR42StagingUiPreview
     ? "Isolated R42 staging preview must use the staging Supabase project"
     : "Production root homepage must use the production Supabase project");
