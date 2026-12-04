@@ -138,7 +138,7 @@ Deno.serve(async (req: Request) => {
   // CI supplies equivalent credentials through non-reserved names, accepted only
   // when the explicit mock flag and exact localhost URL are both present.
   const localTestMode = Deno.env.get("R42_TEST_MOCK_PROVIDER") === "true";
-  const localTestUrl = "http://127.0.0.1:54321";
+  const localTestUrl = "http://kong:8000";
   const url = ((localTestMode ? Deno.env.get("R42_TEST_SUPABASE_URL") : "") ||
     Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
   const serviceKey = (localTestMode ? Deno.env.get("R42_TEST_SUPABASE_SERVICE_ROLE_KEY") : "") ||
