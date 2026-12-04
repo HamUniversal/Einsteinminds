@@ -156,3 +156,16 @@ R45 moves these two requirements into the core system teaching contract, ahead o
 3. **No question duplication:** do not restate the check in a second line, italicized prompt or “Your answer” sentence. Ask once, then wait.
 
 The R45 acceptance tests are embedded in `scripts/validate-tutor.mjs`. The two Edge Function source copies remain byte-identical. No database, EM_STATE, learner profile, frontend, authentication, routing, quotas, provider selection or output-token-budget changes are intended. Staging only; production remains untouched.
+
+
+## R46 request-local explicit-emotion output guard — 2026-12-04
+
+R45's prompt-priority requirement passed automated prompt checks but the next live learner test still omitted an acknowledgement of the explicitly stated frustration. R46 adds a deterministic, request-local safeguard after response generation and before the learner-facing Tutor reply is returned.
+
+- Recognizes a deliberately bounded set of explicit first-person emotional statements at the start of the learner's current prompt: frustration, confusion, worry/anxiety, overwhelm, sadness/upset/disappointment/embarrassment.
+- If the first learner-facing sentence already acknowledges that exact signal, it leaves the response unchanged.
+- If the model omitted acknowledgement, it prefixes one short, matching acknowledgement before the explanation. The rest of the reply, including its final check question, remains unchanged.
+- Only explicit first-person statements in the first prompt sentence trigger the safeguard. Quoted third-person example text and ordinary prompts do not.
+- Runs in Teach mode only. No extra model/provider call, database write, mood label, learner profile, EM_STATE change, quota change, output-token budget change, or front-end change.
+
+The helper is covered by focused automated tests for explicit frustration, existing acknowledgement/no duplication, explicit confusion, quoted third-person material, and ordinary prompts. Staging CI also type-checks both Edge Function entry points and runs the helper test suite. This is a bounded reliability safeguard, not a claim that all emotional nuance can be inferred perfectly.
