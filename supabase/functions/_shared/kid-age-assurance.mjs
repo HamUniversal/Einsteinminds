@@ -70,3 +70,32 @@ export function canGrantEligibility(
   }
   return false;
 }
+
+export function classifyWidgetChallenge(type, status) {
+  const normalizedType = typeof type === "string" ? type.trim().toUpperCase() : "";
+  const normalizedStatus = typeof status === "string" ? status.trim().toUpperCase() : "";
+  const known = new Set(["PASS", "FAIL", "PENDING", "IN_PROGRESS", "POLL_TIMEOUT"]);
+  if (!known.has(normalizedStatus)) {
+    return { ageAssuranceChallengeVerified: false, guardianFlowStatus: "unknown", failed: false, pending: false };
+  }
+  if (normalizedType === "CHALLENGE_AGE_GATE_AGE_ASSURANCE" ||
+      normalizedType === "CHALLENGE_SESSION_UPGRADE_BY_AGE_ASSURANCE") {
+    return {
+      ageAssuranceChallengeVerified: normalizedStatus === "PASS",
+      guardianFlowStatus: "unknown",
+      failed: normalizedStatus === "FAIL",
+      pending: normalizedStatus === "PENDING" || normalizedStatus === "IN_PROGRESS" || normalizedStatus === "POLL_TIMEOUT",
+    };
+  }
+  if (normalizedType === "CHALLENGE_PARENTAL_CONSENT") {
+    return {
+      ageAssuranceChallengeVerified: false,
+      guardianFlowStatus: normalizedStatus === "PASS" ? "approved"
+        : normalizedStatus === "FAIL" ? "denied"
+        : (normalizedStatus === "PENDING" || normalizedStatus === "IN_PROGRESS" || normalizedStatus === "POLL_TIMEOUT") ? "awaiting" : "unknown",
+      failed: normalizedStatus === "FAIL",
+      pending: normalizedStatus === "PENDING" || normalizedStatus === "IN_PROGRESS" || normalizedStatus === "POLL_TIMEOUT",
+    };
+  }
+  return { ageAssuranceChallengeVerified: false, guardianFlowStatus: "unknown", failed: false, pending: false };
+}
