@@ -29,5 +29,13 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/kid-age-assurance.mjs
       - name: Run provider adapter security tests
         run: deno test --no-check supabase/functions/_shared/kid-age-assurance.test.ts
-      - name: Run release invariant checks
+      - name: Run k-ID provider integration privacy and UI invariants
         run: node scripts/validate-kid-age-assurance.mjs
+      - name: Validate production release boundary and existing frontend
+        run: node scripts/validate-release.mjs
+      - name: Validate multilingual mascots
+        run: node scripts/validate-mascots.mjs
+      - name: Validate Ask Einstein Tutor regression safeguards
+        run: node scripts/validate-tutor.mjs
+      - name: Validate R42 learning-record controls
+        run: node scripts/validate-learning-record.mjs
