@@ -46,7 +46,7 @@ const initialEinsteinPngIsRootSafe =
   html.includes('src="/assets/mascots/einstein.png"') ||
   html.includes('src="https://einsteinminds.com/assets/mascots/einstein.png"');
 const absoluteEinsteinMiraPngFallbacks =
-  [...html.matchAll(/new URL\("https:\/\/einsteinminds\\.com\/assets\/mascots\/" \+ asset \+ "\\.png", location\.href\)\.href/g)].length;
+  [...html.matchAll(/new URL\("https:\/\/einsteinminds\.com\/assets\/mascots\/" \+ asset \+ "\.png", location\.href\)\.href/g)].length;
 const localEinsteinMiraPngFallbacks =
   html.includes('new URL("/assets/mascots/" + asset + ".png", location.href).href') &&
   html.includes('new URL("assets/mascots/" + asset + ".png", location.href).href');
