@@ -11,11 +11,12 @@ Included:
 - R49: verify learner-supplied steps and progress to the next unresolved step rather than repeating completed questions.
 
 ## Release safeguards
-- No production frontend HTML, CSS, routing or asset changes are included in this Tutor backend release.
+- One minimal production Home asset correction is included: the initial Einstein mascot now uses the committed root-relative `einstein.webp` file instead of the missing `einstein.png`. No other frontend, CSS, routing, authentication or feature changes are included.
 - No production database migration or schema change is included.
 - R42 learner-record collection remains disabled in the production frontend. No learner-record, consent, eligibility or k-ID Edge Functions are deployed by this release.
 - No k-ID credentials, payment configuration, billing rules, quotas, provider settings or user records are modified.
 - No staging Supabase URL, publishable key or preview-only Netlify CORS origin is included.
+- Production `index.html` retains its production Supabase backend configuration and keeps `EM_R42_LEARNING_RECORDS_ENABLED = false`.
 - Existing production source for `agent` v63 and `agent-tutor-preview` v51 is archived below before replacement:
   - `supabase/releases/production-backup-2026-12-05/agent/index.ts`
   - `supabase/releases/production-backup-2026-12-05/agent-tutor-preview/index.ts`
