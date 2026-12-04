@@ -55,6 +55,26 @@ if (root && (!root.includes(expectedSupabaseProjectUrl) || root.includes(forbidd
 if (/service_role|SUPABASE_SERVICE_ROLE_KEY|sb_secret_[A-Za-z0-9_-]+/i.test(root + classic)) fail.push("Potential Supabase service-role/secret key marker found in browser HTML");
 else pass.push("No service-role/secret-key marker in browser HTML");
 const r42Flag = root.match(/const EM_R42_LEARNING_RECORDS_ENABLED = (true|false);/);
+
+if (isR42StagingUiPreview) {
+  const previewOrigin = "https://deploy-preview-42--einsteinminds.netlify.app";
+  const previewCorsFiles = [
+    "supabase/functions/agent/index.ts",
+    "supabase/functions/agent-tutor-preview/index.ts",
+    "supabase/functions/learning-record/index.ts",
+    "supabase/functions/learning-record-consent/index.ts",
+  ];
+  for (const file of previewCorsFiles) {
+    if (!fs.existsSync(file)) {
+      fail.push(`Missing staging preview CORS source: ${file}`);
+      continue;
+    }
+    const source = fs.readFileSync(file, "utf8");
+    if (!source.includes(previewOrigin)) fail.push(`${file} does not allow the exact Netlify staging preview origin`);
+    else pass.push(`${file} allows the exact Netlify staging preview origin`);
+  }
+}
+
 const r42RefreshStart = root.indexOf("async function emR42RefreshConsent(force)");
 const r42RefreshGuard = root.indexOf("if (!EM_R42_LEARNING_RECORDS_ENABLED) {", r42RefreshStart);
 const r42ConsentInvoke = root.indexOf('emR42Invoke("learning-record-consent"', r42RefreshStart);
