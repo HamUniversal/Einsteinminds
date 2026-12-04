@@ -725,7 +725,8 @@ const isR42StagingUiPreview =
     process.env.GITHUB_HEAD_REF === "staging/r42-privacy-ui-preview-20261204" &&
     process.env.GITHUB_BASE_REF === "main") ||
   (process.env.GITHUB_EVENT_NAME === "pull_request" &&
-    process.env.GITHUB_HEAD_REF === "staging/r42-kid-age-assurance-20261204" &&
+    process.env.GITHUB_HEAD_REF === "staging/r42-kid-age-assurance-20261204" ||
+    process.env.GITHUB_HEAD_REF === "staging/r42-kid-webhook-lifecycle-20261204" &&
     process.env.GITHUB_BASE_REF === "staging/r42-privacy-ui-preview-20261204") ||
   (process.env.GITHUB_EVENT_NAME === "push" &&
     ["refs/heads/staging/r42-eligibility-verification-20261204", "refs/heads/staging/r42-kid-age-assurance-20261204"].includes(process.env.GITHUB_REF));
