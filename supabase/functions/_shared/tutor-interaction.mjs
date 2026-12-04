@@ -1,26 +1,26 @@
 const EXPLICIT_EMOTION_ACKNOWLEDGEMENTS = [
   {
-    pattern: /^\s*(?:(?:but|and|also|honestly|actually)\s+)?/i, (?:i(?:'m|’m| am)(?:\s+(?:still|really|so))?\s+frustrated|i(?:'m|’m| am)\s+getting\s+frustrated|i\s+feel\s+frustrated|this\s+is\s+frustrating)\b/i,
+    pattern: /^\s*(?:(?:but|and|also|honestly|actually)\s+)?(?:i(?:'m|’m| am)(?:\s+(?:still|really|so))?\s+frustrated|i(?:'m|’m| am)\s+getting\s+frustrated|i\s+feel\s+frustrated|this\s+is\s+frustrating)\b/i,
     cue: /\bfrustrat(?:ed|ing)\b/i,
     acknowledgement: "I hear you—this is frustrating. Let's make the next step smaller.",
   },
   {
-    pattern: /^\s*(?:(?:but|and|also|honestly|actually)\s+)?/i, (?:i(?:'m|’m| am)(?:\s+(?:still|really))?\s+confused|i\s+don't understand|i\s+do not understand|i(?:'m|’m| am)\s+lost)\b/i,
+    pattern: /^\s*(?:(?:but|and|also|honestly|actually)\s+)?(?:i(?:'m|’m| am)(?:\s+(?:still|really))?\s+confused|i\s+don't understand|i\s+do not understand|i(?:'m|’m| am)\s+lost)\b/i,
     cue: /\bconfus(?:ed|ing)|don't understand|do not understand|lost\b/i,
     acknowledgement: "I hear you—this part is confusing. Let me explain it a different way.",
   },
   {
-    pattern: /^\s*(?:(?:but|and|also|honestly|actually)\s+)?/i, (?:i(?:'m|’m| am)(?:\s+really)?\s+(?:worried|anxious|nervous|scared))\b/i,
+    pattern: /^\s*(?:(?:but|and|also|honestly|actually)\s+)?i(?:'m|’m| am)(?:\s+really)?\s+(?:worried|anxious|nervous|scared)\b/i,
     cue: /\bworried|anxious|nervous|scared\b/i,
     acknowledgement: "I hear that you're worried. Let's work through this carefully, one step at a time.",
   },
   {
-    pattern: /^\s*(?:(?:but|and|also|honestly|actually)\s+)?/i, (?:i(?:'m|’m| am)(?:\s+really)?\s+overwhelmed|i\s+can't\s+cope|i\s+cannot\s+cope)\b/i,
+    pattern: /^\s*(?:(?:but|and|also|honestly|actually)\s+)?(?:i(?:'m|’m| am)(?:\s+really)?\s+overwhelmed|i\s+can't\s+cope|i\s+cannot\s+cope)\b/i,
     cue: /\boverwhelmed|can't cope|cannot cope\b/i,
     acknowledgement: "That sounds overwhelming. Let's break this into one manageable step.",
   },
   {
-    pattern: /^\s*(?:(?:but|and|also|honestly|actually)\s+)?/i, (?:i(?:'m|’m| am)(?:\s+really)?\s+(?:sad|upset|disappointed|embarrassed))\b/i,
+    pattern: /^\s*(?:(?:but|and|also|honestly|actually)\s+)?i(?:'m|’m| am)(?:\s+really)?\s+(?:sad|upset|disappointed|embarrassed)\b/i,
     cue: /\bsad|upset|disappointed|embarrassed\b/i,
     acknowledgement: "I'm sorry this feels difficult. We can take it one step at a time.",
   },
@@ -42,7 +42,8 @@ function firstLearnerFacingSentence(reply) {
  */
 export function ensureExplicitEmotionAcknowledgement(prompt, reply) {
   if (typeof prompt !== "string" || typeof reply !== "string" || !reply.trim()) return reply;
-  const signal = EXPLICIT_EMOTION_ACKNOWLEDGEMENTS.find(item => item.pattern.test(prompt));
+  const firstPromptSentence = prompt.split(/(?<=[.!?])\s+|\r?\n/)[0] || prompt;
+  const signal = EXPLICIT_EMOTION_ACKNOWLEDGEMENTS.find(item => item.pattern.test(firstPromptSentence));
   if (!signal) return reply;
 
   const firstSentence = firstLearnerFacingSentence(reply);
