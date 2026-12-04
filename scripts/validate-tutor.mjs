@@ -243,6 +243,21 @@ for (const phrase of [
   "save any second linked check for a later turn",
   "Do not repeat or paraphrase the check in another line"
 ]) assert.ok(source.includes(phrase), `R45 core teaching requirement missing: ${phrase}`);
+ 
+// R47 learner ownership: preserve the next unsolved step and never ask for a revealed answer.
+const r47Start=source.indexOf("const TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME = ");
+const r47End=source.indexOf("\n",r47Start);
+assert.ok(r47Start>=0 && r47End>r47Start && r47End-r47Start<2600, "R47 compact answer-ownership policy is missing or over budget.");
+for (const phrase of [
+  "Preserve the learner's next meaningful reasoning step",
+  "do not combine known pieces and disclose the final answer",
+  "Never disclose a target answer and then ask for that same answer",
+  "Never ask the learner to repeat, restate or confirm an answer",
+  "do not count repetition of the visible answer as independent evidence",
+  "finish the solved task without redundant repetition"
+]) assert.ok(source.slice(r47Start,r47End).includes(phrase), `R47 policy is missing: ${phrase}`);
+assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME+TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME'), "R47 must be active on every Tutor turn.");
+
 
 // R43 human interaction engine: universal, bounded, truthful and non-manipulative.
 const previewSource = fs.readFileSync("supabase/functions/agent-tutor-preview/index.ts", "utf8");
@@ -270,4 +285,4 @@ assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "Existing task-specific output-token budgets must remain unchanged.");
 assert.ok(r43Policy.includes("Do not store inferred emotional states"), "R43 must not persist inferred emotional states.");
 
-console.log("Ask Einstein Tutor R43 validation: human interaction, R41 learning design, R37–R40 capabilities, byte parity and platform safeguards passed.");
+console.log("Ask Einstein Tutor R47 validation: answer ownership, non-redundant checks, human interaction, R41 learning design, R37–R40 capabilities, byte parity and platform safeguards passed.");
