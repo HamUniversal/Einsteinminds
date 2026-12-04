@@ -139,9 +139,9 @@ jobs:
           NOTICE_TEXT="R42 local CI-only consent notice fixture; not an approved production notice"
           NOTICE_HASH="$(NOTICE_TEXT="$NOTICE_TEXT" node -e 'process.stdout.write(require("node:crypto").createHash("sha256").update(process.env.NOTICE_TEXT).digest("hex"))')"
           cat > supabase/functions/.env <<EOF
-          SUPABASE_URL=$API_URL
-          SUPABASE_ANON_KEY=$ANON_KEY
-          SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
+          R42_TEST_SUPABASE_URL=$API_URL
+          R42_TEST_SUPABASE_ANON_KEY=$ANON_KEY
+          R42_TEST_SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
           LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED=true
           LEARNING_RECORD_CONSENT_NOTICE_SHA256=$NOTICE_HASH
           LEARNING_RECORD_CONSENT_NOTICE_TEXT=$NOTICE_TEXT
