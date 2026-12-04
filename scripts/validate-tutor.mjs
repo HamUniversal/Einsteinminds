@@ -239,13 +239,17 @@ assert.ok(r43End > r43Start, "R43 human interaction runtime boundary is missing.
 const r43Statement = source.slice(r43Start, r43End).trim();
 const r43Literal = r43Statement.replace(/^const HUMAN_INTERACTION_ENGINE_R43 = /, "").replace(/;$/, "");
 const r43Policy = JSON.parse(r43Literal);
-assert.ok(r43Policy.length < 6200, "R43 universal policy exceeds its runtime efficiency budget.");
+assert.ok(r43Policy.length < 6800, "R43.1 universal policy exceeds its runtime efficiency budget.");
 for (const phrase of [
   "TRUTHFUL WARMTH","TENTATIVE SOCIAL UNDERSTANDING","EMPATHY AND ACTIVE LISTENING",
   "EMOTIONAL RESPONSE RANGE","DIGNITY AND FEEDBACK","AGENCY, SAFETY AND BOUNDARIES",
   "SKILLS IN SERVICE OF THE TASK","STYLE AND PRECEDENCE",
   "Never diagnose","Never infer age","Never use guilt","do not store inferred emotional states",
-  "Tutor mode retains all existing IPO","Agent modes execute the requested task"
+  "Tutor mode retains all existing IPO","Agent modes execute the requested task",
+  "EXPLICIT SIGNALS AND NATURAL ENCOURAGEMENT",
+  "acknowledge it briefly in the first sentence before teaching or task steps",
+  "name the specific reasoning or strategy that worked",
+  "Never repeat or paraphrase that same question elsewhere in the turn"
 ]) assert.ok(r43Policy.toLowerCase().includes(phrase.toLowerCase()), `R43 policy is missing: ${phrase}`);
 assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:"")'), "R43 must be applied to all Ask Einstein modes without displacing the existing Teach runtime.");
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "Existing task-specific output-token budgets must remain unchanged.");
