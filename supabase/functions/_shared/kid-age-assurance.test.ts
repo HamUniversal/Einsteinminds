@@ -53,7 +53,8 @@ Deno.test("verifies timestamped HMAC-SHA256 webhook signatures", async () => {
 });
 
 Deno.test("grants eligibility only for active independent-age assurance and valid account types", () => {
-  if (!canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", true, false)) throw new Error("A learner account may pass the configured provider gate");
+  if (canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", true, false)) throw new Error("A digital minor requires provider-confirmed guardian consent");
+  if (!canGrantEligibility("learner_minimum_age", "DIGITAL_MINOR", true, false, "approved")) throw new Error("A digital minor may pass after the guardian challenge is approved");
   if (!canGrantEligibility("learner_minimum_age", "LEGAL_ADULT", true, false)) throw new Error("Adult learner status should pass");
   if (!canGrantEligibility("adult_role_minimum_age", "LEGAL_ADULT", true, false)) throw new Error("Adult role must require legal-adult status");
   if (canGrantEligibility("adult_role_minimum_age", "DIGITAL_YOUTH", true, false)) throw new Error("A youth cannot be approved for an adult role");
