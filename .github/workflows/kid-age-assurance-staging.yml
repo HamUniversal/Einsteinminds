@@ -38,7 +38,13 @@ jobs:
       # This isolated preview has a staging URL and an intentionally enabled staging flag.
       - name: Validate multilingual mascots
         run: node scripts/validate-mascots.mjs
+      - name: Type-check Ask Einstein Agent Edge Function
+        run: deno check --no-config supabase/functions/agent/index.ts
+      - name: Type-check Ask Einstein tutor-preview Edge Function
+        run: deno check --no-config supabase/functions/agent-tutor-preview/index.ts
       - name: Validate Ask Einstein Tutor regression safeguards
         run: node scripts/validate-tutor.mjs
+      - name: Test request-local Tutor emotion acknowledgement guard
+        run: deno test --no-check supabase/functions/_shared/tutor-interaction.test.ts
       - name: Validate R42 learning-record controls
         run: node scripts/validate-learning-record.mjs

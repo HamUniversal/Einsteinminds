@@ -229,6 +229,11 @@ assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "R41 output-token budget is not active.");
 
 
+// R46 deterministic acknowledgement guard: no extra provider call, no persistent emotional state.
+assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement } from "../_shared/tutor-interaction.mjs";'), "R46 explicit-emotion output guard import is missing.");
+assert.ok(source.includes('if(mode==="teach") reply=ensureExplicitEmotionAcknowledgement(prompt,reply);'), "R46 guard must run on the final learner-facing Tutor reply.");
+assert.ok(source.includes("Do not store inferred emotional states"), "R46 must preserve the no-emotional-profile constraint.");
+
 // R45 core tutoring priorities: explicit emotions first; one-response-target checks.
 for (const phrase of [
   "EXPLICIT EMOTION FIRST — HARD RULE",

@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
+import { ensureExplicitEmotionAcknowledgement } from "../_shared/tutor-interaction.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888","https://deploy-preview-42--einsteinminds.netlify.app"]);
@@ -859,6 +860,7 @@ Deno.serve(async(req:Request)=>{
       // unambiguous next check; the next numeric answer is verified afresh.
       reply=arithmeticAssessment.feedback;
     }
+    if(mode==="teach") reply=ensureExplicitEmotionAcknowledgement(prompt,reply);
     if(!reply) { await releaseAssessmentLock(); return respond({error:"The AI provider returned an empty answer. Please try again.",code:"EMPTY_COMPLETION",demo:false},502,requestId); }
     if(threadId && assessmentStateAvailable && assessmentConsentEventId){
       try{
