@@ -50,10 +50,13 @@ export async function verifyWebhookSignature(rawBody, timestamp, signature, secr
   return constantTimeHexEqual(signature, expected);
 }
 
-export function canGrantEligibility(accountType, ageStatus, ageAssuranceRequired, supervised) {
+export function canGrantEligibility(accountType, ageStatus, ageAssuranceRequired, supervised, guardianFlowStatus = "unknown") {
   if (supervised || ageAssuranceRequired !== true) return false;
   if (!AGE_STATUSES.has(ageStatus)) return false;
   if (accountType === "adult_role_minimum_age") return ageStatus === "LEGAL_ADULT";
-  if (accountType === "learner_minimum_age") return true;
+  if (accountType === "learner_minimum_age") {
+    if (ageStatus === "DIGITAL_MINOR" && guardianFlowStatus !== "approved") return false;
+    return true;
+  }
   return false;
 }
