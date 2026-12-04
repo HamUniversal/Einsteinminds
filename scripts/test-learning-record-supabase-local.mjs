@@ -276,6 +276,105 @@ for (const slug of ["agent", "agent-tutor-preview"]) {
  assert.equal(revokedConsentStatus.data.enabled, false);
  assert.equal(revokedConsentStatus.data.eligibility_verified, false);
 
+// A self-attested learner may request review, but only a trusted reviewer may
+// create the server-controlled eligibility claim. This synthetic CI provider
+// reference is never used for a hosted learner or production account.
+const eligibilityLearner = await createTestUser("eligibility-review", {
+  trusted: false,
+  userMetadata: {
+    account_type: "learner_minimum_age",
+    age_band: "minimum_age_attested",
+    age_self_attested_minimum_age: true,
+    parental_supervision_ack: false,
+  },
+});
+const eligibilityChild = await createTestUser("eligibility-supervised-child", {
+  trusted: false,
+  userMetadata: {
+    account_type: "parent_managed_child",
+    age_band: "parent_managed",
+    parental_supervision_ack: true,
+  },
+});
+const eligibilityAdmin = await createTestUser("eligibility-admin-reviewer", { trusted: true, admin: true });
+const eligibilityRequest = await eligibility(eligibilityLearner, "request", {}, randomUUID());
+assertHttp(eligibilityRequest, 200, "Learner eligibility request");
+assert.equal(eligibilityRequest.data.status, "requested");
+const eligibilityStatus = await eligibility(eligibilityLearner, "status");
+assertHttp(eligibilityStatus, 200, "Learner eligibility status");
+assert.equal(eligibilityStatus.data.eligibility_verified, false);
+assert.equal(eligibilityStatus.data.status, "requested");
+const beforeEligibilityConsent = await consent(eligibilityLearner, "status");
+assertHttp(beforeEligibilityConsent, 200, "Consent status before eligibility review");
+assert.equal(beforeEligibilityConsent.data.consent_available, false);
+const childEligibilityRequest = await eligibility(eligibilityChild, "request", {}, randomUUID());
+assertHttp(childEligibilityRequest, 403, "Parent-managed child eligibility request");
+assert.equal(childEligibilityRequest.data.code, "SUPERVISED_ACCOUNT_BLOCKED");
+const ordinaryQueue = await eligibility(owner, "queue");
+assertHttp(ordinaryQueue, 403, "Non-admin eligibility review queue");
+assert.equal(ordinaryQueue.data.code, "REVIEWER_REQUIRED");
+const forgedQueue = await eligibility(forgedAdmin, "queue");
+assertHttp(forgedQueue, 403, "User-metadata forged reviewer queue");
+assert.equal(forgedQueue.data.code, "REVIEWER_REQUIRED");
+const pendingQueue = await eligibility(eligibilityAdmin, "queue");
+assertHttp(pendingQueue, 200, "Trusted administrator eligibility queue");
+assert.ok(pendingQueue.data.items.some(item => item.user_id === eligibilityLearner.id));
+const noProofApproval = await eligibility(eligibilityAdmin, "decide", {
+  target_user_id: eligibilityLearner.id,
+  decision: "verified",
+  verification_method: "independent_age_assurance",
+  jurisdiction_policy_reference: "CI-MINIMUM-AGE-POLICY-V1",
+  verification_reference: "",
+  confirmed_minimum_age: true,
+}, randomUUID());
+assertHttp(noProofApproval, 400, "Eligibility approval without provider reference");
+assert.equal(noProofApproval.data.code, "VERIFICATION_EVIDENCE_REQUIRED");
+const providerReference = "ci-age-assurance-" + randomUUID();
+const verifiedDecision = await eligibility(eligibilityAdmin, "decide", {
+  target_user_id: eligibilityLearner.id,
+  decision: "verified",
+  verification_method: "independent_age_assurance",
+  jurisdiction_policy_reference: "CI-MINIMUM-AGE-POLICY-V1",
+  verification_reference: providerReference,
+  confirmed_minimum_age: true,
+}, randomUUID());
+assertHttp(verifiedDecision, 200, "Trusted administrator eligibility approval");
+assert.equal(verifiedDecision.data.eligibility_verified, true);
+const verifiedEligibilityStatus = await eligibility(eligibilityLearner, "status");
+assertHttp(verifiedEligibilityStatus, 200, "Verified learner eligibility status");
+assert.equal(verifiedEligibilityStatus.data.eligibility_verified, true);
+const verifiedConsentStatus = await consent(eligibilityLearner, "status");
+assertHttp(verifiedConsentStatus, 200, "Consent status after eligibility verification");
+assert.equal(verifiedConsentStatus.data.eligibility_verified, true);
+assert.equal(verifiedConsentStatus.data.consent_available, true);
+assert.equal(verifiedConsentStatus.data.enabled, false);
+const eligibilityAudit = await jsonRequest(
+  "/rest/v1/learning_record_eligibility_events?select=event_type,verification_reference_sha256&user_id=eq." + encodeURIComponent(eligibilityLearner.id) + "&order=event_sequence.desc&limit=1",
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assertHttp(eligibilityAudit, 200, "Service role eligibility audit read");
+assert.equal(eligibilityAudit.data[0].event_type, "verified");
+assert.equal(eligibilityAudit.data[0].verification_reference_sha256, createHash("sha256").update(providerReference).digest("hex"));
+assert.notEqual(eligibilityAudit.data[0].verification_reference_sha256, providerReference);
+const directEligibilityAuditRead = await jsonRequest("/rest/v1/learning_record_eligibility_events?select=id", {
+  headers: { apikey: anonKey, Authorization: "Bearer " + eligibilityLearner.token },
+});
+assert.ok([401, 403].includes(directEligibilityAuditRead.response.status),
+  "Authenticated browser clients must not read the eligibility audit directly.");
+const eligibilityGrant = await consent(eligibilityLearner, "grant", randomUUID());
+assertHttp(eligibilityGrant, 200, "Consent remains a separate learner decision after eligibility");
+assert.equal(eligibilityGrant.data.enabled, true);
+const revokedEligibility = await eligibility(eligibilityAdmin, "decide", {
+  target_user_id: eligibilityLearner.id,
+  decision: "revoked",
+}, randomUUID());
+assertHttp(revokedEligibility, 200, "Administrator eligibility revocation");
+assert.equal(revokedEligibility.data.eligibility_verified, false);
+const revokedConsentStatus = await consent(eligibilityLearner, "status");
+assertHttp(revokedConsentStatus, 200, "Consent status after eligibility revocation");
+assert.equal(revokedConsentStatus.data.enabled, false);
+assert.equal(revokedConsentStatus.data.eligibility_verified, false);
+
 // A fresh eligible account has no permission until an explicit consent event exists.
 let status = await consent(owner, "status");
 assertHttp(status, 200, "Initial consent status");
