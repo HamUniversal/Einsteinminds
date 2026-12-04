@@ -6,7 +6,6 @@ const shared = fs.readFileSync("supabase/functions/_shared/kid-age-assurance.mjs
 const migration = fs.readFileSync("supabase/migrations/20261204200000_r42_kid_age_assurance.sql", "utf8");
 const eligibilityMigration = fs.readFileSync("supabase/migrations/20261204210000_r42_provider_verified_eligibility_events.sql", "utf8");
 const revocationMigration = fs.readFileSync("supabase/migrations/20261204220000_r42_kid_verification_revocation_mapping.sql", "utf8");
-const revocationMigration = fs.readFileSync("supabase/migrations/20261204220000_r42_kid_verification_revocation_mapping.sql", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 
 assert.match(edge, /authenticatedUser\(req\)/);
