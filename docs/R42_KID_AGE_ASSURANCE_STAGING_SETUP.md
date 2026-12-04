@@ -4,29 +4,48 @@
 
 ## What is implemented
 
-- A server-only Supabase Edge Function creates the k-ID end-to-end hosted widget and checks the authoritative widget/session result.
-- The hosted flow receives a jurisdiction selected by the account holder; Einstein Minds does not infer a legal jurisdiction from IP, locale, or timezone.
-- k-ID API calls stay server-side. The browser receives only the hosted widget URL and coarse workflow state.
-- Webhook requests are checked against the raw request body using timestamped HMAC-SHA256. Stale signatures are rejected and duplicate event deliveries are idempotently recorded.
-- The staging database stores only the account UUID, jurisdiction, opaque provider widget/session/event UUIDs, coarse age category, workflow states and timestamps. The stored widget URL is private to the service-role table so the account holder can resume the flow after refresh.
+- A server-only Supabase Edge Function creates the k-ID end-to-end hosted widget and retrieves the server-authoritative widget and session state.
+- The learner or account holder selects the applicable jurisdiction (for example `US-CA` or `GB`). Einstein Minds does not infer legal jurisdiction from IP, locale or timezone.
+- Eligibility is not granted from the widget's browser result, a self-entered date of birth, the `ageAssuranceRequired` reporting field, or a reviewer checkbox.
+- The backend requires a signed `Challenge.StateChange` event explicitly identifying `CHALLENGE_AGE_GATE_AGE_ASSURANCE` (or `CHALLENGE_SESSION_UPGRADE_BY_AGE_ASSURANCE`) with `PASS`, then independently fetches the k-ID session and requires `status=ACTIVE`.
+- For a `DIGITAL_MINOR` learner, the backend additionally requires a signed `CHALLENGE_PARENTAL_CONSENT` event with `PASS`. An adult-role account must receive `LEGAL_ADULT`.
+- The backend re-fetches jurisdiction requirements and checks that the policy fingerprint has not changed since the widget was started.
+- Provider-derived decisions use a separate audit event (`provider_verified`) with an opaque session-ID hash and no fake human reviewer. Provider revocation clears only provider-derived eligibility, not an independently reviewed decision.
+- Optional learning-record consent remains a separate, unchecked learner decision. Eligibility never grants consent.
+- k-ID API calls remain server-side. Browser state contains only the hosted widget URL and coarse workflow state.
+- Webhook requests are checked against the raw request body using timestamped HMAC-SHA256. Stale signatures are rejected and duplicate deliveries are idempotent.
+- The database stores only account UUID, jurisdiction, opaque widget/session/event IDs, a policy fingerprint, coarse age category, workflow status and timestamps. The stored widget URL is private to the service-role table so the account holder can resume the flow after refresh.
 - No DOB, identity-document image/number, biometric template, parent email or raw webhook payload is stored.
-- Provider verification is separate from Einstein Minds' optional learning-record consent. A completed provider flow does **not** enable learning-record collection.
 
 ## Required k-ID product configuration
 
-In k-ID Compliance Studio, create or select the Einstein Minds staging product and obtain its **product-specific test API key** and webhook secret. Configure the product's age gate, jurisdiction rules and any parental-consent challenge for the product's real intended audience and data uses. Do not publish a production product configuration from this staging runbook.
+In k-ID Compliance Studio, create or select the Einstein Minds staging product and obtain its **product-specific test API key** and webhook secret.
+
+Configure the product's **Adaptive Access / product-level age assurance** for every market in which the product must independently verify age. Also configure parental consent and the product's minimum-age/access rules for the intended learners. The API field `ageAssuranceRequired` is only a reporting value; it does not itself start or prove an age check. Einstein Minds therefore requires the separate signed age-assurance challenge PASS event and an ACTIVE session before it grants eligibility.
+
+The function also requires the selected market's `get-requirements` response to show `shouldDisplay=true` and `ageAssuranceRequired=true`. This is a fail-closed product-configuration check, not the verification result. The server verifies the actual challenge outcome separately.
+
+Do not publish a production product configuration from this staging runbook.
+
+## Webhook setup
 
 In the product's webhook settings, set the destination to:
 
 `https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/kid-age-assurance`
 
-Enable the event types this adapter handles:
+Enable these event types:
 
-- `Challenge.StateChange` — only `CHALLENGE_PARENTAL_CONSENT` changes the parent-challenge state.
-- `Session.ChangePermissions` — forces the next account status check to refresh the session.
-- `Session.Delete` — revokes the local cached provider session state.
+- `Challenge.StateChange` — the backend handles the age-assurance challenge and parental-consent challenge separately.
+- `Session.ChangePermissions` — marks the local session for a fresh server-side read.
+- `Session.Delete` — revokes provider-derived eligibility and requires the learner to restart the provider flow.
 
-Turn off the provider webhook's **Date of birth** field/toggle. The adapter never persists DOB, but the product should avoid sending unnecessary DOB fields in the first place.
+Turn off the webhook's **Date of birth** field/toggle, and do not enable DOB or numeric-age output in the Get Status or JavaScript result channels. The adapter ignores such fields if unexpectedly present, but the provider product should avoid transmitting them.
+
+**Current revocation boundary:** `Verification.Revoke` provides a verification ID but not a user/session/widget ID, so this release does not claim per-learner automatic mapping for that event. Do not enable standalone age-verification methods outside the configured end-to-end challenge/session flow. Re-checking the session and handling `Session.ChangePermissions` / `Session.Delete` remains part of the integration. A production release must resolve this event-to-session correlation with k-ID before claiming complete verification-revocation lifecycle coverage.
+
+## Browser permission boundary
+
+The existing Hostinger security policy disables camera, microphone and geolocation. This staging integration does not override that policy or grant the iframe camera permission. Configure only age-assurance methods that work without those blocked browser capabilities. Any need to enable camera, payment or credential permissions requires a separate, explicit security-policy decision and testing.
 
 ## Supabase staging secrets
 
@@ -40,20 +59,24 @@ Do not use a live API key on the staging deployment. The function fails closed w
 
 ## Deploy contract
 
-Deploy the `kid-age-assurance` Edge Function to `ndbqwonnbxhrcgzhnulb` with `verify_jwt=false`. This setting is required because the k-ID server webhook cannot provide a Supabase user JWT. It does **not** make the learner actions public: the function independently validates the caller's Supabase bearer token with `auth.getUser`; the webhook route independently validates the k-ID HMAC and timestamp before processing.
+Deploy the `kid-age-assurance` Edge Function to `ndbqwonnbxhrcgzhnulb` with `verify_jwt=false`. This setting is necessary because k-ID's server webhook cannot provide a Supabase user JWT. It does **not** make learner actions public: the function independently verifies the account holder's bearer token with Supabase Auth. The webhook route independently validates k-ID's HMAC and timestamp before processing.
 
-The function URL should remain the exact webhook URL above. Do not add the function to the production project until the staging product, configuration, policy register and acceptance tests have been completed.
+The function URL should remain the exact webhook URL above. Do not add the function or its secrets to the production project until staging acceptance, the jurisdiction policy register, the revocation-correlation issue and the production rollout have been separately approved.
 
 ## Staging acceptance
 
-1. Configure only the test product, API key and webhook secret.
-2. Open Settings → Data using a signed-in staging account.
-3. Select the correct legal jurisdiction code (for example `US-CA` or `GB`) and start the secure age/family flow.
-4. Complete only the methods enabled in the test product. Check that the widget survives a page refresh and that `Check status` reads a server-confirmed result.
-5. Exercise parent-consent approve/deny, widget expiry, deleted sessions and permission-change events with k-ID's test tools.
-6. Confirm that the database contains coarse age state and opaque IDs only, that no learning-record consent was created automatically, and that ordinary Ask Einstein tutoring remains available.
-7. Only after successful test acceptance should an owner separately approve jurisdiction-by-jurisdiction policy settings, notice language, retention and production rollout.
+1. Configure only the k-ID test product, test API key and webhook secret.
+2. Configure the age-assurance challenge in Adaptive Access and set the Age Assurance Reporting value to Yes for each target market.
+3. Configure the age-result channels to omit DOB and numeric age. Do not use methods requiring camera/payment/credential permissions until those permissions have been explicitly reviewed.
+4. Open Settings → Data using a signed-in staging account.
+5. Select the correct jurisdiction code and start the secure hosted flow.
+6. Confirm the signed challenge event is received, the backend fetches an ACTIVE session, and a learner does not pass eligibility before the age-assurance challenge has explicitly passed.
+7. For a digital-minor test account, confirm the additional parental-consent PASS is required. For adult-role accounts, confirm only LEGAL_ADULT is accepted.
+8. Refresh the page, confirm the hosted flow can resume, and verify no DOB/identity evidence is stored.
+9. Confirm no learning-record consent was created automatically and ordinary Ask Einstein tutoring remains available.
+10. Test session deletion and permission changes; ensure provider-derived eligibility is revoked or marked for recheck.
+11. Keep production disabled until the age-verification revocation correlation and jurisdiction-by-jurisdiction legal/policy review are complete.
 
 ## Current boundary
 
-The code, schema, test helpers, UI and CI can be prepared automatically. A real provider result cannot be fabricated. Staging API credentials, product configuration and webhook secret must exist before the hosted flow will start. The current assistant-connected Supabase tool can deploy Edge Functions and migrations but does not expose a secure project-secret write operation; use the Supabase secret manager for those three values. No account has been approved and no learner consent has been granted by this integration.
+Source changes, schema, automated tests, UI and CI can be prepared automatically. A real provider result cannot be fabricated. Staging API credentials, a published staging product configuration and webhook secret must exist before the hosted flow can start. The connected Supabase tools can deploy functions and migrations, but do not provide a secure project-secret write operation; set the three secrets through Supabase's secret manager. No learner was verified and no learner consent was granted by the code preparation.
