@@ -246,7 +246,7 @@ for (const phrase of [
  
 // R47 learner ownership: preserve the next unsolved step and never ask for a revealed answer.
 const r47Start=source.indexOf("const TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME = ");
-const r47End=source.indexOf(";",r47Start);
+const r47End=source.indexOf("\\n",r47Start);
 assert.ok(r47Start>=0 && r47End>r47Start && r47End-r47Start<2600, "R47 compact answer-ownership policy is missing or over budget.");
 for (const phrase of [
   "Preserve the learner's next meaningful reasoning step",
