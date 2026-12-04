@@ -149,6 +149,13 @@ async function sha256Hex(value: string) {
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+async function policyReferenceForJurisdiction(jurisdiction: string) {
+  const requirements = await kidRequest("/age-gate/get-requirements?jurisdiction=" + encodeURIComponent(jurisdiction));
+  if (requirements?.shouldDisplay !== true || requirements?.ageAssuranceRequired !== true) return null;
+  const policyHash = await sha256Hex(stableJson(requirements));
+  return "kid-age-gate:" + jurisdiction + ":" + policyHash.slice(0, 32);
+}
+
 async function getAccount(db: any, userId: string) {
   const { data, error } = await db.auth.admin.getUserById(userId);
   if (error || !data?.user) throw new Error("KID_ACCOUNT_LOOKUP_FAILED");
@@ -178,9 +185,21 @@ async function applyProviderEligibility(db: any, userId: string, row: any, sessi
   const accountType = requestedAccountType(user);
   if (!accountType || !canGrantEligibility(accountType, ageStatus, row.age_assurance_required, false)) return false;
 
-  if (trustedEligibilityUser(user)) return true;
+  const livePolicyReference = await policyReferenceForJurisdiction(row.jurisdiction);
+  if (!livePolicyReference || livePolicyReference !== row.jurisdiction_policy_reference) {
+    if (user.app_metadata?.learning_record_eligibility_source === "kid") {
+      await revokeProviderEligibility(db, userId);
+    }
+    return false;
+  }
 
   const verificationHash = await sha256Hex(sessionId);
+  if (trustedEligibilityUser(user)) {
+    if (user.app_metadata?.learning_record_eligibility_source !== "kid" ||
+        user.app_metadata?.learning_record_eligibility_policy_reference === row.jurisdiction_policy_reference) {
+      return true;
+    }
+  }
   let event: any = null;
   const { data: prior, error: priorError } = await db.from(ELIGIBILITY_TABLE)
     .select("id,event_type,user_id,eligibility_reference_id,created_at,verification_reference_sha256,jurisdiction_policy_reference")
@@ -224,6 +243,8 @@ async function applyProviderEligibility(db: any, userId: string, row: any, sessi
     learning_record_eligibility_reference: event.eligibility_reference_id,
     learning_record_eligibility_event_id: event.id,
     learning_record_eligibility_source: "kid",
+    learning_record_eligibility_policy_reference: row.jurisdiction_policy_reference,
+    learning_record_eligibility_provider_session_hash: verificationHash,
     // Eligibility verification never implies optional learning-record consent.
     learning_record_consent_blocked: true,
   };
@@ -249,6 +270,8 @@ async function revokeProviderEligibility(db: any, userId: string) {
   delete metadata.learning_record_eligibility_event_id;
   delete metadata.learning_record_eligibility_policy_version;
   delete metadata.learning_record_eligibility_source;
+  delete metadata.learning_record_eligibility_policy_reference;
+  delete metadata.learning_record_eligibility_provider_session_hash;
 
   const { error: updateError } = await db.auth.admin.updateUserById(userId, { app_metadata: metadata });
   if (updateError) throw new Error("KID_ELIGIBILITY_REVOCATION_FAILED");
@@ -533,8 +556,8 @@ Deno.serve(async (req: Request) => {
       if (!requestedAccountType(authUser)) {
         return reply({ error: "This account has not completed the required account-type and minimum-age attestation. No provider check can be used to bypass that account gate.", code: "ACCOUNT_TYPE_REQUIRED" }, 403, origin);
       }
-      if (!providerConfigured()) {
-        return reply({ error: "The k-ID provider is not connected yet. A staging product, API key and webhook secret must be configured before a real verification can start.", code: "KID_PROVIDER_NOT_CONFIGURED" }, 503, origin);
+      if (!providerConfigured() || !Deno.env.get("KID_WEBHOOK_SECRET")) {
+        return reply({ error: "The k-ID staging product, API key and webhook secret must all be configured before a real verification can start.", code: "KID_PROVIDER_NOT_CONFIGURED" }, 503, origin);
       }
       const jurisdiction = normalizeJurisdiction(body?.jurisdiction);
       if (!jurisdiction) return reply({ error: "Enter a valid country or country-region code, such as US-CA or GB.", code: "JURISDICTION_REQUIRED" }, 400, origin);
@@ -561,15 +584,13 @@ Deno.serve(async (req: Request) => {
         return reply({ status: active.status, jurisdiction: active.jurisdiction, already_started: true, widget_url: active.widget_url, resume_by_refresh: true }, 200, origin);
       }
 
-      const requirements = await kidRequest("/age-gate/get-requirements?jurisdiction=" + encodeURIComponent(jurisdiction));
-      if (requirements?.shouldDisplay !== true || requirements?.ageAssuranceRequired !== true) {
+      const policyReference = await policyReferenceForJurisdiction(jurisdiction);
+      if (!policyReference) {
         return reply({
           error: "The selected jurisdiction's k-ID product configuration does not require independent age assurance. This fails closed; configure the correct age-assurance rule in the staging product before starting.",
           code: "KID_AGE_ASSURANCE_POLICY_NOT_ENABLED",
         }, 409, origin);
       }
-      const policyHash = await sha256Hex(stableJson(requirements));
-      const policyReference = "kid-age-gate:" + jurisdiction + ":" + policyHash.slice(0, 32);
 
       const created = await kidRequest("/widget/generate-e2e-url", {
         method: "POST",
