@@ -5,6 +5,7 @@ const edge = fs.readFileSync("supabase/functions/kid-age-assurance/index.ts", "u
 const shared = fs.readFileSync("supabase/functions/_shared/kid-age-assurance.mjs", "utf8");
 const migration = fs.readFileSync("supabase/migrations/20261204200000_r42_kid_age_assurance.sql", "utf8");
 const eligibilityMigration = fs.readFileSync("supabase/migrations/20261204210000_r42_provider_verified_eligibility_events.sql", "utf8");
+const revocationMigration = fs.readFileSync("supabase/migrations/20261204220000_r42_kid_verification_revocation_mapping.sql", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 
 assert.match(edge, /authenticatedUser\(req\)/);
@@ -18,6 +19,14 @@ assert.match(edge, /verifyWebhookSignature/);
 assert.match(edge, /applyProviderEligibility/);
 assert.match(edge, /policyReferenceForJurisdiction/);
 assert.match(edge, /ageAssuranceRequired/);
+assert.doesNotMatch(edge, /requirements\?\.ageAssuranceRequired !== true/);
+assert.match(edge, /session\?\.ageVerification\?\.verificationId/);
+assert.match(edge, /Verification\.Revoke/);
+assert.match(edge, /data\?\.verifications/);
+assert.match(edge, /eq\("verification_id", verificationId\)/);
+assert.match(edge, /age_assurance_challenge_verified/);
+assert.match(edge, /ageStatus === "DIGITAL_MINOR"/);
+assert.match(edge, /guardian_flow_status/);
 assert.match(edge, /age_assurance_challenge_verified/);
 assert.match(edge, /CHALLENGE_AGE_GATE_AGE_ASSURANCE/);
 assert.match(edge, /provider_verified/);
@@ -39,6 +48,8 @@ assert.match(migration, /grant select, insert on public\.kid_age_assurance_event
 assert.match(eligibilityMigration, /provider_verified/);
 assert.match(eligibilityMigration, /provider_revoked/);
 assert.match(eligibilityMigration, /reviewer_user_id is null/);
+assert.match(revocationMigration, /add column if not exists verification_id uuid/i);
+assert.match(revocationMigration, /unique index.*verification_id/is);
 assert.match(html, /emR42RefreshKidAssuranceStatus/);
 assert.match(html, /emR42StartKidAssurance/);
 assert.match(html, /kid-age-assurance/);
