@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
+  canGrantEligibility,
   normalizeAgeStatus,
   normalizeJurisdiction,
   normalizeWidgetStatus,
@@ -10,6 +11,9 @@ import {
 const PROJECT_URL = "https://ndbqwonnbxhrcgzhnulb.supabase.co";
 const SESSION_TABLE = "kid_age_assurance_sessions";
 const EVENT_TABLE = "kid_age_assurance_events";
+const ELIGIBILITY_TABLE = "learning_record_eligibility_events";
+const ELIGIBILITY_POLICY_VERSION = "r42-eligibility-v1";
+const ACCOUNT_TYPES = new Set(["learner_minimum_age", "adult_role_minimum_age"]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ALLOWED_ORIGINS = new Set([
   "https://just-darkgray-otter-89.hostingersite.com",
@@ -114,15 +118,181 @@ function cleanString(value: unknown, max = 120) {
   return typeof value === "string" ? value.replace(/\u0000/g, "").trim().slice(0, max) : "";
 }
 
+function isSupervisedAccount(user: any) {
+  const appMeta = user?.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata : {};
+  const userMeta = user?.user_metadata && typeof user.user_metadata === "object" ? user.user_metadata : {};
+  return appMeta.account_type === "parent_managed_child" ||
+    userMeta.account_type === "parent_managed_child" ||
+    userMeta.age_band === "parent_managed" ||
+    userMeta.parental_supervision_ack === true;
+}
+
+function requestedAccountType(user: any) {
+  const userMeta = user?.user_metadata && typeof user.user_metadata === "object" ? user.user_metadata : {};
+  const accountType = cleanString(userMeta.account_type || user?.app_metadata?.account_type, 64).toLowerCase();
+  if (!ACCOUNT_TYPES.has(accountType)) return "";
+  if (accountType === "learner_minimum_age" &&
+      (userMeta.age_band !== "minimum_age_attested" || userMeta.age_self_attested_minimum_age !== true)) return "";
+  return accountType;
+}
+
+function stableJson(value: any): string {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + stableJson(value[key])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
+async function sha256Hex(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function getAccount(db: any, userId: string) {
+  const { data, error } = await db.auth.admin.getUserById(userId);
+  if (error || !data?.user) throw new Error("KID_ACCOUNT_LOOKUP_FAILED");
+  return data.user;
+}
+
+function trustedEligibilityUser(user: any) {
+  const meta = user?.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata : {};
+  const verifiedAt = cleanString(meta.learning_record_eligibility_verified_at, 64);
+  const reference = cleanString(meta.learning_record_eligibility_reference, 64);
+  return ACCOUNT_TYPES.has(cleanString(meta.account_type, 64)) &&
+    meta.learning_record_eligibility_verified === true &&
+    meta.learning_record_eligibility_policy_version === ELIGIBILITY_POLICY_VERSION &&
+    Number.isFinite(Date.parse(verifiedAt)) &&
+    new Date(verifiedAt).toISOString() === verifiedAt &&
+    UUID_RE.test(reference) &&
+    meta.learning_record_eligibility_pending !== true &&
+    !isSupervisedAccount(user);
+}
+
+async function applyProviderEligibility(db: any, userId: string, row: any, sessionId: string, ageStatus: string) {
+  if (row.age_assurance_required !== true || !row.jurisdiction_policy_reference ||
+      !UUID_RE.test(sessionId) || !normalizeAgeStatus(ageStatus)) return false;
+
+  const user = await getAccount(db, userId);
+  if (isSupervisedAccount(user)) return false;
+  const accountType = requestedAccountType(user);
+  if (!accountType || !canGrantEligibility(accountType, ageStatus, row.age_assurance_required, false)) return false;
+
+  if (trustedEligibilityUser(user)) return true;
+
+  const verificationHash = await sha256Hex(sessionId);
+  let event: any = null;
+  const { data: prior, error: priorError } = await db.from(ELIGIBILITY_TABLE)
+    .select("id,event_type,user_id,eligibility_reference_id,created_at,verification_reference_sha256,jurisdiction_policy_reference")
+    .eq("idempotency_key", sessionId)
+    .maybeSingle();
+  if (priorError) throw new Error("KID_ELIGIBILITY_AUDIT_LOOKUP_FAILED");
+  if (prior) {
+    if (prior.user_id !== userId || prior.event_type !== "provider_verified" ||
+        prior.verification_reference_sha256 !== verificationHash ||
+        prior.jurisdiction_policy_reference !== row.jurisdiction_policy_reference) {
+      throw new Error("KID_ELIGIBILITY_IDEMPOTENCY_CONFLICT");
+    }
+    event = prior;
+  } else {
+    const { data, error } = await db.from(ELIGIBILITY_TABLE).insert({
+      user_id: userId,
+      event_type: "provider_verified",
+      requested_account_type: accountType,
+      eligibility_policy_version: ELIGIBILITY_POLICY_VERSION,
+      eligibility_reference_id: crypto.randomUUID(),
+      verification_method: "independent_age_assurance",
+      jurisdiction_policy_reference: row.jurisdiction_policy_reference,
+      verification_reference_sha256: verificationHash,
+      reviewer_user_id: null,
+      idempotency_key: sessionId,
+      schema_version: 1,
+    }).select("id,event_type,user_id,eligibility_reference_id,created_at").single();
+    if (error || !data) throw new Error("KID_ELIGIBILITY_AUDIT_WRITE_FAILED");
+    event = data;
+  }
+
+  const verifiedAt = new Date(event.created_at).toISOString();
+  const appMeta = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata : {};
+  const metadata = {
+    ...appMeta,
+    account_type: accountType,
+    learning_record_eligibility_verified: true,
+    learning_record_eligibility_pending: false,
+    learning_record_eligibility_policy_version: ELIGIBILITY_POLICY_VERSION,
+    learning_record_eligibility_verified_at: verifiedAt,
+    learning_record_eligibility_reference: event.eligibility_reference_id,
+    learning_record_eligibility_event_id: event.id,
+    learning_record_eligibility_source: "kid",
+    // Eligibility verification never implies optional learning-record consent.
+    learning_record_consent_blocked: true,
+  };
+  const { error: updateError } = await db.auth.admin.updateUserById(userId, { app_metadata: metadata });
+  if (updateError) throw new Error("KID_ELIGIBILITY_ACTIVATION_FAILED");
+  return true;
+}
+
+async function revokeProviderEligibility(db: any, userId: string) {
+  const user = await getAccount(db, userId);
+  const appMeta = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata : {};
+  if (appMeta.learning_record_eligibility_source !== "kid") return false;
+
+  const accountType = cleanString(appMeta.account_type, 64);
+  const metadata: Record<string, unknown> = {
+    ...appMeta,
+    learning_record_eligibility_verified: false,
+    learning_record_eligibility_pending: false,
+    learning_record_consent_blocked: true,
+  };
+  delete metadata.learning_record_eligibility_verified_at;
+  delete metadata.learning_record_eligibility_reference;
+  delete metadata.learning_record_eligibility_event_id;
+  delete metadata.learning_record_eligibility_policy_version;
+  delete metadata.learning_record_eligibility_source;
+
+  const { error: updateError } = await db.auth.admin.updateUserById(userId, { app_metadata: metadata });
+  if (updateError) throw new Error("KID_ELIGIBILITY_REVOCATION_FAILED");
+
+  if (ACCOUNT_TYPES.has(accountType)) {
+    const { error: auditError } = await db.from(ELIGIBILITY_TABLE).insert({
+      user_id: userId,
+      event_type: "provider_revoked",
+      requested_account_type: accountType,
+      eligibility_policy_version: ELIGIBILITY_POLICY_VERSION,
+      reviewer_user_id: null,
+      idempotency_key: crypto.randomUUID(),
+      schema_version: 1,
+    });
+    if (auditError) throw new Error("KID_ELIGIBILITY_REVOCATION_AUDIT_FAILED");
+  }
+  return true;
+}
+
+function resumableWidgetUrl(row: any) {
+  return ["created", "pending", "in_challenge"].includes(String(row?.status || "")) ? row.widget_url : null;
+}
+
 async function statusForUser(db: any, userId: string, origin: string | null) {
   const { data: row, error } = await db.from(SESSION_TABLE)
-    .select("id,status,age_status,guardian_flow_status,jurisdiction,widget_id,widget_url,session_id,created_at,last_provider_poll_at,verified_at")
+    .select("id,status,age_status,guardian_flow_status,jurisdiction,age_assurance_required,jurisdiction_policy_reference,widget_id,widget_url,session_id,created_at,last_provider_poll_at,verified_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw new Error("KID_SESSION_LOOKUP_FAILED");
-  if (!row) return reply({ status: "not_started", age_status: null, guardian_flow_status: "unknown", provider_configured: providerConfigured() }, 200, origin);
+
+  const account = await getAccount(db, userId);
+  let eligibilityVerified = trustedEligibilityUser(account);
+  if (!row) {
+    return reply({
+      status: "not_started",
+      age_status: null,
+      guardian_flow_status: "unknown",
+      provider_configured: providerConfigured(),
+      eligibility_verified: eligibilityVerified,
+    }, 200, origin);
+  }
+
   if (!providerConfigured()) {
     return reply({
       status: row.status,
@@ -131,12 +301,16 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
       jurisdiction: row.jurisdiction,
       verified_at: row.verified_at,
       provider_configured: false,
-      widget_url: row.widget_url,
+      eligibility_verified: eligibilityVerified,
+      widget_url: resumableWidgetUrl(row),
     }, 200, origin);
   }
 
   const lastPoll = row.last_provider_poll_at ? Date.parse(row.last_provider_poll_at) : 0;
   if (Number.isFinite(lastPoll) && Date.now() - lastPoll < 30000) {
+    if (row.status === "completed" && row.session_id && row.age_status) {
+      eligibilityVerified = await applyProviderEligibility(db, userId, row, row.session_id, row.age_status) || eligibilityVerified;
+    }
     return reply({
       status: row.status,
       age_status: row.age_status,
@@ -144,7 +318,8 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
       jurisdiction: row.jurisdiction,
       verified_at: row.verified_at,
       provider_configured: true,
-      widget_url: row.widget_url,
+      eligibility_verified: eligibilityVerified,
+      widget_url: resumableWidgetUrl(row),
     }, 200, origin);
   }
 
@@ -156,6 +331,7 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
     last_provider_poll_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
+  let sessionToApply: any = null;
 
   if (widgetStatus === "PENDING") patch.status = "pending";
   else if (widgetStatus === "IN_CHALLENGE") patch.status = "in_challenge";
@@ -174,9 +350,18 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
         patch.age_status = null;
         patch.session_id = null;
         patch.guardian_flow_status = "unknown";
+        await revokeProviderEligibility(db, userId);
         const { error: deleteError } = await db.from(SESSION_TABLE).update(patch).eq("id", row.id);
         if (deleteError) throw new Error("KID_SESSION_UPDATE_FAILED");
-        return reply({ status: "revoked", age_status: null, guardian_flow_status: "unknown", jurisdiction: row.jurisdiction, verified_at: null, provider_configured: true }, 200, origin);
+        return reply({
+          status: "revoked",
+          age_status: null,
+          guardian_flow_status: "unknown",
+          jurisdiction: row.jurisdiction,
+          verified_at: null,
+          provider_configured: true,
+          eligibility_verified: false,
+        }, 200, origin);
       }
       throw error;
     }
@@ -188,22 +373,27 @@ async function statusForUser(db: any, userId: string, origin: string | null) {
       patch.session_id = sessionId;
       patch.age_status = ageStatus;
       patch.verified_at = new Date().toISOString();
-      if (ageStatus === "LEGAL_ADULT") {
-        patch.guardian_flow_status = "not_required";
-      }
+      sessionToApply = { sessionId, ageStatus };
+      if (ageStatus === "LEGAL_ADULT") patch.guardian_flow_status = "not_required";
     }
   }
 
   const { error: updateError } = await db.from(SESSION_TABLE).update(patch).eq("id", row.id);
   if (updateError) throw new Error("KID_SESSION_UPDATE_FAILED");
+  if (sessionToApply) {
+    eligibilityVerified = await applyProviderEligibility(db, userId, row, sessionToApply.sessionId, sessionToApply.ageStatus) || eligibilityVerified;
+  }
+
+  const finalStatus = String(patch.status || row.status);
   return reply({
-    status: patch.status || row.status,
+    status: finalStatus,
     age_status: patch.age_status ?? row.age_status,
     guardian_flow_status: patch.guardian_flow_status || row.guardian_flow_status,
     jurisdiction: row.jurisdiction,
     verified_at: patch.verified_at || row.verified_at,
     provider_configured: true,
-    widget_url: (patch.status || row.status) === "created" || (patch.status || row.status) === "pending" || (patch.status || row.status) === "in_challenge" ? row.widget_url : null,
+    eligibility_verified: eligibilityVerified,
+    widget_url: ["created", "pending", "in_challenge"].includes(finalStatus) ? row.widget_url : null,
   }, 200, origin);
 }
 
@@ -236,7 +426,7 @@ async function handleWebhook(req: Request) {
     ? cleanString(data.sessionId, 64)
     : ((eventType === "Session.Delete" || eventType === "Session.ChangePermissions") ? providerEventId : null);
 
-  let query = db.from(SESSION_TABLE).select("id,user_id,widget_id,session_id,guardian_flow_status");
+  let query = db.from(SESSION_TABLE).select("id,user_id,widget_id,session_id,guardian_flow_status,status,jurisdiction,age_assurance_required,jurisdiction_policy_reference");
   if (widgetId) query = query.eq("widget_id", widgetId);
   else if (sessionId) query = query.eq("session_id", sessionId);
   else return reply({ received: true, matched: false }, 200);
@@ -259,29 +449,42 @@ async function handleWebhook(req: Request) {
     last_provider_event_type: eventType,
     last_provider_event_status: providerStatus || null,
     updated_at: new Date().toISOString(),
+    last_provider_poll_at: null,
   };
 
-  if (eventType === "Challenge.StateChange" && data?.type === "CHALLENGE_PARENTAL_CONSENT") {
-    if (providerStatus === "PASS") patch.guardian_flow_status = "approved";
-    else if (providerStatus === "FAIL") {
-      patch.guardian_flow_status = "denied";
-      patch.status = "failed";
-    } else if (providerStatus === "IN_PROGRESS" || providerStatus === "PENDING") {
-      patch.guardian_flow_status = "awaiting";
-      patch.status = "in_challenge";
+  if (eventType === "Challenge.StateChange") {
+    if (data?.type === "CHALLENGE_PARENTAL_CONSENT") {
+      if (providerStatus === "PASS") patch.guardian_flow_status = "approved";
+      else if (providerStatus === "FAIL") {
+        patch.guardian_flow_status = "denied";
+        patch.status = "failed";
+      } else if (providerStatus === "IN_PROGRESS" || providerStatus === "PENDING") {
+        patch.guardian_flow_status = "awaiting";
+        patch.status = "in_challenge";
+      }
     }
     if (sessionId) patch.session_id = sessionId;
+    if (providerStatus === "PASS" && sessionId) {
+      const session = await kidRequest("/session/get?sessionId=" + encodeURIComponent(sessionId));
+      const ageStatus = normalizeAgeStatus(session?.ageStatus);
+      if (session?.status === "ACTIVE" && ageStatus) {
+        patch.status = "completed";
+        patch.session_id = sessionId;
+        patch.age_status = ageStatus;
+        patch.verified_at = new Date().toISOString();
+        if (ageStatus === "LEGAL_ADULT") patch.guardian_flow_status = "not_required";
+        await applyProviderEligibility(db, row.user_id, row, sessionId, ageStatus);
+      }
+    }
   } else if (eventType === "Session.ChangePermissions") {
     patch.status = "refresh_required";
-    patch.last_provider_poll_at = null;
+    if (sessionId) patch.session_id = sessionId;
   } else if (eventType === "Session.Delete") {
     patch.status = "revoked";
     patch.age_status = null;
     patch.session_id = null;
     patch.guardian_flow_status = "unknown";
-  } else if (eventType === "Session.ChangePermissions" || eventType === "Verification.Revoke") {
-    patch.status = "refresh_required";
-    if (sessionId) patch.session_id = sessionId;
+    await revokeProviderEligibility(db, row.user_id);
   }
 
   const { error: updateError } = await db.from(SESSION_TABLE).update(patch).eq("id", row.id);
@@ -324,6 +527,12 @@ Deno.serve(async (req: Request) => {
       if (!authUser.email_confirmed_at) {
         return reply({ error: "Confirm the account email before starting the age and family check.", code: "EMAIL_CONFIRMATION_REQUIRED" }, 403, origin);
       }
+      if (isSupervisedAccount(authUser)) {
+        return reply({ error: "Parent-managed accounts must use their existing guardian-managed path; the independent account path is blocked.", code: "SUPERVISED_ACCOUNT_BLOCKED" }, 403, origin);
+      }
+      if (!requestedAccountType(authUser)) {
+        return reply({ error: "This account has not completed the required account-type and minimum-age attestation. No provider check can be used to bypass that account gate.", code: "ACCOUNT_TYPE_REQUIRED" }, 403, origin);
+      }
       if (!providerConfigured()) {
         return reply({ error: "The k-ID provider is not connected yet. A staging product, API key and webhook secret must be configured before a real verification can start.", code: "KID_PROVIDER_NOT_CONFIGURED" }, 503, origin);
       }
@@ -333,12 +542,34 @@ Deno.serve(async (req: Request) => {
       if (!UUID_RE.test(idempotencyKey)) return reply({ error: "A valid Idempotency-Key is required.", code: "IDEMPOTENCY_KEY_REQUIRED" }, 400, origin);
 
       const { data: prior, error: priorError } = await db.from(SESSION_TABLE)
-        .select("id,status,widget_id,widget_url,created_at")
+        .select("id,status,widget_id,widget_url,created_at,jurisdiction")
         .eq("user_id", authUser.id)
         .eq("idempotency_key", idempotencyKey)
         .maybeSingle();
       if (priorError) throw new Error("KID_SESSION_LOOKUP_FAILED");
-      if (prior) return reply({ status: prior.status, already_started: true, widget_url: prior.widget_url, resume_by_refresh: true }, 200, origin);
+      if (prior) return reply({ status: prior.status, jurisdiction: prior.jurisdiction, already_started: true, widget_url: resumableWidgetUrl(prior), resume_by_refresh: true }, 200, origin);
+
+      const { data: active, error: activeError } = await db.from(SESSION_TABLE)
+        .select("id,status,widget_url,jurisdiction")
+        .eq("user_id", authUser.id)
+        .in("status", ["created", "pending", "in_challenge"])
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (activeError) throw new Error("KID_SESSION_LOOKUP_FAILED");
+      if (active) {
+        return reply({ status: active.status, jurisdiction: active.jurisdiction, already_started: true, widget_url: active.widget_url, resume_by_refresh: true }, 200, origin);
+      }
+
+      const requirements = await kidRequest("/age-gate/get-requirements?jurisdiction=" + encodeURIComponent(jurisdiction));
+      if (requirements?.shouldDisplay !== true || requirements?.ageAssuranceRequired !== true) {
+        return reply({
+          error: "The selected jurisdiction's k-ID product configuration does not require independent age assurance. This fails closed; configure the correct age-assurance rule in the staging product before starting.",
+          code: "KID_AGE_ASSURANCE_POLICY_NOT_ENABLED",
+        }, 409, origin);
+      }
+      const policyHash = await sha256Hex(stableJson(requirements));
+      const policyReference = "kid-age-gate:" + jurisdiction + ":" + policyHash.slice(0, 32);
 
       const created = await kidRequest("/widget/generate-e2e-url", {
         method: "POST",
@@ -353,6 +584,8 @@ Deno.serve(async (req: Request) => {
         widget_id: widgetId,
         widget_url: widgetUrl,
         jurisdiction,
+        age_assurance_required: true,
+        jurisdiction_policy_reference: policyReference,
         status: "created",
       });
       if (insertError) throw new Error("KID_SESSION_CREATE_FAILED");
@@ -370,10 +603,10 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     const code = error instanceof Error ? error.message : "KID_AGE_ASSURANCE_FAILED";
     const status = code === "AUTH_REQUIRED" || code === "INVALID_SESSION" ? 401
-      : code === "EMAIL_CONFIRMATION_REQUIRED" ? 403
+      : code === "EMAIL_CONFIRMATION_REQUIRED" || code === "SUPERVISED_ACCOUNT_BLOCKED" || code === "ACCOUNT_TYPE_REQUIRED" ? 403
       : code === "KID_PROVIDER_NOT_CONFIGURED" || code === "SERVICE_CONFIG" ? 503
       : code === "JURISDICTION_REQUIRED" || code === "IDEMPOTENCY_KEY_REQUIRED" ? 400
-      : code === "KID_SESSION_LOOKUP_FAILED" ? 503 : 500;
+      : code === "KID_SESSION_LOOKUP_FAILED" || code === "KID_ACCOUNT_LOOKUP_FAILED" ? 503 : 500;
     console.error("k-ID age assurance request failed.", { code });
     return reply({ error: "The age and family check could not be completed. No eligibility or learning-record access was granted.", code }, status, origin);
   }
