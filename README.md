@@ -34,9 +34,11 @@ The dashboard's ten primary routes are:
 9. Pricing
 10. Settings
 
-Explore contains 24 knowledge domains. The interface has 14 locale options; the availability and depth of translation depend on the feature. Settings uses a built-in phrasebook for supported terms and phrases. Ask Einstein can be asked to translate text supplied in the prompt; this uses the configured AI service.
+Explore contains 24 knowledge domains. The interface has 14 locale options; the availability and depth of translation depend on the feature. Settings uses a built-in phrasebook for supported terms and phrases. Ask Einstein can translate pasted text or supported document attachments using the configured AI service; whole-page translation is not automatic.
 
 Ask Einstein supports general questions, explanation, research, writing, creation, analysis, coding, mathematics, teaching, translation, debate and summarization. Einstein Tutor applies the active tutoring rules and uses the authenticated production Agent function.
+
+Ask Einstein also accepts PDF, DOCX, TXT, Markdown and HTML documents in the root dashboard. Text is extracted in the browser and sent with the learner's prompt; the original file is not uploaded. The current limits are 15 MB per file, 40 PDF pages and 26,000 extracted characters. Scanned/image-only PDFs need OCR, which is not available. Document attachments are temporary to the active Ask conversation and are cleared when leaving Ask or switching conversations.
 
 Portfolio includes goals, journal and progress-oriented views, with some functionality dependent on account or plan state. Settings includes account, appearance, language, data, about and owner-only administration/backup controls.
 

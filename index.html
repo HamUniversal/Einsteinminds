@@ -485,6 +485,7 @@ html[data-theme="dark"] .src-chip{background:var(--elev-2);box-shadow:none}
 .composer{flex:none;border-radius:var(--r-modal);background:var(--elev-1);padding:.75rem;display:flex;flex-direction:column;gap:.55rem}
 .composer textarea{width:100%;border:0;background:transparent;resize:none;font-size:.96rem;line-height:1.5;min-height:2.6rem;max-height:9rem;padding:.3rem .4rem}
 .composer-bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.ask-document-row{display:flex;align-items:flex-start;gap:.65rem;padding:.2rem .35rem;font-size:.76rem;color:var(--ink-2);line-height:1.45;min-width:0}.ask-document-row[hidden]{display:none}.ask-document-status{flex:1;min-width:0;overflow-wrap:anywhere}.ask-document-remove{flex:none;font-size:.74rem;color:var(--ink-3);text-decoration:underline;text-underline-offset:2px}.ask-document-note{display:block;margin-top:.15rem;color:var(--ink-3);font-size:.72rem}.ask-document-row button:disabled{opacity:.45;cursor:not-allowed}
 .quota-chip{display:inline-flex;align-items:center;gap:.35rem;height:1.75rem;padding:0 .7rem;border-radius:var(--r-pill);background:var(--elev-2);font-size:.76rem;font-weight:600;color:var(--ink-2);white-space:nowrap}
 .quota-chip.low{background:var(--warn-soft);color:var(--warn)}
 .quota-chip.out{background:var(--bad-soft);color:var(--bad)}
@@ -1347,6 +1348,11 @@ body.r35-review-mode #r35ReviewNotice{display:block}
           <textarea id="askInput" rows="2" data-i18n-ph="ask.placeholder"></textarea>
           <div class="composer-bar">
             <span class="quota-chip" id="askQuota"></span>
+            <input id="askDocumentFile" class="ask-file-input" type="file" accept=".pdf,.docx,.txt,.md,.markdown,.html,.htm,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/html" aria-label="Choose a document">
+            <button class="btn btn-soft btn-sm" id="askAttach" type="button" aria-label="Attach a document">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/></svg>
+              Attach file
+            </button>
             <button class="btn btn-soft btn-sm" id="askTutorStart" type="button" data-i18n="ask.tutorStart"></button>
             <button class="iconbtn" id="askClear" aria-label="Clear chat">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
@@ -1356,6 +1362,10 @@ body.r35-review-mode #r35ReviewNotice{display:block}
               <span data-i18n="ask.send"></span>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fliprtl"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </button>
+          </div>
+          <div class="ask-document-row" id="askDocumentRow" hidden aria-live="polite">
+            <span class="ask-document-status" id="askDocumentStatus"></span>
+            <button class="ask-document-remove" id="askDocumentRemove" type="button">Remove</button>
           </div>
           <div class="chip-row" id="askChips" style="margin-top:0"></div>
         </div>
@@ -7119,6 +7129,7 @@ function askRenderThreadControls() {
   select.value = active.id;
 }
 function askSwitchThread(id) {
+  askClearDocument();
   askSyncActiveThread();
   const target = state.askThreads.find(x => x.id === id);
   if (!target || target.id === state.activeAskThreadId) return;
@@ -7129,6 +7140,7 @@ function askSwitchThread(id) {
   renderAsk();
 }
 function askStartNewThread(options = {}) {
+  askClearDocument();
   askSyncActiveThread();
   const tutorActive = options.tutor === true;
   const tutor = askTutorCopy({
@@ -7951,10 +7963,201 @@ function emTutorFunctionForPath(pathname) {
   /* Keep preview and production Tutor backends isolated even when the HTML is copied at release. */
   return String(pathname || "").includes("/upgrade-preview/") ? "agent-tutor-preview" : "agent";
 }
+
+let askDocumentContext = "", askDocumentName = "", askDocumentOwnerId = "";
+let askDocumentLoading = false, askDocumentToken = 0, askRequestBusy = false;
+let askPdfReaderPromise = null, askMammothLoadPromise = null;
+
+function askCurrentAccountId() {
+  const user = state && state.user ? state.user : null;
+  return String(user && (user.userId || user.id) || "");
+}
+function askUpdateDocumentControls() {
+  const attach = $("#askAttach"), input = $("#askDocumentFile"), send = $("#askSend");
+  if (attach) attach.disabled = askRequestBusy || askDocumentLoading;
+  if (input) input.disabled = askRequestBusy || askDocumentLoading;
+  if (send) send.disabled = askRequestBusy || askDocumentLoading;
+}
+function askSetDocumentStatus(message, visible) {
+  const row = $("#askDocumentRow"), status = $("#askDocumentStatus");
+  if (status) status.textContent = String(message || "");
+  if (row) row.hidden = visible !== true;
+  askUpdateDocumentControls();
+}
+function askClearDocument() {
+  askDocumentToken++;
+  askDocumentContext = "";
+  askDocumentName = "";
+  askDocumentOwnerId = "";
+  askDocumentLoading = false;
+  const input = $("#askDocumentFile"), remove = $("#askDocumentRemove");
+  if (input) input.value = "";
+  if (remove) remove.hidden = false;
+  askSetDocumentStatus("", false);
+}
+function askPickDocument() {
+  if (askRequestBusy || askDocumentLoading) {
+    toast("Wait until the current Ask Einstein action finishes before changing the attachment.", "info");
+    return;
+  }
+  if (!isSigned()) {
+    openAuth("signin");
+    toast("Sign in to attach a document.", "info");
+    return;
+  }
+  if (typeof emR42IsSupervised === "function" && emR42IsSupervised()) {
+    toast("Document attachments are not available in supervised learner accounts.", "info");
+    return;
+  }
+  const input = $("#askDocumentFile");
+  if (!input) return;
+  input.value = "";
+  try { if (input.showPicker) input.showPicker(); else input.click(); }
+  catch (_) { input.click(); }
+}
+function askEnsureMammoth() {
+  if (window.mammoth && typeof window.mammoth.extractRawText === "function") return Promise.resolve(window.mammoth);
+  if (!askMammothLoadPromise) {
+    askMammothLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      let finished = false;
+      const timer = setTimeout(() => {
+        if (finished) return;
+        finished = true; script.remove();
+        reject(new Error("The Word document reader did not load. Check your connection and try again."));
+      }, 15000);
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.13.0/mammoth.browser.min.js";
+      script.integrity = "sha512-5hAL8cCOeSztnaZ+3xjLAflXeSwJpGrdrH6McqL2Dtl0vfvCQw+jO9q652eMASTNAU8anRvrXnlW9QqzlfN2HA==";
+      script.crossOrigin = "anonymous";
+      script.referrerPolicy = "no-referrer";
+      script.async = true;
+      script.onload = () => {
+        if (finished) return;
+        finished = true; clearTimeout(timer);
+        if (window.mammoth && typeof window.mammoth.extractRawText === "function") resolve(window.mammoth);
+        else reject(new Error("The Word document reader loaded but is unavailable."));
+      };
+      script.onerror = () => {
+        if (finished) return;
+        finished = true; clearTimeout(timer);
+        reject(new Error("The Word document reader could not be downloaded."));
+      };
+      document.head.appendChild(script);
+    }).catch(error => { askMammothLoadPromise = null; throw error; });
+  }
+  return askMammothLoadPromise;
+}
+async function askAttachDocument(input) {
+  const file = input && input.files && input.files[0];
+  if (input) input.value = "";
+  if (!file) return;
+  if (askRequestBusy) {
+    toast("Wait for the current response to finish before changing the attachment.", "info");
+    return;
+  }
+  askClearDocument();
+  if (!isSigned()) {
+    openAuth("signin");
+    toast("Sign in to attach a document.", "info");
+    return;
+  }
+  if (typeof emR42IsSupervised === "function" && emR42IsSupervised()) {
+    toast("Document attachments are not available in supervised learner accounts.", "info");
+    return;
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    toast("This file is larger than the 15 MB limit.", "info");
+    return;
+  }
+  const name = String(file.name || "document").slice(0, 240);
+  const extension = name.toLowerCase().split(".").pop();
+  if (!["pdf", "docx", "txt", "md", "markdown", "html", "htm"].includes(extension)) {
+    toast("Use a PDF, DOCX, TXT, Markdown or HTML file. Legacy .doc files are not supported.", "info");
+    return;
+  }
+  const ownerId = askCurrentAccountId();
+  const token = ++askDocumentToken;
+  askDocumentLoading = true;
+  askSetDocumentStatus("Reading " + name + "…", true);
+  try {
+    let extracted = "";
+    if (extension === "pdf") {
+      if (!askPdfReaderPromise) {
+        askPdfReaderPromise = import("https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.mjs")
+          .catch(error => { askPdfReaderPromise = null; throw error; });
+      }
+      const pdfjs = await askPdfReaderPromise;
+      pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.mjs";
+      const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+      if (pdf.numPages > 40) throw new Error("This PDF has more than 40 pages. Please split it into smaller files.");
+      const pages = [];
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        const line = content.items.map(item => item && item.str || "").filter(Boolean).join(" ");
+        pages.push("[Page " + pageNumber + "]\n" + line);
+      }
+      extracted = pages.join("\n\n");
+    } else if (extension === "docx") {
+      const mammoth = await askEnsureMammoth();
+      const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      extracted = result.value || "";
+    } else if (["txt", "md", "markdown"].includes(extension)) {
+      extracted = await file.text();
+    } else {
+      const parsed = new DOMParser().parseFromString(await file.text(), "text/html");
+      parsed.querySelectorAll("script,style,template,noscript,svg,iframe,object,embed").forEach(node => node.remove());
+      extracted = parsed.body ? parsed.body.innerText || parsed.body.textContent || "" : parsed.documentElement.textContent || "";
+    }
+    extracted = String(extracted).replace(/\u0000/g, "").trim();
+    if (extracted.length < 20) {
+      throw new Error("No readable text was extracted. Scanned or image-only PDFs need OCR, which is not available yet.");
+    }
+    if (token !== askDocumentToken || !isSigned() || (ownerId && askCurrentAccountId() !== ownerId)) {
+      throw new Error("The active account or Ask Einstein page changed while the document was being read. Please attach it again.");
+    }
+    const truncated = extracted.length > 26000;
+    askDocumentContext = extracted.slice(0, 26000) + (truncated ? "\n\n[Extract truncated at 26,000 characters.]" : "");
+    askDocumentName = name;
+    askDocumentOwnerId = ownerId;
+    askDocumentLoading = false;
+    askSetDocumentStatus(
+      "Attached: " + name + " · " + Math.min(extracted.length, 26000).toLocaleString() + " characters" +
+      (truncated ? " · shortened" : "") +
+      ". Text is extracted in this browser and sent with your prompt; the original file is not uploaded. Scanned PDFs need OCR, which is not supported.",
+      true
+    );
+    toast("Document text extracted and ready for Ask Einstein.", "check");
+  } catch (error) {
+    if (token === askDocumentToken) {
+      askDocumentContext = ""; askDocumentName = ""; askDocumentOwnerId = "";
+      askDocumentLoading = false;
+      askSetDocumentStatus("", false);
+      toast(error && error.message || "Could not read this document. Please choose another file.", "info");
+    }
+  }
+}
+
 async function sendAsk() {
   const inp = $("#askInput"); if (!inp) return;
-  const q = (inp.value || "").trim();
+  if (askRequestBusy) return;
+  if (askDocumentLoading) { toast("Wait until document extraction finishes before sending.", "info"); return; }
+  const typedQuestion = (inp.value || "").trim();
+  const requestDocumentContext = askDocumentContext;
+  const requestDocumentName = askDocumentName;
+  const requestDocumentOwnerId = askDocumentOwnerId;
+  const q = typedQuestion || (requestDocumentContext ? "Please analyze the attached document and provide a clear, structured summary of its key points and any limitations." : "");
   if (!q) return;
+  if (requestDocumentContext && requestDocumentOwnerId && requestDocumentOwnerId !== askCurrentAccountId()) {
+    askClearDocument();
+    toast("Your signed-in account changed. Attach the document again to continue.", "info");
+    return;
+  }
+  if (requestDocumentContext && typeof emR42IsSupervised === "function" && emR42IsSupervised()) {
+    askClearDocument();
+    toast("Document attachments are not available in supervised learner accounts.", "info");
+    return;
+  }
   if (!isSigned()) { openAuth("signin"); toast("Sign in to use Ask Einstein.", "info"); return; }
   if (emR35BlockAction("AI generation is paused in this R3.5 review copy. No prompts or paid AI requests are sent.")) return;
   if (ASK_TUTOR_STOP.test(q) && state.tutor && state.tutor.active) {
@@ -7984,7 +8187,9 @@ async function sendAsk() {
   const previousTutorState = askTutorCopy(state.tutor);
   const priorAssistant = state.chat.slice().reverse().find(m => m && m.role === "assistant");
   const priorTutorQuestion = priorAssistant ? [priorAssistant.lead || "", ...(priorAssistant.steps || [])].join(" ").slice(0, 500) : "";
-  state.chat.push({ role: "user", text: q });
+  askRequestBusy = true;
+  askUpdateDocumentControls();
+  state.chat.push({ role: "user", text: q + (requestDocumentName ? "\n\n[Attached document: " + requestDocumentName + "]" : "") });
   inp.value = ""; inp.style.height = "auto";
   save(); askRenderThreadControls(); renderQuota("#askQuota"); renderQuota("#homeQuota"); renderHomeStats(); paintChat();
   const log = $("#askLog");
@@ -7997,29 +8202,36 @@ async function sendAsk() {
   })).filter(m => m.content);
   try {
     const sb = await emGetSupabase();
+    if (requestDocumentContext && requestDocumentOwnerId && requestDocumentOwnerId !== askCurrentAccountId()) {
+      think.remove(); state.chat.pop(); save(); askRequestBusy = false; askClearDocument(); askUpdateDocumentControls();
+      toast("Your signed-in account changed. The document was not sent. Attach it again to continue.", "info");
+      return;
+    }
     const resourceIntent = /\b(recommend(?:ation)?s?|resources?|courses?|websites?|platforms?|learning tools?|providers?|where can i learn|find .* (course|resource|tool)|best .* (course|website|platform)|research)\b/i.test(q)
       || /\b(?:verify|investigate|tell me more about|details about|is .{1,80}(?:legit|reliable|trustworthy|safe))\b/i.test(q);
     const requestPrompt = prompt;
     const agentFunction = tutoring ? emTutorFunctionForPath(location.pathname) : "agent";
     const { data, error } = await sb.functions.invoke(agentFunction, {
-      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined }
+      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined, document_context: requestDocumentContext || undefined, document_name: requestDocumentName || undefined }
     });
     think.remove();
     if (error || !data || !data.reply || data.demo === true || data.provider !== "groq") {
       const agentError = await emReadAgentErrorBody(data, error);
       const message = agentError?.error || data?.error || error?.message || "Ask Einstein did not receive a confirmed AI response. Please try again.";
       if (emIsDailyAskQuotaError(agentError)) {
-        state.chat.pop(); save(); toast("You have reached today's AI prompt allowance. Upgrade to Pro for unlimited prompts.", "info"); go("pricing");
+        state.chat.pop(); save(); askRequestBusy = false; askUpdateDocumentControls(); toast("You have reached today's AI prompt allowance. Upgrade to Pro for unlimited prompts.", "info"); go("pricing");
         await emRefreshEntitlement(); return;
       }
       state.chat.pop(); save();
       state.chat.push({ role: "assistant", lead: message, steps: [], why: "No scripted fallback was substituted.", sources: [] });
+      askRequestBusy = false; askUpdateDocumentControls();
       paintChat(); toast(message, "info"); return;
     }
     const sources = Array.isArray(data.resources) ? data.resources.slice(0, 6).map((r, i) => ({
       id: "live-resource-" + i, name: r.title || r.name || "Learning resource", url: r.url || r.canonical_url || ""
     })).filter(r => /^https:\/\//i.test(r.url)) : [];
     state.chat.push({ role: "assistant", lead: data.reply, steps: [], why: data.resource_search_status ? "Einstein Minds directory: " + data.resource_search_status : "Generated by the connected Einstein AI service.", sources });
+    askRequestBusy = false; askUpdateDocumentControls();
     if (tutoring) {
       state.tutor.pathRequest = false;
       if (data.learning_state && typeof data.learning_state === "object") {
@@ -8039,6 +8251,7 @@ async function sendAsk() {
     if (tutoring && emR42Consent.enabled) void emR42FetchSummary(true);
   } catch (err) {
     think.remove(); state.chat.pop(); save();
+    askRequestBusy = false; askUpdateDocumentControls();
     const message = err.message || "Ask Einstein could not reach the AI service.";
     state.chat.push({ role: "assistant", lead: message, steps: [], why: "No scripted answer was substituted.", sources: [] });
     paintChat(); toast(message, "info");
@@ -13487,7 +13700,7 @@ function paintSettingsLanguage(host) {
   const pTr = panel("tr.title2");
   const translationNote = el("div", "notice");
   translationNote.style.alignItems = "flex-start";
-  translationNote.innerHTML = '<span>' + svgIco("info", 17) + '</span><span><strong>Translation availability</strong><br>Settings provides built-in phrasebook translations for supported phrases and terms. For longer text, paste it into Ask Einstein and request a translation; this uses the configured AI service and is subject to service availability and usage limits. Whole-page translation is not applied automatically.</span>';
+  translationNote.innerHTML = '<span>' + svgIco("info", 17) + '</span><span><strong>Translation availability</strong><br>Settings provides built-in phrasebook translations for supported phrases and terms. For longer text or supported documents, paste the text or attach a document in Ask Einstein and request a translation; this uses the configured AI service and is subject to service availability and usage limits. Whole-page translation is not applied automatically.</span>';
   pTr.appendChild(translationNote);
   const providerNote = el("div", "notice");
   providerNote.style.marginTop = ".7rem";
@@ -14154,6 +14367,9 @@ $("#btnResync").addEventListener("click", () => { toast(t("explore.syncing"), "r
 $("#homeAskSend").addEventListener("click", askFromHome);
 $("#homeAsk").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); askFromHome(); } });
 $("#askSend").addEventListener("click", sendAsk);
+$("#askAttach").addEventListener("click", askPickDocument);
+$("#askDocumentFile").addEventListener("change", e => { void askAttachDocument(e.currentTarget); });
+$("#askDocumentRemove").addEventListener("click", () => { askClearDocument(); toast("Document removed from this Ask session.", "info"); });
 $("#askInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAsk(); } });
 $("#askInput").addEventListener("input", function () { this.style.height = "auto"; this.style.height = Math.min(this.scrollHeight, 144) + "px"; });
 $("#askThreadSelect").addEventListener("change", e => askSwitchThread(e.target.value));
@@ -14197,7 +14413,7 @@ $("#askClear").addEventListener("click", () => {
   openModal({
     title: t("ask.clear"), size: "slim", body: d,
     foot: [{ label: t("common.cancel"), cls: "btn-ghost", onClick: c => c() }, "spacer",
-      { label: t("ask.clear"), cls: "btn-danger", onClick: c => { state.chat.length = 0; setAskTutorActive(false, ""); state.tutor = { active: false, topic: "", completedTurns: 0, startedAt: null, lastActivityAt: Date.now() }; save(); c(); askRenderThreadControls(); paintChat(); renderQuota("#askQuota"); } }]
+      { label: t("ask.clear"), cls: "btn-danger", onClick: c => { askClearDocument(); state.chat.length = 0; setAskTutorActive(false, ""); state.tutor = { active: false, topic: "", completedTurns: 0, startedAt: null, lastActivityAt: Date.now() }; save(); c(); askRenderThreadControls(); paintChat(); renderQuota("#askQuota"); } }]
   });
 });
 
@@ -14222,6 +14438,7 @@ render = function () {
   stopBreathTimer();
   clearAskTimers();
   _render();
+  if (state.route !== "ask") askClearDocument();
   if (state.route !== "home") stopHomeMascotRotation();
   if (state.route === "explore") renderSyncPanel();
   renderQuota("#askQuota"); renderQuota("#homeQuota");
