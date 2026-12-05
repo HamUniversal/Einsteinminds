@@ -13695,7 +13695,7 @@ function paintSettingsLanguage(host) {
   const pTr = panel("tr.title2");
   const translationNote = el("div", "notice");
   translationNote.style.alignItems = "flex-start";
-  translationNote.innerHTML = '<span>' + svgIco("info", 17) + '</span><span><strong>Translation availability</strong><br>Settings provides built-in phrasebook translations for supported phrases and terms. For longer text, paste it into Ask Einstein and request a translation; this uses the configured AI service and is subject to service availability and usage limits. Whole-page translation is not applied automatically.</span>';
+  translationNote.innerHTML = '<span>' + svgIco("info", 17) + '</span><span><strong>Translation availability</strong><br>Settings provides built-in phrasebook translations for supported phrases and terms. For longer text or supported documents, paste the text or attach a document in Ask Einstein and request a translation; this uses the configured AI service and is subject to service availability and usage limits. Whole-page translation is not applied automatically.</span>';
   pTr.appendChild(translationNote);
   const providerNote = el("div", "notice");
   providerNote.style.marginTop = ".7rem";
