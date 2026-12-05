@@ -1,56 +1,97 @@
-# Einstein Minds — production release source record
+# Einstein Minds — production source and operations record
 
-Production site: https://einsteinminds.com/
-Supabase project: `fxxjainrhtdezyzbqynn` (`Einsteinminds`, `us-west-2`).
+**Last reconciled:** 5 December 2026  
+**Production:** https://einsteinminds.com/  
+**www:** https://www.einsteinminds.com/  
+**Repository:** https://github.com/HamUniversal/Einsteinminds  
+**Production branch:** `main`
 
-## Production state verified 2026-11-28
+This repository is the source of truth for the production Einstein Minds application. The production app is the current single-page dashboard at the repository root (`index.html)); the older workspace remains separately preserved at `/classic/`.
 
-- The live root site is the newer Einstein Minds dashboard. It exposes Home, Explore Knowledge, Learning Games, Ask Einstein, Portfolio, Discover Me, Assessment, Focus & Wellbeing, Plans and Settings. The legacy workspace is linked separately at `/classic/index.html`.
-- The live homepage does not expose a release/build identifier. The live browser check observed the dashboard in guest-preview mode with a 30-second preview gate.
-- Supabase Edge Function `agent` is ACTIVE at version 46 with JWT verification enabled.
-- Production `agent` source fingerprint: `fa735aaed10aab832df633ffb14dcfd7007bd89706fd308eb73eebd78efbd6c7`.
-- `agent-tutor-preview` is ACTIVE at version 34 and has the same source fingerprint as production `agent`.
-- `agent-rollback-v45` is ACTIVE at version 1 with JWT verification enabled. It stores the previous production agent implementation; fingerprint: `dff6f036496bdde1390669a246270cdad9e4ff73a623c077eb342d1ae18aa2f0`.
-- The exact deployed production and rollback source files are archived in this branch under `supabase/functions/agent/index.ts` and `supabase/functions/agent-rollback-v45/index.ts`.
+## Current production baseline
 
-## Active Edge Functions observed
+- Application package version: `5.0.0` (`package.json`).
+- Latest application release before this documentation reconciliation: Tutor R43–R49, source commit `a724b1a` (4 December 2026).
+- Hostinger's last verified production deployment was completed from `main` at `a724b1a`; the owner confirmed that the live site loaded successfully on 5 December 2026.
+- Hostinger Git auto-deployment is enabled. A reviewed merge to `main` is therefore a production deployment event.
+- Hostinger website runtime: Node.js 22, website type `other`; the repository root contains the application entry document, and no custom Node.js entry file or build command is configured.
+- Production Supabase project: `fxxjainrhtdezyzbqynn` (`Einsteinminds`, region `us-west-2`).
 
-- `agent` v46 — authenticated adaptive AI tutor, with diagnostic/pathway/misconception-repair and bounded learning-state support.
-- `agent-tutor-preview` v34 — same source fingerprint as production agent at time of verification.
-- `agent-rollback-v45` v1 — preserved rollback copy of the previous production agent.
-- `resource-search` v27.
-- `resource-outbound` v18.
-- `provider-introduction` v17.
-- `platform-api` v8.
-- `paypal-webhook` v11.
-- `paypal-subscriptions` v14.
-- `admin-diagnostics` v2.
+The current application release marker in the root HTML is aligned to package version `5.0.0`. Tutor policy revisions such as R49 are recorded separately from the app package version.
 
-No database schema or migration changes were made during this source synchronization.
+## Production application map
 
-## Resource network
+The dashboard's ten primary routes are:
 
-The project contains the resource-network schema, RLS policies, 24 active knowledge domains, provider records, category mappings and provenance records. The frontend integration files in this release branch are:
+1. Home
+2. Explore
+3. Games
+4. Ask
+5. Portfolio
+6. Discover Me
+7. Assessment
+8. Focus
+9. Pricing
+10. Settings
 
-- `einsteinminds-resource-network.js`
-- `resource-network-core.js`
-- `resource-network.css`
-- `auth-route-guard.js`
-- `.htaccess`
+Explore contains 24 knowledge domains. The interface has 14 locale options; the availability and depth of translation depend on the feature. Settings uses a built-in phrasebook for supported terms and phrases. Ask Einstein can be asked to translate text supplied in the prompt; this uses the configured AI service.
 
-The frontend integration is preserved as an independent set of files; do not assume these files alone reproduce the live dashboard.
+Ask Einstein supports general questions, explanation, research, writing, creation, analysis, coding, mathematics, teaching, translation, debate and summarization. Einstein Tutor applies the active tutoring rules and uses the authenticated production Agent function.
 
-## Important release blocker — frontend source reconciliation
+Portfolio includes goals, journal and progress-oriented views, with some functionality dependent on account or plan state. Settings includes account, appearance, language, data, about and owner-only administration/backup controls.
 
-The GitHub file-content endpoint did not return the full `index.html` body during this audit. However, GitHub's branch comparison confirms that `index.html` is a substantive change on this release branch (13,241 additions and 2,561 deletions versus `main`), and `classic/index.html` is separately preserved. The live production dashboard was independently confirmed in a fresh browser session. The file body still needs a direct source review before merging.
+## Production backend snapshot
 
-Therefore:
-- Keep this branch in draft review until the homepage source and CI checks have been reviewed.
-- Do not trigger Hostinger auto-deployment from this branch.
-- Do not replace the live Hostinger `public_html/index.html` with the empty branch file or the older prototype.
-- First export the exact live `public_html/index.html` and all referenced assets from Hostinger, then reconcile them into this branch and run browser regression checks.
-- Keep production Hostinger files and the Supabase v45 rollback function intact until the complete release has passed acceptance tests.
+The following production Edge Functions were confirmed active in the 5 December 2026 audit:
+
+| Function | Version | JWT verification |
+|---|---:|---|
+| `agent` | 64 | enabled |
+| `agent-tutor-preview` | 52 | enabled |
+| `agent-rollback-v45` | 8 | enabled |
+| `platform-api` | 15 | disabled at gateway; handler authorization must be evaluated for each action |
+| `provider-introduction` | 24 | enabled |
+| `resource-outbound` | 25 | disabled at gateway; handler authorization must be evaluated for each action |
+| `resource-search` | 34 | disabled at gateway; handler authorization must be evaluated for each action |
+| `admin-diagnostics` | 9 | enabled |
+
+The production `agent` and `agent-tutor-preview` functions use byte-identical source at the R49 release baseline. Both are active and have JWT verification enabled. The R49 release archive preserves the previous production Agent sources.
+
+## Tutor R43–R49 release
+
+The current Tutor runtime includes:
+
+- R43: truthful, non-manipulative human interaction, active listening and adaptive tone.
+- R46: deterministic acknowledgement when a learner explicitly states an emotion, without an additional model call or persistent emotion profile.
+- R47: recognition of answers and work already supplied by the learner.
+- R48: no revealing the answer to an unanswered check in the same response.
+- R49: verify learner-supplied work and continue from the next unresolved step instead of repeating completed questions.
+
+The fraction-practice sequence was live-tested before promotion. The tutor recognized supplied equivalent fractions, moved to the next unresolved operation, waited for the learner's answer and did not reveal the result of its own unanswered check.
+
+Release notes: [`docs/PRODUCTION_TUTOR_R49_RELEASE_2026-12-05.md`](docs/PRODUCTION_TUTOR_R49_RELEASE_2026-12-05.md).
+
+## Validation and production safeguards
+
+- GitHub Actions run `47379445473` (#257) completed successfully on 5 December 2026; all 31 validation steps passed.
+- Validation covers release-file presence, root/classic JavaScript syntax, Tutor policy checks, mascot assets, R42 client-side disabled-state guards, isolated PostgreSQL/RLS fixtures and local Supabase Auth/JWT/Edge Function integration.
+- The production frontend keeps `EM_R42_LEARNING_RECORDS_ENABLED = false`. Do not represent durable R42 learner evidence or consent records as enabled in production.
+- No production database schema change was part of the R43–R49 application release.
+- Staging PR #42 remains a separate draft R42 preview. Do not merge it as a production bundle or use it as the source of the live homepage.
+
+## Known production boundaries
+
+- The root Ask page does not currently expose a document-attachment control. Do not describe Settings data import or owner-only conversation backup import as Ask document upload.
+- Settings translation is phrasebook-based; it does not perform automatic full-page or document translation. Ask Einstein can be prompted to translate text pasted into the chat.
+- R42 learning-record collection remains explicitly disabled in the production frontend.
+- A Content-Security-Policy is not defined in the repository's active `.htaccess`. The Hostinger deployment must not be described as enforcing a CSP based solely on the repository's Netlify configuration.
+
+These boundaries should be revisited only with an independently tested implementation and a matching documentation update.
+
+## Hostinger deployment
+
+See [`DEPLOYMENT-HOSTINGER.md`](DEPLOYMENT-HOSTINGER.md) for the active Node.js 22 / Git auto-deployment configuration, safe release procedure and rollback steps.
 
 ## Security
 
-The archived Edge Function source reads credentials from Supabase-managed environment variables. Never commit actual secret values, service-role keys, provider API keys, or user credentials. Browser code must use only the Supabase publishable key.
+See [`SECURITY.md`](SECURITY.md). Never commit service-role keys, provider secrets, webhook secrets, private credentials or real user data. Browser code may use only the intended public Supabase key. Server-side credentials belong in managed server environment variables.
