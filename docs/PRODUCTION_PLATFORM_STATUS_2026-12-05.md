@@ -25,7 +25,9 @@ This record describes the current root application on production `main`. It excl
 
 ### Document attachments in Ask Einstein
 
-The root production Ask page does not currently expose a document-attachment control. Users can paste text into Ask Einstein. Settings data import and owner-only transcript backup import are separate features and must not be described as document analysis or Ask attachments. The preserved `/classic/` workspace is a separate legacy surface and does not establish document-upload support in the root Ask page.
+The root Ask page supports PDF, DOCX, TXT, Markdown and HTML attachments. Text is extracted in the browser and sent with the learner's prompt; the original file is not uploaded. Limits: 15 MB per file, PDF up to 40 pages, and extracted text capped at 26,000 characters. Scanned/image-only PDFs need OCR, which is not available. The attachment is held temporarily in page memory, is not added to the saved conversation transcript, and is cleared when leaving Ask, switching conversations or removing the file.
+
+Settings data import and owner-only transcript backup import remain separate features. The preserved `/classic/` workspace also has a legacy attachment feature, but is not the source of the root Ask implementation.
 
 ### Translation
 
