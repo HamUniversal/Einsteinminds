@@ -38,6 +38,9 @@ if (root && !root.includes('id="askAttach"')) fail.push("Ask document attachment
 if (root && !root.includes("async function askAttachDocument(input)")) fail.push("Ask document extraction handler is missing");
 if (root && !root.includes("document_context: requestDocumentContext || undefined")) fail.push("Ask document extract is not passed to the Agent request");
 if (root && !root.includes("document_name: requestDocumentName || undefined")) fail.push("Ask document filename is not passed to the Agent request");
+if (root && !root.includes("the original file is not uploaded")) fail.push("Ask document privacy disclosure is missing");
+if (root && !root.includes("requestDocumentContext && requestDocumentOwnerId && requestDocumentOwnerId !== askCurrentAccountId()")) fail.push("Ask document account-binding check is missing");
+if (root && !root.includes('requestDocumentContext && typeof emR42IsSupervised === "function" && emR42IsSupervised()')) fail.push("Ask document supervised-account send guard is missing");
 if (root && !root.includes("file.size > 15 * 1024 * 1024")) fail.push("Ask document upload size guard is missing");
 if (root && !root.includes("pdf.numPages > 40")) fail.push("Ask PDF page-count guard is missing");
 if (root && !root.includes("extracted.slice(0, 26000)")) fail.push("Ask document text limit is missing");
