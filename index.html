@@ -8153,6 +8153,11 @@ async function sendAsk() {
     toast("Your signed-in account changed. Attach the document again to continue.", "info");
     return;
   }
+  if (requestDocumentContext && typeof emR42IsSupervised === "function" && emR42IsSupervised()) {
+    askClearDocument();
+    toast("Document attachments are not available in supervised learner accounts.", "info");
+    return;
+  }
   if (!isSigned()) { openAuth("signin"); toast("Sign in to use Ask Einstein.", "info"); return; }
   if (emR35BlockAction("AI generation is paused in this R3.5 review copy. No prompts or paid AI requests are sent.")) return;
   if (ASK_TUTOR_STOP.test(q) && state.tutor && state.tutor.active) {
