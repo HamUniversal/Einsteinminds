@@ -10,7 +10,7 @@
 <!-- SF typography: local() SF Pro faces plus the system stack (no third-party font hosts,
      no network font requests, zero console errors). -->
 <meta name="theme-color" content="#FFFFFF" id="metaTheme">
-<meta name="einsteinminds-root-release" content="r3.5-production-root-promotion-2026-11-28">
+<meta name="einsteinminds-root-release" content="5.0.0-production-2026-12-05">
 <meta name="einsteinminds-legacy-tutor-display-sanitizer" content="enabled">
 <link rel="canonical" href="https://einsteinminds.com/">
 <meta property="og:site_name" content="Einsteinminds">
@@ -1110,10 +1110,9 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 @media(prefers-reduced-motion:reduce){.home-mascot-stage img,.home-mascot-control{transition:none!important}}
 
 </style>
-<meta name="einsteinminds-release" content="einsteinminds-r3.5-production-2026-11-28">
-<!-- EINSTEIN MINDS R3.5: production root promotion; classic workspace preserved at /classic/ -->
-<!-- final-production-release-r3.5-2026-11-28 -->
-<meta name="einsteinminds-preview-patch" content="r3.3-provider-introduction-2026-11-28">
+<meta name="einsteinminds-release" content="5.0.0-production-2026-12-05">
+<!-- EINSTEIN MINDS 5.0.0 production root baseline; classic workspace preserved at /classic/ -->
+<!-- production-release-5.0.0-2026-12-05 -->
   <meta name="support-email" content="Hello@einsteinminds.com">
 
 </head>
@@ -13488,7 +13487,7 @@ function paintSettingsLanguage(host) {
   const pTr = panel("tr.title2");
   const translationNote = el("div", "notice");
   translationNote.style.alignItems = "flex-start";
-  translationNote.innerHTML = '<span>' + svgIco("info", 17) + '</span><span><strong>Translation availability</strong><br>Built-in phrasebook translations are available for supported phrases and terms. Full paragraph or page translation is not currently connected to an online translation service.</span>';
+  translationNote.innerHTML = '<span>' + svgIco("info", 17) + '</span><span><strong>Translation availability</strong><br>Settings provides built-in phrasebook translations for supported phrases and terms. For longer text, paste it into Ask Einstein and request a translation; this uses the configured AI service and is subject to service availability and usage limits. Whole-page translation is not applied automatically.</span>';
   pTr.appendChild(translationNote);
   const providerNote = el("div", "notice");
   providerNote.style.marginTop = ".7rem";

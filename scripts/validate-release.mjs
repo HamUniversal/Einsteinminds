@@ -24,9 +24,12 @@ for (const file of required) {
 const root = fs.existsSync("index.html") ? fs.readFileSync("index.html", "utf8") : "";
 const classic = fs.existsSync("classic/index.html") ? fs.readFileSync("classic/index.html", "utf8") : "";
 const htaccess = fs.existsSync(".htaccess") ? fs.readFileSync(".htaccess", "utf8") : "";
-if (root && !root.includes("r3.5-production-root-promotion-2026-11-28")) fail.push("Root homepage R3.5 release marker is missing");
-if (root && !root.includes("final-production-release-r3.5-2026-11-28")) fail.push("Root homepage R3.5 production release identifier is missing");
-else if (root) pass.push("Root homepage R3.5 release markers found");
+const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8"));
+const releaseMarker = `${packageJson.version}-production-2026-12-05`;
+if (root && !root.includes(`name="einsteinminds-root-release" content="${releaseMarker}"`)) fail.push("Root homepage release marker does not match package.json and the current production date");
+if (root && !root.includes(`name="einsteinminds-release" content="${releaseMarker}"`)) fail.push("Root homepage release identifier does not match package.json and the current production date");
+if (root && !root.includes(`<!-- production-release-${packageJson.version}-2026-12-05 -->`)) fail.push("Root homepage production release comment is missing");
+else if (root) pass.push(`Root homepage ${releaseMarker} release markers found`);
 if (root && !root.includes("const EM_R35_REVIEW_MODE = false;")) fail.push("Root homepage is still in review-only mode");
 if (root && root.includes("R3.5 REVIEW COPY")) fail.push("Review-only banner must not be published");
 if (root && !root.includes('id="palClose"')) fail.push("Search palette close control is missing");
