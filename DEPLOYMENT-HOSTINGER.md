@@ -1,35 +1,72 @@
-# Hostinger deployment from GitHub
+# Hostinger production deployment
 
-Einsteinminds is a static HTML/CSS/JavaScript application. Use Hostinger's native GitHub integration for the production deployment; GitHub Actions in this repository run validation only. There are no FTP passwords or Netlify secrets in GitHub Actions.
+This runbook describes the active Einsteinminds.com hosting configuration verified on 5 December 2026. GitHub `main` is the source of truth.
 
-## Connect the Hostinger website
+## Current deployment configuration
 
-1. Back up the current `einsteinminds.com` website files from hPanel before connecting a repository. Hostinger notes that changing/connecting a deployment repository can overwrite files in the target directory.
-2. In Hostinger hPanel, open **Websites → einsteinminds.com → Manage site**.
-3. Open **Advanced → Git**.
-4. Choose **Connect with GitHub** and authorize Hostinger for the `HamUniversal/Einsteinminds` repository.
-5. Select the intended branch (`main` after the reviewed update has been merged).
-6. Set the deployment root to the repository root, which contains `index.html`, `assets/`, and `.htaccess`.
-7. Confirm the destination belongs to `einsteinminds.com`, then deploy.
-8. Keep automatic deployment paused for the first release. After GitHub validation passes and the reviewed pull request is merged, use Hostinger's **Redeploy** action and confirm the intended commit in deployment history.
-9. Enable automatic deployment only after GitHub `main` requires pull-request review and passing validation checks; otherwise Hostinger may deploy before GitHub Actions finishes.
+- Domain: `einsteinminds.com` (the `www` hostname is also configured).
+- Document root: the domain's `public_html` directory.
+- Source: GitHub repository `HamUniversal/Einsteinminds`.
+- Branch: `main`.
+- Deployment method: Hostinger's connected GitHub deployment.
+- Automatic deployment: enabled.
+- Hostinger website type: Node.js, runtime 22, app type `other`.
+- Build command: none configured.
+- Node.js entry file / custom start command: none configured.
+- Repository root contains the production `index.html`, `.htaccess` and required root-level files. The dashboard is a browser application; the Node.js runtime label does not mean a separate custom Node server is required.
 
-Hostinger's Git integration supports custom PHP/HTML websites on eligible Web and Cloud hosting plans. Node.js websites use Hostinger's separate Node.js GitHub deployment flow; Hostinger AI Builder websites do not support this integration. Check the website type shown in hPanel before choosing the flow.
+The Hostinger build observed for production cloned `main`, installed the declared npm dependency, published the site files and completed the deployment. The package currently pins `node-forge` to `1.4.4`.
 
-## Local validation
+## Release procedure
+
+1. Make changes on a dedicated branch. Do not edit production files directly in hPanel for ordinary application releases.
+2. Open a pull request targeting `main`.
+3. Wait for the repository's GitHub Actions validation to complete successfully on the pull request.
+4. Review the changed files and confirm that the PR does not include staging Supabase configuration, secrets, user records or unrelated work.
+5. Merge only after the checks are green and the release is approved.
+6. Hostinger auto-deployment is enabled, so the merge to `main` triggers the production deployment. Check Hostinger deployment history and confirm the deployed commit and final status.
+7. Smoke-test both `https://einsteinminds.com/` and `https://www.einsteinminds.com/`, then test Home, Ask Einstein, a client-side route refresh, sign-in and the changed feature.
+
+**Important:** GitHub Actions validation and Hostinger deployment are separate systems. Do not assume Hostinger waits for GitHub Actions to finish. The safety gate is the pull-request review and successful checks before merging to `main`.
+
+## Application files and routing
+
+- `index.html` is the root dashboard document.
+- `.htaccess` sets the directory index, SPA fallback, protected source-folder rules, selected response headers and cache directives.
+- The production app uses the root-level assets and files committed for the current build. Do not delete, rename or replace files based only on their apparent age.
+- The legacy workspace is preserved under `/classic/`; it is not the source for the root production app.
+- `docs/`, `scripts/`, `tests/` and `supabase/` are source/development directories and are blocked from direct browsing by the root `.htaccess` rules.
+
+## Validation commands
+
+Run the repository's CI checks rather than relying only on a visual smoke test:
 
 ```bash
-node scripts/apply-update.mjs
-node --check assets/resource-network-core.js
-node --check assets/einsteinminds-resource-network.js
-node --test tests/*.test.cjs
+npm ci --ignore-scripts --no-audit --no-fund
 node scripts/validate-release.mjs
+node scripts/validate-mascots.mjs
+node scripts/validate-tutor.mjs
 ```
+
+The GitHub Actions workflow also type-checks the relevant Deno Edge Functions and runs isolated database, RLS, Auth/JWT and local Edge Function integration tests. A green CI run does not replace production smoke testing.
 
 ## Rollback
 
-Use Hostinger's Git deployment history to redeploy the last known-good deployment, or revert the GitHub commit and redeploy the selected branch. Keep the pre-upgrade file backup until the new version has passed a live smoke test.
+1. Open Hostinger deployment history for the website.
+2. Identify the last known-good completed deployment and confirm its commit.
+3. Redeploy that known-good deployment using Hostinger's supported rollback/redeploy control.
+4. Re-test the canonical and `www` URLs, sign-in and the key changed route.
+5. Record the failed commit and reason before attempting another release.
 
-## No additional Hostinger secrets
+A Git revert to `main` also triggers auto-deployment. Use it when the intended correction should become the new source-of-truth commit; use Hostinger history when an immediate restore of the previous completed build is required.
 
-For this native Git integration, do not add FTP credentials as GitHub Actions secrets. GitHub authorization is handled through Hostinger's OAuth connection. No Supabase secret is required in Hostinger for the static frontend.
+## Secrets and configuration
+
+Do not add FTP passwords or production service-role/provider credentials to GitHub Actions for this deployment. Hostinger's GitHub authorization is handled by its connected deployment integration. Supabase service-role keys and AI provider credentials belong only in Supabase-managed server environment variables. Browser code must never contain service-role keys or private provider credentials.
+
+## Operational notes
+
+- SSL is active and HTTP-to-HTTPS redirection is enabled.
+- Hostinger CDN is enabled. Clear the Hostinger/CDN cache when a verified deployment is complete but a stale frontend remains visible.
+- Do not treat an empty Hostinger vulnerability-scan response as a complete security audit.
+- The Hostinger runtime log endpoint may return no records; absence of log output does not prove that a particular request or feature succeeded.
