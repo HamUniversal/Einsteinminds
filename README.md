@@ -34,7 +34,7 @@ The dashboard's ten primary routes are:
 9. Pricing
 10. Settings
 
-Explore contains 24 knowledge domains. The interface has 14 locale options; the availability and depth of translation depend on the feature. The interface includes a built-in 14-language dictionary covering 802 fixed UI keys. Translation depth still varies by content type; full dynamic page translation is not enabled. Ask Einstein's existing translation task can translate text entered into a conversation, subject to the configured AI service and usage limits.
+Explore contains 24 knowledge domains. The interface has 14 locale options; the availability and depth of translation depend on the feature. The interface includes a built-in 14-language dictionary covering 948 fixed UI keys. Translation depth still varies by content type; full dynamic page translation is not enabled. Ask Einstein's existing translation task can translate text entered into a conversation, subject to the configured AI service and usage limits.
 
 Ask Einstein supports general questions, explanation, research, writing, creation, analysis, coding, mathematics, teaching, translation, debate and summarization. Einstein Tutor applies the active tutoring rules and uses the authenticated production Agent function.
 
