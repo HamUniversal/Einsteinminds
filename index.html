@@ -1110,6 +1110,33 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 @media(max-width:520px){.home-intro-grid{gap:.55rem}.home-mascot{max-width:min(100%,22rem);padding-bottom:.4rem;transform:translateY(.7rem)}.home-mascot-stage{border-radius:0}.home-mascot-greeting{min-height:0;padding:0}}
 @media(prefers-reduced-motion:reduce){.home-mascot-stage img,.home-mascot-control{transition:none!important}}
 
+
+/* 2026-12-07 product workspace refinement */
+.ask-workspace-nav{display:flex;align-items:center;gap:.28rem;flex:none;min-width:0;margin:0 0 .75rem;padding:.22rem;border:1px solid var(--hair-soft);border-radius:var(--r-pill);background:var(--elev-1)}
+.ask-workspace-nav .spacer{flex:1}
+.ask-workspace-tab{display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:2.15rem;padding:.42rem .8rem;border-radius:var(--r-pill);color:var(--ink-2);font-size:.82rem;font-weight:550;white-space:nowrap;transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.ask-workspace-tab:hover{background:var(--elev-2);color:var(--ink)}
+.ask-workspace-tab.on{background:var(--bg);color:var(--ink);box-shadow:var(--shadow-rest)}
+.ask-tab-icon{display:inline-block;width:.42rem;height:.42rem;border-radius:50%;background:currentColor;opacity:.7}
+.ask-new-thread{display:inline-flex;align-items:center;justify-content:center;gap:.38rem;min-height:2.1rem;padding:.36rem .75rem;border-radius:var(--r-pill);background:var(--accent);color:#fff;font-size:.8rem;font-weight:650;white-space:nowrap}
+.ask-new-thread:hover{filter:brightness(1.04)}
+.ask-chat-view{display:flex;flex:1;flex-direction:column;min-height:0}
+.ask-chat-view[hidden],.ask-history-view[hidden]{display:none!important}
+.ask-history-view{flex:1;min-height:0;overflow:auto;padding:.1rem .1rem .8rem}
+.ask-history-list{display:flex;flex-direction:column;gap:.45rem}
+.ask-history-row{display:flex;align-items:stretch;gap:.45rem;min-width:0}
+.ask-history-open{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:.25rem;padding:.78rem .9rem;border:1px solid var(--hair-soft);border-radius:var(--r-card);background:var(--elev-1);text-align:start;color:var(--ink);transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease)}
+.ask-history-open:hover,.ask-history-open.on{border-color:var(--accent);background:var(--accent-soft)}
+.ask-history-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem;font-weight:620}
+.ask-history-meta{font-size:.72rem;color:var(--ink-3)}
+.ask-history-delete{display:grid;place-items:center;flex:none;width:2.6rem;border:1px solid var(--hair-soft);border-radius:var(--r-card);color:var(--ink-3);background:var(--elev-1)}
+.ask-history-delete:hover{color:var(--bad);border-color:var(--bad)}
+.ask-composer-meta{display:flex;align-items:center;justify-content:flex-end;flex:none;min-height:1.95rem;padding:0 .2rem .2rem}
+.ask-send{display:grid;place-items:center;width:2.65rem;height:2.65rem;flex:none;border-radius:50%;background:var(--accent);color:#fff;box-shadow:var(--shadow-rest);transition:transform var(--dur) var(--ease),filter var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+.ask-send:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+.ask-send:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 40%,transparent);outline-offset:3px}
+.ask-send:disabled{opacity:.42;cursor:not-allowed;transform:none}
+@media(max-width:540px){.ask-workspace-nav{gap:.12rem;padding:.16rem}.ask-workspace-tab{padding:.38rem .52rem;font-size:.76rem;gap:.3rem}.ask-new-thread{padding:.36rem .55rem;font-size:.74rem}.ask-new-thread span{max-width:6.5rem;overflow:hidden;text-overflow:ellipsis}.ask-history-open{padding:.72rem}}
 </style>
 <meta name="einsteinminds-release" content="5.0.0-production-2026-12-07">
 <!-- EINSTEIN MINDS 5.0.0 production root baseline; classic workspace preserved at /classic/ -->
@@ -1244,12 +1271,15 @@ body.r35-review-mode #r35ReviewNotice{display:block}
     <!-- ---------- ASK ---------- -->
     <section class="page" id="page-ask" data-page="ask">
       <div class="ask-wrap">
-        <div class="ask-thread-tools" aria-label="Conversation controls">
-          <label for="askThreadSelect" data-i18n="ask.conversationLabel">Conversation</label>
-          <select id="askThreadSelect" aria-label="Choose a conversation"></select>
-          <button class="btn btn-soft btn-sm" id="askNewThread" type="button" data-i18n="ask.newConversation">New conversation</button>
-
+        <div class="ask-workspace-nav" role="tablist" aria-label="Ask Einstein workspace">
+          <button class="ask-workspace-tab on" id="askWorkspaceChat" type="button" role="tab" aria-selected="true" aria-controls="askChatView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabChat">Chat</span></button>
+          <button class="ask-workspace-tab" id="askWorkspaceTutor" type="button" role="tab" aria-selected="false" aria-controls="askChatView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabTutor">Tutor</span></button>
+          <button class="ask-workspace-tab" id="askWorkspaceHistory" type="button" role="tab" aria-selected="false" aria-controls="askHistoryView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabHistory">History</span></button>
+          <span class="spacer"></span>
+          <button class="ask-new-thread" id="askNewThread" type="button" aria-label="New conversation"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="ask.newConversation">New conversation</span></button>
         </div>
+        <div class="ask-history-view" id="askHistoryView" role="tabpanel" aria-label="Conversation history" hidden><div class="ask-history-list" id="askHistoryList" role="list"></div></div>
+        <div class="ask-chat-view" id="askChatView" role="tabpanel" aria-label="Current conversation">
         <div class="ask-tutor-status" id="askTutorStatus" hidden aria-live="polite">
           <div class="ask-tutor-copy">
             <span class="ask-tutor-dot" aria-hidden="true"></span>
@@ -1301,30 +1331,16 @@ body.r35-review-mode #r35ReviewNotice{display:block}
           </div>
         </details>
         <div class="ask-log" id="askLog"></div>
+        <div class="ask-composer-meta"><span class="quota-chip" id="askQuota"></span></div>
         <div class="composer">
           <textarea id="askInput" rows="2" data-i18n-ph="ask.placeholder"></textarea>
           <div class="composer-bar">
-            <span class="quota-chip" id="askQuota"></span>
-            <input id="askDocumentFile" class="ask-file-input" type="file" accept=".pdf,.docx,.txt,.md,.markdown,.html,.htm,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/html" aria-label="Choose a document">
-            <button class="btn btn-soft btn-sm" id="askAttach" type="button" aria-label="Attach a document">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/></svg>
-              Attach file
-            </button>
-            <button class="btn btn-soft btn-sm" id="askTutorStart" type="button" data-i18n="ask.tutorStart"></button>
-            <button class="iconbtn" id="askClear" aria-label="Clear chat">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
-            </button>
-            <div style="flex:1"></div>
-            <button class="btn btn-accent" id="askSend">
-              <span data-i18n="ask.send"></span>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fliprtl"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span class="spacer"></span>
+            <button class="ask-send" id="askSend" type="button" aria-label="Send message" title="Send message" data-i18n-aria="ask.send">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
             </button>
           </div>
-          <div class="ask-document-row" id="askDocumentRow" hidden aria-live="polite">
-            <span class="ask-document-status" id="askDocumentStatus"></span>
-            <button class="ask-document-remove" id="askDocumentRemove" type="button">Remove</button>
-          </div>
-          <div class="chip-row" id="askChips" style="margin-top:0"></div>
+        </div>
         </div>
       </div>
     </section>
