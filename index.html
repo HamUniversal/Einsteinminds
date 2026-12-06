@@ -6953,6 +6953,7 @@ function askNewThreadRecord(title, messages, tutor, timestamps) {
   };
 }
 let askBoundStateRef = null, askBoundThreadId = "";
+let askWorkspaceView = "chat";
 function askEnsureThreads() {
   if (!Array.isArray(state.askThreads)) state.askThreads = [];
   state.askThreads = state.askThreads.filter(x => x && typeof x === "object" && Array.isArray(x.messages));
@@ -7040,36 +7041,116 @@ function askSyncActiveThread() {
   askBoundStateRef = state;
   askBoundThreadId = active.id;
 }
-function askRenderThreadControls() {
-  const select = $("#askThreadSelect");
-  if (!select) return;
-  const active = askEnsureThreads();
-  const list = state.askThreads.slice().sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
-  select.innerHTML = "";
-  list.forEach(thread => {
-    const option = document.createElement("option");
-    option.value = thread.id;
-    option.textContent = thread.title || t("ask.newConversation");
-    select.appendChild(option);
+function askRenderWorkspaceView() {
+  const history = askWorkspaceView === "history";
+  const historyView = $("#askHistoryView"), chatView = $("#askChatView");
+  if (historyView) historyView.hidden = !history;
+  if (chatView) chatView.hidden = history;
+  [["chat", "#askWorkspaceChat"], ["tutor", "#askWorkspaceTutor"], ["history", "#askWorkspaceHistory"]].forEach(([view, selector]) => {
+    const button = $(selector);
+    if (!button) return;
+    const selected = askWorkspaceView === view;
+    button.classList.toggle("on", selected);
+    button.setAttribute("aria-selected", selected ? "true" : "false");
   });
-  select.setAttribute("aria-label", t("ask.chooseConversation"));
-  select.value = active.id;
+}
+function askRenderThreadControls() {
+  const host = $("#askHistoryList");
+  const active = askEnsureThreads();
+  if (host) {
+    host.innerHTML = "";
+    const list = state.askThreads.slice().sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+    if (!list.length) {
+      host.appendChild(emptyNode(t("ask.historyEmpty"), t("ask.historyEmptySub")));
+    } else {
+      list.forEach(thread => {
+        const row = el("div", "ask-history-row");
+        row.setAttribute("role", "listitem");
+        const open = el("button", "ask-history-open" + (thread.id === active.id ? " on" : ""));
+        open.type = "button";
+        open.setAttribute("aria-current", thread.id === active.id ? "true" : "false");
+        open.title = thread.title || t("ask.newConversation");
+        const title = el("span", "ask-history-title");
+        title.textContent = thread.title || t("ask.newConversation");
+        const meta = el("span", "ask-history-meta");
+        meta.textContent = t("ask.messageCount", { count: nfFull((thread.messages || []).length) }) + " · " + dtf(new Date(Number(thread.updatedAt) || Date.now()));
+        open.appendChild(title);
+        open.appendChild(meta);
+        open.addEventListener("click", () => askSwitchThread(thread.id));
+        const remove = el("button", "ask-history-delete");
+        remove.type = "button";
+        remove.innerHTML = svgIco("trash", 15);
+        remove.setAttribute("aria-label", t("ask.deleteConversation") + ": " + (thread.title || t("ask.newConversation")));
+        remove.title = t("ask.deleteConversation");
+        remove.addEventListener("click", event => { event.stopPropagation(); askDeleteThread(thread.id); });
+        row.appendChild(open);
+        row.appendChild(remove);
+        host.appendChild(row);
+      });
+    }
+  }
+  askRenderWorkspaceView();
+}
+function askDeleteThread(id) {
+  const target = state.askThreads.find(thread => thread && thread.id === id);
+  if (!target) return;
+  if (askRequestBusy && id === state.activeAskThreadId) {
+    toast(t("ask.deleteBusy"), "info");
+    return;
+  }
+  const body = el("p", "small muted");
+  body.textContent = t("ask.deleteConfirm", { title: target.title || t("ask.newConversation") });
+  openModal({
+    title: t("ask.deleteConversation"), size: "slim", body,
+    foot: [
+      { label: t("common.cancel"), cls: "btn-ghost", onClick: close => close() },
+      "spacer",
+      { label: t("ask.deleteAction"), cls: "btn-danger", onClick: close => {
+        const wasActive = target.id === state.activeAskThreadId;
+        state.askThreads = state.askThreads.filter(thread => thread && thread.id !== target.id);
+        if (wasActive) {
+          const next = state.askThreads.slice().sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))[0];
+          if (next) {
+            state.activeAskThreadId = next.id;
+            state.chat = next.messages;
+            state.tutor = next.tutor;
+          } else {
+            const blank = askNewThreadRecord(t("ask.newConversation"), [], { active: false, topic: "", completedTurns: 0 });
+            state.askThreads = [blank];
+            state.activeAskThreadId = blank.id;
+            state.chat = blank.messages;
+            state.tutor = blank.tutor;
+          }
+          askWorkspaceView = state.tutor && state.tutor.active ? "tutor" : "chat";
+          askBoundStateRef = null;
+          askBoundThreadId = "";
+        }
+        save();
+        close();
+        renderAsk();
+      } }
+    ]
+  });
 }
 function askSwitchThread(id) {
-  askClearDocument();
   askSyncActiveThread();
   const target = state.askThreads.find(x => x.id === id);
-  if (!target || target.id === state.activeAskThreadId) return;
+  if (!target || target.id === state.activeAskThreadId) {
+    askWorkspaceView = state.tutor && state.tutor.active ? "tutor" : "chat";
+    askRenderWorkspaceView();
+    return;
+  }
   state.activeAskThreadId = target.id;
   state.chat = target.messages;
   state.tutor = target.tutor;
+  askWorkspaceView = state.tutor && state.tutor.active ? "tutor" : "chat";
   save();
   renderAsk();
 }
 function askStartNewThread(options = {}) {
-  askClearDocument();
   askSyncActiveThread();
   const tutorActive = options.tutor === true;
+  askWorkspaceView = tutorActive ? "tutor" : "chat";
   const tutor = askTutorCopy({
     active: tutorActive, topic: options.topic || "",
     completedTurns: 0, startedAt: tutorActive ? Date.now() : null, lastActivityAt: Date.now()
@@ -7214,28 +7295,13 @@ async function askImportConversationFile(file) {
   }
 }
 
-const ASK_SUGGEST = [
-  "Build me a 30-day plan to learn Python for data science",
-  "What are the best free resources for organic chemistry?",
-  "Help me teach fractions to a 9-year-old",
-  "Where can I find open datasets on climate change?",
-  "A beginner path to machine learning with maths gaps",
-  "Free tools to improve my academic writing"
-];
 function renderAsk() {
   askEnsureThreads();
   askRenderThreadControls();
   emR42BindMasteryToggle();
   if (isSigned()) void emR42RefreshConsent(false);
   renderQuota("#askQuota");
-  const chips = $("#askChips");
-  if (chips && !chips.children.length) {
-    ASK_SUGGEST.slice(0, 4).forEach(s => {
-      const b = el("button", "pill pill-sm"); b.textContent = s;
-      b.addEventListener("click", () => { const i = $("#askInput"); if (i) i.value = s; sendAsk(); });
-      chips.appendChild(b);
-    });
-  }
+  paintTutorStatus();
   paintChat();
   if (isSigned()) void emR42RefreshConsent(false);
 }
@@ -7740,17 +7806,14 @@ function paintTutorStatus() {
   paintAskDiagnostic();
   paintAskInsights();
   const panel = $("#askTutorStatus");
-  const start = $("#askTutorStart");
+  const tutorTab = $("#askWorkspaceTutor");
   if (!panel) return;
   const tutor = state.tutor || {};
   const active = tutor.active === true;
   panel.hidden = !active;
-  if (start) {
-    start.hidden = false;
-    start.classList.toggle("ask-tutor-on", active);
-    start.setAttribute("aria-pressed", active ? "true" : "false");
-    start.textContent = t("ask.tutorStart");
-    start.title = active ? "Einstein Tutor is active for this conversation" : "Start Einstein Tutor";
+  if (tutorTab) {
+    tutorTab.setAttribute("aria-pressed", active ? "true" : "false");
+    tutorTab.title = active ? "Einstein Tutor is active for this conversation" : "Open Einstein Tutor";
   }
   const tools = $("#askToolsPanel");
   if (tools) {
