@@ -21,6 +21,8 @@ The current application release marker in the root HTML is aligned to package ve
 
 ## Production application map
 
+The Home screen presents the title, original transparent green Einstein and orange Mira companions, and the Ask composer as a centered vertical layout. The mascots rotate through the existing 14-language greeting sequence. The centered “Recommended for you” tool cards remain below the composer. Home no longer displays the offline-snapshot banner, live-sync status label or former statistics strip; connection diagnostics remain available on Explore.
+
 The dashboard's ten primary routes are:
 
 1. Home

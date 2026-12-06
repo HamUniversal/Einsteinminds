@@ -9,17 +9,19 @@ function check(condition, message) {
 
 const html = fs.readFileSync("index.html", "utf8");
 const htaccess = fs.readFileSync(".htaccess", "utf8");
-const mascotAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.webp$ - [L]";
+const mascotPngAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.png$ - [L]";
+const mascotWebpAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.webp$ - [L]";
 const assetDenyRule = "RewriteRule ^(?:assets|assets\\.[0-9]+|einsteinminds-groq-ask-hostinger";
-const mascotAllowAt = htaccess.indexOf(mascotAllowRule);
+const mascotPngAllowAt = htaccess.indexOf(mascotPngAllowRule);
+const mascotWebpAllowAt = htaccess.indexOf(mascotWebpAllowRule);
 const assetDenyAt = htaccess.indexOf(assetDenyRule);
 check(
-  mascotAllowAt >= 0 && assetDenyAt > mascotAllowAt,
-  "Only the two required mascot WebP files are explicitly allowed before the broad legacy assets deny rule",
+  mascotPngAllowAt >= 0 && mascotWebpAllowAt >= 0 && assetDenyAt > mascotPngAllowAt && assetDenyAt > mascotWebpAllowAt,
+  "The two transparent PNG mascots and legacy WebP fallback are explicitly allowed before the broad assets deny rule",
 );
 check(
-  htaccess.includes("RewriteRule ^(?:assets|assets\\.[0-9]+") && mascotAllowAt >= 0,
-  "The legacy assets directory remains denied except for the two exact homepage mascot files",
+  htaccess.includes("RewriteRule ^(?:assets|assets\\.[0-9]+") && mascotPngAllowAt >= 0 && mascotWebpAllowAt >= 0,
+  "The legacy assets directory stays denied except for the exact Einstein and Mira PNG/WebP mascot files",
 );
 const expected = ["en", "es", "zh", "fr", "de", "it", "pt", "ru", "tr", "ar", "ko", "ja", "hi", "sw"];
 const sequenceMatch = html.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
@@ -38,7 +40,9 @@ const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(
 check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort()), "Both mascots have localized alternative text for all 14 languages");
 
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
-check(html.includes('src="/assets/mascots/einstein.webp"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Einstein image uses a root-safe asset URL and accessible pause/next controls are present");
+check(html.includes('src="/assets/mascots/einstein.png" width="2048" height="2048"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Einstein image uses the original transparent 2048px PNG and accessible pause/next controls are present");
+check(html.includes('candidates.push(new URL("/assets/mascots/" + asset + ".png", location.href).href)') && html.includes('candidates.push(new URL("assets/mascots/" + asset + ".png", location.href).href)'), "Mascot loader prefers root-safe and relative transparent PNG paths");
+check(html.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent PNGs are displayed without destructive background processing");
 check(html.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && html.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Mascots alternate Einstein first, then Mira");
 check(html.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout(() => {') && html.includes('}, 3000);'), "Greeting slot advances at exactly 3,000 milliseconds");
 check(html.includes('homeMascotTimer = null;\n    advanceHomeMascot(1);') && html.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout'), "Three-second greeting timer re-arms continuously without duplicate timers");
@@ -56,8 +60,8 @@ const mascotStageCss = html.match(/\.home-mascot-stage\{([^}]*)\}/);
 check(!!mascotStageCss && /background:transparent/.test(mascotStageCss[1]) && /box-shadow:none/.test(mascotStageCss[1]), "Mascot stage itself has a fully transparent background");
 const homeIntroCss = html.match(/\.home-intro-grid\{([^}]*)\}/);
 const mascotPositionCss = html.match(/\.home-mascot\{([^}]*)\}/);
-check(!!homeIntroCss && /display:grid/.test(homeIntroCss[1]) && /grid-template-columns/.test(homeIntroCss[1]) && !!mascotPositionCss && /transform:none/.test(mascotPositionCss[1]),
-  "Mascot is naturally aligned in the Home intro grid without a legacy top-navigation offset");
+check(!!homeIntroCss && /display:flex/.test(homeIntroCss[1]) && /flex-direction:column/.test(homeIntroCss[1]) && /align-items:center/.test(homeIntroCss[1]) && !!mascotPositionCss && /margin:0 auto/.test(mascotPositionCss[1]) && /transform:none/.test(mascotPositionCss[1]),
+  "Home intro is a centered vertical stack with a naturally centered mascot and no legacy top-navigation offset");
 check(!html.includes("translateY(clamp(1.3rem,3.4vh,2.4rem))"),
   "Obsolete topbar-dependent mascot offset is absent");
 const canRotate = html.match(/function homeMascotCanRotate\(\)\s*\{([^}]*)\}/);
