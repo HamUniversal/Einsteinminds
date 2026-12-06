@@ -2661,6 +2661,13 @@ const STR2 = {
 "ask.tutorEnded":["Interactive lesson ended. You can continue with regular questions.","La lección interactiva terminó. Puedes continuar con preguntas normales.","La leçon interactive est terminée. Vous pouvez poursuivre avec des questions normales.","Die interaktive Lektion ist beendet. Du kannst mit normalen Fragen fortfahren.","La lezione interattiva è terminata. Puoi continuare con le normali domande.","A aula interativa terminou. Você pode continuar com perguntas normais.","Интерактивный урок завершён. Вы можете продолжить обычные вопросы.","Etkileşimli ders sona erdi. Normal sorularla devam edebilirsiniz.","انتهى الدرس التفاعلي. يمكنك متابعة الأسئلة العادية.","互动课程已结束。你可以继续提出普通问题。","対話型レッスンは終了しました。通常の質問を続けられます。","대화형 수업이 종료되었습니다. 일반 질문을 계속할 수 있습니다.","संवादात्मक पाठ समाप्त हुआ। आप सामान्य प्रश्न जारी रख सकते हैं।","Somo shirikishi limeisha. Unaweza kuendelea na maswali ya kawaida."]
 };
 Object.assign(STR, STR2);
+Object.assign(STR, {
+  "notif.sound": ["Notification sound","Sonido de notificaciones","Son des notifications","Benachrichtigungston","Suono notifiche","Som das notificações","Звук уведомлений","Bildirim sesi","صوت الإشعارات","通知声音","通知音","알림 소리","सूचना ध्वनि","Sauti ya arifa"],
+  "notif.soundSub": ["Plays only when this and the global Sound setting are on.","Solo suena cuando esta opción y Sonido global están activados.","Ne joue que si cette option et le son global sont activés.","Wird nur abgespielt, wenn diese Option und der globale Ton aktiviert sind.","Si attiva solo quando questa opzione e l’audio globale sono attivi.","Só toca quando esta opção e o som global estão ativados.","Звук включён, только если активны эта настройка и общий звук.","Yalnızca bu ayar ve genel Ses açıkken çalar.","يعمل فقط عند تفعيل هذا الخيار وإعداد الصوت العام.","仅在此选项和全局声音均开启时播放。","この設定と全体のサウンドが両方オンの場合のみ再生します。","이 설정과 전체 소리가 모두 켜져 있을 때만 재생됩니다.","यह तभी बजेगा जब यह और वैश्विक ध्वनि दोनों चालू हों।","Hucheza tu kipengele hiki na Sauti ya jumla vikiwa vimewashwa."],
+  "notif.soundNeedsGlobal": ["Global Sound is off, so notifications remain silent until you enable it.","El sonido global está desactivado; las notificaciones no sonarán hasta que lo actives.","Le son global est désactivé ; les notifications resteront silencieuses.","Der globale Ton ist ausgeschaltet; Benachrichtigungen bleiben stumm.","L’audio globale è disattivato: le notifiche resteranno silenziose.","O som global está desligado; as notificações permanecerão silenciosas.","Общий звук выключен, поэтому уведомления останутся беззвучными.","Genel Ses kapalı; açana kadar bildirimler sessiz kalır.","الصوت العام متوقف، لذا ستظل الإشعارات صامتة.","全局声音已关闭，因此通知将保持静音。","全体のサウンドがオフのため、通知は無音です。","전체 소리가 꺼져 있어 알림은 무음 상태입니다.","वैश्विक ध्वनि बंद है, इसलिए सूचनाएँ मौन रहेंगी।","Sauti ya jumla imezimwa, kwa hivyo arifa zitakuwa kimya."],
+  "notif.clearAllConfirm": ["This permanently removes all notification history.","Esto elimina permanentemente todo el historial de notificaciones.","Cela supprime définitivement tout l’historique des notifications.","Dadurch wird der gesamte Benachrichtigungsverlauf dauerhaft gelöscht.","Questo elimina definitivamente tutta la cronologia delle notifiche.","Isso remove permanentemente todo o histórico de notificações.","Это навсегда удалит всю историю уведомлений.","Bu işlem tüm bildirim geçmişini kalıcı olarak siler.","سيؤدي ذلك إلى حذف سجل الإشعارات نهائيًا.","这将永久删除全部通知记录。","通知履歴がすべて完全に削除されます。","모든 알림 기록이 영구적으로 삭제됩니다.","इससे सभी सूचना इतिहास स्थायी रूप से हट जाएँगे।","Hii itafuta kabisa historia yote ya arifa."]
+});
+
 function t(key, vars) {
   const row = STR[key];
   let s;
@@ -2738,7 +2745,7 @@ const DEFAULT_STATE = {
   focus: { sessions: {}, day: "" }, assess: { done: {} }, billing: "yearly",
   discoverGroup: 0, pfTab: "overview", settingsTab: "account", queue: [], audit: [],
   preview: { used: false, ended: false }, lastDomain: "math",
-  sound: false, notificationsEnabled: true, notifications: [], accounts: {}, arcade: {}, wellbeing: {},
+  sound: false, notificationsEnabled: true, notificationSound: false, notifications: [], accounts: {}, arcade: {}, wellbeing: {},
   session: { remember: true },
   bonus: 0, mastery: { mb: false, mm: false, ws: false, awardedAt: null, amount: 0 },
   referral: { code: "", ledger: [] },
@@ -2747,7 +2754,7 @@ const DEFAULT_STATE = {
 };
 let state = load();
 /* Keep only device preferences in the shared browser store. User workspaces are loaded after Supabase Auth identifies the account. */
-const emBootPrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, tsMig: true, guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved : [] };
+const emBootPrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true, tsMig: true, guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved : [] };
 state = JSON.parse(JSON.stringify(DEFAULT_STATE));
 Object.assign(state, emBootPrefs);
 state.accounts = {}; state.user = null; state.chat = []; state.notifications = [];
@@ -4751,7 +4758,7 @@ function notify(type, vars) {
   state.notifications = state.notifications.slice(0, 50);   /* cap 50 (Q5) */
   save(); updateBell();
   if (state.route === "settings" && state.settingsTab === "notifications") renderSettings();
-  SND.play("chime");
+  if (state.notificationSound === true) SND.play("chime");
 }
 function buildAccountPop(p) {
   p.innerHTML = "";
@@ -13078,32 +13085,27 @@ function openDbPicker(onAdd) {
 }
 
 /* --------------------------------------------------------- 23. Settings */
-const SET_TABS = ["account", "appearance", "notifications", "language", "data", "about"];
+const SET_TABS = ["account", "appearance", "notifications", "language", "data"];
 function renderSettings() {
   const nav = $("#setNav"); if (!nav) return;
   nav.innerHTML = "";
-  SET_TABS.forEach(k => {
-    const b = el("button", state.settingsTab === k ? "on" : "");
-    b.textContent = k === "notifications" ? t("notif.title") : t("set." + k);
-    b.addEventListener("click", () => { state.settingsTab = k; save(); renderSettings(); refreshHash(); });
-    nav.appendChild(b);
-  });
-  if (isOwner()) {
-    const backup = el("button", state.settingsTab === "backups" ? "on" : "");
-    backup.textContent = "Conversation backups";
-    backup.addEventListener("click", () => { state.settingsTab = "backups"; save(); renderSettings(); refreshHash(); });
-    nav.appendChild(backup);
-    const legal = el("button", state.settingsTab === "legal" ? "on" : "");
-    legal.textContent = "Legal review";
-    legal.addEventListener("click", () => { state.settingsTab = "legal"; save(); renderSettings(); refreshHash(); });
-    nav.appendChild(legal);
-  }
+  const addTab = (key, label) => {
+    const button = el("button", state.settingsTab === key ? "on" : "");
+    button.type = "button";
+    button.textContent = label || (key === "notifications" ? t("notif.title") : t("set." + key));
+    button.setAttribute("aria-current", state.settingsTab === key ? "page" : "false");
+    button.addEventListener("click", () => { state.settingsTab = key; save(); renderSettings(); refreshHash(); });
+    nav.appendChild(button);
+  };
+  SET_TABS.forEach(key => addTab(key));
   if (isAdmin()) {
-    const pend = state.queue.filter(q => q.status === "pending").length;
-    const b = el("button", state.settingsTab === "admin" ? "on" : "");
-    b.textContent = t("set.queue") + (pend ? " · " + pend : "");
-    b.addEventListener("click", () => { state.settingsTab = "admin"; save(); renderSettings(); refreshHash(); });
-    nav.appendChild(b);
+    const pending = state.queue.filter(item => item.status === "pending").length;
+    addTab("admin", t("set.queue") + (pending ? " · " + pending : ""));
+  }
+  addTab("about", t("set.about"));
+  if (isOwner()) {
+    addTab("backups", "Conversation backups");
+    addTab("legal", "Legal review");
   }
   const host = $("#setBody"); host.innerHTML = "";
   const k = state.settingsTab;
@@ -13498,6 +13500,24 @@ function paintSettingsNotifications(host) {
   soundPanel.appendChild(setRow(t("set.audio"), t("set.audioSub"), soundSegment));
   host.appendChild(soundPanel);
 
+  const notificationSoundPanel = panel("notif.sound");
+  const notificationSoundSegment = el("div", "seg");
+  [false, true].forEach(enabled => {
+    const button = el("button", state.notificationSound === enabled ? "on" : "");
+    button.type = "button";
+    button.textContent = t(enabled ? "set.audioOn" : "set.audioOff");
+    button.setAttribute("aria-pressed", state.notificationSound === enabled ? "true" : "false");
+    button.addEventListener("click", () => {
+      state.notificationSound = enabled;
+      save();
+      renderSettings();
+    });
+    notificationSoundSegment.appendChild(button);
+  });
+  const notificationSoundDescription = t("notif.soundSub") + (state.sound ? "" : " " + t("notif.soundNeedsGlobal"));
+  notificationSoundPanel.appendChild(setRow(t("notif.sound"), notificationSoundDescription, notificationSoundSegment));
+  host.appendChild(notificationSoundPanel);
+
   const historyPanel = panel("set.notificationHistory");
   const header = el("div", "nt-head");
   const heading = el("div");
@@ -13525,9 +13545,21 @@ function paintSettingsNotifications(host) {
   clearAll.style.cssText = "font-weight:600;color:var(--ink-3);font-size:.78rem;background:none;border:0;cursor:pointer";
   clearAll.textContent = t("notif.clearAll");
   clearAll.addEventListener("click", () => {
-    state.notifications = [];
-    save();
-    renderSettings();
+    const body = el("p", "small muted");
+    body.textContent = t("notif.clearAllConfirm");
+    openModal({
+      title: t("notif.clearAll"), size: "slim", body,
+      foot: [
+        { label: t("common.cancel"), cls: "btn-ghost", onClick: close => close() },
+        "spacer",
+        { label: t("notif.clearAll"), cls: "btn-danger", onClick: close => {
+          state.notifications = [];
+          save();
+          close();
+          renderSettings();
+        } }
+      ]
+    });
   });
   header.appendChild(clearAll);
   historyPanel.appendChild(header);
@@ -14341,7 +14373,7 @@ function applyHash() {
   const known = ["home","explore","domain","games","ask","portfolio","discover","assessment","focus","pricing","saved","settings"];
   if (known.indexOf(r) === -1) return;
   if (r === "domain" && parts[1] && domainOf(parts[1])) state.lastDomain = parts[1];
-  if (r === "settings" && parts[1] && SET_TABS.concat(["admin", "backups", "legal"]).indexOf(parts[1]) !== -1) state.settingsTab = parts[1];
+  if (r === "settings" && parts[1] && SET_TABS.concat(["admin", "about", "backups", "legal"]).indexOf(parts[1]) !== -1) state.settingsTab = parts[1];
   /* Workstream I: #/saved deep links redirect to Portfolio → Saved tab (Q19) */
   if (r === "saved") { state.route = "portfolio"; state.pfTab = "saved"; return; }
   state.route = r;
