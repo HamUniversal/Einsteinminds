@@ -16,7 +16,7 @@ const mascotPngAllowAt = htaccess.indexOf(mascotPngAllowRule);
 const mascotWebpAllowAt = htaccess.indexOf(mascotWebpAllowRule);
 const assetDenyAt = htaccess.indexOf(assetDenyRule);
 check(
-  mascotPngAllowAt >= 0 && mascotWebpAllowAt > mascotPngAllowAt && assetDenyAt > mascotWebpAllowAt,
+  mascotPngAllowAt >= 0 && mascotWebpAllowAt >= 0 && assetDenyAt > mascotPngAllowAt && assetDenyAt > mascotWebpAllowAt,
   "The two transparent PNG mascots and legacy WebP fallback are explicitly allowed before the broad assets deny rule",
 );
 check(
