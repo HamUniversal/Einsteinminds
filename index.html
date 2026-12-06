@@ -95,8 +95,6 @@ html[data-theme="dark"]{
   --ring:0 0 0 3px rgba(74,222,128,.30); --scrim:rgba(0,0,0,.72);
 }
 html[data-theme="dark"] .sidebar{background:var(--bg-side);border-inline-end:1px solid rgba(255,255,255,.10)}
-html[data-theme="dark"] .topbar{background:var(--bg-side);border-bottom:1px solid rgba(255,255,255,.09)}
-
 /* ============================================================================
    2. Reset & base
    ========================================================================== */
@@ -186,8 +184,8 @@ td .icon-tile,.row .icon-tile{margin-inline:auto}
 /* ============================================================================
    4. App shell
    ========================================================================== */
-.app{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);grid-template-rows:var(--topbar-h) minmax(0,1fr);grid-template-areas:"side top" "side main";height:100dvh;background:var(--bg)}
-html[dir="rtl"] .app{grid-template-columns:minmax(0,1fr) var(--sidebar-w);grid-template-areas:"top side" "main side"}
+.app{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"side main";height:100dvh;background:var(--bg)}
+html[dir="rtl"] .app{grid-template-columns:minmax(0,1fr) var(--sidebar-w);grid-template-rows:minmax(0,1fr);grid-template-areas:"main side"}
 .sidebar{grid-area:side;background:var(--bg);border-inline-end:1px solid var(--hair-soft);display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .brand{height:var(--topbar-h);display:flex;align-items:center;gap:.62rem;padding:0 1.15rem;flex:none}
 .brand-mark{width:1.85rem;height:1.85rem;border-radius:.55rem;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
@@ -396,7 +394,7 @@ html[dir="rtl"] .drawer{transform:translateX(-101%)}
 /* ============================================================================
    11. Ask Einstein
    ========================================================================== */
-.ask-wrap{display:flex;flex-direction:column;height:calc(100dvh - var(--topbar-h) - 6rem);min-height:24rem}
+.ask-wrap{display:flex;flex-direction:column;height:calc(100dvh - 6rem);min-height:24rem}
 .ask-thread-tools{display:flex;align-items:center;gap:.55rem;flex:none;margin:0 0 .65rem;min-width:0}.ask-file-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 .ask-thread-tools label{font-size:.76rem;font-weight:650;color:var(--ink-3);white-space:nowrap}
 .ask-thread-tools select{min-width:0;max-width:min(28rem,60%);height:2.15rem;flex:1;border:1px solid var(--hair);border-radius:var(--r-ctrl);background:var(--elev-1);color:var(--ink);padding:0 .65rem;font:inherit;font-size:.82rem}
@@ -967,15 +965,17 @@ html[data-sb="min"] .sb-toggle span{display:none}
 /* ============================================================================
    17. Responsive
    ========================================================================== */
-.mobnav{display:none}
+.mobile-nav-launcher{display:none}
 @media (max-width:1024px){:root{--sidebar-w:238px}.page{padding:1.6rem 1.35rem 4.5rem}}
 @media (max-width:860px){
-  .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "main"}
-  html[dir="rtl"] .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "main"}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"main"}
+  html[dir="rtl"] .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"main"}
   .sidebar{position:fixed;inset-block:0;inset-inline-start:0;z-index:110;width:min(19rem,86vw);transform:translateX(-102%);transition:transform 240ms var(--ease);box-shadow:var(--shadow-pop)}
   html[dir="rtl"] .sidebar{transform:translateX(102%)}
   .sidebar.on{transform:translateX(0)!important}
-  .mobnav{display:inline-flex}
+  .main{padding-top:var(--topbar-h)}
+  .mobile-nav-launcher{display:inline-flex;position:fixed;inset-block-start:calc(env(safe-area-inset-top) + .65rem);inset-inline-start:.7rem;z-index:105;background:var(--bg);box-shadow:var(--shadow-pop)}
+  .ask-wrap{height:calc(100dvh - var(--topbar-h) - 6rem)}
   .set-layout{grid-template-columns:minmax(0,1fr);gap:1rem}
   .set-nav{position:static;flex-direction:row;overflow-x:auto;gap:.3rem;padding-bottom:.3rem}
   .page{padding:1.35rem 1rem 4.5rem}
@@ -996,7 +996,7 @@ html[data-sb="min"] .sb-toggle span{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 @media print{
-  .sidebar,.topbar,#toasts,.modal,.scrim,.drawer,#palette,#onb{display:none!important}
+  .sidebar,.mobile-nav-launcher,#toasts,.modal,.scrim,.drawer,#palette,#onb{display:none!important}
   .app{display:block;height:auto}
   .main{overflow:visible}  body{overflow:visible}
 }
@@ -1137,41 +1137,12 @@ body.r35-review-mode #r35ReviewNotice{display:block}
     <div class="sb-tip" id="sbTip" role="tooltip"></div>
   </aside>
 
-  <!-- ================= TOPBAR ================= -->
-  <header class="topbar">
-    <button class="iconbtn mobnav" id="btnMobNav" aria-label="Menu">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-    </button>
-
-    <div class="searchwrap">
-      <svg class="si" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input id="globalSearch" class="searchfield" type="search" autocomplete="off" spellcheck="false" aria-label="Search">
-      <div class="kbd"><span>⌘</span><span>K</span></div>
-    </div>
-
-    <div class="topspacer"></div>
-
-    <div class="pill pill-sm" id="previewChip" role="status" aria-live="polite" style="display:none"></div>
-
-    <button class="iconbtn topbtn" id="btnLang" aria-label="Language" aria-haspopup="true" aria-expanded="false">
-      <span id="langBtnFlag" style="display:flex"></span>
-    </button>
-
-    <button class="iconbtn" id="btnTheme" aria-label="Theme"></button>
-
-    <button class="iconbtn topbtn" id="btnBell" aria-haspopup="true" aria-expanded="false" data-i18n-aria="notif.title">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
-      <span class="topbadge" id="bellBadge" style="display:none"></span>
-      <span class="dot-live" id="bellDot" style="display:none"></span>
-    </button>
-
-    <button class="iconbtn" id="btnAudio" data-i18n-aria="set.audio"></button>
-
-    <button class="avatar-btn" id="btnAccount" aria-haspopup="true" aria-expanded="false" aria-label="Account"></button>
-  </header>
 
   <!-- ================= MAIN ================= -->
   <main class="main" id="main">
+    <button type="button" class="iconbtn mobile-nav-launcher" id="btnMobNav" aria-label="Open navigation" title="Open navigation" aria-expanded="false">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
 
     <!-- ---------- HOME ---------- -->
     <section class="page" id="page-home" data-page="home">
@@ -1495,7 +1466,6 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 
 <div class="pop" id="popLang" role="menu"></div>
 <div class="pop" id="popAccount" role="menu"></div>
-<div class="pop" id="popNotif" role="menu"></div>
 
 <div id="toasts" aria-live="polite"></div>
 
@@ -2326,6 +2296,10 @@ const STR2 = {
 "set.audioSub":["Soft cues for saves, notifications and milestones. Synthesised in app, nothing downloads.","Avisos suaves para guardados, notificaciones e hitos. Sintetizados en la app.","Signaux doux pour sauvegardes, notifications et jalons. Synthétisés dans l'app.","Sanfte Signale für Speichern, Mitteilungen und Meilensteine. In der App erzeugt.","Avvisi soft per salvataggi, notifiche e traguardi. Sintetizzati nell'app.","Sinais suaves para gravações, notificações e marcos. Sintetizados na app.","Мягкие сигналы для сохранений, уведомлений и достижений. Генерируются в приложении.","Kayıt, bildirim ve başarılarda yumuşak işaretler. Uygulama içinde üretilir.","تنبيهات ناعمة للحفظ والإشعارات والإنجازات. مُولَّدة داخل التطبيق.","保存、通知与里程碑的柔和提示音，由应用内合成，无需下载。","保存・通知・達成の穏やかな音、 アプリ内で合成し、ダウンロードはありません。","저장·알림·성취를 위한 부드러운 신호음. 앱 내에서 합성됩니다.","सेव, सूचनाओं और उपलब्धियों के लिए कोमल संकेत. ऐप में ही बने।","Ishara laini za kuhifadhi, arifa na alama. hutengenezwa ndani ya programu."],
 "set.audioOn":["On","Activado","Activé","Ein","Attivo","Ativo","Вкл.","Açık","مفعّل","开启","オン","켜기","चालू","Imewashwa"],
 "set.audioOff":["Off","Desactivado","Désactivé","Aus","Disattivo","Inativo","Выкл.","Kapalı","معطّل","关闭","オフ","끄기","बंद","Imezimwa"],
+"nav.openMenu":["Open navigation","Abrir navegación","Ouvrir la navigation","Navigation öffnen","Apri navigazione","Abrir navegação","Открыть навигацию","Gezinmeyi aç","فتح التنقل","打开导航","ナビゲーションを開く","탐색 열기","नेविगेशन खोलें","Fungua menyu"],
+"set.notificationsSub":["Control in-app updates about account activity, learning milestones, imports and syncs.","Controla las notificaciones dentro de la app sobre la cuenta, los logros de aprendizaje, las importaciones y la sincronización.","Gérez les alertes dans l’application concernant le compte, les étapes d’apprentissage, les imports et la synchronisation.","Steuern Sie In-App-Mitteilungen zu Kontoaktivitäten, Lernfortschritten, Importen und Synchronisierungen.","Gestisci gli avvisi nell’app su attività dell’account, traguardi di apprendimento, importazioni e sincronizzazioni.","Controle os avisos no aplicativo sobre a conta, marcos de aprendizagem, importações e sincronizações.","Управляйте уведомлениями в приложении о действиях аккаунта, успехах в обучении, импорте и синхронизации.","Hesap etkinliği, öğrenme aşamaları, içe aktarma ve eşitleme hakkındaki uygulama içi bildirimleri yönetin.","تحكّم في التنبيهات داخل التطبيق بشأن نشاط الحساب ومراحل التعلّم والاستيراد والمزامنة.","管理应用内有关账户活动、学习里程碑、导入和同步的通知。","アカウントの活動、学習の節目、インポート、同期に関するアプリ内通知を管理します。","계정 활동, 학습 성취, 가져오기 및 동기화에 관한 앱 내 알림을 관리합니다.","खाते की गतिविधि, सीखने की उपलब्धियों, आयात और सिंक से जुड़ी ऐप सूचनाएँ नियंत्रित करें।","Dhibiti arifa za ndani ya programu kuhusu shughuli za akaunti, hatua za kujifunza, uingizaji na usawazishaji."],
+"set.notificationsPaused":["New in-app notifications are paused. Existing notifications remain available below.","Las nuevas notificaciones de la app están pausadas. Las notificaciones existentes siguen disponibles abajo.","Les nouvelles notifications dans l’application sont en pause. Les notifications existantes restent accessibles ci-dessous.","Neue In-App-Mitteilungen sind pausiert. Vorhandene Mitteilungen bleiben unten verfügbar.","Le nuove notifiche nell’app sono in pausa. Quelle già presenti restano disponibili qui sotto.","As novas notificações no aplicativo estão pausadas. As notificações existentes continuam disponíveis abaixo.","Новые уведомления в приложении приостановлены. Существующие уведомления доступны ниже.","Yeni uygulama içi bildirimler duraklatıldı. Mevcut bildirimler aşağıda kalır.","تم إيقاف الإشعارات الجديدة داخل التطبيق مؤقتًا. تظل الإشعارات الحالية متاحة أدناه.","新的应用内通知已暂停。现有通知仍可在下方查看。","新しいアプリ内通知は一時停止中です。既存の通知は以下から確認できます。","새 앱 내 알림이 일시중지되었습니다. 기존 알림은 아래에서 계속 확인할 수 있습니다.","नई ऐप सूचनाएँ रुकी हुई हैं। मौजूदा सूचनाएँ नीचे उपलब्ध रहेंगी।","Arifa mpya za ndani ya programu zimesitishwa. Arifa zilizopo bado zinapatikana hapa chini."],
+"set.notificationHistory":["Recent notifications","Notificaciones recientes","Notifications récentes","Letzte Benachrichtigungen","Notifiche recenti","Notificações recentes","Последние уведомления","Son bildirimler","أحدث الإشعارات","最近通知","最近の通知","최근 알림","हाल की सूचनाएँ","Arifa za hivi karibuni"],
 "rail.popular":["Popular domains","Áreas populares","Domaines populaires","Beliebte Gebiete","Aree popolari","Áreas populares","Популярные области","Popüler alanlar","المجالات الشائعة","热门领域","人気の領域","인기 영역","लोकप्रिय क्षेत्र","Nyanja maarufu"],
 "rail.recommended":["Recommended for you","Recomendado para ti","Recommandé pour vous","Für dich empfohlen","Consigliato per te","Recomendado para você","Рекомендуем вам","Sana önerilen","موصى به لك","为你推荐","あなたへのおすすめ","추천 항목","आपके लिए सुझाव","Mapendekezo kwako"],
 "rail.visit":["Visit","Visitar","Visiter","Besuchen","Visita","Visitar","Открыть","Ziyaret et","زيارة","访问","訪問","방문","विज़िट","Tembelea"],
@@ -2698,12 +2672,14 @@ function nfFull(n) { try { return new Intl.NumberFormat(LOCALES[LANG_IDX[LANG]].
 function dtf(d) { try { return new Intl.DateTimeFormat(LOCALES[LANG_IDX[LANG]].bcp, { dateStyle: "medium" }).format(d); } catch (e) { return String(d); } }
 
 function applyI18nStatic() {
-  $$("[data-i18n]").forEach(n => { n.textContent = t(n.getAttribute("data-i18n")); });
-  $$("[data-i18n-ph]").forEach(n => { n.setAttribute("placeholder", t(n.getAttribute("data-i18n-ph"))); });
-  $$("[data-i18n-aria]").forEach(n => { n.setAttribute("aria-label", t(n.getAttribute("data-i18n-aria"))); });
+  $("[data-i18n]").forEach(n => { n.textContent = t(n.getAttribute("data-i18n")); });
+  $("[data-i18n-ph]").forEach(n => { n.setAttribute("placeholder", t(n.getAttribute("data-i18n-ph"))); });
+  $("[data-i18n-aria]").forEach(n => { n.setAttribute("aria-label", t(n.getAttribute("data-i18n-aria"))); });
   const loc = LOCALES[LANG_IDX[LANG]];
   document.documentElement.lang = loc.code;
   document.documentElement.dir = loc.dir;
+  const launcher = $("#btnMobNav");
+  if (launcher) { launcher.setAttribute("aria-label", t("nav.openMenu")); launcher.title = t("nav.openMenu"); }
 }
 
 /* ------------------------------------------------------------- 3. state */
@@ -2760,7 +2736,7 @@ const DEFAULT_STATE = {
   focus: { sessions: {}, day: "" }, assess: { done: {} }, billing: "yearly",
   discoverGroup: 0, pfTab: "overview", settingsTab: "account", queue: [], audit: [],
   preview: { used: false, ended: false }, lastDomain: "math",
-  sound: false, notifications: [], accounts: {}, arcade: {}, wellbeing: {},
+  sound: false, notificationsEnabled: true, notifications: [], accounts: {}, arcade: {}, wellbeing: {},
   session: { remember: true },
   bonus: 0, mastery: { mb: false, mm: false, ws: false, awardedAt: null, amount: 0 },
   referral: { code: "", ledger: [] },
@@ -2769,7 +2745,7 @@ const DEFAULT_STATE = {
 };
 let state = load();
 /* Keep only device preferences in the shared browser store. User workspaces are loaded after Supabase Auth identifies the account. */
-const emBootPrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, tsMig: true, guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved : [] };
+const emBootPrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, tsMig: true, guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved : [] };
 state = JSON.parse(JSON.stringify(DEFAULT_STATE));
 Object.assign(state, emBootPrefs);
 state.accounts = {}; state.user = null; state.chat = []; state.notifications = [];
@@ -2813,6 +2789,8 @@ function load() {
   if (!Array.isArray(merged.chat)) merged.chat = [];
   if (!Array.isArray(merged.guestSaved)) merged.guestSaved = [];
   if (!Array.isArray(merged.notifications)) merged.notifications = [];
+  merged.sound = merged.sound === true;
+  merged.notificationsEnabled = merged.notificationsEnabled !== false;
   /* Workstream I: #/saved deep links now live inside My Portfolio → Saved tab */
   if (merged.route === "saved") { merged.route = "portfolio"; merged.pfTab = "saved"; }
   /* Workstream G: collapsed sidebar is remembered per device */
@@ -4671,21 +4649,11 @@ NAV_MAIN.concat(NAV_TOOLS, NAV_FOOT).forEach(n => { NAV_LOOKUP[n.r] = n.k; });
 function planBadge(p) { return isOwner() ? t("own.allAccess") : planLabel(p); }
 
 /* ------------------------------------------------------------- 8. topbar */
-function renderTopbar() {
-  const loc = LOCALES[LANG_IDX[LANG]];
-  const lf = $("#langBtnFlag"); if (lf) lf.innerHTML = flagSVG(loc.flag, 20);
-  const bt = $("#btnTheme"); if (bt) bt.innerHTML = svgIco(state.theme === "dark" ? "sun" : "moon", 18);
-  const acc = $("#btnAccount");
-  if (acc) acc.innerHTML = state.user ? userAvatarSVG(34) : svgIco("user", 18);
-  const ab = $("#btnAudio"); if (ab) { ab.innerHTML = svgIco(state.sound ? "volume2" : "volumex", 18); ab.setAttribute("aria-label", t("set.audio")); ab.title = t("set.audio") + " · " + (state.sound ? t("set.audioOn") : t("set.audioOff")); }
-  updateBell();
-}
+function renderTopbar() { updateBell(); }
 function updateBell() {
-  const list = state.notifications || [];
-  const unread = list.filter(n => !n.read).length;
-  const badge = $("#bellBadge"), dot = $("#bellDot");
-  if (badge) { badge.style.display = unread ? "grid" : "none"; badge.textContent = unread > 9 ? "9+" : String(unread); }
-  if (dot) dot.style.display = unread ? "block" : "none";
+  const unread = (state.notifications || []).filter(n => !n.read).length;
+  const count = $("#settingsNotifCount");
+  if (count) { count.textContent = unread ? String(unread) : ""; count.hidden = unread === 0; }
 }
 function applyTheme() {
   document.documentElement.setAttribute("data-theme", state.theme);
@@ -4698,7 +4666,7 @@ function applyTheme() {
 let popOpen = null;
 function closePops() {
   $$(".pop").forEach(p => { p.classList.remove("on"); p.setAttribute("aria-hidden", "true"); });
-  ["#btnLang", "#btnAccount", "#btnBell", "#gateLang", "#wzLang"].forEach(sel => {
+  ["#gateLang", "#wzLang"].forEach(sel => {
     const trigger = $(sel);
     if (trigger) trigger.setAttribute("aria-expanded", "false");
   });
@@ -4722,7 +4690,6 @@ function openPop(which, anchor) {
   closePops();
   if (which === "#popLang") buildLangPop(p);
   if (which === "#popAccount") buildAccountPop(p);
-  if (which === "#popNotif") buildNotifPop(p);
   const r = anchor.getBoundingClientRect();
   p.style.visibility = "hidden"; p.classList.add("on"); p.setAttribute("aria-hidden", "false");
   const w = Math.min(p.offsetWidth || 260, window.innerWidth - 16);
@@ -4763,38 +4730,6 @@ function buildLangPop(p) {
   });
   addPopClose(p);
 }
-function buildNotifPop(p) {
-  p.innerHTML = "";                             /* rebuild from scratch — appending stacked duplicates on every open */
-  const list = state.notifications || [];
-  const head = el("div", "nt-head");
-  head.innerHTML = '<div style="font-weight:600;font-size:.92rem">' + esc(t("notif.title")) + '</div><span style="flex:1"></span>';
-  const mk = el("button", "tact"); mk.style.cssText = "font-weight:600;color:var(--accent);font-size:.78rem;background:none;border:0;cursor:pointer";
-  mk.textContent = t("notif.markAll");
-  mk.addEventListener("click", () => { state.notifications.forEach(n => n.read = true); save(); updateBell(); buildNotifPop(p); });
-  head.appendChild(mk);
-  const cl = el("button", "tact"); cl.style.cssText = "font-weight:600;color:var(--ink-3);font-size:.78rem;background:none;border:0;cursor:pointer";
-  cl.textContent = t("notif.clearAll");
-  cl.addEventListener("click", () => { state.notifications = []; save(); updateBell(); buildNotifPop(p); });
-  head.appendChild(cl);
-  p.appendChild(head);
-  const body = el("div", "nt-list");
-  if (!list.length) {
-    body.appendChild(emptyNode(t("notif.emptyTitle"), t("notif.emptySub")));
-  } else {
-    list.slice(0, 30).forEach(n => {
-      const it = el("div", "nt-item" + (n.read ? "" : " unread"));
-      const ico = el("div", "nt-ico"); ico.innerHTML = svgIco(NOTIF_ICONS[n.type] || "bellring", 15);
-      it.appendChild(ico);
-      const msg = el("div", "nt-msg");
-      msg.innerHTML = '<div class="nt-txt">' + esc(n.text) + '</div><div class="nt-time">' + esc(relTime(n.at)) + '</div>';
-      it.appendChild(msg);
-      it.addEventListener("click", () => { n.read = true; save(); updateBell(); buildNotifPop(p); });
-      body.appendChild(it);
-    });
-  }
-  p.appendChild(body);
-  addPopClose(p);
-}
 const NOTIF_ICONS = { welcome: "bellring", sync: "clouddown", import: "shield", importOk: "shield", importWarn: "shield", plan: "sparkle", assess: "checkcircle", learn: "checkcircle", focus: "timer", quota: "alerttri" };
 function relTime(at) {
   const d = Date.now() - at;
@@ -4804,6 +4739,7 @@ function relTime(at) {
   return t("notif.d", { n: Math.floor(d / 86400e3) });
 }
 function notify(type, vars) {
+  if (state.notificationsEnabled === false) return;
   const KEYMAP = { welcome: "notif.welcome", sync: "notif.sync", importSubmitted: "notif.importSubmitted", importAccepted: "notif.importAccepted", importChanges: "notif.importChanges", plan: "notif.plan", assess: "notif.assess", learn: "notif.learn", focus: "notif.focus", quota: "notif.quota" };
   const key = KEYMAP[type];
   if (!key) return;
@@ -4812,6 +4748,7 @@ function notify(type, vars) {
   state.notifications.unshift({ id: uid("nt"), type: type, text: text, at: Date.now(), read: false });
   state.notifications = state.notifications.slice(0, 50);   /* cap 50 (Q5) */
   save(); updateBell();
+  if (state.route === "settings" && state.settingsTab === "notifications") renderSettings();
   SND.play("chime");
 }
 function buildAccountPop(p) {
@@ -13280,13 +13217,13 @@ function openDbPicker(onAdd) {
 }
 
 /* --------------------------------------------------------- 23. Settings */
-const SET_TABS = ["account", "appearance", "language", "data", "about"];
+const SET_TABS = ["account", "appearance", "notifications", "language", "data", "about"];
 function renderSettings() {
   const nav = $("#setNav"); if (!nav) return;
   nav.innerHTML = "";
   SET_TABS.forEach(k => {
     const b = el("button", state.settingsTab === k ? "on" : "");
-    b.textContent = t("set." + k);
+    b.textContent = k === "notifications" ? t("notif.title") : t("set." + k);
     b.addEventListener("click", () => { state.settingsTab = k; save(); renderSettings(); refreshHash(); });
     nav.appendChild(b);
   });
@@ -13313,6 +13250,7 @@ function renderSettings() {
   if (k === "account") paintSettingsAccount(host);
   else if (k === "appearance") paintSettingsAppearance(host);
   else if (k === "language") paintSettingsLanguage(host);
+  else if (k === "notifications") paintSettingsNotifications(host);
   else if (k === "data") paintSettingsData(host);
   else if (k === "admin") paintAdminConsole(host);
   else if (k === "backups" && isOwner()) paintSettingsBackups(host);
@@ -13656,6 +13594,112 @@ function paintSettingsAppearance(host) {
   p2.appendChild(demo);
   host.appendChild(p2);
 }
+function paintSettingsNotifications(host) {
+  const preferences = panel("notif.title");
+  const notificationSegment = el("div", "seg");
+  [false, true].forEach(enabled => {
+    const button = el("button", state.notificationsEnabled === enabled ? "on" : "");
+    button.type = "button";
+    button.textContent = t(enabled ? "set.audioOn" : "set.audioOff");
+    button.setAttribute("aria-pressed", state.notificationsEnabled === enabled ? "true" : "false");
+    button.addEventListener("click", () => {
+      state.notificationsEnabled = enabled;
+      save();
+      renderSettings();
+      toast(t("notif.title") + " · " + (enabled ? t("set.audioOn") : t("set.audioOff")), enabled ? "check" : "bellring");
+    });
+    notificationSegment.appendChild(button);
+  });
+  preferences.appendChild(setRow(t("notif.title"), t("set.notificationsSub"), notificationSegment));
+  if (!state.notificationsEnabled) {
+    const paused = el("div", "notice");
+    paused.style.marginTop = ".7rem";
+    paused.innerHTML = '<span>' + svgIco("info", 17) + '</span><span>' + esc(t("set.notificationsPaused")) + '</span>';
+    preferences.appendChild(paused);
+  }
+  host.appendChild(preferences);
+
+  const soundPanel = panel("set.audio");
+  const soundSegment = el("div", "seg");
+  [false, true].forEach(enabled => {
+    const button = el("button", state.sound === enabled ? "on" : "");
+    button.type = "button";
+    button.textContent = t(enabled ? "set.audioOn" : "set.audioOff");
+    button.setAttribute("aria-pressed", state.sound === enabled ? "true" : "false");
+    button.addEventListener("click", () => {
+      state.sound = enabled;
+      save();
+      renderSettings();
+      if (enabled) SND.play("chime");
+    });
+    soundSegment.appendChild(button);
+  });
+  soundPanel.appendChild(setRow(t("set.audio"), t("set.audioSub"), soundSegment));
+  host.appendChild(soundPanel);
+
+  const historyPanel = panel("set.notificationHistory");
+  const header = el("div", "nt-head");
+  const heading = el("div");
+  heading.style.cssText = "font-weight:600;font-size:.92rem";
+  heading.textContent = t("set.notificationHistory");
+  header.appendChild(heading);
+  const unreadCount = el("span", "badge");
+  unreadCount.id = "settingsNotifCount";
+  header.appendChild(unreadCount);
+  const spacer = el("span"); spacer.style.flex = "1"; header.appendChild(spacer);
+
+  const markAll = el("button", "tact");
+  markAll.type = "button";
+  markAll.style.cssText = "font-weight:600;color:var(--accent);font-size:.78rem;background:none;border:0;cursor:pointer";
+  markAll.textContent = t("notif.markAll");
+  markAll.addEventListener("click", () => {
+    (state.notifications || []).forEach(item => { item.read = true; });
+    save();
+    renderSettings();
+  });
+  header.appendChild(markAll);
+
+  const clearAll = el("button", "tact");
+  clearAll.type = "button";
+  clearAll.style.cssText = "font-weight:600;color:var(--ink-3);font-size:.78rem;background:none;border:0;cursor:pointer";
+  clearAll.textContent = t("notif.clearAll");
+  clearAll.addEventListener("click", () => {
+    state.notifications = [];
+    save();
+    renderSettings();
+  });
+  header.appendChild(clearAll);
+  historyPanel.appendChild(header);
+
+  const list = el("div", "nt-list");
+  const notifications = (state.notifications || []).slice(0, 50);
+  if (!notifications.length) {
+    list.appendChild(emptyNode(t("notif.emptyTitle"), t("notif.emptySub")));
+  } else {
+    notifications.forEach(item => {
+      const button = el("button", "nt-item" + (item.read ? "" : " unread"));
+      button.type = "button";
+      button.style.cssText = "width:100%;border:0;text-align:start;cursor:pointer;color:inherit";
+      button.setAttribute("aria-label", item.text + " · " + relTime(item.at));
+      const icon = el("div", "nt-ico");
+      icon.innerHTML = svgIco(NOTIF_ICONS[item.type] || "bellring", 15);
+      button.appendChild(icon);
+      const message = el("div", "nt-msg");
+      message.innerHTML = '<div class="nt-txt">' + esc(item.text) + '</div><div class="nt-time">' + esc(relTime(item.at)) + '</div>';
+      button.appendChild(message);
+      button.addEventListener("click", () => {
+        item.read = true;
+        save();
+        renderSettings();
+      });
+      list.appendChild(button);
+    });
+  }
+  historyPanel.appendChild(list);
+  host.appendChild(historyPanel);
+  updateBell();
+}
+
 function paintSettingsLanguage(host) {
   /* Language picker — primary content of this tab (restored from PURE II) */
   const p = panel("set.language");
@@ -13676,20 +13720,6 @@ function paintSettingsLanguage(host) {
   p2.appendChild(d);
   host.appendChild(p2);
 
-  /* Global sound toggle */
-  const p3 = panel("set.audio");
-  const seg3 = el("div", "seg");
-  [false, true].forEach(v => {
-    const b = el("button", state.sound === v ? "on" : "");
-    b.textContent = t(v ? "set.audioOn" : "set.audioOff");
-    b.addEventListener("click", () => {
-      state.sound = v; save(); renderTopbar(); renderSettings();
-      if (v) SND.play("chime");
-    });
-    seg3.appendChild(b);
-  });
-  p3.appendChild(setRow(t("set.audio"), t("set.audioSub"), seg3));
-  host.appendChild(p3);
 
   /* Translation status — the current engine is a local phrasebook, not a configurable online provider. */
   state.provider = state.provider || { name: "none", key: "" };
@@ -14280,10 +14310,11 @@ window.addEventListener("drop", e => {
 }, true);
 
 /* ------------------------------------------------------- 30. mobile shell */
-function openSidebarMobile() { $("#sidebar").classList.add("on"); $("#scrim").classList.add("on"); }
+function openSidebarMobile() { $("#sidebar").classList.add("on"); $("#scrim").classList.add("on"); const button = $("#btnMobNav"); if (button) button.setAttribute("aria-expanded", "true"); }
 /* Workstream G: ⌘/Ctrl + \ toggles the sidebar; state persists per device */
 function closeSidebarMobile() {
   $("#sidebar").classList.remove("on");
+  const launcher = $("#btnMobNav"); if (launcher) launcher.setAttribute("aria-expanded", "false");
   if (!$("#modal").classList.contains("on") && !$("#drawer").classList.contains("on") && !$("#palette").classList.contains("on")) $("#scrim").classList.remove("on");
 }
 $("#btnMobNav").addEventListener("click", () => {
@@ -14291,41 +14322,16 @@ $("#btnMobNav").addEventListener("click", () => {
 });
 
 /* ------------------------------------------------------- 31. topbar wiring */
-$("#btnLang").addEventListener("click", e => { e.stopPropagation(); if (gateOpen() || wizardOpen()) return; openPop("#popLang", e.currentTarget); });
 scInit();
 /* Item 1: the language control works everywhere, including the hard gate and
    every wizard step, so the chosen language applies from the first screen */
 $("#wzLang").addEventListener("click", e => { e.stopPropagation(); openLangPopFrom(e.currentTarget); });
 $("#gateLang").addEventListener("click", e => { e.stopPropagation(); openLangPopFrom(e.currentTarget); });
-$("#btnAccount").addEventListener("click", e => { e.stopPropagation(); if (gateOpen() || wizardOpen()) return; openPop("#popAccount", e.currentTarget); });
-$("#btnBell").addEventListener("click", e => { e.stopPropagation(); if (gateOpen() || wizardOpen()) return; openPop("#popNotif", e.currentTarget); });
-$("#btnAudio").addEventListener("click", () => {
-  state.sound = !state.sound; save(); renderTopbar();
-  if (state.sound) SND.play("chime");
-  toast(t("set.audio") + " · " + (state.sound ? t("set.audioOn") : t("set.audioOff")), state.sound ? "volume2" : "volumex");
-});
-$("#btnTheme").addEventListener("click", () => setTheme(state.theme === "dark" ? "light" : "dark"));
 document.addEventListener("click", e => {
-  if (popOpen && !e.target.closest(".pop") && !e.target.closest("#btnLang") && !e.target.closest("#btnAccount") && !e.target.closest("#btnBell")) closePops();
+  if (popOpen && !e.target.closest(".pop") && !e.target.closest("#gateLang") && !e.target.closest("#wzLang")) closePops();
 });
 window.addEventListener("resize", debounce(() => { if (popOpen) closePops(); }, 160));
 
-const globalSearch = $("#globalSearch");
-globalSearch.setAttribute("placeholder", t("pal.title"));
-globalSearch.addEventListener("focus", () => {
-  if (gateOpen() || wizardOpen()) { globalSearch.blur(); return; }   /* palette suppressed at the gate */
-  const v = globalSearch.value; globalSearch.value = "";
-  openPalette();
-  if (v) { $("#palInput").value = v; buildPalette(v); }
-});
-globalSearch.addEventListener("keydown", e => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    const q = globalSearch.value.trim(); globalSearch.value = "";
-    openPalette();
-    if (q) { $("#palInput").value = q; buildPalette(q); }
-  }
-});
 document.addEventListener("keydown", e => {
   /* Workstream B/C: palette and shortcuts are suppressed while the hard gate or
      the wizard is open; focus stays trapped inside the gate. */
@@ -14334,8 +14340,6 @@ document.addEventListener("keydown", e => {
     return;
   }
   const mod = e.metaKey || e.ctrlKey;
-  if (mod && (e.key === "k" || e.key === "K")) { e.preventDefault(); if ($("#palette").classList.contains("on")) closePalette(); else openPalette(); return; }
-  if (mod && e.key === "/") { e.preventDefault(); globalSearch.focus(); return; }
   if (e.key === "Escape") { closePalette(); closePops(); closeSidebarMobile(); }
   if (mod && e.altKey) {
     const idx = ["1","2","3","4","5","6","7","8","9"].indexOf(e.key);
@@ -14490,6 +14494,7 @@ function boot() {
 
   applyI18nStatic();
   renderSidebar();
+  const mobileNav = $("#btnMobNav"); if (mobileNav) { mobileNav.setAttribute("aria-label", t("nav.openMenu")); mobileNav.title = t("nav.openMenu"); }
   renderTopbar();
 
   bootstrapSnapshot();
