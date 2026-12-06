@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-tsize="L">
+<html lang="en" data-theme="dark" data-sb="min" data-tsize="L">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <meta name="description" content="Einsteinminds. Reinventing education for the future. 24 knowledge domains, a growing learning-resource directory, and 1,000+ learning games, Ask Einstein, Portfolio, Assessment and Focus.">
 <title>Einsteinminds · Reinventing Education for the Future</title>
 
 <!-- SF typography: local() SF Pro faces plus the system stack (no third-party font hosts,
      no network font requests, zero console errors). -->
-<meta name="theme-color" content="#FFFFFF" id="metaTheme">
+<meta name="theme-color" content="#0E0E11" id="metaTheme">
 <meta name="einsteinminds-root-release" content="5.0.0-production-2026-12-07">
 <meta name="einsteinminds-legacy-tutor-display-sanitizer" content="enabled">
 <link rel="canonical" href="https://einsteinminds.com/">
@@ -1107,9 +1107,14 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 .home-mascot-control:hover{background:var(--elev-2);color:var(--ink)}
 .home-mascot-control:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .home-mascot-control[hidden]{display:none!important}
+.home-tagline{width:100%;margin:0 auto;text-align:center;color:var(--accent);font-size:clamp(.95rem,1.25vw,1.08rem);font-weight:650;letter-spacing:-.012em;line-height:1.4}
 .home-ask-wrap{width:100%;max-width:46rem;min-width:0;margin:.25rem auto 0}
 .home-ask-wrap .askbox{width:100%;max-width:none;margin:0}
 .home-ask-wrap .askbox textarea{min-height:3.2rem}
+.home-ask-wrap .askbox-bar{display:flex;width:100%;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:.6rem}
+.home-ask-wrap .askbox-bar .quota-chip{margin-right:auto;flex:none}
+.home-ask-wrap .askbox-bar .spacer{flex:1 1 auto;min-width:0}
+.home-ask-wrap .ask-send{margin-left:auto;flex:none}
 @media(max-width:860px){.home-intro-grid{gap:.7rem}.home-mascot{max-width:27rem}.home-mascot-stage{max-height:27rem}}
 @media(max-width:520px){.home-intro-grid{gap:.5rem}.home-intro-grid>.home-hero p{font-size:.98rem}.home-mascot{max-width:min(100%,22rem)}.home-mascot-stage{max-height:22rem}.home-ask-wrap{max-width:100%;margin-top:.15rem}}
 @media(prefers-reduced-motion:reduce){.home-mascot-stage img,.home-mascot-control{transition:none!important}}
@@ -1213,9 +1218,10 @@ body.r35-review-mode #r35ReviewNotice{display:block}
           <p data-i18n="home.sub"></p>
         </div>
 
+        <div class="home-tagline">The future of education is here. Start</div>
         <aside class="home-mascot" id="homeMascot" aria-label="Einstein Minds learning companions">
           <div class="home-mascot-stage">
-            <img id="homeMascotImage" src="/assets/mascots/einstein.webp" width="2048" height="2048" alt="Einstein, the green Einstein Minds learning companion" decoding="async" loading="eager" fetchpriority="high">
+            <img id="homeMascotImage" src="/assets/mascots/Einstein.png" width="2048" height="2048" alt="Einstein, the green Einstein Minds learning companion" decoding="async" loading="eager" fetchpriority="high">
           </div>
           <div class="home-mascot-greeting" id="homeMascotGreeting" lang="en-GB" dir="ltr" aria-live="off">
             <div class="home-mascot-speaker" id="homeMascotSpeaker">Einstein</div>
@@ -3027,8 +3033,9 @@ const GOAL_PRESETS = [
 
 const STORE_KEY = "einsteinminds.pure.v1";
 const DEFAULT_STATE = {
-  sbMin: false,
-  lang: "en", theme: "", tsize: "L", tsMig: false, onboarded: false, route: "home", routeParam: null,
+  sbMin: true,
+  uiDefaultsVersion: 0,
+  lang: "en", theme: "dark", tsize: "L", tsMig: false, onboarded: false, route: "home", routeParam: null,
   user: null, guestSaved: [], prompts: { day: "", used: 0 }, chat: [],
   askThreads: [], activeAskThreadId: "",
   tutor: { active: false, topic: "", completedTurns: 0, startedAt: null, lastActivityAt: null, subjectArea: "unspecified", learnerLevel: "unspecified", lessonGoal: "", currentConcept: "", understanding: "unassessed", lastCheck: "not_assessed", misconception: "", nextStep: "", evidence: "" }, domains: [],
@@ -3044,7 +3051,18 @@ const DEFAULT_STATE = {
 };
 let state = load();
 /* Keep only device preferences in the shared browser store. User workspaces are loaded after Supabase Auth identifies the account. */
-const emBootPrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true, tsMig: true, guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved : [] };
+const emBootPrefs = {
+  lang: state.lang,
+  theme: Number(state.uiDefaultsVersion || 0) >= 1 ? state.theme : "dark",
+  tsize: state.tsize,
+  sbMin: Number(state.uiDefaultsVersion || 0) >= 1 ? state.sbMin === true : true,
+  uiDefaultsVersion: 1,
+  sound: state.sound === true,
+  notificationsEnabled: state.notificationsEnabled !== false,
+  notificationSound: state.notificationSound === true,
+  tsMig: true,
+  guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved : []
+};
 state = JSON.parse(JSON.stringify(DEFAULT_STATE));
 Object.assign(state, emBootPrefs);
 state.accounts = {}; state.user = null; state.chat = []; state.notifications = [];
@@ -3628,7 +3646,7 @@ function emRestoreParentLocalState(userId, authenticatedUser) {
     if (!raw) return;
     const cached = JSON.parse(raw);
     if (!cached || typeof cached !== "object") return;
-    const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
+    const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, uiDefaultsVersion: state.uiDefaultsVersion, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
     const currentUser = authenticatedUser || state.user;
     state = Object.assign({}, state, cached, prefs);
     state.accounts = {};
@@ -3649,7 +3667,7 @@ function emWorkspacePayload() {
   if (state.user && state.user.accountType === "parent_managed_child") {
     /* Only non-personal preferences are synchronized for parent-managed learner access. */
     return {
-      lang: copy.lang, theme: copy.theme, tsize: copy.tsize, sbMin: copy.sbMin,
+      lang: copy.lang, theme: copy.theme, tsize: copy.tsize, sbMin: copy.sbMin, uiDefaultsVersion: copy.uiDefaultsVersion,
       tsMig: true, onboarded: !!copy.onboarded,
       domains: Array.isArray(copy.domains) ? copy.domains.slice(0, 24) : [],
       lastDomain: copy.lastDomain || "math"
@@ -3658,7 +3676,7 @@ function emWorkspacePayload() {
   return copy;
 }
 function emResetGuestState() {
-  const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
+  const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, uiDefaultsVersion: state.uiDefaultsVersion, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
   const guestSaved = Array.isArray(state.guestSaved) ? state.guestSaved.slice(0, 500) : [];
   try { localStorage.removeItem(STORE_KEY); } catch (_) {}
   state = load();
@@ -3726,7 +3744,7 @@ async function emApplySession(session, options = {}) {
   try {
     const summary = await emPlatform("summary");    const cloud = summary.workspace && typeof summary.workspace === "object" ? summary.workspace : null;
     if (cloud) {
-      const devicePrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
+      const devicePrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, uiDefaultsVersion: state.uiDefaultsVersion, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
       const merged = Object.assign({}, state, cloud, devicePrefs);
       merged.accounts = {};
       localStorage.setItem(STORE_KEY, JSON.stringify(merged));
@@ -4802,8 +4820,8 @@ function render() {
 /* ------------------------------------------------------------- 7. sidebar */
 const NAV_MAIN = [
   { r: "home", icon: "home", k: "nav.home" },
-  { r: "explore", icon: "explore", k: "nav.explore" },
   { r: "ask", icon: "ask", k: "nav.ask" },
+  { r: "explore", icon: "explore", k: "nav.explore" },
   { r: "games", icon: "games", k: "nav.games" }
 ];
 const NAV_TOOLS = [
@@ -5897,11 +5915,13 @@ function loadHomeMascotImage(asset) {
   if (homeMascotImageCache[asset]) return Promise.resolve(homeMascotImageCache[asset]);
   if (homeMascotImageLoads[asset]) return homeMascotImageLoads[asset];
   const candidates = [];
+  const pngFile = asset === "einstein" ? "Einstein.png" : asset === "mira" ? "Mira.png" : "";
+  if (!pngFile) return Promise.resolve(null);
   try {
-    // Prefer the owner-supplied transparent PNG. Keep the original same-origin
-    // WebP files as a display fallback until the PNG uploads are present.
-    candidates.push(new URL("/assets/mascots/" + asset + ".png", location.href).href);
-    candidates.push(new URL("assets/mascots/" + asset + ".png", location.href).href);
+    // Use the exact case-sensitive transparent files uploaded to Hostinger.
+    // Existing WebP assets remain as resilient same-origin fallbacks.
+    candidates.push(new URL("/assets/mascots/" + pngFile, location.href).href);
+    candidates.push(new URL("assets/mascots/" + pngFile, location.href).href);
     candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href);
     candidates.push(new URL("assets/mascots/" + asset + ".webp", location.href).href);
   } catch (error) {}
@@ -14723,11 +14743,10 @@ function boot() {
   LANG = (state.lang && LANG_IDX[state.lang] != null) ? state.lang : "en";
   document.documentElement.lang = LOCALES[LANG_IDX[LANG]].code;
   document.documentElement.dir = LOCALES[LANG_IDX[LANG]].dir;
-  /* Workstream A: first-run default theme = light (#FFFFFF canvas), regardless of
-     OS preference. An explicit user choice (dark) is still honoured afterwards;
-     only new/empty state defaults to light (Q14). */
-  if (!state.theme) { state.theme = "light"; save(); }
-  if (["light", "dark"].indexOf(state.theme) === -1) { state.theme = "light"; save(); }
+  /* Dark is the first-run default. The one-time UI-default migration above
+     changes legacy defaults once, then preserves the learner's later choice. */
+  if (!state.theme) { state.theme = "dark"; save(); }
+  if (["light", "dark"].indexOf(state.theme) === -1) { state.theme = "dark"; save(); }
   if (["S","M","L","XL"].indexOf(state.tsize) === -1) { state.tsize = "L"; save(); }
   state.accounts = {}; /* all credentials are managed by Supabase Auth */
   state.user = null; /* never revive an unverified local-only account */

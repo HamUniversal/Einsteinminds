@@ -33,12 +33,12 @@ The Hostinger build observed for production cloned `main`, installed the declare
 
 The root Home page uses two owner-supplied transparent RGBA PNGs stored in Hostinger at `public_html/assets/mascots/`:
 
-| File | Dimensions | Bytes | SHA-256 |
-| --- | ---: | ---: | --- |
-| `einstein.png` | 2048 × 2048 | 1,522,447 | `8410537d1e6a796b4ea32eaa74b952ada8843b1e6a4a0f7ca22eca87a2a837d4` |
-| `mira.png` | 2048 × 2048 | 1,565,038 | `78165ddda53ff34a93f69a862703edf46478dffb219fe47a6a44850a78b1308b` |
+| File | File Manager status | Bytes |
+| --- | --- | ---: |
+| `Einstein.png` | Present in `assets/mascots/` | 1,576,388 |
+| `Mira.png` | Present in `assets/mascots/` | 2,008,906 |
 
-Both files have alpha transparency and are not committed as text source files. The release procedure must upload/verify these exact files after the Git-triggered deployment, because Hostinger's deployment publishes the tracked repository contents. The root `.htaccess` explicitly allows only these two mascot PNGs (and the legacy WebP fallback) before the broad assets-directory deny rule. Never replace the transparent PNGs with the older white-background WebP copies.
+Both files have alpha transparency and are not committed as text source files. The release procedure must upload/verify these exact files after the Git-triggered deployment, because Hostinger's deployment publishes the tracked repository contents. The root `.htaccess` explicitly allows these exact case-insensitive PNG names (and the legacy lowercase WebP fallback) before the broad assets-directory deny rule. The Home loader maps its lowercase internal mascot keys to `Einstein.png` and `Mira.png` exactly. Never replace the transparent PNGs with the older white-background WebP copies.
 
 ## Application files and routing
 
