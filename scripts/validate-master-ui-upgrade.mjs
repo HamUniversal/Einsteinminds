@@ -53,6 +53,8 @@ requireText('uiDefaultsVersion: 0', "A one-time UI-default migration marker is a
 requireText('theme: Number(state.uiDefaultsVersion || 0) >= 1 ? state.theme : "dark"', "Legacy users receive dark mode as the new default once");
 requireText('sbMin: Number(state.uiDefaultsVersion || 0) >= 1 ? state.sbMin === true : true', "Legacy users receive a minimized sidebar as the new default once");
 requireText('uiDefaultsVersion: 1', "The default migration is recorded so later manual preferences persist");
+requireText('<html lang="en" data-theme="dark" data-sb="min" data-tsize="L">', "Dark theme and minimized sidebar are initial pre-render defaults");
+requireText('uiDefaultsVersion: state.uiDefaultsVersion', "Display-default migration survives guest resets and restored device preferences");
 requireText('if (!state.theme) { state.theme = "dark"; save(); }', "First-run theme fallback is dark");
 
 requireText('class="ask-send" id="homeAskSend"', "Home composer uses the same circular send control as Ask Einstein");
