@@ -1215,7 +1215,7 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 
         <aside class="home-mascot" id="homeMascot" aria-label="Einstein Minds learning companions">
           <div class="home-mascot-stage">
-            <img id="homeMascotImage" data-mascot-asset="einstein" src="/assets/mascots/einstein.png" width="2048" height="2048" alt="Einstein, the green Einstein Minds learning companion" decoding="async" loading="eager" fetchpriority="high">
+            <img id="homeMascotImage" src="/assets/mascots/einstein.webp" width="2048" height="2048" alt="Einstein, the green Einstein Minds learning companion" decoding="async" loading="eager" fetchpriority="high">
           </div>
           <div class="home-mascot-greeting" id="homeMascotGreeting" lang="en-GB" dir="ltr" aria-live="off">
             <div class="home-mascot-speaker" id="homeMascotSpeaker">Einstein</div>
@@ -5898,8 +5898,12 @@ function loadHomeMascotImage(asset) {
   if (homeMascotImageLoads[asset]) return homeMascotImageLoads[asset];
   const candidates = [];
   try {
+    // Prefer the owner-supplied transparent PNG. Keep the original same-origin
+    // WebP files as a display fallback until the PNG uploads are present.
     candidates.push(new URL("/assets/mascots/" + asset + ".png", location.href).href);
     candidates.push(new URL("assets/mascots/" + asset + ".png", location.href).href);
+    candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href);
+    candidates.push(new URL("assets/mascots/" + asset + ".webp", location.href).href);
   } catch (error) {}
   const uniqueCandidates = [...new Set(candidates)];
   const pending = new Promise(resolve => {
