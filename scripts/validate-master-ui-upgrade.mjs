@@ -48,11 +48,15 @@ requireText('src="/assets/mascots/einstein.png" width="2048" height="2048"', "Ho
 requireText('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";', "Home mascot loader uses the exact case-sensitive uploaded Einstein and Mira filenames");
 requireText('class="home-tagline">The future of learning is here. Start</div>', "The requested Home tagline appears immediately above the mascot");
 requireText('BRAND_LOGO_LIGHT = "/assets/mascots/einsteinminds%20logo%20black.png"', "Light mode uses the uploaded black Einsteinminds logo");
-requireText('BRAND_LOGO_DARK = "/assets/mascots/einsteinminds%20Logo%20white.png"', "Dark mode uses the uploaded white Einsteinminds logo");
+requireText('BRAND_LOGO_DARK = "/assets/mascots/einsteinminds%20logo%20white.png"', "Dark mode uses the uploaded white Einsteinminds logo");
 requireText('BRAND_FAVICON = "/assets/mascots/einsteinminds%20favicon.jpeg"', "Uploaded JPEG is the favicon source");
 requireText('clipPath id="round"', "Favicon is clipped to a fully circular shape");
+requireText('["#favSvg", "#favPng", "#favIco", "#appleTouch"]', "Every browser and touch icon uses the circular favicon source");
+requireText('link.setAttribute("type", "image/svg+xml")', "No raw square JPEG favicon can override the circular SVG");
+requireText('html[data-theme="dark"] .home-tagline{color:#fff}', "Home tagline is white in dark mode");
+requireText('font-size:clamp(2rem,4.4vw,3.05rem)', "Home tagline uses the Home heading size");
 requireText('.askbox textarea:focus,.askbox textarea:focus-visible,', "Composer focus styling is explicitly overridden");
-requireText('overscroll-behavior-y:contain;', "Main scroll pane contains hard-scroll overshoot");
+requireText('.main{min-height:0;overscroll-behavior-x:none;overscroll-behavior-y:none;', "Main scroll pane prevents hard-scroll overshoot and scroll chaining");
 forbidText("The future of education is here. Start", "Old Home tagline is removed");
 requireText('.home-ask-wrap .askbox-bar{display:flex;width:100%;align-items:center;justify-content:flex-end;flex-wrap:nowrap', "Home send row aligns controls at the right edge of the typing box");
 requireText('.home-ask-wrap .ask-send{margin-left:auto;flex:none}', "Home send button is pinned to the far right");
