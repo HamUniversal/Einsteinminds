@@ -10,7 +10,7 @@
 <!-- SF typography: local() SF Pro faces plus the system stack (no third-party font hosts,
      no network font requests, zero console errors). -->
 <meta name="theme-color" content="#FFFFFF" id="metaTheme">
-<meta name="einsteinminds-root-release" content="5.0.0-production-2026-12-05">
+<meta name="einsteinminds-root-release" content="5.0.0-production-2026-12-07">
 <meta name="einsteinminds-legacy-tutor-display-sanitizer" content="enabled">
 <link rel="canonical" href="https://einsteinminds.com/">
 <meta property="og:site_name" content="Einsteinminds">
@@ -1094,7 +1094,7 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 /* Einstein & Mira home companions — focused, responsive enhancement. */
 .home-intro-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(18rem,.9fr);gap:clamp(1.25rem,2.5vw,2.5rem);align-items:center;width:100%;min-width:0}
 .home-intro-grid>.hero{max-width:none;min-width:0}
-.home-mascot{width:100%;max-width:31rem;justify-self:end;display:flex;flex-direction:column;align-items:center;gap:.72rem;min-width:0;padding:0 0 .75rem;transform:translateY(clamp(1.3rem,3.4vh,2.4rem))}
+.home-mascot{width:100%;max-width:31rem;justify-self:end;display:flex;flex-direction:column;align-items:center;gap:.72rem;min-width:0;padding:0 0 .75rem;transform:none}
 .home-mascot-stage{width:100%;aspect-ratio:1/1;max-height:34rem;background:transparent;border-radius:0;overflow:visible;box-shadow:none}
 .home-mascot-stage img{display:block;width:100%;height:100%;object-fit:contain;opacity:1;transform:scale(1);transition:opacity 180ms ease,transform 180ms ease}
 .home-mascot-stage img.is-changing{opacity:.35;transform:scale(.99)}
@@ -1111,9 +1111,9 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 @media(prefers-reduced-motion:reduce){.home-mascot-stage img,.home-mascot-control{transition:none!important}}
 
 </style>
-<meta name="einsteinminds-release" content="5.0.0-production-2026-12-05">
+<meta name="einsteinminds-release" content="5.0.0-production-2026-12-07">
 <!-- EINSTEIN MINDS 5.0.0 production root baseline; classic workspace preserved at /classic/ -->
-<!-- production-release-5.0.0-2026-12-05 -->
+<!-- production-release-5.0.0-2026-12-07 -->
   <meta name="support-email" content="Hello@einsteinminds.com">
 
 </head>
@@ -1151,10 +1151,6 @@ body.r35-review-mode #r35ReviewNotice{display:block}
         <div class="micro eyebrow" data-i18n="home.eyebrow"></div>
         <h1 data-i18n="home.title"></h1>
         <p data-i18n="home.sub"></p>
-        <div class="hero-cta">
-          <button class="btn btn-accent btn-lg" data-act="go-ask" data-i18n="home.ctaAsk"></button>
-          <button class="btn btn-outline btn-lg" data-act="go-explore" data-i18n="home.ctaExplore"></button>
-        </div>
         <div class="askbox">
           <textarea id="homeAsk" rows="2" data-i18n-ph="ask.placeholder"></textarea>
           <div class="askbox-bar">
@@ -1163,7 +1159,6 @@ body.r35-review-mode #r35ReviewNotice{display:block}
             <button class="btn btn-accent" id="homeAskSend" data-i18n="ask.send"></button>
           </div>
         </div>
-        <div class="chip-row" id="homeChips"></div>
       </div>
 
       <aside class="home-mascot" id="homeMascot" aria-label="Einstein Minds learning companions">
@@ -1196,15 +1191,6 @@ body.r35-review-mode #r35ReviewNotice{display:block}
       </div>
       <div class="stats-strip" id="homeStats"></div>
 
-      <div class="section-title"><h2 data-i18n="home.jumpIn"></h2></div>
-      <div class="grid-cards" id="homeJump"></div>
-
-      <div class="section-title">
-        <h2 data-i18n="home.topDomains"></h2>
-        <div class="spacer"></div>
-        <button class="pill pill-sm" data-act="go-explore" data-i18n="explore.seeAll"></button>
-      </div>
-      <div class="grid-cards tight" id="homeDomains"></div>
     </section>
 
     <!-- ---------- EXPLORE ---------- -->
@@ -4483,8 +4469,8 @@ function render() {
 const NAV_MAIN = [
   { r: "home", icon: "home", k: "nav.home" },
   { r: "explore", icon: "explore", k: "nav.explore" },
-  { r: "games", icon: "games", k: "nav.games" },
-  { r: "ask", icon: "ask", k: "nav.ask" }
+  { r: "ask", icon: "ask", k: "nav.ask" },
+  { r: "games", icon: "games", k: "nav.games" }
 ];
 const NAV_TOOLS = [
   { r: "portfolio", icon: "portfolio", k: "nav.portfolio" },
@@ -5650,6 +5636,9 @@ function paintHomeMascot() {
   greeting.setAttribute("aria-label", item.speaker + ": " + item.greeting);
   speaker.textContent = item.speaker;
   textNode.textContent = item.greeting;
+  pause.innerHTML = homeMascotPaused
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
   pause.setAttribute("aria-label", homeMascotPaused ? labels.resume : labels.pause);
   pause.title = homeMascotPaused ? labels.resume : labels.pause;
   pause.setAttribute("aria-pressed", homeMascotPaused ? "true" : "false");
@@ -5694,22 +5683,7 @@ function renderHome() {
   renderQuota("#homeQuota");
   renderRail();
   const ha = $("#homeAsk"); if (ha) ha.value = "";
-  const chips = $("#homeChips"); if (chips) {
-    chips.innerHTML = "";
-    [
-      "Best free resources to learn linear algebra from scratch?",
-      "Explain photosynthesis for a 10-year-old with visuals.",
-      "I want to build my first robot. Where do I start?",
-      "Evidence-backed ways to sleep better before exams.",
-      "A 30-day path to understand inflation.",
-      "How do I reach B2 in Spanish in six months?"
-    ].forEach(s => {
-      const b = el("button", "pill pill-sm"); b.textContent = s;
-      b.addEventListener("click", () => { const i = $("#homeAsk"); if (i) i.value = s; askFromHome(); });
-      chips.appendChild(b);
-    });
-  }
-  renderHomeStats(); renderJump(); renderHomeDomains();
+  renderHomeStats();
   const sl = $("#syncLabel");
   if (sl) sl.textContent = DB.syncedAt ? t("set.dataSource", { date: dtf(DB.syncedAt) }) : (DB.mode === "snapshot" ? t("explore.snapshot") : t("explore.syncing"));
 }
