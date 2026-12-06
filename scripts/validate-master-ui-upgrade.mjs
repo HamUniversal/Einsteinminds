@@ -37,6 +37,7 @@ requireText('sound: false, notificationsEnabled: true, notifications: []', "New 
 requireText('sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false', "Both preferences survive account-state bootstrap");
 requireText('merged.notificationsEnabled = merged.notificationsEnabled !== false;', "Existing device state upgrades safely with notifications enabled");
 requireText('function renderTopbar() { updateBell(); }', "Existing internal render calls remain backward compatible");
+requireText('launcher.setAttribute("aria-label", t("nav.openMenu"))', "Mobile navigation label follows the selected app language");
 requireText('id="palClose"', "The existing command palette close control remains intact");
 requireText('id="askDocumentFile"', "Ask Einstein file attachment remains intact");
 requireText('const EM_R42_LEARNING_RECORDS_ENABLED = false;', "Production R42 learning-record feature remains disabled");
