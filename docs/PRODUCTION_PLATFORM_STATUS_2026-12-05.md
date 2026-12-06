@@ -1,12 +1,13 @@
-# Production platform status — 5 December 2026
+# Production platform status — 7 December 2026
 
-This record describes the 5 December 2026 production audit baseline and records the 7 December 2026 release-candidate scope. It is not evidence that the candidate has deployed to production. It excludes the K-ID, PayPal and leaked-credential workstreams by design.
+This record describes the production application after the 7 December 2026 master UI release. It excludes the K-ID, PayPal and leaked-password workstreams by design.
 
 ## Current baseline
 
 - Application package: `5.0.0`.
-- Production application source baseline: `0bc33cc373fd7c5a42fbf46751ef46b21b44c882` (master UI upgrade, 7 December 2026).
-- Hostinger build completed and the application restarted successfully from `main` at this commit. This is the current production baseline for the separate 7 December release candidate.
+- Production application source baseline: `17988b03259e857320bdf480cf03f0de49bc4fc2` (PR #61 master Home, Ask, Focus and Settings upgrade).
+- Hostinger build `01a24ce3-fe02-733a-9a57-24db5a082885` completed from `main` at this exact commit; Node.js 22 published the source and restarted the application successfully at `2026-12-06 19:45:50 UTC`.
+- GitHub Actions release workflow run `47693387225` completed successfully for this commit.
 - Production Supabase project: `fxxjainrhtdezyzbqynn` (`us-west-2`).
 - Current production backend Agent: `agent` v64 and `agent-tutor-preview` v52; both active, source-matched and JWT verification enabled at the R49 baseline.
 - Production R42 learning-record feature flag: `EM_R42_LEARNING_RECORDS_ENABLED = false`.
@@ -25,11 +26,11 @@ This record describes the 5 December 2026 production audit baseline and records 
 
 ### Document attachments in Ask Einstein
 
-The root Ask composer is text-only. Its attachment button, file input, extraction dependencies, status row and frontend extraction pipeline have been removed from the current production release candidate. The server Agent retains its bounded document-context compatibility for future approved use, but the root UI does not expose document attachment. Settings data import and owner-only transcript backup import remain separate features. The preserved `/classic/` workspace remains separate and is not the source of the root Ask implementation.
+The root Ask composer is text-only. Its attachment button, file input, extraction dependencies, status row and frontend extraction pipeline were removed in the 7 December production release. The server Agent retains its bounded document-context compatibility for future approved use, but the root UI does not expose document attachment. Settings data import and owner-only transcript backup import remain separate features. The preserved `/classic/` workspace remains separate and is not the source of the root Ask implementation.
 
 ### Translation
 
-The root interface has a built-in dictionary with 949 fixed UI keys across the 14 supported locales. Dynamic page content, live directory entries and learner-authored material are not automatically translated. Ask Einstein can handle an explicitly requested translation in a conversation using the existing server-managed AI service and normal Ask usage limits. Full application-wide dynamic translation is not enabled in this release candidate. Current provider research found one potentially useful zero-cost trial: DeepL API Developer advertises a total lifetime allowance of 1,000,000 translated characters; the allowance does not reset, and further use requires upgrading to its paid Growth plan. A new API account and API key are required, and none has been activated for Einstein Minds. Google Cloud Translation's first 500,000 characters/month are applied as a $10 credit, with paid usage beyond the allowance; this is not a no-billing guarantee. Self-hosting LibreTranslate would require a separate Python/Gunicorn or Docker service and its currently published catalogue must be tested against every required language pair. No provider key, paid service, account integration or billing activation has been added.
+The root interface has a built-in dictionary with 949 fixed UI keys across the 14 supported locales. Selecting a locale updates those fixed strings and the document language/direction; it does not automatically translate dynamic page content, live directory entries, conversation history, or learner-authored material. Ask Einstein's existing authenticated Agent supports an explicit translation task inside a conversation, subject to the existing AI service and usage limits. That is not an application-wide page translation feature. No dedicated dynamic page translation interface, external translation provider, provider key or translation-specific global usage ceiling is currently deployed. The existing free-account Ask quota is per user; Pro/admin access can be unlimited, so it is not a hard global translation-spend cap. DeepL API Developer's advertised allowance is a one-time lifetime trial, not a recurring free tier; Google Cloud Translation's introductory credit does not prevent paid overages; and self-hosting LibreTranslate would require a separate Python/Gunicorn or Docker service and full locale-pair verification. No provider key, paid service, billing activation or additional hosting service has been introduced.
 
 ### Learning evidence
 
@@ -48,12 +49,10 @@ The repository's production `.htaccess` contains several response-header rules b
 - `DEPLOYMENT-HOSTINGER.md` documents the active Node.js 22 / connected GitHub / automatic deployment setup.
 - `SECURITY.md` describes the actual Hostinger and Supabase deployment model and does not claim that Netlify headers are active.
 
-## 7 December release-candidate implementation note
+## 7 December production release and remaining translation gate
 
-This release candidate updates Home, Ask Einstein, Focus/Wellbeing, Settings, the primary sidebar order, notification preferences, mascot controls, 14-language labels and release validation. It does not change account/authentication services, billing, quotas, database schemas, Edge Functions or production R42 state.
+PR #61 merged the Home, Ask Einstein, Focus/Wellbeing, Settings, sidebar, notification preference, mascot and 14-language fixed-interface updates into `main` at `17988b03259e857320bdf480cf03f0de49bc4fc2`. Hostinger completed the production build from that exact commit and restarted the Node.js 22 application. GitHub Actions release workflow run `47693387225` passed its validation job, including the Tutor, mascot, UI, R42 guard, PostgreSQL/RLS and isolated Supabase integration checks.
 
-The candidate branch has not been merged or deployed. Its PR and CI result must be recorded separately from the deployed production baseline above.
+The release did not change account/authentication services, billing, quotas, database schemas, production Edge Functions or production R42 learning-record state. The R42 staging preview PR #42 remains open and separate; it was not merged as part of this release. K-ID, PayPal and leaked-password workstreams were not changed.
 
-The DeepL API Developer free trial may be evaluated as the first low-cost path after the project owner creates/authorizes the provider account and supplies the key through Supabase-managed secrets. Before enabling it, implement a durable server-side lifetime character counter capped at 1,000,000 characters (with a safe concurrency strategy), per-user limits, payload limits, privacy disclosures and graceful provider-failure handling. Do not request the key in browser code or commit it to Git.
-
-Full dynamic translation remains blocked on an approved provider and enforceable usage/cost boundary. Do not activate Google Cloud billing, subscribe to a paid DeepL plan or add an external hosted translation service without explicit approval. A self-hosted service must first be proven compatible with the actual Hostinger Node.js web-app runtime and memory budget, then verified against all 14 locale pairs and the application's privacy requirements.
+Full dynamic page/content translation remains the sole major feature requirement from the master directive that is not implemented. The existing 14-locale dictionary covers 949 fixed UI keys, and the current Agent can translate text when a user explicitly requests it in Ask. There is no automatic whole-page translation or dynamic-content translate/restore UI. Activating such a feature safely requires either an explicitly approved existing-provider usage model plus a project-wide hard ceiling and user-initiated privacy boundary, or an approved zero-cost self-hosted design that is proven compatible with the current Hostinger Node.js environment. The current per-user Ask quota does not establish a project-wide ceiling for unlimited accounts. Do not activate a provider, add hosting, transmit private portfolio/journal content, change quotas, or enable billing until these constraints are resolved and tested.
