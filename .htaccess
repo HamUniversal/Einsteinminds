@@ -18,9 +18,11 @@ Options -Indexes
 
   # The old duplicate asset/build folders are not required by either the new root app
   # or the preserved /classic/ workspace. Keep /upgrade-preview/ accessible for QA.
-  # Allow only the two homepage mascot images; all other legacy asset paths stay blocked.
+  # Allow only the supplied Home mascots, theme logos and favicon; all other asset paths stay blocked.
   RewriteRule ^assets/mascots/(?:einstein|mira)\.webp$ - [L]
-  RewriteRule ^assets/mascots/(?:Einstein|Mira)\.png$ - [L,NC]
+  RewriteRule ^assets/mascots/(?:einstein|mira)\.png$ - [L,NC]
+  RewriteRule ^assets/mascots/einsteinminds logo (?:black|white)\.png$ - [L,NC]
+  RewriteRule ^assets/mascots/einsteinminds favicon\.jpeg$ - [L,NC]
   RewriteRule ^(?:assets|assets\.[0-9]+|einsteinminds-groq-ask-hostinger|EinsteinMinds-Complete-Hostinger-6-Files-2026-11-18|Einsteinminds_Safe_Preview_Package)(?:/|$) - [F,L,NC]
   RewriteRule ^(?:supabase|scripts|docs|tests)(?:/|$) - [F,L,NC]
   RewriteRule ^Qwen_[^/]+$ - [F,L,NC]
