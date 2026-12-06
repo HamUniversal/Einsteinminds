@@ -479,7 +479,7 @@ html[data-theme="dark"] .src-chip{background:var(--elev-2);box-shadow:none}
 .ask-markdown table{border-collapse:collapse;width:100%;font-size:.86em}
 .ask-markdown th,.ask-markdown td{padding:.42rem .55rem;border:1px solid var(--hair);text-align:start;vertical-align:top}
 .ask-markdown th{font-weight:650;background:var(--elev-2)}
-@media(max-width:520px){.ask-thread-tools{gap:.35rem;flex-wrap:wrap}.ask-thread-tools label{width:100%}.ask-thread-tools select{max-width:none;flex:1 1 100%}.ask-thread-tools #askNewThread{flex:none}.ask-tutor-status{align-items:flex-start}.ask-tutor-status .btn{white-space:nowrap}.ask-tutor-hint{display:none!important}#askTutorStart{font-size:.72rem;padding-inline:.55rem}}
+@media(max-width:520px){.ask-thread-tools{gap:.35rem;flex-wrap:wrap}.ask-thread-tools label{width:100%}.ask-thread-tools select{max-width:none;flex:1 1 100%}.ask-thread-tools #askNewThread{flex:none}.ask-tutor-status{align-items:flex-start}.ask-tutor-status .btn{white-space:nowrap}.ask-tutor-hint{display:none!important}{font-size:.72rem;padding-inline:.55rem}}
 .composer{flex:none;border-radius:var(--r-modal);background:var(--elev-1);padding:.75rem;display:flex;flex-direction:column;gap:.55rem}
 .composer textarea{width:100%;border:0;background:transparent;resize:none;font-size:.96rem;line-height:1.5;min-height:2.6rem;max-height:9rem;padding:.3rem .4rem}
 .composer-bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
@@ -1013,10 +1013,10 @@ html[data-sb="min"] .sb-toggle span{display:none}
 .ask-tools-grid>.ask-mastery-panel{margin:0;min-width:0;align-self:start}
 .ask-tools-grid>.ask-mastery-panel[open]{grid-column:1/-1}
 .ask-tools-grid .ask-mastery-content{max-height:13rem;overflow:auto}
-#askTutorStart{border:1px solid rgba(90,98,110,.24);transition:background .18s ease,color .18s ease,border-color .18s ease}
-#askTutorStart.ask-tutor-on{background:#4b5058!important;color:#fff!important;border-color:#4b5058!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 8px rgba(16,20,28,.14)}
-#askTutorStart.ask-tutor-on:hover{background:#3e434b!important}
-#askTutorStart:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+{border:1px solid rgba(90,98,110,.24);transition:background .18s ease,color .18s ease,border-color .18s ease}
+.ask-tutor-on{background:#4b5058!important;color:#fff!important;border-color:#4b5058!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 8px rgba(16,20,28,.14)}
+.ask-tutor-on:hover{background:#3e434b!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .bc{position:relative;width:10.6rem;height:10.6rem;border-radius:50%;isolation:isolate;display:grid;place-items:center;margin:1.2rem auto 1.15rem;text-align:center;transform:scale(1);transition:transform 1s cubic-bezier(.4,0,.2,1);background:radial-gradient(circle at 36% 29%,rgba(255,255,255,.98) 0%,rgba(236,242,248,.94) 17%,rgba(202,215,230,.9) 44%,rgba(165,185,207,.84) 70%,rgba(142,162,187,.72) 100%);box-shadow:0 16px 44px rgba(50,72,98,.16),inset 0 1px 2px rgba(255,255,255,.88),inset 0 -10px 24px rgba(67,91,119,.13)}
 .bc:before{content:"";position:absolute;inset:-.8rem;border-radius:50%;z-index:-1;background:radial-gradient(circle,rgba(153,181,210,.24) 0%,rgba(153,181,210,.11) 52%,transparent 74%);filter:blur(2px);transition:opacity 1s ease,transform 1s ease}
 .bc:after{content:"";position:absolute;inset:.45rem;border-radius:50%;border:1px solid rgba(255,255,255,.68);box-shadow:inset 0 0 22px rgba(255,255,255,.42),0 0 0 1px rgba(92,117,146,.12);pointer-events:none}
@@ -1038,7 +1038,7 @@ html[data-theme="dark"] .bc{background:radial-gradient(circle at 36% 29%,rgba(74
 .legal-placeholder{font-weight:650;color:var(--bad)}
 .backup-note{font-size:.82rem;line-height:1.55;color:var(--ink-2)}
 @media(max-width:700px){.ask-tools-grid{grid-template-columns:minmax(0,1fr);max-height:30vh}.ask-tools-grid>.ask-mastery-panel[open]{grid-column:auto}.ask-tools-caption{font-size:.66rem}.bc{width:9.8rem;height:9.8rem}}
-@media(prefers-reduced-motion:reduce){.bc,.bc:before,.bc:after,#askTutorStart{transition:none!important;animation:none!important}.bc.phase-in:before,.bc.phase-out:before{transform:none!important;opacity:.8!important}.ask-tools-panel>summary{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){.bc,.bc:before,.bc:after,{transition:none!important;animation:none!important}.bc.phase-in:before,.bc.phase-out:before{transform:none!important;opacity:.8!important}.ask-tools-panel>summary{scroll-behavior:auto}}
 
 
 
@@ -7849,13 +7849,6 @@ function paintChat() {
     e.innerHTML = '<div class="icon-tile hero" style="margin-bottom:.4rem">' + svgIco("ask", 26) + '</div>' +
       '<h4>' + esc(t("ask.emptyTitle")) + '</h4><p>' + esc(t("ask.emptySub")) + '</p>';
     log.appendChild(e);
-    const chips = el("div", "chip-row"); chips.style.justifyContent = "center";
-    ASK_SUGGEST.forEach(s => {
-      const b = el("button", "pill pill-sm"); b.textContent = s;
-      b.addEventListener("click", () => { const i = $("#askInput"); if (i) i.value = s; sendAsk(); });
-      chips.appendChild(b);
-    });
-    log.appendChild(chips);
     return;
   }
   state.chat.forEach(m => log.appendChild(msgNode(m)));
@@ -7954,200 +7947,17 @@ function emTutorFunctionForPath(pathname) {
   return String(pathname || "").includes("/upgrade-preview/") ? "agent-tutor-preview" : "agent";
 }
 
-let askDocumentContext = "", askDocumentName = "", askDocumentOwnerId = "";
-let askDocumentLoading = false, askDocumentToken = 0, askRequestBusy = false;
-let askPdfReaderPromise = null, askMammothLoadPromise = null;
-
-function askCurrentAccountId() {
-  const user = state && state.user ? state.user : null;
-  return String(user && (user.userId || user.id) || "");
-}
-function askUpdateDocumentControls() {
-  const attach = $("#askAttach"), input = $("#askDocumentFile"), send = $("#askSend");
-  if (attach) attach.disabled = askRequestBusy || askDocumentLoading;
-  if (input) input.disabled = askRequestBusy || askDocumentLoading;
-  if (send) send.disabled = askRequestBusy || askDocumentLoading;
-}
-function askSetDocumentStatus(message, visible) {
-  const row = $("#askDocumentRow"), status = $("#askDocumentStatus");
-  if (status) status.textContent = String(message || "");
-  if (row) row.hidden = visible !== true;
-  askUpdateDocumentControls();
-}
-function askClearDocument() {
-  askDocumentToken++;
-  askDocumentContext = "";
-  askDocumentName = "";
-  askDocumentOwnerId = "";
-  askDocumentLoading = false;
-  const input = $("#askDocumentFile"), remove = $("#askDocumentRemove");
-  if (input) input.value = "";
-  if (remove) remove.hidden = false;
-  askSetDocumentStatus("", false);
-}
-function askPickDocument() {
-  if (askRequestBusy || askDocumentLoading) {
-    toast("Wait until the current Ask Einstein action finishes before changing the attachment.", "info");
-    return;
-  }
-  if (!isSigned()) {
-    openAuth("signin");
-    toast("Sign in to attach a document.", "info");
-    return;
-  }
-  if (typeof emR42IsSupervised === "function" && emR42IsSupervised()) {
-    toast("Document attachments are not available in supervised learner accounts.", "info");
-    return;
-  }
-  const input = $("#askDocumentFile");
-  if (!input) return;
-  input.value = "";
-  try { if (input.showPicker) input.showPicker(); else input.click(); }
-  catch (_) { input.click(); }
-}
-function askEnsureMammoth() {
-  if (window.mammoth && typeof window.mammoth.extractRawText === "function") return Promise.resolve(window.mammoth);
-  if (!askMammothLoadPromise) {
-    askMammothLoadPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      let finished = false;
-      const timer = setTimeout(() => {
-        if (finished) return;
-        finished = true; script.remove();
-        reject(new Error("The Word document reader did not load. Check your connection and try again."));
-      }, 15000);
-      script.src = "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.13.0/mammoth.browser.min.js";
-      script.integrity = "sha512-5hAL8cCOeSztnaZ+3xjLAflXeSwJpGrdrH6McqL2Dtl0vfvCQw+jO9q652eMASTNAU8anRvrXnlW9QqzlfN2HA==";
-      script.crossOrigin = "anonymous";
-      script.referrerPolicy = "no-referrer";
-      script.async = true;
-      script.onload = () => {
-        if (finished) return;
-        finished = true; clearTimeout(timer);
-        if (window.mammoth && typeof window.mammoth.extractRawText === "function") resolve(window.mammoth);
-        else reject(new Error("The Word document reader loaded but is unavailable."));
-      };
-      script.onerror = () => {
-        if (finished) return;
-        finished = true; clearTimeout(timer);
-        reject(new Error("The Word document reader could not be downloaded."));
-      };
-      document.head.appendChild(script);
-    }).catch(error => { askMammothLoadPromise = null; throw error; });
-  }
-  return askMammothLoadPromise;
-}
-async function askAttachDocument(input) {
-  const file = input && input.files && input.files[0];
-  if (input) input.value = "";
-  if (!file) return;
-  if (askRequestBusy) {
-    toast("Wait for the current response to finish before changing the attachment.", "info");
-    return;
-  }
-  askClearDocument();
-  if (!isSigned()) {
-    openAuth("signin");
-    toast("Sign in to attach a document.", "info");
-    return;
-  }
-  if (typeof emR42IsSupervised === "function" && emR42IsSupervised()) {
-    toast("Document attachments are not available in supervised learner accounts.", "info");
-    return;
-  }
-  if (file.size > 15 * 1024 * 1024) {
-    toast("This file is larger than the 15 MB limit.", "info");
-    return;
-  }
-  const name = String(file.name || "document").slice(0, 240);
-  const extension = name.toLowerCase().split(".").pop();
-  if (!["pdf", "docx", "txt", "md", "markdown", "html", "htm"].includes(extension)) {
-    toast("Use a PDF, DOCX, TXT, Markdown or HTML file. Legacy .doc files are not supported.", "info");
-    return;
-  }
-  const ownerId = askCurrentAccountId();
-  const token = ++askDocumentToken;
-  askDocumentLoading = true;
-  askSetDocumentStatus("Reading " + name + "…", true);
-  try {
-    let extracted = "";
-    if (extension === "pdf") {
-      if (!askPdfReaderPromise) {
-        askPdfReaderPromise = import("https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.mjs")
-          .catch(error => { askPdfReaderPromise = null; throw error; });
-      }
-      const pdfjs = await askPdfReaderPromise;
-      pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.mjs";
-      const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-      if (pdf.numPages > 40) throw new Error("This PDF has more than 40 pages. Please split it into smaller files.");
-      const pages = [];
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-        const page = await pdf.getPage(pageNumber);
-        const content = await page.getTextContent();
-        const line = content.items.map(item => item && item.str || "").filter(Boolean).join(" ");
-        pages.push("[Page " + pageNumber + "]\n" + line);
-      }
-      extracted = pages.join("\n\n");
-    } else if (extension === "docx") {
-      const mammoth = await askEnsureMammoth();
-      const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-      extracted = result.value || "";
-    } else if (["txt", "md", "markdown"].includes(extension)) {
-      extracted = await file.text();
-    } else {
-      const parsed = new DOMParser().parseFromString(await file.text(), "text/html");
-      parsed.querySelectorAll("script,style,template,noscript,svg,iframe,object,embed").forEach(node => node.remove());
-      extracted = parsed.body ? parsed.body.innerText || parsed.body.textContent || "" : parsed.documentElement.textContent || "";
-    }
-    extracted = String(extracted).replace(/\u0000/g, "").trim();
-    if (extracted.length < 20) {
-      throw new Error("No readable text was extracted. Scanned or image-only PDFs need OCR, which is not available yet.");
-    }
-    if (token !== askDocumentToken || !isSigned() || (ownerId && askCurrentAccountId() !== ownerId)) {
-      throw new Error("The active account or Ask Einstein page changed while the document was being read. Please attach it again.");
-    }
-    const truncated = extracted.length > 26000;
-    askDocumentContext = extracted.slice(0, 26000) + (truncated ? "\n\n[Extract truncated at 26,000 characters.]" : "");
-    askDocumentName = name;
-    askDocumentOwnerId = ownerId;
-    askDocumentLoading = false;
-    askSetDocumentStatus(
-      "Attached: " + name + " · " + Math.min(extracted.length, 26000).toLocaleString() + " characters" +
-      (truncated ? " · shortened" : "") +
-      ". Text is extracted in this browser and sent with your prompt; the original file is not uploaded. Scanned PDFs need OCR, which is not supported.",
-      true
-    );
-    toast("Document text extracted and ready for Ask Einstein.", "check");
-  } catch (error) {
-    if (token === askDocumentToken) {
-      askDocumentContext = ""; askDocumentName = ""; askDocumentOwnerId = "";
-      askDocumentLoading = false;
-      askSetDocumentStatus("", false);
-      toast(error && error.message || "Could not read this document. Please choose another file.", "info");
-    }
-  }
+let askRequestBusy = false;
+function askUpdateSendControl() {
+  const send = $("#askSend");
+  if (send) send.disabled = askRequestBusy;
 }
 
 async function sendAsk() {
   const inp = $("#askInput"); if (!inp) return;
   if (askRequestBusy) return;
-  if (askDocumentLoading) { toast("Wait until document extraction finishes before sending.", "info"); return; }
-  const typedQuestion = (inp.value || "").trim();
-  const requestDocumentContext = askDocumentContext;
-  const requestDocumentName = askDocumentName;
-  const requestDocumentOwnerId = askDocumentOwnerId;
-  const q = typedQuestion || (requestDocumentContext ? "Please analyze the attached document and provide a clear, structured summary of its key points and any limitations." : "");
+  const q = (inp.value || "").trim();
   if (!q) return;
-  if (requestDocumentContext && requestDocumentOwnerId && requestDocumentOwnerId !== askCurrentAccountId()) {
-    askClearDocument();
-    toast("Your signed-in account changed. Attach the document again to continue.", "info");
-    return;
-  }
-  if (requestDocumentContext && typeof emR42IsSupervised === "function" && emR42IsSupervised()) {
-    askClearDocument();
-    toast("Document attachments are not available in supervised learner accounts.", "info");
-    return;
-  }
   if (!isSigned()) { openAuth("signin"); toast("Sign in to use Ask Einstein.", "info"); return; }
   if (emR35BlockAction("AI generation is paused in this R3.5 review copy. No prompts or paid AI requests are sent.")) return;
   if (ASK_TUTOR_STOP.test(q) && state.tutor && state.tutor.active) {
@@ -8178,8 +7988,8 @@ async function sendAsk() {
   const priorAssistant = state.chat.slice().reverse().find(m => m && m.role === "assistant");
   const priorTutorQuestion = priorAssistant ? [priorAssistant.lead || "", ...(priorAssistant.steps || [])].join(" ").slice(0, 500) : "";
   askRequestBusy = true;
-  askUpdateDocumentControls();
-  state.chat.push({ role: "user", text: q + (requestDocumentName ? "\n\n[Attached document: " + requestDocumentName + "]" : "") });
+  askUpdateSendControl();
+  state.chat.push({ role: "user", text: q });
   inp.value = ""; inp.style.height = "auto";
   save(); askRenderThreadControls(); renderQuota("#askQuota"); renderQuota("#homeQuota"); renderHomeStats(); paintChat();
   const log = $("#askLog");
@@ -8192,36 +8002,31 @@ async function sendAsk() {
   })).filter(m => m.content);
   try {
     const sb = await emGetSupabase();
-    if (requestDocumentContext && requestDocumentOwnerId && requestDocumentOwnerId !== askCurrentAccountId()) {
-      think.remove(); state.chat.pop(); save(); askRequestBusy = false; askClearDocument(); askUpdateDocumentControls();
-      toast("Your signed-in account changed. The document was not sent. Attach it again to continue.", "info");
-      return;
-    }
     const resourceIntent = /\b(recommend(?:ation)?s?|resources?|courses?|websites?|platforms?|learning tools?|providers?|where can i learn|find .* (course|resource|tool)|best .* (course|website|platform)|research)\b/i.test(q)
       || /\b(?:verify|investigate|tell me more about|details about|is .{1,80}(?:legit|reliable|trustworthy|safe))\b/i.test(q);
     const requestPrompt = prompt;
     const agentFunction = tutoring ? emTutorFunctionForPath(location.pathname) : "agent";
     const { data, error } = await sb.functions.invoke(agentFunction, {
-      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined, document_context: requestDocumentContext || undefined, document_name: requestDocumentName || undefined }
+      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined }
     });
     think.remove();
     if (error || !data || !data.reply || data.demo === true || data.provider !== "groq") {
       const agentError = await emReadAgentErrorBody(data, error);
       const message = agentError?.error || data?.error || error?.message || "Ask Einstein did not receive a confirmed AI response. Please try again.";
       if (emIsDailyAskQuotaError(agentError)) {
-        state.chat.pop(); save(); askRequestBusy = false; askUpdateDocumentControls(); toast("You have reached today's AI prompt allowance. Upgrade to Pro for unlimited prompts.", "info"); go("pricing");
+        state.chat.pop(); save(); askRequestBusy = false; askUpdateSendControl(); toast("You have reached today's AI prompt allowance. Upgrade to Pro for unlimited prompts.", "info"); go("pricing");
         await emRefreshEntitlement(); return;
       }
       state.chat.pop(); save();
       state.chat.push({ role: "assistant", lead: message, steps: [], why: "No scripted fallback was substituted.", sources: [] });
-      askRequestBusy = false; askUpdateDocumentControls();
+      askRequestBusy = false; askUpdateSendControl();
       paintChat(); toast(message, "info"); return;
     }
     const sources = Array.isArray(data.resources) ? data.resources.slice(0, 6).map((r, i) => ({
       id: "live-resource-" + i, name: r.title || r.name || "Learning resource", url: r.url || r.canonical_url || ""
     })).filter(r => /^https:\/\//i.test(r.url)) : [];
     state.chat.push({ role: "assistant", lead: data.reply, steps: [], why: data.resource_search_status ? "Einstein Minds directory: " + data.resource_search_status : "Generated by the connected Einstein AI service.", sources });
-    askRequestBusy = false; askUpdateDocumentControls();
+    askRequestBusy = false; askUpdateSendControl();
     if (tutoring) {
       state.tutor.pathRequest = false;
       if (data.learning_state && typeof data.learning_state === "object") {
@@ -8241,7 +8046,7 @@ async function sendAsk() {
     if (tutoring && emR42Consent.enabled) void emR42FetchSummary(true);
   } catch (err) {
     think.remove(); state.chat.pop(); save();
-    askRequestBusy = false; askUpdateDocumentControls();
+    askRequestBusy = false; askUpdateSendControl();
     const message = err.message || "Ask Einstein could not reach the AI service.";
     state.chat.push({ role: "assistant", lead: message, steps: [], why: "No scripted answer was substituted.", sources: [] });
     paintChat(); toast(message, "info");
@@ -14424,15 +14229,11 @@ $("#btnResync").addEventListener("click", () => { toast(t("explore.syncing"), "r
 $("#homeAskSend").addEventListener("click", askFromHome);
 $("#homeAsk").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); askFromHome(); } });
 $("#askSend").addEventListener("click", sendAsk);
-$("#askAttach").addEventListener("click", askPickDocument);
-$("#askDocumentFile").addEventListener("change", e => { void askAttachDocument(e.currentTarget); });
-$("#askDocumentRemove").addEventListener("click", () => { askClearDocument(); toast("Document removed from this Ask session.", "info"); });
 $("#askInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAsk(); } });
 $("#askInput").addEventListener("input", function () { this.style.height = "auto"; this.style.height = Math.min(this.scrollHeight, 144) + "px"; });
-$("#askThreadSelect").addEventListener("change", e => askSwitchThread(e.target.value));
 // Use one delegated handler so the conversation controls remain live after SPA rerenders.
 document.addEventListener("click", e => {
-  const button = e.target && e.target.closest ? e.target.closest("#askNewThread,#askTutorStart,#askPathwayBuild,#askDiagnosticStart,[data-ask-path-module],[data-ask-repair]") : null;
+  const button = e.target && e.target.closest ? e.target.closest("#askNewThread,#askPathwayBuild,#askDiagnosticStart,[data-ask-path-module],[data-ask-repair]") : null;
   if (!button || button.disabled) return;
   e.preventDefault();
   if (button.id === "askPathwayBuild") {
@@ -14448,14 +14249,6 @@ document.addEventListener("click", e => {
     go("ask");
     const input = $("#askInput"); if (input) { input.value = ""; input.focus(); }
     toast("New conversation created.", "check");
-  } else if (button.id === "askTutorStart") {
-    if (state.tutor && state.tutor.active) { toast("Einstein Tutor is active in this conversation.", "info"); return; }
-    if (!isSigned()) { openAuth("signin"); toast("Sign in to use Einstein Tutor.", "info"); return; }
-    askStartNewThread({ tutor:true, title:t("ask.newInteractiveLesson") });
-    go("ask");
-    paintTutorStatus(); paintChat();
-    const input = $("#askInput"); if (input) input.focus();
-    toast("Einstein Tutor started. Choose a subject or skill in the message box.", "check");
   }
 });
 $("#askTutorEnd").addEventListener("click", () => {
@@ -14463,15 +14256,6 @@ $("#askTutorEnd").addEventListener("click", () => {
   setAskTutorActive(false);
   save(); paintTutorStatus();
   toast(t("ask.tutorEnded"), "info");
-});
-$("#askClear").addEventListener("click", () => {
-  if (!state.chat.length && !(state.tutor && state.tutor.active)) return;
-  const d = el("div"); d.innerHTML = '<p class="small muted">' + esc(t("ask.clear")) + ' · ' + state.chat.length + '</p>';
-  openModal({
-    title: t("ask.clear"), size: "slim", body: d,
-    foot: [{ label: t("common.cancel"), cls: "btn-ghost", onClick: c => c() }, "spacer",
-      { label: t("ask.clear"), cls: "btn-danger", onClick: c => { askClearDocument(); state.chat.length = 0; setAskTutorActive(false, ""); state.tutor = { active: false, topic: "", completedTurns: 0, startedAt: null, lastActivityAt: Date.now() }; save(); c(); askRenderThreadControls(); paintChat(); renderQuota("#askQuota"); } }]
-  });
 });
 
 /* ------------------------------------------------- 34. quota reset ticker */
@@ -14495,7 +14279,7 @@ render = function () {
   stopBreathTimer();
   clearAskTimers();
   _render();
-  if (state.route !== "ask") askClearDocument();
+  if (state.route !== "ask") 
   if (state.route !== "home") stopHomeMascotRotation();
   if (state.route === "explore") renderSyncPanel();
   renderQuota("#askQuota"); renderQuota("#homeQuota");
