@@ -123,6 +123,14 @@ for (const name of ["STR","STR2"]) {
   check(incomplete.length === 0, name + " contains " + keys.length + " complete entries for all 14 locales");
 }
 requireText('const LANG_ORDER = ["en", "es", "fr", "de", "it", "pt", "ru", "tr", "ar", "zh", "ko", "ja", "hi", "sw"]', "All 14 locales remain supported");
+const extensionStart = html.indexOf("Object.assign(STR, {");
+const extensionOpen = html.indexOf("{", extensionStart);
+const extensionEnd = html.indexOf("\n});", extensionStart);
+if (extensionStart < 0 || extensionOpen < 0 || extensionEnd < 0) throw new Error("Missing extended locale dictionary");
+const extension = vm.runInNewContext("(" + html.slice(extensionOpen, extensionEnd + 2) + ")");
+const addedKeys = ["ask.tabChat","ask.tabTutor","ask.tabHistory","ask.historyEmpty","ask.historyEmptySub","ask.messageCount","ask.deleteConversation","ask.deleteConfirm","ask.deleteAction","ask.deleteBusy","ask.waitForResponse","tr.availabilityTitle","tr.availabilityBody","tr.providerSecurityTitle","tr.providerSecurityBody"];
+const missing = addedKeys.filter(key => !Array.isArray(extension[key]) || extension[key].length !== 14 || extension[key].some(value => typeof value !== "string" || !value.trim()));
+check(missing.length === 0, "All new Ask, notification and translation labels have complete 14-locale strings");
 requireText('document.documentElement.dir = loc.dir', "RTL direction support remains");
 
 for (const item of passes) console.log("PASS  " + item);
