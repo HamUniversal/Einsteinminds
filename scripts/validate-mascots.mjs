@@ -27,6 +27,7 @@ check(
   htaccess.includes("RewriteRule ^(?:assets|assets\\.[0-9]+") && mascotPngAllowAt >= 0 && mascotWebpAllowAt >= 0,
   "The assets directory remains denied except for the exact mascot, theme-logo and favicon files",
 );
+check(htaccess.includes("RewriteRule ^assets/(?:einstein|mira)") && htaccess.includes("RewriteRule ^assets/einsteinminds"), "Root assets folder supports exact mascot, logo and favicon paths as a fallback");
 const expected = ["en", "es", "zh", "fr", "de", "it", "pt", "ru", "tr", "ar", "ko", "ja", "hi", "sw"];
 const sequenceMatch = html.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
 check(!!sequenceMatch, "Greeting rotation promotes Simplified Chinese into slot three and preserves remaining locale order");
@@ -46,7 +47,9 @@ check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort(
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
 check(html.includes('src="/assets/mascots/einstein.png" width="2048" height="2048"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Home image uses the exact uploaded transparent Einstein PNG");
 check(html.includes('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";'), "Mascot loader maps the Einstein and Mira keys to the exact case-sensitive uploaded PNG filenames");
-check(html.includes('candidates.push(new URL("/assets/mascots/" + pngFile, location.href).href)') && html.includes('candidates.push(new URL("assets/mascots/" + pngFile, location.href).href)'), "Mascot loader tries root-safe and relative uploaded PNG paths first");
+check(html.includes('candidates.push(new URL(directory + pngFile, location.href).href)')
+  && html.includes('for (const directory of ["/assets/mascots/", "assets/mascots/", "/assets/", "assets/"])'),
+  "Mascot loader checks transparent PNGs in both supported File Manager folders before WebP fallbacks");
 check(html.includes('candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href)') && html.includes('candidates.push(new URL("assets/mascots/" + asset + ".webp", location.href).href)'), "Existing WebP mascots remain available as a fallback when PNG uploads are absent");
 check(html.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent PNGs are displayed without destructive background processing");
 check(html.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && html.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Mascots alternate Einstein first, then Mira");
