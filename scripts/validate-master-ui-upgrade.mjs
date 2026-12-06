@@ -59,6 +59,11 @@ requireText('["#favSvg", "#favPng", "#favIco", "#appleTouch"]', "Every browser a
 requireText('link.setAttribute("type", "image/svg+xml")', "No raw square JPEG favicon can override the circular SVG");
 requireText('html[data-theme="dark"] .home-tagline{color:#fff}', "Home tagline is white in dark mode");
 requireText('font-size:clamp(2rem,4.4vw,3.05rem)', "Home tagline uses the Home heading size");
+requireText('<section class="page on" id="page-home" data-page="home">', "Home renders as a nonblank static fallback before JavaScript startup");
+requireText('One calm place for every curious mind.', "Home has a pre-rendered heading if interactive startup is interrupted");
+requireText('window.__emBootStage = "ready"', "Startup records its completion after the first successful render");
+requireText('window.addEventListener("unhandledrejection"', "Unhandled startup rejections produce a visible recovery notice");
+requireText('id="emStartupNotice" role="alert" hidden', "A visible recovery notice prevents silent blank-screen startup failures");
 requireText('.askbox textarea:focus,.askbox textarea:focus-visible,', "Composer focus styling is explicitly overridden");
 requireText('.main{min-height:0;overscroll-behavior-x:none;overscroll-behavior-y:none;', "Main scroll pane prevents hard-scroll overshoot and scroll chaining");
 forbidText("The future of education is here. Start", "Old Home tagline is removed");
