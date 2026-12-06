@@ -44,7 +44,8 @@ const homeSectionEnd = html.indexOf('<!-- ---------- EXPLORE', homeSectionStart)
 const homeMarkup = html.slice(homeSectionStart, homeSectionEnd);
 check(homeSectionStart >= 0 && homeSectionEnd > homeSectionStart, "Direct Home route has one bounded page section");
 check(homeMarkup.indexOf('class="hero home-hero"') < homeMarkup.indexOf('id="homeMascot"') && homeMarkup.indexOf('id="homeMascot"') < homeMarkup.indexOf('class="home-ask-wrap"'), "Home title, mascot and composer appear in the intended vertical order");
-requireText('src="/assets/mascots/einstein.png" width="2048" height="2048"', "Home starts with the original transparent Einstein PNG");
+requireText('src="/assets/mascots/einstein.webp" width="2048" height="2048"', "Home starts with the known-good mascot image while transparent assets load");
+requireText('candidates.push(new URL("/assets/mascots/" + asset + ".png", location.href).href)', "Home prefers the original transparent PNG mascot assets");
 requireText('class="ask-send" id="homeAskSend"', "Home composer uses the same circular send control as Ask Einstein");
 requireText('M12 19V5M5 12l7-7 7 7', "Home send control uses the upward arrow treatment");
 forbidText('id="syncLabel"', "Home live/offline status label is removed");
