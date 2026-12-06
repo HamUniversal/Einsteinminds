@@ -23,7 +23,7 @@ requireText('id="btnMobNav"', "Mobile navigation launcher remains");
 requireText(".mobile-nav-launcher{display:none}", "Mobile launcher has desktop-hidden default");
 const nav = html.match(/const NAV_MAIN = \[([\s\S]*?)\];/);
 const order = nav ? [...nav[1].matchAll(/r:\s*"([^"]+)"/g)].map(m => m[1]) : [];
-check(JSON.stringify(order) === JSON.stringify(["home", "explore", "ask", "games"]), "Primary sidebar order is correct");
+check(JSON.stringify(order) === JSON.stringify(["home", "ask", "explore", "games"]), "Primary sidebar order is Home, Ask Einstein, Explore Knowledge, Games");
 requireText('const NAV_TOOLS = [\n  { r: "portfolio"', "Portfolio, Discover, Assessment and Focus remain");
 requireText('const NAV_FOOT = [\n  { r: "pricing"', "Pricing and Settings remain");
 
@@ -44,8 +44,17 @@ const homeSectionEnd = html.indexOf('<!-- ---------- EXPLORE', homeSectionStart)
 const homeMarkup = html.slice(homeSectionStart, homeSectionEnd);
 check(homeSectionStart >= 0 && homeSectionEnd > homeSectionStart, "Direct Home route has one bounded page section");
 check(homeMarkup.indexOf('class="hero home-hero"') < homeMarkup.indexOf('id="homeMascot"') && homeMarkup.indexOf('id="homeMascot"') < homeMarkup.indexOf('class="home-ask-wrap"'), "Home title, mascot and composer appear in the intended vertical order");
-requireText('src="/assets/mascots/einstein.webp" width="2048" height="2048"', "Home starts with the known-good mascot image while transparent assets load");
-requireText('candidates.push(new URL("/assets/mascots/" + asset + ".png", location.href).href)', "Home prefers the original transparent PNG mascot assets");
+requireText('src="/assets/mascots/Einstein.png" width="2048" height="2048"', "Home starts with the owner-uploaded transparent Einstein PNG");
+requireText('const pngFile = asset === "einstein" ? "Einstein.png" : asset === "mira" ? "Mira.png" : "";', "Home mascot loader uses the exact case-sensitive uploaded Einstein and Mira filenames");
+requireText('class="home-tagline">The future of education is here. Start</div>', "The requested Home tagline appears immediately above the mascot");
+requireText('.home-ask-wrap .askbox-bar{display:flex;width:100%;align-items:center;justify-content:flex-end;flex-wrap:nowrap', "Home send row aligns controls at the right edge of the typing box");
+requireText('.home-ask-wrap .ask-send{margin-left:auto;flex:none}', "Home send button is pinned to the far right");
+requireText('uiDefaultsVersion: 0', "A one-time UI-default migration marker is available");
+requireText('theme: Number(state.uiDefaultsVersion || 0) >= 1 ? state.theme : "dark"', "Legacy users receive dark mode as the new default once");
+requireText('sbMin: Number(state.uiDefaultsVersion || 0) >= 1 ? state.sbMin === true : true', "Legacy users receive a minimized sidebar as the new default once");
+requireText('uiDefaultsVersion: 1', "The default migration is recorded so later manual preferences persist");
+requireText('if (!state.theme) { state.theme = "dark"; save(); }', "First-run theme fallback is dark");
+
 requireText('class="ask-send" id="homeAskSend"', "Home composer uses the same circular send control as Ask Einstein");
 requireText('M12 19V5M5 12l7-7 7 7', "Home send control uses the upward arrow treatment");
 forbidText('id="syncLabel"', "Home live/offline status label is removed");
