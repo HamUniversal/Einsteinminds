@@ -15,8 +15,8 @@ const assetDenyRule = "RewriteRule ^(?:assets|assets\\.[0-9]+|einsteinminds-groq
 const mascotPngAllowAt = htaccess.indexOf(mascotPngAllowRule);
 const mascotWebpAllowAt = htaccess.indexOf(mascotWebpAllowRule);
 const assetDenyAt = htaccess.indexOf(assetDenyRule);
-const logoAllowRule = "RewriteRule ^assets/mascots/einsteinminds logo (?:black|white)\\.png$ - [L,NC]";
-const faviconAllowRule = "RewriteRule ^assets/mascots/einsteinminds favicon\\.jpeg$ - [L,NC]";
+const logoAllowRule = "RewriteRule ^assets/mascots/einsteinminds\\x20logo\\x20(?:black|white)\\.png$ - [L,NC]";
+const faviconAllowRule = "RewriteRule ^assets/mascots/einsteinminds\\x20favicon\\.jpeg$ - [L,NC]";
 const logoAllowAt = htaccess.indexOf(logoAllowRule);
 const faviconAllowAt = htaccess.indexOf(faviconAllowRule);
 check(
