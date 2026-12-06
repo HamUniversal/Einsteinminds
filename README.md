@@ -6,13 +6,13 @@
 **Repository:** https://github.com/HamUniversal/Einsteinminds  
 **Production branch:** `main`
 
-This repository is the source of truth for the production Einstein Minds application. The production app is the current single-page dashboard at the repository root (`index.html)); the older workspace remains separately preserved at `/classic/`.
+This repository is the source of truth for the production Einstein Minds application. The production app is the current single-page dashboard at the repository root (`index.html`); the older workspace remains separately preserved at `/classic/`.
 
 ## Current production baseline
 
 - Application package version: `5.0.0` (`package.json`).
-- Latest verified production application release before this candidate: master UI upgrade, merge commit `0bc33cc373fd7c5a42fbf46751ef46b21b44c882` (7 December 2026).
-- Hostinger's last verified production deployment was completed from `main` at `0bc33cc373fd7c5a42fbf46751ef46b21b44c882`; the build completed and the application restarted successfully on 7 December 2026.
+- Latest verified production application release: master Home, Ask, Focus and Settings upgrade, PR #61, merge commit `17988b03259e857320bdf480cf03f0de49bc4fc2` (7 December 2026 local release date; 6 December 2026 UTC).
+- Hostinger's latest verified production deployment completed from `main` at `17988b03259e857320bdf480cf03f0de49bc4fc2`. Build `01a24ce3-fe02-733a-9a57-24db5a082885` completed and the Node.js 22 application restarted successfully at `2026-12-06 19:45:50 UTC`.
 - Hostinger Git auto-deployment is enabled. A reviewed merge to `main` is therefore a production deployment event.
 - Hostinger website runtime: Node.js 22, website type `other`; the repository root contains the application entry document, and no custom Node.js entry file or build command is configured.
 - Production Supabase project: `fxxjainrhtdezyzbqynn` (`Einsteinminds`, region `us-west-2`).
@@ -75,8 +75,8 @@ Release notes: [`docs/PRODUCTION_TUTOR_R49_RELEASE_2026-12-05.md`](docs/PRODUCTI
 
 ## Validation and production safeguards
 
-- GitHub Actions run `47379445473` (#257) completed successfully on 5 December 2026; all 31 validation steps passed.
-- Validation covers release-file presence, root/classic JavaScript syntax, Tutor policy checks, mascot assets, R42 client-side disabled-state guards, isolated PostgreSQL/RLS fixtures and local Supabase Auth/JWT/Edge Function integration.
+- GitHub Actions release workflow run `47693387225` (workflow run 283) completed successfully for production commit `17988b03259e857320bdf480cf03f0de49bc4fc2` on 6 December 2026 UTC.
+- The completed validation job passed release-file and JavaScript checks, Home/Ask/Settings/Focus and 14-locale UI assertions, mascot checks, Tutor R37–R41 checks, R42 guard/evidence tests, PostgreSQL 17/RLS/privilege fixtures and isolated local Supabase Auth/JWT/Edge Function integration.
 - The production frontend keeps `EM_R42_LEARNING_RECORDS_ENABLED = false`. Do not represent durable R42 learner evidence or consent records as enabled in production.
 - No production database schema change was part of the R43–R49 application release.
 - Staging PR #42 remains a separate draft R42 preview. Do not merge it as a production bundle or use it as the source of the live homepage.
