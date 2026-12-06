@@ -9,6 +9,7 @@ function check(condition, message) {
 
 const html = fs.readFileSync("index.html", "utf8");
 const htaccess = fs.readFileSync(".htaccess", "utf8");
+const favicon = fs.readFileSync("favicon.svg", "utf8");
 const mascotPngAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.png$ - [L,NC]";
 const mascotWebpAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.webp$ - [L]";
 const assetDenyRule = "RewriteRule ^(?:assets|assets\\.[0-9]+|einsteinminds-groq-ask-hostinger";
@@ -28,6 +29,10 @@ check(
   "The assets directory remains denied except for the exact mascot, theme-logo and favicon files",
 );
 check(htaccess.includes("RewriteRule ^assets/(?:einstein|mira)") && htaccess.includes("RewriteRule ^assets/einsteinminds"), "Root assets folder supports exact mascot, logo and favicon paths as a fallback");
+check(favicon.includes('<clipPath id="round"><circle cx="32" cy="32" r="31.5"/></clipPath>')
+  && favicon.includes('/assets/mascots/einsteinminds%20favicon.jpeg')
+  && favicon.includes('/assets/einsteinminds%20favicon.jpeg'),
+  "Round favicon SVG uses the supplied JPEG with both supported upload-folder fallbacks");
 const expected = ["en", "es", "zh", "fr", "de", "it", "pt", "ru", "tr", "ar", "ko", "ja", "hi", "sw"];
 const sequenceMatch = html.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
 check(!!sequenceMatch, "Greeting rotation promotes Simplified Chinese into slot three and preserves remaining locale order");
