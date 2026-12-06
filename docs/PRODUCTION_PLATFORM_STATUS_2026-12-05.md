@@ -5,15 +5,15 @@ This record describes the 5 December 2026 production audit baseline and records 
 ## Current baseline
 
 - Application package: `5.0.0`.
-- Production application source baseline: `a724b1a` (Tutor R43–R49 release).
-- Hostinger deployment was completed from `main`; the owner confirmed the live site loaded successfully.
+- Production application source baseline: `0bc33cc373fd7c5a42fbf46751ef46b21b44c882` (master UI upgrade, 7 December 2026).
+- Hostinger build completed and the application restarted successfully from `main` at this commit. This is the current production baseline for the separate 7 December release candidate.
 - Production Supabase project: `fxxjainrhtdezyzbqynn` (`us-west-2`).
 - Current production backend Agent: `agent` v64 and `agent-tutor-preview` v52; both active, source-matched and JWT verification enabled at the R49 baseline.
 - Production R42 learning-record feature flag: `EM_R42_LEARNING_RECORDS_ENABLED = false`.
 
 ## Confirmed capabilities
 
-- Ten primary dashboard routes: Home, Explore, Games, Ask, Portfolio, Discover Me, Assessment, Focus, Pricing and Settings.
+- Ten primary dashboard routes: Home, Explore, Ask, Games, Portfolio, Discover Me, Assessment, Focus, Pricing and Settings.
 - Explore includes 24 knowledge domains.
 - The locale selector includes 14 languages. Translation coverage differs by feature.
 - Ask Einstein supports general question-answering and specialist task modes; Einstein Tutor adds structured, adaptive teaching behavior.
@@ -25,13 +25,11 @@ This record describes the 5 December 2026 production audit baseline and records 
 
 ### Document attachments in Ask Einstein
 
-The root Ask page supports PDF, DOCX, TXT, Markdown and HTML attachments. Text is extracted in the browser and sent with the learner's prompt; the original file is not uploaded. Limits: 15 MB per file, PDF up to 40 pages, and extracted text capped at 26,000 characters. Scanned/image-only PDFs need OCR, which is not available. The attachment is held temporarily in page memory, is not added to the saved conversation transcript, and is cleared when leaving Ask, switching conversations or removing the file.
-
-Settings data import and owner-only transcript backup import remain separate features. The preserved `/classic/` workspace also has a legacy attachment feature, but is not the source of the root Ask implementation.
+The root Ask composer is text-only. Its attachment button, file input, extraction dependencies, status row and frontend extraction pipeline have been removed from the current production release candidate. The server Agent retains its bounded document-context compatibility for future approved use, but the root UI does not expose document attachment. Settings data import and owner-only transcript backup import remain separate features. The preserved `/classic/` workspace remains separate and is not the source of the root Ask implementation.
 
 ### Translation
 
-The Settings translation feature uses the built-in 14-language dictionary for fixed interface strings. It does not automatically translate all dynamic page content, live directory entries or learner-authored material. Ask Einstein can translate text a user explicitly enters into a conversation, using the configured AI service and existing usage limits. Full application-wide dynamic translation remains a separate provider integration requiring explicit cost and privacy approval.
+The root interface has a built-in dictionary with 948+ fixed UI keys across the 14 supported locales. Dynamic page content, live directory entries and learner-authored material are not automatically translated. Ask Einstein can handle an explicitly requested translation in a conversation using the existing server-managed AI service and normal Ask usage limits. Full application-wide dynamic translation is not enabled in this release candidate. Current provider research found no safely activatable option that can be guaranteed free: DeepL API Free is no longer available to new subscribers; Google Cloud Translation's first 500,000 characters/month are a credit, with charges beyond the allowance; self-hosting LibreTranslate would require an additional Python/Gunicorn or Docker service and its currently published model catalogue does not establish complete bidirectional coverage across all 14 Einstein Minds locales. No new provider or paid service has been activated.
 
 ### Learning evidence
 
@@ -50,6 +48,10 @@ The repository's production `.htaccess` contains several response-header rules b
 - `DEPLOYMENT-HOSTINGER.md` documents the active Node.js 22 / connected GitHub / automatic deployment setup.
 - `SECURITY.md` describes the actual Hostinger and Supabase deployment model and does not claim that Netlify headers are active.
 
-## Review before future implementation
+## 7 December release-candidate implementation note
 
-Any future Ask attachment or full-document translation implementation should be designed as a separate feature, with file-type and size limits, safe text extraction, clear privacy notices, accessibility checks, and regression tests. Do not imply that a feature exists because a legacy route or a data-import control accepts a similar file type.
+This release candidate updates Home, Ask Einstein, Focus/Wellbeing, Settings, the primary sidebar order, notification preferences, mascot controls, 14-language labels and release validation. It does not change account/authentication services, billing, quotas, database schemas, Edge Functions or production R42 state.
+
+The candidate branch has not been merged or deployed. Its PR and CI result must be recorded separately from the deployed production baseline above.
+
+Full dynamic translation remains blocked on an approved provider and enforceable usage/cost boundary. Do not activate Google Cloud billing, subscribe to a paid DeepL plan or add an external hosted translation service without explicit approval. A self-hosted service must first be proven compatible with the actual Hostinger Node.js web-app runtime and memory budget, then verified against all 14 locale pairs and the application's privacy requirements.

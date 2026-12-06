@@ -11,8 +11,8 @@ This repository is the source of truth for the production Einstein Minds applica
 ## Current production baseline
 
 - Application package version: `5.0.0` (`package.json`).
-- Latest application release before this documentation reconciliation: Tutor R43–R49, source commit `a724b1a` (4 December 2026).
-- Hostinger's last verified production deployment was completed from `main` at `a724b1a`; the owner confirmed that the live site loaded successfully on 5 December 2026.
+- Latest verified production application release before this candidate: master UI upgrade, merge commit `0bc33cc373fd7c5a42fbf46751ef46b21b44c882` (7 December 2026).
+- Hostinger's last verified production deployment was completed from `main` at `0bc33cc373fd7c5a42fbf46751ef46b21b44c882`; the build completed and the application restarted successfully on 7 December 2026.
 - Hostinger Git auto-deployment is enabled. A reviewed merge to `main` is therefore a production deployment event.
 - Hostinger website runtime: Node.js 22, website type `other`; the repository root contains the application entry document, and no custom Node.js entry file or build command is configured.
 - Production Supabase project: `fxxjainrhtdezyzbqynn` (`Einsteinminds`, region `us-west-2`).
@@ -40,7 +40,7 @@ Ask Einstein supports general questions, explanation, research, writing, creatio
 
 The root Ask composer is text-only. Its attachment button, input, extraction libraries and frontend attachment pipeline have been removed. The server Agent retains bounded document-context compatibility for future approved use; the current root Ask UI does not expose it.
 
-Portfolio includes goals, journal and progress-oriented views, with some functionality dependent on account or plan state. Settings includes account, appearance, language, data, about and owner-only administration/backup controls.
+Portfolio includes goals, journal and progress-oriented views, with some functionality dependent on account or plan state. Focus and Wellbeing share a responsive two-column workspace on desktop. Settings includes account, appearance, notifications, language, data, Review Queue for administrators, About immediately after the queue, and owner-only administration/backup controls.
 
 ## Production backend snapshot
 
