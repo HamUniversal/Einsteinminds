@@ -56,6 +56,8 @@ requireText('id="askNewThread"', "New conversation control exists");
 requireText('function askDeleteThread(id)', "History conversations can be deleted independently");
 requireText('ask.deleteConfirm', "History deletion asks for confirmation");
 requireText('function askSwitchThread(id)', "History opens selected conversation");
+requireText('if (newThread) {\n    newThread.disabled = askRequestBusy;', "New Conversation is disabled during an in-flight Ask request");
+requireText('if (askRequestBusy) {\n      toast(t("ask.waitForResponse"), "info");', "New Conversation action has a defensive in-flight request guard");
 requireText('state.tutor = target.tutor', "Conversation switch restores Tutor state");
 requireText('function askOpenChatWorkspace()', "Chat has distinct conversation switching");
 requireText('$("#askWorkspaceTutor").addEventListener("click", () => {', "Tutor tab has a direct interactive entry-point handler");

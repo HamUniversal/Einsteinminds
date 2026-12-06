@@ -1118,6 +1118,7 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 .ask-tab-icon{display:inline-block;width:.42rem;height:.42rem;border-radius:50%;background:currentColor;opacity:.7}
 .ask-new-thread{display:inline-flex;align-items:center;justify-content:center;gap:.38rem;min-height:2.1rem;padding:.36rem .75rem;border-radius:var(--r-pill);background:var(--accent);color:#fff;font-size:.8rem;font-weight:650;white-space:nowrap}
 .ask-new-thread:hover{filter:brightness(1.04)}
+.ask-new-thread:disabled{opacity:.45;cursor:not-allowed;filter:none}
 .ask-chat-view{display:flex;flex:1;flex-direction:column;min-height:0}
 .ask-chat-view[hidden],.ask-history-view[hidden]{display:none!important}
 .ask-history-view{flex:1;min-height:0;overflow:auto;padding:.1rem .1rem .8rem}
@@ -8026,7 +8027,13 @@ function emTutorFunctionForPath(pathname) {
 let askRequestBusy = false;
 function askUpdateSendControl() {
   const send = $("#askSend");
+  const newThread = $("#askNewThread");
   if (send) send.disabled = askRequestBusy;
+  if (newThread) {
+    newThread.disabled = askRequestBusy;
+    newThread.setAttribute("aria-disabled", askRequestBusy ? "true" : "false");
+    newThread.title = askRequestBusy ? t("ask.waitForResponse") : t("ask.newConversation");
+  }
 }
 
 async function sendAsk() {
@@ -14394,6 +14401,10 @@ document.addEventListener("click", e => {
   } else if (button.hasAttribute("data-ask-path-module")) {
     askStartPathModule(button.getAttribute("data-ask-path-module"));
   } else if (button.id === "askNewThread") {
+    if (askRequestBusy) {
+      toast(t("ask.waitForResponse"), "info");
+      return;
+    }
     const thread = askStartNewThread({ title: t("ask.newConversation") });
     go("ask");
     const input = $("#askInput"); if (input) { input.value = ""; input.focus(); }
