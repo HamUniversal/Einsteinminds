@@ -3366,7 +3366,7 @@ function emRestoreParentLocalState(userId, authenticatedUser) {
     if (!raw) return;
     const cached = JSON.parse(raw);
     if (!cached || typeof cached !== "object") return;
-    const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin };
+    const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
     const currentUser = authenticatedUser || state.user;
     state = Object.assign({}, state, cached, prefs);
     state.accounts = {};
@@ -3396,7 +3396,7 @@ function emWorkspacePayload() {
   return copy;
 }
 function emResetGuestState() {
-  const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin };
+  const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
   const guestSaved = Array.isArray(state.guestSaved) ? state.guestSaved.slice(0, 500) : [];
   try { localStorage.removeItem(STORE_KEY); } catch (_) {}
   state = load();

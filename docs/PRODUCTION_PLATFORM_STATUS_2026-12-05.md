@@ -1,6 +1,6 @@
 # Production platform status — 5 December 2026
 
-This record describes the current root application on production `main`. It excludes the K-ID, PayPal and leaked-credential workstreams by design.
+This record describes the 5 December 2026 production audit baseline and records the 7 December 2026 release-candidate scope. It is not evidence that the candidate has deployed to production. It excludes the K-ID, PayPal and leaked-credential workstreams by design.
 
 ## Current baseline
 
@@ -31,7 +31,7 @@ Settings data import and owner-only transcript backup import remain separate fea
 
 ### Translation
 
-The Settings translation feature uses the built-in phrasebook for supported phrases and terms. It does not automatically translate an entire page. For longer text, users can paste text or attach a supported document in Ask Einstein and request a translation; this uses the configured AI service and is subject to service availability and usage limits.
+The Settings translation feature uses the built-in 14-language dictionary for fixed interface strings. It does not automatically translate all dynamic page content, live directory entries or learner-authored material. Ask Einstein can translate text a user explicitly enters into a conversation, using the configured AI service and existing usage limits. Full application-wide dynamic translation remains a separate provider integration requiring explicit cost and privacy approval.
 
 ### Learning evidence
 
