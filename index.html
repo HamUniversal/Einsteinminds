@@ -7048,6 +7048,23 @@ function askSyncActiveThread() {
   askBoundStateRef = state;
   askBoundThreadId = active.id;
 }
+function askOpenChatWorkspace() {
+  if (askRequestBusy) return;
+  if (state.tutor && state.tutor.active) {
+    askSyncActiveThread();
+    const latestChat = state.askThreads
+      .filter(thread => thread && thread.id !== state.activeAskThreadId && !(thread.tutor && thread.tutor.active))
+      .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))[0];
+    if (latestChat) askSwitchThread(latestChat.id);
+    else {
+      askStartNewThread({ title: t("ask.newConversation") });
+      go("ask");
+    }
+    return;
+  }
+  askWorkspaceView = "chat";
+  askRenderWorkspaceView();
+}
 function askRenderWorkspaceView() {
   const history = askWorkspaceView === "history";
   const historyView = $("#askHistoryView"), chatView = $("#askChatView");
@@ -14264,13 +14281,12 @@ $("#btnResync").addEventListener("click", () => { toast(t("explore.syncing"), "r
 $("#homeAskSend").addEventListener("click", askFromHome);
 $("#homeAsk").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); askFromHome(); } });
 $("#askSend").addEventListener("click", sendAsk);
-$("#askWorkspaceChat").addEventListener("click", () => {
-  askWorkspaceView = "chat";
-  askRenderWorkspaceView();
-});
+$("#askWorkspaceChat").addEventListener("click", askOpenChatWorkspace);
 $("#askWorkspaceHistory").addEventListener("click", () => {
+  if (askRequestBusy) return;
+  askSyncActiveThread();
   askWorkspaceView = "history";
-  askRenderWorkspaceView();
+  askRenderThreadControls();
 });
 $("#askWorkspaceTutor").addEventListener("click", () => {
   if (askRequestBusy) return;
