@@ -9,19 +9,23 @@ function check(condition, message) {
 
 const html = fs.readFileSync("index.html", "utf8");
 const htaccess = fs.readFileSync(".htaccess", "utf8");
-const mascotPngAllowRule = "RewriteRule ^assets/mascots/(?:Einstein|Mira)\\.png$ - [L,NC]";
+const mascotPngAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.png$ - [L,NC]";
 const mascotWebpAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.webp$ - [L]";
 const assetDenyRule = "RewriteRule ^(?:assets|assets\\.[0-9]+|einsteinminds-groq-ask-hostinger";
 const mascotPngAllowAt = htaccess.indexOf(mascotPngAllowRule);
 const mascotWebpAllowAt = htaccess.indexOf(mascotWebpAllowRule);
 const assetDenyAt = htaccess.indexOf(assetDenyRule);
+const logoAllowRule = "RewriteRule ^assets/mascots/einsteinminds logo (?:black|white)\\.png$ - [L,NC]";
+const faviconAllowRule = "RewriteRule ^assets/mascots/einsteinminds favicon\\.jpeg$ - [L,NC]";
+const logoAllowAt = htaccess.indexOf(logoAllowRule);
+const faviconAllowAt = htaccess.indexOf(faviconAllowRule);
 check(
-  mascotPngAllowAt >= 0 && mascotWebpAllowAt >= 0 && assetDenyAt > mascotPngAllowAt && assetDenyAt > mascotWebpAllowAt,
-  "The two transparent PNG mascots and legacy WebP fallback are explicitly allowed before the broad assets deny rule",
+  mascotPngAllowAt >= 0 && mascotWebpAllowAt >= 0 && logoAllowAt >= 0 && faviconAllowAt >= 0 && assetDenyAt > mascotPngAllowAt && assetDenyAt > mascotWebpAllowAt && assetDenyAt > logoAllowAt && assetDenyAt > faviconAllowAt,
+  "Both PNG mascots, theme logos, favicon and legacy WebP fallbacks are explicitly allowed before the broad assets deny rule",
 );
 check(
   htaccess.includes("RewriteRule ^(?:assets|assets\\.[0-9]+") && mascotPngAllowAt >= 0 && mascotWebpAllowAt >= 0,
-  "The legacy assets directory stays denied except for the exact Einstein and Mira PNG/WebP mascot files",
+  "The assets directory remains denied except for the exact mascot, theme-logo and favicon files",
 );
 const expected = ["en", "es", "zh", "fr", "de", "it", "pt", "ru", "tr", "ar", "ko", "ja", "hi", "sw"];
 const sequenceMatch = html.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
