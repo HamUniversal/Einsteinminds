@@ -39,6 +39,24 @@ requireText('pause.setAttribute("aria-pressed", homeMascotPaused ? "true" : "fal
 requireText("homeMascotPaused\n    ? '<svg", "Mascot pause/resume icon changes");
 requireText("if (!homeMascotTimer) homeMascotTimer = setTimeout", "Mascot rotation remains single-timer guarded");
 requireText('const HOME_MASCOT_ROTATION_CODES', "Multilingual mascot rotation sequence remains");
+const homeSectionStart = html.indexOf('<section class="page" id="page-home"');
+const homeSectionEnd = html.indexOf('<!-- ---------- EXPLORE', homeSectionStart);
+const homeMarkup = html.slice(homeSectionStart, homeSectionEnd);
+check(homeSectionStart >= 0 && homeSectionEnd > homeSectionStart, "Direct Home route has one bounded page section");
+check(homeMarkup.indexOf('class="home-hero"') < homeMarkup.indexOf('id="homeMascot"') && homeMarkup.indexOf('id="homeMascot"') < homeMarkup.indexOf('class="home-ask-wrap"'), "Home title, mascot and composer appear in the intended vertical order");
+requireText('src="/assets/mascots/einstein.png" width="2048" height="2048"', "Home starts with the original transparent Einstein PNG");
+requireText('class="ask-send" id="homeAskSend"', "Home composer uses the same circular send control as Ask Einstein");
+requireText('M12 19V5M5 12l7-7 7 7', "Home send control uses the upward arrow treatment");
+forbidText('id="syncLabel"', "Home live/offline status label is removed");
+forbidText('id="homeStats"', "Home statistics container beneath the former offline status is removed");
+forbidText('function renderHomeStats()', "Removed Home statistics renderer is not retained as dead UI code");
+requireText('.home-intro-grid{display:flex;flex-direction:column;align-items:center', "Home title, mascot and composer use the centered vertical layout");
+requireText('.home-ask-wrap{width:100%;max-width:46rem', "Home composer is centered below the mascot with a responsive maximum width");
+requireText('.railwrap{width:100%;max-width:64rem;margin:', "Recommended section has a centered bounded width");
+requireText('.rail-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))', "Recommended cards use a balanced responsive grid");
+requireText('const known = ["home","explore"', "Direct #/home URLs remain a recognized route");
+requireText('applyHash();\n  render();', "Initial deep-link route is applied before the first render");
+
 
 forbidText('id="askDocumentFile"', "Root Ask attachment input is removed");
 forbidText('id="askAttach"', "Root Ask attachment button is removed");
