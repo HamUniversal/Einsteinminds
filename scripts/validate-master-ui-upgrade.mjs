@@ -2,6 +2,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
+const favicon = fs.readFileSync("favicon.svg", "utf8");
 const failures = [];
 const passes = [];
 const requireText = (value, label) => (html.includes(value) ? passes : failures).push(label);
@@ -50,7 +51,10 @@ requireText('class="home-tagline">The future of learning is here. Start</div>', 
 requireText('BRAND_LOGO_LIGHT = "/assets/mascots/einsteinminds%20logo%20black.png"', "Light mode uses the uploaded black Einsteinminds logo");
 requireText('BRAND_LOGO_DARK = "/assets/mascots/einsteinminds%20logo%20white.png"', "Dark mode uses the uploaded white Einsteinminds logo");
 requireText('BRAND_FAVICON = "/favicon.svg"', "Circular same-origin SVG is used as the favicon");
-requireText('clipPath id="round"', "Favicon SVG clips the uploaded JPEG into a fully circular shape");
+check(favicon.includes('<clipPath id="round"><circle cx="32" cy="32" r="31.5"/></clipPath>')
+  && favicon.includes('/assets/mascots/einsteinminds%20favicon.jpeg')
+  && favicon.includes('/assets/einsteinminds%20favicon.jpeg'),
+  "Same-origin favicon.svg clips the uploaded JPEG into a full circle and supports both upload folders");
 requireText('["#favSvg", "#favPng", "#favIco", "#appleTouch"]', "Every browser and touch icon uses the circular favicon source");
 requireText('link.setAttribute("type", "image/svg+xml")', "No raw square JPEG favicon can override the circular SVG");
 requireText('html[data-theme="dark"] .home-tagline{color:#fff}', "Home tagline is white in dark mode");
