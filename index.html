@@ -1158,6 +1158,13 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 .focus-wellbeing-hub .wb-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
 @media(max-width:900px){.focus-wellbeing-layout{grid-template-columns:1fr;gap:1.2rem}}
 @media(max-width:540px){.focus-wellbeing-layout{gap:.8rem}.focus-wellbeing-focus .focus-stage{padding-inline:.2rem}}
+
+/* Translucent system dialogs with an accessible solid fallback. */
+.modal{background:var(--bg-raised);border:1px solid var(--hair);box-shadow:0 24px 80px rgba(0,0,0,.18),0 0 0 1px color-mix(in srgb,var(--hair) 35%,transparent)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .modal{background:color-mix(in srgb,var(--bg-raised) 88%,transparent);backdrop-filter:blur(22px) saturate(1.25);-webkit-backdrop-filter:blur(22px) saturate(1.25)}
+  html[data-theme="dark"] .modal{background:color-mix(in srgb,var(--bg-raised) 84%,transparent)}
+}
 </style>
 <meta name="einsteinminds-release" content="5.0.0-production-2026-12-07">
 <!-- EINSTEIN MINDS 5.0.0 production root baseline; classic workspace preserved at /classic/ -->
@@ -1292,7 +1299,7 @@ body.r35-review-mode #r35ReviewNotice{display:block}
     <!-- ---------- ASK ---------- -->
     <section class="page" id="page-ask" data-page="ask">
       <div class="ask-wrap">
-        <div class="ask-workspace-nav" role="tablist" aria-label="Ask Einstein workspace">
+        <div class="ask-workspace-nav" id="askWorkspaceNav" role="tablist" aria-label="Ask Einstein workspace">
           <button class="ask-workspace-tab on" id="askWorkspaceChat" type="button" role="tab" aria-selected="true" aria-controls="askChatView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabChat">Chat</span></button>
           <button class="ask-workspace-tab" id="askWorkspaceTutor" type="button" role="tab" aria-selected="false" aria-controls="askChatView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabTutor">Tutor</span></button>
           <button class="ask-workspace-tab" id="askWorkspaceHistory" type="button" role="tab" aria-selected="false" aria-controls="askHistoryView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabHistory">History</span></button>
@@ -3457,7 +3464,7 @@ async function emApplySession(session, options = {}) {
   try {
     const summary = await emPlatform("summary");    const cloud = summary.workspace && typeof summary.workspace === "object" ? summary.workspace : null;
     if (cloud) {
-      const devicePrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin };
+      const devicePrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
       const merged = Object.assign({}, state, cloud, devicePrefs);
       merged.accounts = {};
       localStorage.setItem(STORE_KEY, JSON.stringify(merged));
@@ -4383,8 +4390,11 @@ function toast(msg, icon, action, actLabel) {
 }
 
 let modalCleanup = null;
+let modalReturnFocus = null;
 let hardModal = false;   /* gate-driven auth — cannot be dismissed by ESC / scrim / ✕ */
 function openModal(opts) {
+  const alreadyOpen = $("#modal").classList.contains("on");
+  if (!alreadyOpen) modalReturnFocus = document.activeElement;
   closeModal(true);
   hardModal = !!opts.hard;
   const m = $("#modal");
@@ -4412,12 +4422,23 @@ function openModal(opts) {
   $("#scrim").classList.add("on"); m.classList.add("on");
   requestAnimationFrame(() => { $("#scrim").classList.add("on"); m.classList.add("on"); });
   if (opts.autofocus !== false) {
-    setTimeout(() => { const f = m.querySelector("input,textarea"); if (f) f.focus(); }, 240);
+    setTimeout(() => {
+      if (!m.classList.contains("on")) return;
+      const preferred = m.querySelector("input:not([disabled]),textarea:not([disabled]),select:not([disabled])");
+      const first = m.querySelector("button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])");
+      const target = preferred || first || m;
+      if (target === m && !m.hasAttribute("tabindex")) m.setAttribute("tabindex", "-1");
+      try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+    }, 100);
   }
   document.addEventListener("keydown", escClose);
   return closeModal;
 }
 function escClose(e) {
+  if (e.key === "Tab" && $("#modal").classList.contains("on") && !hardModal) {
+    trapFocus(e, "#modal");
+    return;
+  }
   if (e.key === "Escape") {
     if (hardModal) return;                       /* hard gate modal: ESC ignored */
     if (gateOpen() || wizardOpen()) return;      /* gate / wizard ignore ESC */
@@ -4434,6 +4455,13 @@ function closeModal(silent) {
   if (!$("#drawer").classList.contains("on") && !$("#palette").classList.contains("on")) $("#scrim").classList.remove("on");
   if (modalCleanup) { try { modalCleanup(); } catch (e) {} modalCleanup = null; }
   document.removeEventListener("keydown", escClose);
+  if (!silent) {
+    const target = modalReturnFocus;
+    modalReturnFocus = null;
+    if (target && target.isConnected && typeof target.focus === "function") {
+      try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+    }
+  }
 }
 $("#modalClose").addEventListener("click", () => { if (!hardModal) closeModal(); });
 
@@ -7097,6 +7125,7 @@ function askRenderWorkspaceView() {
     const selected = askWorkspaceView === view;
     button.classList.toggle("on", selected);
     button.setAttribute("aria-selected", selected ? "true" : "false");
+    button.tabIndex = selected ? 0 : -1;
   });
 }
 function askRenderThreadControls() {
@@ -7119,7 +7148,10 @@ function askRenderThreadControls() {
         const title = el("span", "ask-history-title");
         title.textContent = thread.title || t("ask.newConversation");
         const meta = el("span", "ask-history-meta");
-        meta.textContent = t("ask.messageCount", { count: nfFull((thread.messages || []).length) }) + " · " + dtf(new Date(Number(thread.updatedAt) || Date.now()));
+        const updatedAt = new Date(Number(thread.updatedAt) || Date.now());
+        let updatedLabel = dtf(updatedAt);
+        try { updatedLabel = new Intl.DateTimeFormat(LOCALES[LANG_IDX[LANG]].bcp, { dateStyle: "medium", timeStyle: "short" }).format(updatedAt); } catch (_) {}
+        meta.textContent = t("ask.messageCount", { count: nfFull((thread.messages || []).length) }) + " · " + updatedLabel;
         open.appendChild(title);
         open.appendChild(meta);
         open.addEventListener("click", () => askSwitchThread(thread.id));
@@ -14307,6 +14339,20 @@ $("#homeAskSend").addEventListener("click", askFromHome);
 $("#homeAsk").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); askFromHome(); } });
 $("#askSend").addEventListener("click", sendAsk);
 $("#askWorkspaceChat").addEventListener("click", askOpenChatWorkspace);
+$("#askWorkspaceNav").addEventListener("keydown", event => {
+  const tabs = ["#askWorkspaceChat", "#askWorkspaceTutor", "#askWorkspaceHistory"].map(selector => $(selector)).filter(Boolean);
+  const index = tabs.indexOf(document.activeElement);
+  if (index < 0) return;
+  let next = index;
+  if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+  else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+  else if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = tabs.length - 1;
+  else return;
+  event.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
+});
 $("#askWorkspaceHistory").addEventListener("click", () => {
   if (askRequestBusy) return;
   askSyncActiveThread();
@@ -14387,7 +14433,6 @@ render = function () {
   stopBreathTimer();
   clearAskTimers();
   _render();
-  if (state.route !== "ask") 
   if (state.route !== "home") stopHomeMascotRotation();
   if (state.route === "explore") renderSyncPanel();
   renderQuota("#askQuota"); renderQuota("#homeQuota");
