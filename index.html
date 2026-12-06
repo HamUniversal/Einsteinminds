@@ -1137,6 +1137,18 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 .ask-send:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 40%,transparent);outline-offset:3px}
 .ask-send:disabled{opacity:.42;cursor:not-allowed;transform:none}
 @media(max-width:540px){.ask-workspace-nav{gap:.12rem;padding:.16rem}.ask-workspace-tab{padding:.38rem .52rem;font-size:.76rem;gap:.3rem}.ask-new-thread{padding:.36rem .55rem;font-size:.74rem}.ask-new-thread span{max-width:6.5rem;overflow:hidden;text-overflow:ellipsis}.ask-history-open{padding:.72rem}}
+
+/* 2026-12-07 Focus + Wellbeing layout */
+.focus-wellbeing-layout{display:grid;grid-template-columns:minmax(19rem,1fr) minmax(0,1.12fr);gap:clamp(1.25rem,2.5vw,2.5rem);align-items:start}
+.focus-wellbeing-focus,.focus-wellbeing-hub{min-width:0}
+.focus-wellbeing-focus .focus-stage{padding-top:.6rem}
+.focus-wellbeing-hub>.section-title{margin-top:0!important}
+.focus-wellbeing-hub>.section-title:first-child{margin-top:0!important}
+.focus-wellbeing-hub .wb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.focus-wellbeing-hub .wb-grid>.card{min-width:0}
+.focus-wellbeing-hub .wb-grid .card .card-body,.focus-wellbeing-hub .wb-grid .card p{overflow-wrap:anywhere}
+@media(max-width:980px){.focus-wellbeing-layout{grid-template-columns:minmax(0,1fr);gap:1.25rem}.focus-wellbeing-hub .wb-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}}
+@media(max-width:540px){.focus-wellbeing-layout{gap:1rem}.focus-wellbeing-focus .focus-stage{padding:.75rem .5rem 0}.focus-wellbeing-hub .wb-grid{grid-template-columns:1fr}}
 </style>
 <meta name="einsteinminds-release" content="5.0.0-production-2026-12-07">
 <!-- EINSTEIN MINDS 5.0.0 production root baseline; classic workspace preserved at /classic/ -->
@@ -12152,40 +12164,59 @@ function focusModeLabel() { return focus.mode === "winddown" ? t("wb.winddown") 
 function renderFocus() {
   const host = $("#focusBody"); if (!host) return;
   host.innerHTML = "";
+  const layout = el("div", "focus-wellbeing-layout");
+  const focusColumn = el("section", "focus-wellbeing-focus");
+  focusColumn.setAttribute("aria-label", t("focus.title"));
+  const wellbeingColumn = el("section", "focus-wellbeing-hub");
   const stage = el("div", "focus-stage focus-hero");
   const seg = el("div", "mode-seg");
-  ["focus", "short", "long"].forEach(m => {
-    const b = el("button", focus.mode === m ? "on" : "");
-    b.textContent = m === "focus" ? t("focus.pomodoro") : t("focus." + m);
-    b.addEventListener("click", () => { stopFocus(); focus.mode = m; focus.total = MODES[m]; focus.left = MODES[m]; renderFocus(); });
-    seg.appendChild(b);
+  ["focus", "short", "long"].forEach(mode => {
+    const button = el("button", focus.mode === mode ? "on" : "");
+    button.type = "button";
+    button.textContent = mode === "focus" ? t("focus.pomodoro") : t("focus." + mode);
+    button.setAttribute("aria-pressed", focus.mode === mode ? "true" : "false");
+    button.addEventListener("click", () => {
+      stopFocus();
+      focus.mode = mode;
+      focus.total = MODES[mode];
+      focus.left = MODES[mode];
+      renderFocus();
+    });
+    seg.appendChild(button);
   });
   stage.appendChild(seg);
-  const R = 118, C = 2 * Math.PI * R;
+  const radius = 118, circumference = 2 * Math.PI * radius;
   const ring = el("div", "ring");
-  ring.innerHTML = '<svg viewBox="0 0 260 260"><circle class="track" cx="130" cy="130" r="' + R + '"/><circle class="bar" id="ringBar" cx="130" cy="130" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
+  ring.innerHTML = '<svg viewBox="0 0 260 260" role="img" aria-label="' + esc(t("focus.timer")) + '"><circle class="track" cx="130" cy="130" r="' + radius + '"/><circle class="bar" id="ringBar" cx="130" cy="130" r="' + radius + '" stroke-dasharray="' + circumference + '" stroke-dashoffset="0"/></svg>' +
     '<div class="ring-center"><div class="timer-read" id="focusRead">25:00</div><div class="micro" id="focusMode">' + esc(focusModeLabel()) + '</div></div>';
   stage.appendChild(ring);
-  const ctr = el("div", "flexrow"); ctr.style.justifyContent = "center";
-  const b1 = el("button", "btn btn-accent btn-lg"); b1.id = "focusToggle"; b1.textContent = t("focus.start");
-  const b2 = el("button", "btn btn-outline"); b2.textContent = t("focus.reset");
-  b2.addEventListener("click", () => { stopFocus(); focus.left = focus.total; paintFocus(); const t2 = $("#focusToggle"); if (t2) t2.textContent = t("focus.start"); });
-  b1.addEventListener("click", () => {
-    if (!isSigned()) { openAuth("signup"); return; }
-    if (focus.running) { stopFocus(); b1.textContent = t("focus.resume"); }
-    else { startFocus(); b1.textContent = t("focus.pause"); }
+  const controls = el("div", "flexrow"); controls.style.justifyContent = "center";
+  const toggle = el("button", "btn btn-accent btn-lg"); toggle.id = "focusToggle"; toggle.type = "button"; toggle.textContent = t("focus.start");
+  const reset = el("button", "btn btn-outline"); reset.type = "button"; reset.textContent = t("focus.reset");
+  reset.addEventListener("click", () => {
+    stopFocus();
+    focus.left = focus.total;
+    paintFocus();
+    const button = $("#focusToggle");
+    if (button) button.textContent = t("focus.start");
   });
-  ctr.appendChild(b1); ctr.appendChild(b2);
-  stage.appendChild(ctr);
-  host.appendChild(stage);
-
-  /* P4 redesign: sessions today as a quiet badge in the hero; all wellbeing
-     tools live in the single hub below (breath opens the real exercise). */
+  toggle.addEventListener("click", () => {
+    if (!isSigned()) { openAuth("signup"); return; }
+    if (focus.running) { stopFocus(); toggle.textContent = t("focus.resume"); }
+    else { startFocus(); toggle.textContent = t("focus.pause"); }
+  });
+  controls.appendChild(toggle); controls.appendChild(reset);
+  stage.appendChild(controls);
+  focusColumn.appendChild(stage);
   const sessions = (state.focus.sessions || {})[todayKey()] || 0;
-  const sc = el("div", "flexrow"); sc.style.cssText = "justify-content:center;margin-top:.9rem";
-  sc.innerHTML = '<span class="badge outline">' + svgIco("clock", 13) + "<span>" + esc(t("focus.sessions")) + ': ' + nfFull(sessions) + "</span></span>";
-  host.appendChild(sc);
-  renderWellbeing(host);
+  const sessionRow = el("div", "flexrow");
+  sessionRow.style.cssText = "justify-content:center;margin-top:.85rem";
+  sessionRow.innerHTML = '<span class="badge outline">' + svgIco("clock", 13) + "<span>" + esc(t("focus.sessions")) + ': ' + nfFull(sessions) + "</span></span>";
+  focusColumn.appendChild(sessionRow);
+  layout.appendChild(focusColumn);
+  layout.appendChild(wellbeingColumn);
+  host.appendChild(layout);
+  renderWellbeing(wellbeingColumn);
   renderHelpBar();
   paintFocus();
 }
