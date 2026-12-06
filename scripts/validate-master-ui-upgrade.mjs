@@ -133,7 +133,7 @@ const missing = addedKeys.filter(key => !Array.isArray(extension[key]) || extens
 check(missing.length === 0 && Object.keys(extension).length === addedKeys.length, "All 19 added notification, Ask and translation labels have complete 14-locale strings");
 const fixedLocaleKeyCount = Object.keys(readDict("STR")).length + Object.keys(readDict("STR2")).length + Object.keys(extension).length;
 console.log("Fixed UI dictionary keys across 14 locales: " + fixedLocaleKeyCount);
-check(fixedLocaleKeyCount > 800, "The release contains more than 800 fixed UI keys across all 14 locales");
+check(fixedLocaleKeyCount === 948, "The release contains exactly 948 fixed UI keys across all 14 locales");
 requireText('document.documentElement.dir = loc.dir', "RTL direction support remains");
 
 for (const item of passes) console.log("PASS  " + item);

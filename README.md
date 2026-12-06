@@ -84,7 +84,7 @@ Release notes: [`docs/PRODUCTION_TUTOR_R49_RELEASE_2026-12-05.md`](docs/PRODUCTI
 ## Known production boundaries
 
 - The root Ask page does not expose a document-attachment control. Do not describe Settings data import, server-side document-context compatibility or owner-only conversation backup import as current Ask upload functionality.
-- The built-in dictionary translates 802 fixed interface keys into all 14 supported locales; it does not automatically translate every live directory item, user-authored text or all dynamic page content. Full application-wide dynamic translation requires a separate provider, cost cap and privacy approval.
+- The built-in dictionary translates 948 fixed interface keys into all 14 supported locales; it does not automatically translate every live directory item, user-authored text or all dynamic page content. Full application-wide dynamic translation requires a separate provider, cost cap and privacy approval.
 - R42 learning-record collection remains explicitly disabled in the production frontend.
 - A Content-Security-Policy is not defined in the repository's active `.htaccess`. The Hostinger deployment must not be described as enforcing a CSP based solely on the repository's Netlify configuration.
 
