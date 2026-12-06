@@ -7057,6 +7057,7 @@ function askRenderWorkspaceView() {
 function askRenderThreadControls() {
   const host = $("#askHistoryList");
   const active = askEnsureThreads();
+  askSyncActiveThread();
   if (host) {
     host.innerHTML = "";
     const list = state.askThreads.slice().sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
@@ -7812,7 +7813,7 @@ function paintTutorStatus() {
   const active = tutor.active === true;
   panel.hidden = !active;
   if (tutorTab) {
-    tutorTab.setAttribute("aria-pressed", active ? "true" : "false");
+    tutorTab.setAttribute("aria-selected", askWorkspaceView === "tutor" ? "true" : "false");
     tutorTab.title = active ? "Einstein Tutor is active for this conversation" : "Open Einstein Tutor";
   }
   const tools = $("#askToolsPanel");
@@ -7976,6 +7977,8 @@ async function sendAsk() {
   if (!unlimitedPrompts() && dailyLeft() <= 0 && bonusLeft() <= 0) { notify("quota"); go("pricing"); return; }
   if (ASK_TUTOR_START.test(q) && !(state.tutor && state.tutor.active)) setAskTutorActive(true, askTutorTopic(q));
   const tutoring = !!(state.tutor && state.tutor.active);
+  if (tutoring) askWorkspaceView = "tutor";
+  askRenderWorkspaceView();
   const pathRequest = tutoring && state.tutor.pathRequest === true;
   const diagnosticRequest = tutoring && state.tutor.diagnosticRequest === true;
   const repairRequest = tutoring && state.tutor.repairRequest === true;
@@ -14229,6 +14232,35 @@ $("#btnResync").addEventListener("click", () => { toast(t("explore.syncing"), "r
 $("#homeAskSend").addEventListener("click", askFromHome);
 $("#homeAsk").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); askFromHome(); } });
 $("#askSend").addEventListener("click", sendAsk);
+$("#askWorkspaceChat").addEventListener("click", () => {
+  askWorkspaceView = "chat";
+  askRenderWorkspaceView();
+});
+$("#askWorkspaceHistory").addEventListener("click", () => {
+  askWorkspaceView = "history";
+  askRenderWorkspaceView();
+});
+$("#askWorkspaceTutor").addEventListener("click", () => {
+  if (askRequestBusy) return;
+  if (state.tutor && state.tutor.active) {
+    askWorkspaceView = "tutor";
+    askRenderWorkspaceView();
+    return;
+  }
+  if (!isSigned()) {
+    openAuth("signin");
+    toast("Sign in to use Einstein Tutor.", "info");
+    return;
+  }
+  askStartNewThread({ tutor: true, title: t("ask.newInteractiveLesson") });
+  askWorkspaceView = "tutor";
+  askRenderWorkspaceView();
+  paintTutorStatus();
+  paintChat();
+  const input = $("#askInput");
+  if (input) input.focus();
+  toast("Einstein Tutor started.", "check");
+});
 $("#askInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAsk(); } });
 $("#askInput").addEventListener("input", function () { this.style.height = "auto"; this.style.height = Math.min(this.scrollHeight, 144) + "px"; });
 // Use one delegated handler so the conversation controls remain live after SPA rerenders.
@@ -14254,7 +14286,10 @@ document.addEventListener("click", e => {
 $("#askTutorEnd").addEventListener("click", () => {
   if (!state.tutor || !state.tutor.active) return;
   setAskTutorActive(false);
-  save(); paintTutorStatus();
+  askWorkspaceView = "chat";
+  save();
+  askRenderWorkspaceView();
+  paintTutorStatus();
   toast(t("ask.tutorEnded"), "info");
 });
 
