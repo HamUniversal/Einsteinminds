@@ -40,10 +40,11 @@ requireText('pause.setAttribute("aria-pressed", homeMascotPaused ? "true" : "fal
 requireText("homeMascotPaused\n    ? '<svg", "Mascot pause/resume icon changes");
 requireText("if (!homeMascotTimer) homeMascotTimer = setTimeout", "Mascot rotation remains single-timer guarded");
 requireText('const HOME_MASCOT_ROTATION_CODES', "Multilingual mascot rotation sequence remains");
-const homeSectionStart = html.indexOf('<section class="page" id="page-home"');
+const homeSectionStart = html.indexOf('<section class="page on" id="page-home"');
 const homeSectionEnd = html.indexOf('<!-- ---------- EXPLORE', homeSectionStart);
 const homeMarkup = html.slice(homeSectionStart, homeSectionEnd);
 check(homeSectionStart >= 0 && homeSectionEnd > homeSectionStart, "Direct Home route has one bounded page section");
+check((html.match(/<section class="page on" id="page-home"/g) || []).length === 1, "Home has exactly one visible static fallback section before boot");
 check(homeMarkup.indexOf('class="hero home-hero"') < homeMarkup.indexOf('id="homeMascot"') && homeMarkup.indexOf('id="homeMascot"') < homeMarkup.indexOf('class="home-ask-wrap"'), "Home title, mascot and composer appear in the intended vertical order");
 requireText('src="/assets/mascots/einstein.png" width="2048" height="2048"', "Home starts with the owner-uploaded transparent Einstein PNG");
 requireText('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";', "Home mascot loader uses the exact case-sensitive uploaded Einstein and Mira filenames");
