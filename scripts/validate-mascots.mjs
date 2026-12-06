@@ -44,8 +44,8 @@ const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(
 check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort()), "Both mascots have localized alternative text for all 14 languages");
 
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
-check(html.includes('src="/assets/mascots/Einstein.png" width="2048" height="2048"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Home image uses the exact uploaded transparent Einstein PNG");
-check(html.includes('const pngFile = asset === "einstein" ? "Einstein.png" : asset === "mira" ? "Mira.png" : "";'), "Mascot loader maps the Einstein and Mira keys to the exact case-sensitive uploaded PNG filenames");
+check(html.includes('src="/assets/mascots/einstein.png" width="2048" height="2048"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Home image uses the exact uploaded transparent Einstein PNG");
+check(html.includes('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";'), "Mascot loader maps the Einstein and Mira keys to the exact case-sensitive uploaded PNG filenames");
 check(html.includes('candidates.push(new URL("/assets/mascots/" + pngFile, location.href).href)') && html.includes('candidates.push(new URL("assets/mascots/" + pngFile, location.href).href)'), "Mascot loader tries root-safe and relative uploaded PNG paths first");
 check(html.includes('candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href)') && html.includes('candidates.push(new URL("assets/mascots/" + asset + ".webp", location.href).href)'), "Existing WebP mascots remain available as a fallback when PNG uploads are absent");
 check(html.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent PNGs are displayed without destructive background processing");
