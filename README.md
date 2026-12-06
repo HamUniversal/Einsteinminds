@@ -21,7 +21,7 @@ The current application release marker in the root HTML is aligned to package ve
 
 ## Production application map
 
-The Home screen presents the title, original transparent green Einstein and orange Mira companions, and the Ask composer as a centered vertical layout. The mascots rotate through the existing 14-language greeting sequence. The centered “Recommended for you” tool cards remain below the composer. Home no longer displays the offline-snapshot banner, live-sync status label or former statistics strip; connection diagnostics remain available on Explore.
+The Home screen presents the title, Einstein and Mira companions, and the Ask composer as a centered vertical layout. The mascot loader prefers the original transparent green Einstein and orange Mira PNGs, with the same-origin WebP images retained as a fallback until those PNGs are uploaded to Hostinger. The mascots rotate through the existing 14-language greeting sequence. The centered “Recommended for you” tool cards remain below the composer. Home no longer displays the offline-snapshot banner, live-sync status label or former statistics strip; connection diagnostics remain available on Explore.
 
 The dashboard's ten primary routes are:
 

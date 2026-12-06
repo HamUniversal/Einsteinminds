@@ -40,8 +40,9 @@ const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(
 check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort()), "Both mascots have localized alternative text for all 14 languages");
 
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
-check(html.includes('src="/assets/mascots/einstein.png" width="2048" height="2048"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Einstein image uses the original transparent 2048px PNG and accessible pause/next controls are present");
-check(html.includes('candidates.push(new URL("/assets/mascots/" + asset + ".png", location.href).href)') && html.includes('candidates.push(new URL("assets/mascots/" + asset + ".png", location.href).href)'), "Mascot loader prefers root-safe and relative transparent PNG paths");
+check(html.includes('src="/assets/mascots/einstein.webp" width="2048" height="2048"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Einstein fallback remains visible while transparent PNG assets are loading");
+check(html.includes('candidates.push(new URL("/assets/mascots/" + asset + ".png", location.href).href)') && html.includes('candidates.push(new URL("assets/mascots/" + asset + ".png", location.href).href)'), "Mascot loader tries root-safe and relative transparent PNG paths first");
+check(html.includes('candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href)') && html.includes('candidates.push(new URL("assets/mascots/" + asset + ".webp", location.href).href)'), "Existing WebP mascots remain available as a fallback when PNG uploads are absent");
 check(html.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent PNGs are displayed without destructive background processing");
 check(html.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && html.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Mascots alternate Einstein first, then Mira");
 check(html.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout(() => {') && html.includes('}, 3000);'), "Greeting slot advances at exactly 3,000 milliseconds");
