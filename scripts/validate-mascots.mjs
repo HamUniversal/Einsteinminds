@@ -9,19 +9,23 @@ function check(condition, message) {
 
 const html = fs.readFileSync("index.html", "utf8");
 const htaccess = fs.readFileSync(".htaccess", "utf8");
-const mascotPngAllowRule = "RewriteRule ^assets/mascots/(?:Einstein|Mira)\\.png$ - [L,NC]";
+const mascotPngAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.png$ - [L,NC]";
 const mascotWebpAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.webp$ - [L]";
 const assetDenyRule = "RewriteRule ^(?:assets|assets\\.[0-9]+|einsteinminds-groq-ask-hostinger";
 const mascotPngAllowAt = htaccess.indexOf(mascotPngAllowRule);
 const mascotWebpAllowAt = htaccess.indexOf(mascotWebpAllowRule);
 const assetDenyAt = htaccess.indexOf(assetDenyRule);
+const logoAllowRule = "RewriteRule ^assets/mascots/einsteinminds\\x20logo\\x20(?:black|white)\\.png$ - [L,NC]";
+const faviconAllowRule = "RewriteRule ^assets/mascots/einsteinminds\\x20favicon\\.jpeg$ - [L,NC]";
+const logoAllowAt = htaccess.indexOf(logoAllowRule);
+const faviconAllowAt = htaccess.indexOf(faviconAllowRule);
 check(
-  mascotPngAllowAt >= 0 && mascotWebpAllowAt >= 0 && assetDenyAt > mascotPngAllowAt && assetDenyAt > mascotWebpAllowAt,
-  "The two transparent PNG mascots and legacy WebP fallback are explicitly allowed before the broad assets deny rule",
+  mascotPngAllowAt >= 0 && mascotWebpAllowAt >= 0 && logoAllowAt >= 0 && faviconAllowAt >= 0 && assetDenyAt > mascotPngAllowAt && assetDenyAt > mascotWebpAllowAt && assetDenyAt > logoAllowAt && assetDenyAt > faviconAllowAt,
+  "Both PNG mascots, theme logos, favicon and legacy WebP fallbacks are explicitly allowed before the broad assets deny rule",
 );
 check(
   htaccess.includes("RewriteRule ^(?:assets|assets\\.[0-9]+") && mascotPngAllowAt >= 0 && mascotWebpAllowAt >= 0,
-  "The legacy assets directory stays denied except for the exact Einstein and Mira PNG/WebP mascot files",
+  "The assets directory remains denied except for the exact mascot, theme-logo and favicon files",
 );
 const expected = ["en", "es", "zh", "fr", "de", "it", "pt", "ru", "tr", "ar", "ko", "ja", "hi", "sw"];
 const sequenceMatch = html.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
@@ -40,8 +44,8 @@ const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(
 check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort()), "Both mascots have localized alternative text for all 14 languages");
 
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
-check(html.includes('src="/assets/mascots/Einstein.png" width="2048" height="2048"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Home image uses the exact uploaded transparent Einstein PNG");
-check(html.includes('const pngFile = asset === "einstein" ? "Einstein.png" : asset === "mira" ? "Mira.png" : "";'), "Mascot loader maps the Einstein and Mira keys to the exact case-sensitive uploaded PNG filenames");
+check(html.includes('src="/assets/mascots/einstein.png" width="2048" height="2048"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Home image uses the exact uploaded transparent Einstein PNG");
+check(html.includes('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";'), "Mascot loader maps the Einstein and Mira keys to the exact case-sensitive uploaded PNG filenames");
 check(html.includes('candidates.push(new URL("/assets/mascots/" + pngFile, location.href).href)') && html.includes('candidates.push(new URL("assets/mascots/" + pngFile, location.href).href)'), "Mascot loader tries root-safe and relative uploaded PNG paths first");
 check(html.includes('candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href)') && html.includes('candidates.push(new URL("assets/mascots/" + asset + ".webp", location.href).href)'), "Existing WebP mascots remain available as a fallback when PNG uploads are absent");
 check(html.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent PNGs are displayed without destructive background processing");
