@@ -49,8 +49,8 @@ requireText('const pngFile = asset === "einstein" ? "einstein.png" : asset === "
 requireText('class="home-tagline">The future of learning is here. Start</div>', "The requested Home tagline appears immediately above the mascot");
 requireText('BRAND_LOGO_LIGHT = "/assets/mascots/einsteinminds%20logo%20black.png"', "Light mode uses the uploaded black Einsteinminds logo");
 requireText('BRAND_LOGO_DARK = "/assets/mascots/einsteinminds%20logo%20white.png"', "Dark mode uses the uploaded white Einsteinminds logo");
-requireText('BRAND_FAVICON = "/assets/mascots/einsteinminds%20favicon.jpeg"', "Uploaded JPEG is the favicon source");
-requireText('clipPath id="round"', "Favicon is clipped to a fully circular shape");
+requireText('BRAND_FAVICON = "/favicon.svg"', "Circular same-origin SVG is used as the favicon");
+requireText('clipPath id="round"', "Favicon SVG clips the uploaded JPEG into a fully circular shape");
 requireText('["#favSvg", "#favPng", "#favIco", "#appleTouch"]', "Every browser and touch icon uses the circular favicon source");
 requireText('link.setAttribute("type", "image/svg+xml")', "No raw square JPEG favicon can override the circular SVG");
 requireText('html[data-theme="dark"] .home-tagline{color:#fff}', "Home tagline is white in dark mode");
