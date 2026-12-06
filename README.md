@@ -1,6 +1,6 @@
 # Einstein Minds — production source and operations record
 
-**Last reconciled:** 5 December 2026  
+**Last reconciled:** 7 December 2026  
 **Production:** https://einsteinminds.com/  
 **www:** https://www.einsteinminds.com/  
 **Repository:** https://github.com/HamUniversal/Einsteinminds  
@@ -11,8 +11,8 @@ This repository is the source of truth for the production Einstein Minds applica
 ## Current production baseline
 
 - Application package version: `5.0.0` (`package.json`).
-- Latest application release before this documentation reconciliation: Tutor R43–R49, source commit `a724b1a` (4 December 2026).
-- Hostinger's last verified production deployment was completed from `main` at `a724b1a`; the owner confirmed that the live site loaded successfully on 5 December 2026.
+- Latest verified production application release before this candidate: master UI upgrade, merge commit `0bc33cc373fd7c5a42fbf46751ef46b21b44c882` (7 December 2026).
+- Hostinger's last verified production deployment was completed from `main` at `0bc33cc373fd7c5a42fbf46751ef46b21b44c882`; the build completed and the application restarted successfully on 7 December 2026.
 - Hostinger Git auto-deployment is enabled. A reviewed merge to `main` is therefore a production deployment event.
 - Hostinger website runtime: Node.js 22, website type `other`; the repository root contains the application entry document, and no custom Node.js entry file or build command is configured.
 - Production Supabase project: `fxxjainrhtdezyzbqynn` (`Einsteinminds`, region `us-west-2`).
@@ -25,8 +25,8 @@ The dashboard's ten primary routes are:
 
 1. Home
 2. Explore
-3. Games
-4. Ask
+3. Ask
+4. Games
 5. Portfolio
 6. Discover Me
 7. Assessment
@@ -34,13 +34,13 @@ The dashboard's ten primary routes are:
 9. Pricing
 10. Settings
 
-Explore contains 24 knowledge domains. The interface has 14 locale options; the availability and depth of translation depend on the feature. Settings uses a built-in phrasebook for supported terms and phrases. Ask Einstein can translate pasted text or supported document attachments using the configured AI service; whole-page translation is not automatic.
+Explore contains 24 knowledge domains. The interface has 14 locale options; the availability and depth of translation depend on the feature. The interface includes a built-in 14-language dictionary covering 949 fixed UI keys. Translation depth still varies by content type; full dynamic page translation is not enabled. Ask Einstein's existing translation task can translate text entered into a conversation, subject to the configured AI service and usage limits.
 
 Ask Einstein supports general questions, explanation, research, writing, creation, analysis, coding, mathematics, teaching, translation, debate and summarization. Einstein Tutor applies the active tutoring rules and uses the authenticated production Agent function.
 
-Ask Einstein also accepts PDF, DOCX, TXT, Markdown and HTML documents in the root dashboard. Text is extracted in the browser and sent with the learner's prompt; the original file is not uploaded. The current limits are 15 MB per file, 40 PDF pages and 26,000 extracted characters. Scanned/image-only PDFs need OCR, which is not available. Document attachments are temporary to the active Ask conversation and are cleared when leaving Ask or switching conversations.
+The root Ask composer is text-only. Its attachment button, input, extraction libraries and frontend attachment pipeline have been removed. The server Agent retains bounded document-context compatibility for future approved use; the current root Ask UI does not expose it.
 
-Portfolio includes goals, journal and progress-oriented views, with some functionality dependent on account or plan state. Settings includes account, appearance, language, data, about and owner-only administration/backup controls.
+Portfolio includes goals, journal and progress-oriented views, with some functionality dependent on account or plan state. Focus and Wellbeing share a responsive two-column workspace on desktop. Settings includes account, appearance, notifications, language, data, Review Queue for administrators, About immediately after the queue, and owner-only administration/backup controls.
 
 ## Production backend snapshot
 
@@ -83,8 +83,8 @@ Release notes: [`docs/PRODUCTION_TUTOR_R49_RELEASE_2026-12-05.md`](docs/PRODUCTI
 
 ## Known production boundaries
 
-- The root Ask page does not currently expose a document-attachment control. Do not describe Settings data import or owner-only conversation backup import as Ask document upload.
-- Settings translation is phrasebook-based; it does not perform automatic full-page or document translation. Ask Einstein can be prompted to translate text pasted into the chat.
+- The root Ask page does not expose a document-attachment control. Do not describe Settings data import, server-side document-context compatibility or owner-only conversation backup import as current Ask upload functionality.
+- The built-in dictionary translates 949 fixed interface keys into all 14 supported locales; it does not automatically translate every live directory item, user-authored text or all dynamic page content. Full application-wide dynamic translation requires a separate provider, cost cap and privacy approval.
 - R42 learning-record collection remains explicitly disabled in the production frontend.
 - A Content-Security-Policy is not defined in the repository's active `.htaccess`. The Hostinger deployment must not be described as enforcing a CSP based solely on the repository's Netlify configuration.
 

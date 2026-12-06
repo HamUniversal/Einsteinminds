@@ -10,7 +10,7 @@
 <!-- SF typography: local() SF Pro faces plus the system stack (no third-party font hosts,
      no network font requests, zero console errors). -->
 <meta name="theme-color" content="#FFFFFF" id="metaTheme">
-<meta name="einsteinminds-root-release" content="5.0.0-production-2026-12-05">
+<meta name="einsteinminds-root-release" content="5.0.0-production-2026-12-07">
 <meta name="einsteinminds-legacy-tutor-display-sanitizer" content="enabled">
 <link rel="canonical" href="https://einsteinminds.com/">
 <meta property="og:site_name" content="Einsteinminds">
@@ -395,9 +395,7 @@ html[dir="rtl"] .drawer{transform:translateX(-101%)}
    11. Ask Einstein
    ========================================================================== */
 .ask-wrap{display:flex;flex-direction:column;height:calc(100dvh - 6rem);min-height:24rem}
-.ask-thread-tools{display:flex;align-items:center;gap:.55rem;flex:none;margin:0 0 .65rem;min-width:0}.ask-file-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-.ask-thread-tools label{font-size:.76rem;font-weight:650;color:var(--ink-3);white-space:nowrap}
-.ask-thread-tools select{min-width:0;max-width:min(28rem,60%);height:2.15rem;flex:1;border:1px solid var(--hair);border-radius:var(--r-ctrl);background:var(--elev-1);color:var(--ink);padding:0 .65rem;font:inherit;font-size:.82rem}
+
 .ask-log{flex:1;overflow-y:auto;padding:.4rem .2rem 1.2rem;display:flex;flex-direction:column;gap:1.1rem}
 .msg{display:flex;gap:.8rem;max-width:52rem}
 .msg .m-av{width:2rem;height:2rem;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--elev-2);overflow:hidden}
@@ -479,11 +477,11 @@ html[data-theme="dark"] .src-chip{background:var(--elev-2);box-shadow:none}
 .ask-markdown table{border-collapse:collapse;width:100%;font-size:.86em}
 .ask-markdown th,.ask-markdown td{padding:.42rem .55rem;border:1px solid var(--hair);text-align:start;vertical-align:top}
 .ask-markdown th{font-weight:650;background:var(--elev-2)}
-@media(max-width:520px){.ask-thread-tools{gap:.35rem;flex-wrap:wrap}.ask-thread-tools label{width:100%}.ask-thread-tools select{max-width:none;flex:1 1 100%}.ask-thread-tools #askNewThread{flex:none}.ask-tutor-status{align-items:flex-start}.ask-tutor-status .btn{white-space:nowrap}.ask-tutor-hint{display:none!important}#askTutorStart{font-size:.72rem;padding-inline:.55rem}}
+@media(max-width:520px){.ask-tutor-status{align-items:flex-start}.ask-tutor-status .btn{white-space:nowrap}.ask-tutor-hint{display:none!important}}
 .composer{flex:none;border-radius:var(--r-modal);background:var(--elev-1);padding:.75rem;display:flex;flex-direction:column;gap:.55rem}
 .composer textarea{width:100%;border:0;background:transparent;resize:none;font-size:.96rem;line-height:1.5;min-height:2.6rem;max-height:9rem;padding:.3rem .4rem}
 .composer-bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
-.ask-document-row{display:flex;align-items:flex-start;gap:.65rem;padding:.2rem .35rem;font-size:.76rem;color:var(--ink-2);line-height:1.45;min-width:0}.ask-document-row[hidden]{display:none}.ask-document-status{flex:1;min-width:0;overflow-wrap:anywhere}.ask-document-remove{flex:none;font-size:.74rem;color:var(--ink-3);text-decoration:underline;text-underline-offset:2px}.ask-document-note{display:block;margin-top:.15rem;color:var(--ink-3);font-size:.72rem}.ask-document-row button:disabled{opacity:.45;cursor:not-allowed}
+
 .quota-chip{display:inline-flex;align-items:center;gap:.35rem;height:1.75rem;padding:0 .7rem;border-radius:var(--r-pill);background:var(--elev-2);font-size:.76rem;font-weight:600;color:var(--ink-2);white-space:nowrap}
 .quota-chip.low{background:var(--warn-soft);color:var(--warn)}
 .quota-chip.out{background:var(--bad-soft);color:var(--bad)}
@@ -1013,10 +1011,8 @@ html[data-sb="min"] .sb-toggle span{display:none}
 .ask-tools-grid>.ask-mastery-panel{margin:0;min-width:0;align-self:start}
 .ask-tools-grid>.ask-mastery-panel[open]{grid-column:1/-1}
 .ask-tools-grid .ask-mastery-content{max-height:13rem;overflow:auto}
-#askTutorStart{border:1px solid rgba(90,98,110,.24);transition:background .18s ease,color .18s ease,border-color .18s ease}
-#askTutorStart.ask-tutor-on{background:#4b5058!important;color:#fff!important;border-color:#4b5058!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 8px rgba(16,20,28,.14)}
-#askTutorStart.ask-tutor-on:hover{background:#3e434b!important}
-#askTutorStart:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.ask-workspace-tab{border:1px solid transparent;transition:background .18s ease,color .18s ease,border-color .18s ease}
+.ask-workspace-tab:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .bc{position:relative;width:10.6rem;height:10.6rem;border-radius:50%;isolation:isolate;display:grid;place-items:center;margin:1.2rem auto 1.15rem;text-align:center;transform:scale(1);transition:transform 1s cubic-bezier(.4,0,.2,1);background:radial-gradient(circle at 36% 29%,rgba(255,255,255,.98) 0%,rgba(236,242,248,.94) 17%,rgba(202,215,230,.9) 44%,rgba(165,185,207,.84) 70%,rgba(142,162,187,.72) 100%);box-shadow:0 16px 44px rgba(50,72,98,.16),inset 0 1px 2px rgba(255,255,255,.88),inset 0 -10px 24px rgba(67,91,119,.13)}
 .bc:before{content:"";position:absolute;inset:-.8rem;border-radius:50%;z-index:-1;background:radial-gradient(circle,rgba(153,181,210,.24) 0%,rgba(153,181,210,.11) 52%,transparent 74%);filter:blur(2px);transition:opacity 1s ease,transform 1s ease}
 .bc:after{content:"";position:absolute;inset:.45rem;border-radius:50%;border:1px solid rgba(255,255,255,.68);box-shadow:inset 0 0 22px rgba(255,255,255,.42),0 0 0 1px rgba(92,117,146,.12);pointer-events:none}
@@ -1038,7 +1034,7 @@ html[data-theme="dark"] .bc{background:radial-gradient(circle at 36% 29%,rgba(74
 .legal-placeholder{font-weight:650;color:var(--bad)}
 .backup-note{font-size:.82rem;line-height:1.55;color:var(--ink-2)}
 @media(max-width:700px){.ask-tools-grid{grid-template-columns:minmax(0,1fr);max-height:30vh}.ask-tools-grid>.ask-mastery-panel[open]{grid-column:auto}.ask-tools-caption{font-size:.66rem}.bc{width:9.8rem;height:9.8rem}}
-@media(prefers-reduced-motion:reduce){.bc,.bc:before,.bc:after,#askTutorStart{transition:none!important;animation:none!important}.bc.phase-in:before,.bc.phase-out:before{transform:none!important;opacity:.8!important}.ask-tools-panel>summary{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){.bc,.bc:before,.bc:after,{transition:none!important;animation:none!important}.bc.phase-in:before,.bc.phase-out:before{transform:none!important;opacity:.8!important}.ask-tools-panel>summary{scroll-behavior:auto}}
 
 
 
@@ -1094,7 +1090,7 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 /* Einstein & Mira home companions — focused, responsive enhancement. */
 .home-intro-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(18rem,.9fr);gap:clamp(1.25rem,2.5vw,2.5rem);align-items:center;width:100%;min-width:0}
 .home-intro-grid>.hero{max-width:none;min-width:0}
-.home-mascot{width:100%;max-width:31rem;justify-self:end;display:flex;flex-direction:column;align-items:center;gap:.72rem;min-width:0;padding:0 0 .75rem;transform:translateY(clamp(1.3rem,3.4vh,2.4rem))}
+.home-mascot{width:100%;max-width:31rem;justify-self:end;display:flex;flex-direction:column;align-items:center;gap:.72rem;min-width:0;padding:0 0 .75rem;transform:none}
 .home-mascot-stage{width:100%;aspect-ratio:1/1;max-height:34rem;background:transparent;border-radius:0;overflow:visible;box-shadow:none}
 .home-mascot-stage img{display:block;width:100%;height:100%;object-fit:contain;opacity:1;transform:scale(1);transition:opacity 180ms ease,transform 180ms ease}
 .home-mascot-stage img.is-changing{opacity:.35;transform:scale(.99)}
@@ -1110,10 +1106,66 @@ body.r35-review-mode #r35ReviewNotice{display:block}
 @media(max-width:520px){.home-intro-grid{gap:.55rem}.home-mascot{max-width:min(100%,22rem);padding-bottom:.4rem;transform:translateY(.7rem)}.home-mascot-stage{border-radius:0}.home-mascot-greeting{min-height:0;padding:0}}
 @media(prefers-reduced-motion:reduce){.home-mascot-stage img,.home-mascot-control{transition:none!important}}
 
+
+/* 2026-12-07 product workspace refinement */
+.ask-workspace-nav{display:flex;align-items:center;gap:.28rem;flex:none;min-width:0;margin:0 0 .75rem;padding:.22rem;border:1px solid var(--hair-soft);border-radius:var(--r-pill);background:var(--elev-1)}
+.ask-workspace-nav .spacer{flex:1}
+.ask-workspace-tab{display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:2.15rem;padding:.42rem .8rem;border-radius:var(--r-pill);color:var(--ink-2);font-size:.82rem;font-weight:550;white-space:nowrap;transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.ask-workspace-tab:hover{background:var(--elev-2);color:var(--ink)}
+.ask-workspace-tab.on{background:var(--bg);color:var(--ink);box-shadow:var(--shadow-rest)}
+.ask-tab-icon{display:inline-block;width:.42rem;height:.42rem;border-radius:50%;background:currentColor;opacity:.7}
+.ask-new-thread{display:inline-flex;align-items:center;justify-content:center;gap:.38rem;min-height:2.1rem;padding:.36rem .75rem;border-radius:var(--r-pill);background:var(--accent);color:#fff;font-size:.8rem;font-weight:650;white-space:nowrap}
+.ask-new-thread:hover{filter:brightness(1.04)}
+.ask-new-thread:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.ask-chat-view{display:flex;flex:1;flex-direction:column;min-height:0}
+.ask-chat-view[hidden],.ask-history-view[hidden]{display:none!important}
+.ask-history-view{flex:1;min-height:0;overflow:auto;padding:.1rem .1rem .8rem}
+.ask-history-list{display:flex;flex-direction:column;gap:.45rem}
+.ask-history-row{display:flex;align-items:stretch;gap:.45rem;min-width:0}
+.ask-history-open{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:.25rem;padding:.78rem .9rem;border:1px solid var(--hair-soft);border-radius:var(--r-card);background:var(--elev-1);text-align:start;color:var(--ink);transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease)}
+.ask-history-open:hover,.ask-history-open.on{border-color:var(--accent);background:var(--accent-soft)}
+.ask-history-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem;font-weight:620}
+.ask-history-meta{font-size:.72rem;color:var(--ink-3)}
+.ask-history-delete{display:grid;place-items:center;flex:none;width:2.6rem;border:1px solid var(--hair-soft);border-radius:var(--r-card);color:var(--ink-3);background:var(--elev-1)}
+.ask-history-delete:hover{color:var(--bad);border-color:var(--bad)}
+.ask-composer-meta{display:flex;align-items:center;justify-content:flex-end;flex:none;min-height:1.95rem;padding:0 .2rem .2rem}
+.ask-send{display:grid;place-items:center;width:2.65rem;height:2.65rem;flex:none;border-radius:50%;background:var(--accent);color:#fff;box-shadow:var(--shadow-rest);transition:transform var(--dur) var(--ease),filter var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+.ask-send:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+.ask-send:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 40%,transparent);outline-offset:3px}
+.ask-send:disabled{opacity:.42;cursor:not-allowed;transform:none}
+@media(max-width:540px){.ask-workspace-nav{gap:.12rem;padding:.16rem}.ask-workspace-tab{padding:.38rem .52rem;font-size:.76rem;gap:.3rem}.ask-new-thread{padding:.36rem .55rem;font-size:.74rem}.ask-new-thread span{max-width:6.5rem;overflow:hidden;text-overflow:ellipsis}.ask-history-open{padding:.72rem}}
+
+/* 2026-12-07 Focus + Wellbeing layout */
+.focus-wellbeing-layout{display:grid;grid-template-columns:minmax(19rem,1fr) minmax(0,1.12fr);gap:clamp(1.25rem,2.5vw,2.5rem);align-items:start}
+.focus-wellbeing-focus,.focus-wellbeing-hub{min-width:0}
+.focus-wellbeing-focus .focus-stage{padding-top:.6rem}
+.focus-wellbeing-hub>.section-title{margin-top:0!important}
+.focus-wellbeing-hub>.section-title:first-child{margin-top:0!important}
+.focus-wellbeing-hub .wb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.focus-wellbeing-hub .wb-grid>.card{min-width:0}
+.focus-wellbeing-hub .wb-grid .card .card-body,.focus-wellbeing-hub .wb-grid .card p{overflow-wrap:anywhere}
+@media(max-width:980px){.focus-wellbeing-layout{grid-template-columns:minmax(0,1fr);gap:1.25rem}.focus-wellbeing-hub .wb-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}}
+@media(max-width:540px){.focus-wellbeing-layout{gap:1rem}.focus-wellbeing-focus .focus-stage{padding:.75rem .5rem 0}.focus-wellbeing-hub .wb-grid{grid-template-columns:1fr}}
+
+/* Focus and Wellbeing form one balanced responsive workspace. */
+.focus-wellbeing-layout{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);align-items:start;gap:clamp(1rem,2.3vw,2rem)}
+.focus-wellbeing-focus,.focus-wellbeing-hub{min-width:0}
+.focus-wellbeing-focus .focus-stage{padding-top:.4rem}
+.focus-wellbeing-hub>.section-title:first-child{margin-top:0!important}
+.focus-wellbeing-hub .wb-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+@media(max-width:900px){.focus-wellbeing-layout{grid-template-columns:1fr;gap:1.2rem}}
+@media(max-width:540px){.focus-wellbeing-layout{gap:.8rem}.focus-wellbeing-focus .focus-stage{padding-inline:.2rem}}
+
+/* Translucent system dialogs with an accessible solid fallback. */
+.modal{background:var(--bg-raised);border:1px solid var(--hair);box-shadow:0 24px 80px rgba(0,0,0,.18),0 0 0 1px color-mix(in srgb,var(--hair) 35%,transparent)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .modal{background:color-mix(in srgb,var(--bg-raised) 88%,transparent);backdrop-filter:blur(22px) saturate(1.25);-webkit-backdrop-filter:blur(22px) saturate(1.25)}
+  html[data-theme="dark"] .modal{background:color-mix(in srgb,var(--bg-raised) 84%,transparent)}
+}
 </style>
-<meta name="einsteinminds-release" content="5.0.0-production-2026-12-05">
+<meta name="einsteinminds-release" content="5.0.0-production-2026-12-07">
 <!-- EINSTEIN MINDS 5.0.0 production root baseline; classic workspace preserved at /classic/ -->
-<!-- production-release-5.0.0-2026-12-05 -->
+<!-- production-release-5.0.0-2026-12-07 -->
   <meta name="support-email" content="Hello@einsteinminds.com">
 
 </head>
@@ -1151,10 +1203,6 @@ body.r35-review-mode #r35ReviewNotice{display:block}
         <div class="micro eyebrow" data-i18n="home.eyebrow"></div>
         <h1 data-i18n="home.title"></h1>
         <p data-i18n="home.sub"></p>
-        <div class="hero-cta">
-          <button class="btn btn-accent btn-lg" data-act="go-ask" data-i18n="home.ctaAsk"></button>
-          <button class="btn btn-outline btn-lg" data-act="go-explore" data-i18n="home.ctaExplore"></button>
-        </div>
         <div class="askbox">
           <textarea id="homeAsk" rows="2" data-i18n-ph="ask.placeholder"></textarea>
           <div class="askbox-bar">
@@ -1163,7 +1211,6 @@ body.r35-review-mode #r35ReviewNotice{display:block}
             <button class="btn btn-accent" id="homeAskSend" data-i18n="ask.send"></button>
           </div>
         </div>
-        <div class="chip-row" id="homeChips"></div>
       </div>
 
       <aside class="home-mascot" id="homeMascot" aria-label="Einstein Minds learning companions">
@@ -1196,15 +1243,6 @@ body.r35-review-mode #r35ReviewNotice{display:block}
       </div>
       <div class="stats-strip" id="homeStats"></div>
 
-      <div class="section-title"><h2 data-i18n="home.jumpIn"></h2></div>
-      <div class="grid-cards" id="homeJump"></div>
-
-      <div class="section-title">
-        <h2 data-i18n="home.topDomains"></h2>
-        <div class="spacer"></div>
-        <button class="pill pill-sm" data-act="go-explore" data-i18n="explore.seeAll"></button>
-      </div>
-      <div class="grid-cards tight" id="homeDomains"></div>
     </section>
 
     <!-- ---------- EXPLORE ---------- -->
@@ -1258,12 +1296,15 @@ body.r35-review-mode #r35ReviewNotice{display:block}
     <!-- ---------- ASK ---------- -->
     <section class="page" id="page-ask" data-page="ask">
       <div class="ask-wrap">
-        <div class="ask-thread-tools" aria-label="Conversation controls">
-          <label for="askThreadSelect" data-i18n="ask.conversationLabel">Conversation</label>
-          <select id="askThreadSelect" aria-label="Choose a conversation"></select>
-          <button class="btn btn-soft btn-sm" id="askNewThread" type="button" data-i18n="ask.newConversation">New conversation</button>
-
+        <div class="ask-workspace-nav" id="askWorkspaceNav" role="tablist" aria-label="Ask Einstein workspace" data-i18n-aria="ask.workspaceLabel">
+          <button class="ask-workspace-tab on" id="askWorkspaceChat" type="button" role="tab" aria-selected="true" aria-controls="askChatView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabChat">Chat</span></button>
+          <button class="ask-workspace-tab" id="askWorkspaceTutor" type="button" role="tab" aria-selected="false" aria-controls="askChatView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabTutor">Tutor</span></button>
+          <button class="ask-workspace-tab" id="askWorkspaceHistory" type="button" role="tab" aria-selected="false" aria-controls="askHistoryView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabHistory">History</span></button>
+          <span class="spacer"></span>
+          <button class="ask-new-thread" id="askNewThread" type="button" aria-label="New conversation" data-i18n-aria="ask.newConversation"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="ask.newConversation">New conversation</span></button>
         </div>
+        <div class="ask-history-view" id="askHistoryView" role="tabpanel" aria-label="Conversation history" data-i18n-aria="ask.tabHistory" hidden><div class="ask-history-list" id="askHistoryList" role="list"></div></div>
+        <div class="ask-chat-view" id="askChatView" role="tabpanel" aria-label="Current conversation" data-i18n-aria="ask.tabChat">
         <div class="ask-tutor-status" id="askTutorStatus" hidden aria-live="polite">
           <div class="ask-tutor-copy">
             <span class="ask-tutor-dot" aria-hidden="true"></span>
@@ -1315,30 +1356,16 @@ body.r35-review-mode #r35ReviewNotice{display:block}
           </div>
         </details>
         <div class="ask-log" id="askLog"></div>
+        <div class="ask-composer-meta"><span class="quota-chip" id="askQuota"></span></div>
         <div class="composer">
           <textarea id="askInput" rows="2" data-i18n-ph="ask.placeholder"></textarea>
           <div class="composer-bar">
-            <span class="quota-chip" id="askQuota"></span>
-            <input id="askDocumentFile" class="ask-file-input" type="file" accept=".pdf,.docx,.txt,.md,.markdown,.html,.htm,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/html" aria-label="Choose a document">
-            <button class="btn btn-soft btn-sm" id="askAttach" type="button" aria-label="Attach a document">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/></svg>
-              Attach file
-            </button>
-            <button class="btn btn-soft btn-sm" id="askTutorStart" type="button" data-i18n="ask.tutorStart"></button>
-            <button class="iconbtn" id="askClear" aria-label="Clear chat">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
-            </button>
-            <div style="flex:1"></div>
-            <button class="btn btn-accent" id="askSend">
-              <span data-i18n="ask.send"></span>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fliprtl"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span class="spacer"></span>
+            <button class="ask-send" id="askSend" type="button" aria-label="Send message" title="Send message" data-i18n-aria="ask.send">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
             </button>
           </div>
-          <div class="ask-document-row" id="askDocumentRow" hidden aria-live="polite">
-            <span class="ask-document-status" id="askDocumentStatus"></span>
-            <button class="ask-document-remove" id="askDocumentRemove" type="button">Remove</button>
-          </div>
-          <div class="chip-row" id="askChips" style="margin-top:0"></div>
+        </div>
         </div>
       </div>
     </section>
@@ -2659,6 +2686,270 @@ const STR2 = {
 "ask.tutorEnded":["Interactive lesson ended. You can continue with regular questions.","La lección interactiva terminó. Puedes continuar con preguntas normales.","La leçon interactive est terminée. Vous pouvez poursuivre avec des questions normales.","Die interaktive Lektion ist beendet. Du kannst mit normalen Fragen fortfahren.","La lezione interattiva è terminata. Puoi continuare con le normali domande.","A aula interativa terminou. Você pode continuar com perguntas normais.","Интерактивный урок завершён. Вы можете продолжить обычные вопросы.","Etkileşimli ders sona erdi. Normal sorularla devam edebilirsiniz.","انتهى الدرس التفاعلي. يمكنك متابعة الأسئلة العادية.","互动课程已结束。你可以继续提出普通问题。","対話型レッスンは終了しました。通常の質問を続けられます。","대화형 수업이 종료되었습니다. 일반 질문을 계속할 수 있습니다.","संवादात्मक पाठ समाप्त हुआ। आप सामान्य प्रश्न जारी रख सकते हैं।","Somo shirikishi limeisha. Unaweza kuendelea na maswali ya kawaida."]
 };
 Object.assign(STR, STR2);
+Object.assign(STR, {
+  "notif.sound": ["Notification sound","Sonido de notificaciones","Son des notifications","Benachrichtigungston","Suono notifiche","Som das notificações","Звук уведомлений","Bildirim sesi","صوت الإشعارات","通知声音","通知音","알림 소리","सूचना ध्वनि","Sauti ya arifa"],
+  "notif.soundSub": ["Plays only when this and the global Sound setting are on.","Solo suena cuando esta opción y Sonido global están activados.","Ne joue que si cette option et le son global sont activés.","Wird nur abgespielt, wenn diese Option und der globale Ton aktiviert sind.","Si attiva solo quando questa opzione e l’audio globale sono attivi.","Só toca quando esta opção e o som global estão ativados.","Звук включён, только если активны эта настройка и общий звук.","Yalnızca bu ayar ve genel Ses açıkken çalar.","يعمل فقط عند تفعيل هذا الخيار وإعداد الصوت العام.","仅在此选项和全局声音均开启时播放。","この設定と全体のサウンドが両方オンの場合のみ再生します。","이 설정과 전체 소리가 모두 켜져 있을 때만 재생됩니다.","यह तभी बजेगा जब यह और वैश्विक ध्वनि दोनों चालू हों।","Hucheza tu kipengele hiki na Sauti ya jumla vikiwa vimewashwa."],
+  "notif.soundNeedsGlobal": ["Global Sound is off, so notifications remain silent until you enable it.","El sonido global está desactivado; las notificaciones no sonarán hasta que lo actives.","Le son global est désactivé ; les notifications resteront silencieuses.","Der globale Ton ist ausgeschaltet; Benachrichtigungen bleiben stumm.","L’audio globale è disattivato: le notifiche resteranno silenziose.","O som global está desligado; as notificações permanecerão silenciosas.","Общий звук выключен, поэтому уведомления останутся беззвучными.","Genel Ses kapalı; açana kadar bildirimler sessiz kalır.","الصوت العام متوقف، لذا ستظل الإشعارات صامتة.","全局声音已关闭，因此通知将保持静音。","全体のサウンドがオフのため、通知は無音です。","전체 소리가 꺼져 있어 알림은 무음 상태입니다.","वैश्विक ध्वनि बंद है, इसलिए सूचनाएँ मौन रहेंगी।","Sauti ya jumla imezimwa, kwa hivyo arifa zitakuwa kimya."],
+  "notif.clearAllConfirm": ["This permanently removes all notification history.","Esto elimina permanentemente todo el historial de notificaciones.","Cela supprime définitivement tout l’historique des notifications.","Dadurch wird der gesamte Benachrichtigungsverlauf dauerhaft gelöscht.","Questo elimina definitivamente tutta la cronologia delle notifiche.","Isso remove permanentemente todo o histórico de notificações.","Это навсегда удалит всю историю уведомлений.","Bu işlem tüm bildirim geçmişini kalıcı olarak siler.","سيؤدي ذلك إلى حذف سجل الإشعارات نهائيًا.","这将永久删除全部通知记录。","通知履歴がすべて完全に削除されます。","모든 알림 기록이 영구적으로 삭제됩니다.","इससे सभी सूचना इतिहास स्थायी रूप से हट जाएँगे।","Hii itafuta kabisa historia yote ya arifa."],
+"ask.tabChat": [
+    "Chat",
+    "Chat",
+    "Discussion",
+    "Chat",
+    "Chat",
+    "Chat",
+    "Чат",
+    "Sohbet",
+    "دردشة",
+    "聊天",
+    "チャット",
+    "채팅",
+    "चैट",
+    "Gumzo"
+  ],
+  "ask.tabTutor": [
+    "Tutor",
+    "Tutor",
+    "Tuteur",
+    "Tutor",
+    "Tutor",
+    "Tutor",
+    "Репетитор",
+    "Öğretmen",
+    "المعلّم",
+    "导师",
+    "チューター",
+    "튜터",
+    "ट्यूटर",
+    "Mkufunzi"
+  ],
+  "ask.tabHistory": [
+    "History",
+    "Historial",
+    "Historique",
+    "Verlauf",
+    "Cronologia",
+    "Histórico",
+    "История",
+    "Geçmiş",
+    "السجل",
+    "历史记录",
+    "履歴",
+    "기록",
+    "इतिहास",
+    "Historia"
+  ],
+  "ask.workspaceLabel": [
+    "Ask Einstein workspace",
+    "Espacio de Ask Einstein",
+    "Espace Ask Einstein",
+    "Ask-Einstein-Arbeitsbereich",
+    "Area di lavoro di Ask Einstein",
+    "Espaço de trabalho do Ask Einstein",
+    "Рабочая область Ask Einstein",
+    "Ask Einstein çalışma alanı",
+    "مساحة عمل اسأل أينشتاين",
+    "Ask Einstein 工作区",
+    "Ask Einstein ワークスペース",
+    "Ask Einstein 작업 공간",
+    "Ask Einstein कार्यक्षेत्र",
+    "Nafasi ya kazi ya Ask Einstein"
+  ],
+  "ask.historyEmpty": [
+    "No conversations yet",
+    "Aún no hay conversaciones",
+    "Aucune conversation pour le moment",
+    "Noch keine Unterhaltungen",
+    "Ancora nessuna conversazione",
+    "Ainda não há conversas",
+    "Пока нет бесед",
+    "Henüz sohbet yok",
+    "لا توجد محادثات بعد",
+    "暂无对话",
+    "まだ会話はありません",
+    "아직 대화가 없습니다",
+    "अभी कोई बातचीत नहीं",
+    "Bado hakuna mazungumzo"
+  ],
+  "ask.historyEmptySub": [
+    "Start a new conversation to see it here.",
+    "Inicia una conversación nueva para verla aquí.",
+    "Commencez une nouvelle conversation pour la voir ici.",
+    "Beginne eine neue Unterhaltung, damit sie hier erscheint.",
+    "Avvia una nuova conversazione per vederla qui.",
+    "Inicie uma nova conversa para vê-la aqui.",
+    "Начните новую беседу, чтобы она появилась здесь.",
+    "Burada görmek için yeni bir sohbet başlatın.",
+    "ابدأ محادثة جديدة لتظهر هنا.",
+    "开始新对话后，它会显示在这里。",
+    "新しい会話を始めるとここに表示されます。",
+    "새 대화를 시작하면 여기에 표시됩니다.",
+    "इसे यहाँ देखने के लिए नई बातचीत शुरू करें।",
+    "Anza mazungumzo mapya ili yaonekane hapa."
+  ],
+  "ask.messageCount": [
+    "{count} messages",
+    "{count} mensajes",
+    "{count} messages",
+    "{count} Nachrichten",
+    "{count} messaggi",
+    "{count} mensagens",
+    "Сообщений: {count}",
+    "{count} mesaj",
+    "{count} رسالة",
+    "{count} 条消息",
+    "{count} 件のメッセージ",
+    "메시지 {count}개",
+    "{count} संदेश",
+    "Ujumbe {count}"
+  ],
+  "ask.deleteConversation": [
+    "Delete conversation",
+    "Eliminar conversación",
+    "Supprimer la conversation",
+    "Unterhaltung löschen",
+    "Elimina conversazione",
+    "Excluir conversa",
+    "Удалить беседу",
+    "Sohbeti sil",
+    "حذف المحادثة",
+    "删除对话",
+    "会話を削除",
+    "대화 삭제",
+    "बातचीत हटाएँ",
+    "Futa mazungumzo"
+  ],
+  "ask.deleteConfirm": [
+    "Delete “{title}” and all its messages? This cannot be undone.",
+    "¿Eliminar «{title}» y todos sus mensajes? No se puede deshacer.",
+    "Supprimer « {title} » et tous ses messages ? Cette action est irréversible.",
+    "„{title}“ und alle Nachrichten löschen? Das kann nicht rückgängig gemacht werden.",
+    "Eliminare “{title}” e tutti i messaggi? L’operazione non può essere annullata.",
+    "Excluir “{title}” e todas as mensagens? Esta ação não pode ser desfeita.",
+    "Удалить «{title}» и все сообщения? Это действие нельзя отменить.",
+    "“{title}” ve tüm mesajları silinsin mi? Bu işlem geri alınamaz.",
+    "هل تريد حذف «{title}» وجميع رسائله؟ لا يمكن التراجع عن ذلك.",
+    "要删除“{title}”及其全部消息吗？此操作无法撤销。",
+    "「{title}」とすべてのメッセージを削除しますか？元に戻せません。",
+    "“{title}” 및 모든 메시지를 삭제할까요? 되돌릴 수 없습니다.",
+    "“{title}” और इसके सभी संदेश हटाएँ? इसे पूर्ववत नहीं किया जा सकता।",
+    "Ufute “{title}” na ujumbe wake wote? Hili haliwezi kutenduliwa."
+  ],
+  "ask.deleteAction": [
+    "Delete",
+    "Eliminar",
+    "Supprimer",
+    "Löschen",
+    "Elimina",
+    "Excluir",
+    "Удалить",
+    "Sil",
+    "حذف",
+    "删除",
+    "削除",
+    "삭제",
+    "हटाएँ",
+    "Futa"
+  ],
+  "ask.deleteBusy": [
+    "Wait for the current response to finish before deleting this conversation.",
+    "Espera a que termine la respuesta actual antes de eliminar esta conversación.",
+    "Attendez la fin de la réponse en cours avant de supprimer cette conversation.",
+    "Warte, bis die aktuelle Antwort abgeschlossen ist, bevor du diese Unterhaltung löschst.",
+    "Attendi che la risposta corrente termini prima di eliminare questa conversazione.",
+    "Aguarde o fim da resposta atual antes de excluir esta conversa.",
+    "Дождитесь завершения текущего ответа, прежде чем удалять беседу.",
+    "Bu sohbeti silmeden önce geçerli yanıtın tamamlanmasını bekleyin.",
+    "انتظر حتى تنتهي الإجابة الحالية قبل حذف هذه المحادثة.",
+    "请等待当前回复完成后再删除此对话。",
+    "現在の応答が終わってから、この会話を削除してください。",
+    "현재 응답이 끝난 후 이 대화를 삭제하세요.",
+    "इस बातचीत को हटाने से पहले वर्तमान उत्तर पूरा होने दें।",
+    "Subiri jibu la sasa likamilike kabla ya kufuta mazungumzo haya."
+  ],
+  "ask.waitForResponse": [
+    "Wait for the current response to finish before starting a new conversation.",
+    "Espera a que termine la respuesta actual antes de iniciar una conversación nueva.",
+    "Attendez la fin de la réponse en cours avant de commencer une nouvelle conversation.",
+    "Warte, bis die aktuelle Antwort abgeschlossen ist, bevor du eine neue Unterhaltung beginnst.",
+    "Attendi che la risposta corrente termini prima di iniziare una nuova conversazione.",
+    "Aguarde o fim da resposta atual antes de iniciar uma nova conversa.",
+    "Дождитесь завершения текущего ответа, прежде чем начинать новую беседу.",
+    "Yeni bir sohbet başlatmadan önce geçerli yanıtın tamamlanmasını bekleyin.",
+    "انتظر حتى تنتهي الإجابة الحالية قبل بدء محادثة جديدة.",
+    "请等待当前回复完成后再开始新对话。",
+    "新しい会話を始める前に、現在の応答が終わるまでお待ちください。",
+    "새 대화를 시작하기 전에 현재 응답이 끝날 때까지 기다리세요.",
+    "नई बातचीत शुरू करने से पहले वर्तमान उत्तर पूरा होने दें।",
+    "Subiri jibu la sasa likamilike kabla ya kuanza mazungumzo mapya."
+  ],
+  "tr.availabilityTitle": [
+    "Translation availability",
+    "Disponibilidad de traducción",
+    "Disponibilité des traductions",
+    "Übersetzungsverfügbarkeit",
+    "Disponibilità delle traduzioni",
+    "Disponibilidade de tradução",
+    "Доступность перевода",
+    "Çeviri kullanılabilirliği",
+    "توفر الترجمة",
+    "翻译功能说明",
+    "翻訳について",
+    "번역 이용 안내",
+    "अनुवाद उपलब्धता",
+    "Upatikanaji wa tafsiri"
+  ],
+  "tr.availabilityBody": [
+    "The built-in dictionary covers fixed interface labels and terms in 14 languages. It does not automatically translate every live page, directory result or user-written passage. Ask Einstein can translate text you enter in a conversation using the configured AI service and account usage limits. Full dynamic page translation is not enabled.",
+    "El diccionario integrado cubre etiquetas y términos fijos de la interfaz en 14 idiomas. No traduce automáticamente todas las páginas dinámicas, los resultados del directorio ni los textos escritos por usuarios. Ask Einstein puede traducir el texto que introduzcas en una conversación mediante el servicio de IA configurado y los límites de uso de tu cuenta. La traducción dinámica de páginas completas no está activada.",
+    "Le dictionnaire intégré couvre les libellés et termes fixes de l’interface dans 14 langues. Il ne traduit pas automatiquement toutes les pages dynamiques, les résultats de l’annuaire ni les textes rédigés par les utilisateurs. Ask Einstein peut traduire le texte que vous saisissez dans une conversation, selon le service d’IA configuré et les limites d’utilisation de votre compte. La traduction dynamique de toutes les pages n’est pas activée.",
+    "Das integrierte Wörterbuch deckt feste Oberflächenbeschriftungen und Begriffe in 14 Sprachen ab. Es übersetzt nicht automatisch alle dynamischen Seiten, Verzeichnisergebnisse oder selbst verfassten Texte. Ask Einstein kann eingegebenen Gesprächstext über den konfigurierten KI-Dienst und innerhalb der Nutzungslimits Ihres Kontos übersetzen. Eine vollständige dynamische Seitenübersetzung ist nicht aktiviert.",
+    "Il dizionario integrato copre le etichette e i termini fissi dell’interfaccia in 14 lingue. Non traduce automaticamente tutte le pagine dinamiche, i risultati dell’elenco o i testi scritti dagli utenti. Ask Einstein può tradurre il testo inserito in una conversazione tramite il servizio IA configurato e nei limiti di utilizzo del tuo account. La traduzione dinamica completa delle pagine non è attiva.",
+    "O dicionário integrado abrange rótulos e termos fixos da interface em 14 idiomas. Não traduz automaticamente todas as páginas dinâmicas, os resultados do diretório nem os textos escritos pelos utilizadores. O Ask Einstein pode traduzir o texto que introduzir numa conversa através do serviço de IA configurado e dentro dos limites de utilização da sua conta. A tradução dinâmica de todas as páginas não está ativada.",
+    "Встроенный словарь охватывает фиксированные подписи интерфейса и термины на 14 языках. Он не переводит автоматически все динамические страницы, результаты каталога и тексты пользователей. Ask Einstein может переводить текст, который вы вводите в беседу, с помощью настроенного ИИ-сервиса и в пределах лимитов вашего аккаунта. Полный динамический перевод страниц не включён.",
+    "Yerleşik sözlük, arayüzdeki sabit etiketleri ve terimleri 14 dilde kapsar. Dinamik sayfaların, dizin sonuçlarının veya kullanıcıların yazdığı metinlerin tamamını otomatik olarak çevirmez. Ask Einstein, yapılandırılmış yapay zekâ hizmetini ve hesap kullanım sınırlarını kullanarak bir sohbete girdiğiniz metni çevirebilir. Tüm sayfaların dinamik çevirisi etkin değildir.",
+    "يغطي القاموس المدمج تسميات الواجهة ومصطلحاتها الثابتة بأربع عشرة لغة. ولا يترجم تلقائيًا كل الصفحات المتغيرة أو نتائج الدليل أو النصوص التي يكتبها المستخدمون. يستطيع Ask Einstein ترجمة النص الذي تدخله في محادثة باستخدام خدمة الذكاء الاصطناعي المُعدّة وحدود الاستخدام في حسابك. ترجمة الصفحات الديناميكية بالكامل غير مفعّلة.",
+    "内置词典涵盖 14 种语言的固定界面标签和术语，但不会自动翻译所有动态页面、目录结果或用户撰写的内容。Ask Einstein 可以使用已配置的 AI 服务和账户使用额度，翻译你在对话中输入的文本。目前未启用整站动态页面翻译。",
+    "内蔵辞書は、14言語の固定された画面ラベルや用語に対応しています。動的なページ、ディレクトリの検索結果、ユーザーが作成した文章をすべて自動翻訳するものではありません。Ask Einsteinでは、設定済みのAIサービスとアカウントの利用上限に基づき、会話に入力したテキストを翻訳できます。サイト全体の動的なページ翻訳は有効になっていません。",
+    "내장 사전은 14개 언어의 고정된 인터페이스 라벨과 용어를 지원합니다. 모든 동적 페이지, 디렉터리 결과 또는 사용자가 작성한 문장을 자동으로 번역하지는 않습니다. Ask Einstein은 설정된 AI 서비스와 계정 사용 한도 내에서 대화에 입력한 텍스트를 번역할 수 있습니다. 전체 동적 페이지 번역은 활성화되어 있지 않습니다.",
+    "अंतर्निर्मित शब्दकोश 14 भाषाओं में इंटरफ़ेस के स्थिर लेबल और शब्दों को कवर करता है। यह सभी बदलते पृष्ठों, निर्देशिका परिणामों या उपयोगकर्ता द्वारा लिखे गए पाठ का स्वतः अनुवाद नहीं करता। Ask Einstein आपकी बातचीत में दर्ज पाठ का अनुवाद कॉन्फ़िगर की गई AI सेवा और आपके खाते की उपयोग सीमाओं के अनुसार कर सकता है। पूरे पृष्ठों का गतिशील अनुवाद सक्षम नहीं है।",
+    "Kamusi iliyojengewa ndani inashughulikia lebo na istilahi zisizobadilika za kiolesura katika lugha 14. Haitafsiri kiotomatiki kila ukurasa unaobadilika, matokeo ya saraka au maandishi yaliyoandikwa na mtumiaji. Ask Einstein inaweza kutafsiri maandishi unayoingiza kwenye mazungumzo kwa kutumia huduma ya AI iliyosanidiwa na mipaka ya matumizi ya akaunti yako. Tafsiri ya kurasa zote zinazobadilika haijawashwa."
+  ],
+  "tr.providerSecurityTitle": [
+    "AI provider security",
+    "Seguridad del proveedor de IA",
+    "Sécurité du fournisseur d’IA",
+    "Sicherheit des KI-Anbieters",
+    "Sicurezza del provider IA",
+    "Segurança do fornecedor de IA",
+    "Безопасность поставщика ИИ",
+    "Yapay zekâ sağlayıcısı güvenliği",
+    "أمان موفر الذكاء الاصطناعي",
+    "AI 服务安全",
+    "AIプロバイダーのセキュリティ",
+    "AI 제공업체 보안",
+    "AI प्रदाता सुरक्षा",
+    "Usalama wa mtoa huduma wa AI"
+  ],
+  "tr.providerSecurityBody": [
+    "Ask Einstein and Einstein Tutor use server-managed AI settings. Never enter or store provider API keys on this Settings page.",
+    "Ask Einstein y Einstein Tutor utilizan una configuración de IA administrada en el servidor. Nunca introduzcas ni guardes claves API del proveedor en esta página de ajustes.",
+    "Ask Einstein et Einstein Tutor utilisent une configuration d’IA gérée côté serveur. Ne saisissez et ne stockez jamais de clés API du fournisseur sur cette page de paramètres.",
+    "Ask Einstein und Einstein Tutor verwenden serverseitig verwaltete KI-Einstellungen. Geben Sie auf dieser Einstellungsseite niemals API-Schlüssel des Anbieters ein oder speichern Sie sie hier.",
+    "Ask Einstein ed Einstein Tutor utilizzano impostazioni IA gestite dal server. Non inserire né salvare le chiavi API del provider in questa pagina delle impostazioni.",
+    "O Ask Einstein e o Einstein Tutor usam configurações de IA geridas no servidor. Nunca introduza nem guarde chaves de API do fornecedor nesta página de definições.",
+    "Ask Einstein и Einstein Tutor используют настройки ИИ, управляемые сервером. Никогда не вводите и не сохраняйте ключи API поставщика на этой странице настроек.",
+    "Ask Einstein ve Einstein Tutor, sunucu tarafından yönetilen yapay zekâ ayarlarını kullanır. Sağlayıcı API anahtarlarını bu ayarlar sayfasına asla girmeyin veya kaydetmeyin.",
+    "يستخدم Ask Einstein وEinstein Tutor إعدادات ذكاء اصطناعي تُدار على الخادم. لا تُدخل مفاتيح API الخاصة بالمزوّد أو تحفظها في صفحة الإعدادات هذه.",
+    "Ask Einstein 和 Einstein Tutor 使用由服务器管理的 AI 设置。请勿在此设置页面输入或保存服务提供商的 API 密钥。",
+    "Ask EinsteinとEinstein Tutorはサーバー管理のAI設定を使用します。この設定ページにプロバイダーのAPIキーを入力したり保存したりしないでください。",
+    "Ask Einstein과 Einstein Tutor는 서버에서 관리하는 AI 설정을 사용합니다. 이 설정 페이지에 제공업체 API 키를 입력하거나 저장하지 마세요.",
+    "Ask Einstein और Einstein Tutor सर्वर-प्रबंधित AI सेटिंग का उपयोग करते हैं। इस सेटिंग पृष्ठ पर प्रदाता की API कुंजियाँ कभी दर्ज या संग्रहीत न करें।",
+    "Ask Einstein na Einstein Tutor hutumia mipangilio ya AI inayosimamiwa na seva. Usiweke wala kuhifadhi funguo za API za mtoa huduma kwenye ukurasa huu wa mipangilio."
+  ]
+
+});
+
 function t(key, vars) {
   const row = STR[key];
   let s;
@@ -2736,7 +3027,7 @@ const DEFAULT_STATE = {
   focus: { sessions: {}, day: "" }, assess: { done: {} }, billing: "yearly",
   discoverGroup: 0, pfTab: "overview", settingsTab: "account", queue: [], audit: [],
   preview: { used: false, ended: false }, lastDomain: "math",
-  sound: false, notificationsEnabled: true, notifications: [], accounts: {}, arcade: {}, wellbeing: {},
+  sound: false, notificationsEnabled: true, notificationSound: false, notifications: [], accounts: {}, arcade: {}, wellbeing: {},
   session: { remember: true },
   bonus: 0, mastery: { mb: false, mm: false, ws: false, awardedAt: null, amount: 0 },
   referral: { code: "", ledger: [] },
@@ -2745,7 +3036,7 @@ const DEFAULT_STATE = {
 };
 let state = load();
 /* Keep only device preferences in the shared browser store. User workspaces are loaded after Supabase Auth identifies the account. */
-const emBootPrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, tsMig: true, guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved : [] };
+const emBootPrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true, tsMig: true, guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved : [] };
 state = JSON.parse(JSON.stringify(DEFAULT_STATE));
 Object.assign(state, emBootPrefs);
 state.accounts = {}; state.user = null; state.chat = []; state.notifications = [];
@@ -3329,7 +3620,7 @@ function emRestoreParentLocalState(userId, authenticatedUser) {
     if (!raw) return;
     const cached = JSON.parse(raw);
     if (!cached || typeof cached !== "object") return;
-    const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin };
+    const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
     const currentUser = authenticatedUser || state.user;
     state = Object.assign({}, state, cached, prefs);
     state.accounts = {};
@@ -3359,7 +3650,7 @@ function emWorkspacePayload() {
   return copy;
 }
 function emResetGuestState() {
-  const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin };
+  const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
   const guestSaved = Array.isArray(state.guestSaved) ? state.guestSaved.slice(0, 500) : [];
   try { localStorage.removeItem(STORE_KEY); } catch (_) {}
   state = load();
@@ -3427,7 +3718,7 @@ async function emApplySession(session, options = {}) {
   try {
     const summary = await emPlatform("summary");    const cloud = summary.workspace && typeof summary.workspace === "object" ? summary.workspace : null;
     if (cloud) {
-      const devicePrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin };
+      const devicePrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
       const merged = Object.assign({}, state, cloud, devicePrefs);
       merged.accounts = {};
       localStorage.setItem(STORE_KEY, JSON.stringify(merged));
@@ -4353,8 +4644,11 @@ function toast(msg, icon, action, actLabel) {
 }
 
 let modalCleanup = null;
+let modalReturnFocus = null;
 let hardModal = false;   /* gate-driven auth — cannot be dismissed by ESC / scrim / ✕ */
 function openModal(opts) {
+  const alreadyOpen = $("#modal").classList.contains("on");
+  if (!alreadyOpen) modalReturnFocus = document.activeElement;
   closeModal(true);
   hardModal = !!opts.hard;
   const m = $("#modal");
@@ -4382,12 +4676,23 @@ function openModal(opts) {
   $("#scrim").classList.add("on"); m.classList.add("on");
   requestAnimationFrame(() => { $("#scrim").classList.add("on"); m.classList.add("on"); });
   if (opts.autofocus !== false) {
-    setTimeout(() => { const f = m.querySelector("input,textarea"); if (f) f.focus(); }, 240);
+    setTimeout(() => {
+      if (!m.classList.contains("on")) return;
+      const preferred = m.querySelector("input:not([disabled]),textarea:not([disabled]),select:not([disabled])");
+      const first = m.querySelector("button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])");
+      const target = preferred || first || m;
+      if (target === m && !m.hasAttribute("tabindex")) m.setAttribute("tabindex", "-1");
+      try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+    }, 100);
   }
   document.addEventListener("keydown", escClose);
   return closeModal;
 }
 function escClose(e) {
+  if (e.key === "Tab" && $("#modal").classList.contains("on") && !hardModal) {
+    trapFocus(e, "#modal");
+    return;
+  }
   if (e.key === "Escape") {
     if (hardModal) return;                       /* hard gate modal: ESC ignored */
     if (gateOpen() || wizardOpen()) return;      /* gate / wizard ignore ESC */
@@ -4404,6 +4709,13 @@ function closeModal(silent) {
   if (!$("#drawer").classList.contains("on") && !$("#palette").classList.contains("on")) $("#scrim").classList.remove("on");
   if (modalCleanup) { try { modalCleanup(); } catch (e) {} modalCleanup = null; }
   document.removeEventListener("keydown", escClose);
+  if (!silent) {
+    const target = modalReturnFocus;
+    modalReturnFocus = null;
+    if (target && target.isConnected && typeof target.focus === "function") {
+      try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+    }
+  }
 }
 $("#modalClose").addEventListener("click", () => { if (!hardModal) closeModal(); });
 
@@ -4483,8 +4795,8 @@ function render() {
 const NAV_MAIN = [
   { r: "home", icon: "home", k: "nav.home" },
   { r: "explore", icon: "explore", k: "nav.explore" },
-  { r: "games", icon: "games", k: "nav.games" },
-  { r: "ask", icon: "ask", k: "nav.ask" }
+  { r: "ask", icon: "ask", k: "nav.ask" },
+  { r: "games", icon: "games", k: "nav.games" }
 ];
 const NAV_TOOLS = [
   { r: "portfolio", icon: "portfolio", k: "nav.portfolio" },
@@ -4749,7 +5061,7 @@ function notify(type, vars) {
   state.notifications = state.notifications.slice(0, 50);   /* cap 50 (Q5) */
   save(); updateBell();
   if (state.route === "settings" && state.settingsTab === "notifications") renderSettings();
-  SND.play("chime");
+  if (state.notificationSound === true) SND.play("chime");
 }
 function buildAccountPop(p) {
   p.innerHTML = "";
@@ -5650,6 +5962,9 @@ function paintHomeMascot() {
   greeting.setAttribute("aria-label", item.speaker + ": " + item.greeting);
   speaker.textContent = item.speaker;
   textNode.textContent = item.greeting;
+  pause.innerHTML = homeMascotPaused
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
   pause.setAttribute("aria-label", homeMascotPaused ? labels.resume : labels.pause);
   pause.title = homeMascotPaused ? labels.resume : labels.pause;
   pause.setAttribute("aria-pressed", homeMascotPaused ? "true" : "false");
@@ -5694,22 +6009,7 @@ function renderHome() {
   renderQuota("#homeQuota");
   renderRail();
   const ha = $("#homeAsk"); if (ha) ha.value = "";
-  const chips = $("#homeChips"); if (chips) {
-    chips.innerHTML = "";
-    [
-      "Best free resources to learn linear algebra from scratch?",
-      "Explain photosynthesis for a 10-year-old with visuals.",
-      "I want to build my first robot. Where do I start?",
-      "Evidence-backed ways to sleep better before exams.",
-      "A 30-day path to understand inflation.",
-      "How do I reach B2 in Spanish in six months?"
-    ].forEach(s => {
-      const b = el("button", "pill pill-sm"); b.textContent = s;
-      b.addEventListener("click", () => { const i = $("#homeAsk"); if (i) i.value = s; askFromHome(); });
-      chips.appendChild(b);
-    });
-  }
-  renderHomeStats(); renderJump(); renderHomeDomains();
+  renderHomeStats();
   const sl = $("#syncLabel");
   if (sl) sl.textContent = DB.syncedAt ? t("set.dataSource", { date: dtf(DB.syncedAt) }) : (DB.mode === "snapshot" ? t("explore.snapshot") : t("explore.syncing"));
 }
@@ -6963,6 +7263,7 @@ function askNewThreadRecord(title, messages, tutor, timestamps) {
   };
 }
 let askBoundStateRef = null, askBoundThreadId = "";
+let askWorkspaceView = "chat";
 function askEnsureThreads() {
   if (!Array.isArray(state.askThreads)) state.askThreads = [];
   state.askThreads = state.askThreads.filter(x => x && typeof x === "object" && Array.isArray(x.messages));
@@ -7050,36 +7351,138 @@ function askSyncActiveThread() {
   askBoundStateRef = state;
   askBoundThreadId = active.id;
 }
-function askRenderThreadControls() {
-  const select = $("#askThreadSelect");
-  if (!select) return;
-  const active = askEnsureThreads();
-  const list = state.askThreads.slice().sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
-  select.innerHTML = "";
-  list.forEach(thread => {
-    const option = document.createElement("option");
-    option.value = thread.id;
-    option.textContent = thread.title || t("ask.newConversation");
-    select.appendChild(option);
+function askOpenChatWorkspace() {
+  if (askRequestBusy) return;
+  if (state.tutor && state.tutor.active) {
+    askSyncActiveThread();
+    const latestChat = state.askThreads
+      .filter(thread => thread && thread.id !== state.activeAskThreadId && !(thread.tutor && thread.tutor.active))
+      .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))[0];
+    if (latestChat) askSwitchThread(latestChat.id);
+    else {
+      askStartNewThread({ title: t("ask.newConversation") });
+      go("ask");
+    }
+    return;
+  }
+  askWorkspaceView = "chat";
+  askRenderWorkspaceView();
+}
+function askRenderWorkspaceView() {
+  const history = askWorkspaceView === "history";
+  const historyView = $("#askHistoryView"), chatView = $("#askChatView");
+  if (historyView) historyView.hidden = !history;
+  if (chatView) chatView.hidden = history;
+  [["chat", "#askWorkspaceChat"], ["tutor", "#askWorkspaceTutor"], ["history", "#askWorkspaceHistory"]].forEach(([view, selector]) => {
+    const button = $(selector);
+    if (!button) return;
+    const selected = askWorkspaceView === view;
+    button.classList.toggle("on", selected);
+    button.setAttribute("aria-selected", selected ? "true" : "false");
+    button.tabIndex = selected ? 0 : -1;
   });
-  select.setAttribute("aria-label", t("ask.chooseConversation"));
-  select.value = active.id;
+}
+function askRenderThreadControls() {
+  const host = $("#askHistoryList");
+  const active = askEnsureThreads();
+  askSyncActiveThread();
+  if (host) {
+    host.innerHTML = "";
+    const list = state.askThreads.slice().sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+    if (!list.length) {
+      host.appendChild(emptyNode(t("ask.historyEmpty"), t("ask.historyEmptySub")));
+    } else {
+      list.forEach(thread => {
+        const row = el("div", "ask-history-row");
+        row.setAttribute("role", "listitem");
+        const open = el("button", "ask-history-open" + (thread.id === active.id ? " on" : ""));
+        open.type = "button";
+        open.setAttribute("aria-current", thread.id === active.id ? "true" : "false");
+        open.title = thread.title || t("ask.newConversation");
+        const title = el("span", "ask-history-title");
+        title.textContent = thread.title || t("ask.newConversation");
+        const meta = el("span", "ask-history-meta");
+        const updatedAt = new Date(Number(thread.updatedAt) || Date.now());
+        let updatedLabel = dtf(updatedAt);
+        try { updatedLabel = new Intl.DateTimeFormat(LOCALES[LANG_IDX[LANG]].bcp, { dateStyle: "medium", timeStyle: "short" }).format(updatedAt); } catch (_) {}
+        meta.textContent = t("ask.messageCount", { count: nfFull((thread.messages || []).length) }) + " · " + updatedLabel;
+        open.appendChild(title);
+        open.appendChild(meta);
+        open.addEventListener("click", () => askSwitchThread(thread.id));
+        const remove = el("button", "ask-history-delete");
+        remove.type = "button";
+        remove.innerHTML = svgIco("trash", 15);
+        remove.setAttribute("aria-label", t("ask.deleteConversation") + ": " + (thread.title || t("ask.newConversation")));
+        remove.title = t("ask.deleteConversation");
+        remove.addEventListener("click", event => { event.stopPropagation(); askDeleteThread(thread.id); });
+        row.appendChild(open);
+        row.appendChild(remove);
+        host.appendChild(row);
+      });
+    }
+  }
+  askRenderWorkspaceView();
+}
+function askDeleteThread(id) {
+  const target = state.askThreads.find(thread => thread && thread.id === id);
+  if (!target) return;
+  if (askRequestBusy && id === state.activeAskThreadId) {
+    toast(t("ask.deleteBusy"), "info");
+    return;
+  }
+  const body = el("p", "small muted");
+  body.textContent = t("ask.deleteConfirm", { title: target.title || t("ask.newConversation") });
+  openModal({
+    title: t("ask.deleteConversation"), size: "slim", body,
+    foot: [
+      { label: t("common.cancel"), cls: "btn-ghost", onClick: close => close() },
+      "spacer",
+      { label: t("ask.deleteAction"), cls: "btn-danger", onClick: close => {
+        const wasActive = target.id === state.activeAskThreadId;
+        state.askThreads = state.askThreads.filter(thread => thread && thread.id !== target.id);
+        if (wasActive) {
+          const next = state.askThreads.slice().sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))[0];
+          if (next) {
+            state.activeAskThreadId = next.id;
+            state.chat = next.messages;
+            state.tutor = next.tutor;
+          } else {
+            const blank = askNewThreadRecord(t("ask.newConversation"), [], { active: false, topic: "", completedTurns: 0 });
+            state.askThreads = [blank];
+            state.activeAskThreadId = blank.id;
+            state.chat = blank.messages;
+            state.tutor = blank.tutor;
+          }
+          askWorkspaceView = state.tutor && state.tutor.active ? "tutor" : "chat";
+          askBoundStateRef = null;
+          askBoundThreadId = "";
+        }
+        save();
+        close();
+        renderAsk();
+      } }
+    ]
+  });
 }
 function askSwitchThread(id) {
-  askClearDocument();
   askSyncActiveThread();
   const target = state.askThreads.find(x => x.id === id);
-  if (!target || target.id === state.activeAskThreadId) return;
+  if (!target || target.id === state.activeAskThreadId) {
+    askWorkspaceView = state.tutor && state.tutor.active ? "tutor" : "chat";
+    askRenderWorkspaceView();
+    return;
+  }
   state.activeAskThreadId = target.id;
   state.chat = target.messages;
   state.tutor = target.tutor;
+  askWorkspaceView = state.tutor && state.tutor.active ? "tutor" : "chat";
   save();
   renderAsk();
 }
 function askStartNewThread(options = {}) {
-  askClearDocument();
   askSyncActiveThread();
   const tutorActive = options.tutor === true;
+  askWorkspaceView = tutorActive ? "tutor" : "chat";
   const tutor = askTutorCopy({
     active: tutorActive, topic: options.topic || "",
     completedTurns: 0, startedAt: tutorActive ? Date.now() : null, lastActivityAt: Date.now()
@@ -7088,7 +7491,7 @@ function askStartNewThread(options = {}) {
   if (tutorActive) {
     thread.messages.push({
       role: "assistant",
-      lead: "Welcome to your new interactive lesson. Tell me the subject or skill you want to learn. I’ll teach one small idea, give a worked example when useful, ask one question, and wait for your answer before continuing.",
+      lead: t("ask.tutorWelcome"),
       steps: [], why: "", sources: []
     });
   }
@@ -7224,28 +7627,14 @@ async function askImportConversationFile(file) {
   }
 }
 
-const ASK_SUGGEST = [
-  "Build me a 30-day plan to learn Python for data science",
-  "What are the best free resources for organic chemistry?",
-  "Help me teach fractions to a 9-year-old",
-  "Where can I find open datasets on climate change?",
-  "A beginner path to machine learning with maths gaps",
-  "Free tools to improve my academic writing"
-];
 function renderAsk() {
   askEnsureThreads();
+  if (askWorkspaceView !== "history") askWorkspaceView = state.tutor && state.tutor.active ? "tutor" : "chat";
   askRenderThreadControls();
   emR42BindMasteryToggle();
   if (isSigned()) void emR42RefreshConsent(false);
   renderQuota("#askQuota");
-  const chips = $("#askChips");
-  if (chips && !chips.children.length) {
-    ASK_SUGGEST.slice(0, 4).forEach(s => {
-      const b = el("button", "pill pill-sm"); b.textContent = s;
-      b.addEventListener("click", () => { const i = $("#askInput"); if (i) i.value = s; sendAsk(); });
-      chips.appendChild(b);
-    });
-  }
+  paintTutorStatus();
   paintChat();
   if (isSigned()) void emR42RefreshConsent(false);
 }
@@ -7750,17 +8139,14 @@ function paintTutorStatus() {
   paintAskDiagnostic();
   paintAskInsights();
   const panel = $("#askTutorStatus");
-  const start = $("#askTutorStart");
+  const tutorTab = $("#askWorkspaceTutor");
   if (!panel) return;
   const tutor = state.tutor || {};
   const active = tutor.active === true;
   panel.hidden = !active;
-  if (start) {
-    start.hidden = false;
-    start.classList.toggle("ask-tutor-on", active);
-    start.setAttribute("aria-pressed", active ? "true" : "false");
-    start.textContent = t("ask.tutorStart");
-    start.title = active ? "Einstein Tutor is active for this conversation" : "Start Einstein Tutor";
+  if (tutorTab) {
+    tutorTab.setAttribute("aria-selected", askWorkspaceView === "tutor" ? "true" : "false");
+    tutorTab.title = active ? "Einstein Tutor is active for this conversation" : "Open Einstein Tutor";
   }
   const tools = $("#askToolsPanel");
   if (tools) {
@@ -7796,13 +8182,6 @@ function paintChat() {
     e.innerHTML = '<div class="icon-tile hero" style="margin-bottom:.4rem">' + svgIco("ask", 26) + '</div>' +
       '<h4>' + esc(t("ask.emptyTitle")) + '</h4><p>' + esc(t("ask.emptySub")) + '</p>';
     log.appendChild(e);
-    const chips = el("div", "chip-row"); chips.style.justifyContent = "center";
-    ASK_SUGGEST.forEach(s => {
-      const b = el("button", "pill pill-sm"); b.textContent = s;
-      b.addEventListener("click", () => { const i = $("#askInput"); if (i) i.value = s; sendAsk(); });
-      chips.appendChild(b);
-    });
-    log.appendChild(chips);
     return;
   }
   state.chat.forEach(m => log.appendChild(msgNode(m)));
@@ -7901,200 +8280,23 @@ function emTutorFunctionForPath(pathname) {
   return String(pathname || "").includes("/upgrade-preview/") ? "agent-tutor-preview" : "agent";
 }
 
-let askDocumentContext = "", askDocumentName = "", askDocumentOwnerId = "";
-let askDocumentLoading = false, askDocumentToken = 0, askRequestBusy = false;
-let askPdfReaderPromise = null, askMammothLoadPromise = null;
-
-function askCurrentAccountId() {
-  const user = state && state.user ? state.user : null;
-  return String(user && (user.userId || user.id) || "");
-}
-function askUpdateDocumentControls() {
-  const attach = $("#askAttach"), input = $("#askDocumentFile"), send = $("#askSend");
-  if (attach) attach.disabled = askRequestBusy || askDocumentLoading;
-  if (input) input.disabled = askRequestBusy || askDocumentLoading;
-  if (send) send.disabled = askRequestBusy || askDocumentLoading;
-}
-function askSetDocumentStatus(message, visible) {
-  const row = $("#askDocumentRow"), status = $("#askDocumentStatus");
-  if (status) status.textContent = String(message || "");
-  if (row) row.hidden = visible !== true;
-  askUpdateDocumentControls();
-}
-function askClearDocument() {
-  askDocumentToken++;
-  askDocumentContext = "";
-  askDocumentName = "";
-  askDocumentOwnerId = "";
-  askDocumentLoading = false;
-  const input = $("#askDocumentFile"), remove = $("#askDocumentRemove");
-  if (input) input.value = "";
-  if (remove) remove.hidden = false;
-  askSetDocumentStatus("", false);
-}
-function askPickDocument() {
-  if (askRequestBusy || askDocumentLoading) {
-    toast("Wait until the current Ask Einstein action finishes before changing the attachment.", "info");
-    return;
-  }
-  if (!isSigned()) {
-    openAuth("signin");
-    toast("Sign in to attach a document.", "info");
-    return;
-  }
-  if (typeof emR42IsSupervised === "function" && emR42IsSupervised()) {
-    toast("Document attachments are not available in supervised learner accounts.", "info");
-    return;
-  }
-  const input = $("#askDocumentFile");
-  if (!input) return;
-  input.value = "";
-  try { if (input.showPicker) input.showPicker(); else input.click(); }
-  catch (_) { input.click(); }
-}
-function askEnsureMammoth() {
-  if (window.mammoth && typeof window.mammoth.extractRawText === "function") return Promise.resolve(window.mammoth);
-  if (!askMammothLoadPromise) {
-    askMammothLoadPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      let finished = false;
-      const timer = setTimeout(() => {
-        if (finished) return;
-        finished = true; script.remove();
-        reject(new Error("The Word document reader did not load. Check your connection and try again."));
-      }, 15000);
-      script.src = "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.13.0/mammoth.browser.min.js";
-      script.integrity = "sha512-5hAL8cCOeSztnaZ+3xjLAflXeSwJpGrdrH6McqL2Dtl0vfvCQw+jO9q652eMASTNAU8anRvrXnlW9QqzlfN2HA==";
-      script.crossOrigin = "anonymous";
-      script.referrerPolicy = "no-referrer";
-      script.async = true;
-      script.onload = () => {
-        if (finished) return;
-        finished = true; clearTimeout(timer);
-        if (window.mammoth && typeof window.mammoth.extractRawText === "function") resolve(window.mammoth);
-        else reject(new Error("The Word document reader loaded but is unavailable."));
-      };
-      script.onerror = () => {
-        if (finished) return;
-        finished = true; clearTimeout(timer);
-        reject(new Error("The Word document reader could not be downloaded."));
-      };
-      document.head.appendChild(script);
-    }).catch(error => { askMammothLoadPromise = null; throw error; });
-  }
-  return askMammothLoadPromise;
-}
-async function askAttachDocument(input) {
-  const file = input && input.files && input.files[0];
-  if (input) input.value = "";
-  if (!file) return;
-  if (askRequestBusy) {
-    toast("Wait for the current response to finish before changing the attachment.", "info");
-    return;
-  }
-  askClearDocument();
-  if (!isSigned()) {
-    openAuth("signin");
-    toast("Sign in to attach a document.", "info");
-    return;
-  }
-  if (typeof emR42IsSupervised === "function" && emR42IsSupervised()) {
-    toast("Document attachments are not available in supervised learner accounts.", "info");
-    return;
-  }
-  if (file.size > 15 * 1024 * 1024) {
-    toast("This file is larger than the 15 MB limit.", "info");
-    return;
-  }
-  const name = String(file.name || "document").slice(0, 240);
-  const extension = name.toLowerCase().split(".").pop();
-  if (!["pdf", "docx", "txt", "md", "markdown", "html", "htm"].includes(extension)) {
-    toast("Use a PDF, DOCX, TXT, Markdown or HTML file. Legacy .doc files are not supported.", "info");
-    return;
-  }
-  const ownerId = askCurrentAccountId();
-  const token = ++askDocumentToken;
-  askDocumentLoading = true;
-  askSetDocumentStatus("Reading " + name + "…", true);
-  try {
-    let extracted = "";
-    if (extension === "pdf") {
-      if (!askPdfReaderPromise) {
-        askPdfReaderPromise = import("https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.mjs")
-          .catch(error => { askPdfReaderPromise = null; throw error; });
-      }
-      const pdfjs = await askPdfReaderPromise;
-      pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.mjs";
-      const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-      if (pdf.numPages > 40) throw new Error("This PDF has more than 40 pages. Please split it into smaller files.");
-      const pages = [];
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-        const page = await pdf.getPage(pageNumber);
-        const content = await page.getTextContent();
-        const line = content.items.map(item => item && item.str || "").filter(Boolean).join(" ");
-        pages.push("[Page " + pageNumber + "]\n" + line);
-      }
-      extracted = pages.join("\n\n");
-    } else if (extension === "docx") {
-      const mammoth = await askEnsureMammoth();
-      const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-      extracted = result.value || "";
-    } else if (["txt", "md", "markdown"].includes(extension)) {
-      extracted = await file.text();
-    } else {
-      const parsed = new DOMParser().parseFromString(await file.text(), "text/html");
-      parsed.querySelectorAll("script,style,template,noscript,svg,iframe,object,embed").forEach(node => node.remove());
-      extracted = parsed.body ? parsed.body.innerText || parsed.body.textContent || "" : parsed.documentElement.textContent || "";
-    }
-    extracted = String(extracted).replace(/\u0000/g, "").trim();
-    if (extracted.length < 20) {
-      throw new Error("No readable text was extracted. Scanned or image-only PDFs need OCR, which is not available yet.");
-    }
-    if (token !== askDocumentToken || !isSigned() || (ownerId && askCurrentAccountId() !== ownerId)) {
-      throw new Error("The active account or Ask Einstein page changed while the document was being read. Please attach it again.");
-    }
-    const truncated = extracted.length > 26000;
-    askDocumentContext = extracted.slice(0, 26000) + (truncated ? "\n\n[Extract truncated at 26,000 characters.]" : "");
-    askDocumentName = name;
-    askDocumentOwnerId = ownerId;
-    askDocumentLoading = false;
-    askSetDocumentStatus(
-      "Attached: " + name + " · " + Math.min(extracted.length, 26000).toLocaleString() + " characters" +
-      (truncated ? " · shortened" : "") +
-      ". Text is extracted in this browser and sent with your prompt; the original file is not uploaded. Scanned PDFs need OCR, which is not supported.",
-      true
-    );
-    toast("Document text extracted and ready for Ask Einstein.", "check");
-  } catch (error) {
-    if (token === askDocumentToken) {
-      askDocumentContext = ""; askDocumentName = ""; askDocumentOwnerId = "";
-      askDocumentLoading = false;
-      askSetDocumentStatus("", false);
-      toast(error && error.message || "Could not read this document. Please choose another file.", "info");
-    }
+let askRequestBusy = false;
+function askUpdateSendControl() {
+  const send = $("#askSend");
+  const newThread = $("#askNewThread");
+  if (send) send.disabled = askRequestBusy;
+  if (newThread) {
+    newThread.disabled = askRequestBusy;
+    newThread.setAttribute("aria-disabled", askRequestBusy ? "true" : "false");
+    newThread.title = askRequestBusy ? t("ask.waitForResponse") : t("ask.newConversation");
   }
 }
 
 async function sendAsk() {
   const inp = $("#askInput"); if (!inp) return;
   if (askRequestBusy) return;
-  if (askDocumentLoading) { toast("Wait until document extraction finishes before sending.", "info"); return; }
-  const typedQuestion = (inp.value || "").trim();
-  const requestDocumentContext = askDocumentContext;
-  const requestDocumentName = askDocumentName;
-  const requestDocumentOwnerId = askDocumentOwnerId;
-  const q = typedQuestion || (requestDocumentContext ? "Please analyze the attached document and provide a clear, structured summary of its key points and any limitations." : "");
+  const q = (inp.value || "").trim();
   if (!q) return;
-  if (requestDocumentContext && requestDocumentOwnerId && requestDocumentOwnerId !== askCurrentAccountId()) {
-    askClearDocument();
-    toast("Your signed-in account changed. Attach the document again to continue.", "info");
-    return;
-  }
-  if (requestDocumentContext && typeof emR42IsSupervised === "function" && emR42IsSupervised()) {
-    askClearDocument();
-    toast("Document attachments are not available in supervised learner accounts.", "info");
-    return;
-  }
   if (!isSigned()) { openAuth("signin"); toast("Sign in to use Ask Einstein.", "info"); return; }
   if (emR35BlockAction("AI generation is paused in this R3.5 review copy. No prompts or paid AI requests are sent.")) return;
   if (ASK_TUTOR_STOP.test(q) && state.tutor && state.tutor.active) {
@@ -8113,6 +8315,8 @@ async function sendAsk() {
   if (!unlimitedPrompts() && dailyLeft() <= 0 && bonusLeft() <= 0) { notify("quota"); go("pricing"); return; }
   if (ASK_TUTOR_START.test(q) && !(state.tutor && state.tutor.active)) setAskTutorActive(true, askTutorTopic(q));
   const tutoring = !!(state.tutor && state.tutor.active);
+  if (tutoring) askWorkspaceView = "tutor";
+  askRenderWorkspaceView();
   const pathRequest = tutoring && state.tutor.pathRequest === true;
   const diagnosticRequest = tutoring && state.tutor.diagnosticRequest === true;
   const repairRequest = tutoring && state.tutor.repairRequest === true;
@@ -8125,8 +8329,8 @@ async function sendAsk() {
   const priorAssistant = state.chat.slice().reverse().find(m => m && m.role === "assistant");
   const priorTutorQuestion = priorAssistant ? [priorAssistant.lead || "", ...(priorAssistant.steps || [])].join(" ").slice(0, 500) : "";
   askRequestBusy = true;
-  askUpdateDocumentControls();
-  state.chat.push({ role: "user", text: q + (requestDocumentName ? "\n\n[Attached document: " + requestDocumentName + "]" : "") });
+  askUpdateSendControl();
+  state.chat.push({ role: "user", text: q });
   inp.value = ""; inp.style.height = "auto";
   save(); askRenderThreadControls(); renderQuota("#askQuota"); renderQuota("#homeQuota"); renderHomeStats(); paintChat();
   const log = $("#askLog");
@@ -8139,36 +8343,31 @@ async function sendAsk() {
   })).filter(m => m.content);
   try {
     const sb = await emGetSupabase();
-    if (requestDocumentContext && requestDocumentOwnerId && requestDocumentOwnerId !== askCurrentAccountId()) {
-      think.remove(); state.chat.pop(); save(); askRequestBusy = false; askClearDocument(); askUpdateDocumentControls();
-      toast("Your signed-in account changed. The document was not sent. Attach it again to continue.", "info");
-      return;
-    }
     const resourceIntent = /\b(recommend(?:ation)?s?|resources?|courses?|websites?|platforms?|learning tools?|providers?|where can i learn|find .* (course|resource|tool)|best .* (course|website|platform)|research)\b/i.test(q)
       || /\b(?:verify|investigate|tell me more about|details about|is .{1,80}(?:legit|reliable|trustworthy|safe))\b/i.test(q);
     const requestPrompt = prompt;
     const agentFunction = tutoring ? emTutorFunctionForPath(location.pathname) : "agent";
     const { data, error } = await sb.functions.invoke(agentFunction, {
-      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined, document_context: requestDocumentContext || undefined, document_name: requestDocumentName || undefined }
+      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined }
     });
     think.remove();
     if (error || !data || !data.reply || data.demo === true || data.provider !== "groq") {
       const agentError = await emReadAgentErrorBody(data, error);
       const message = agentError?.error || data?.error || error?.message || "Ask Einstein did not receive a confirmed AI response. Please try again.";
       if (emIsDailyAskQuotaError(agentError)) {
-        state.chat.pop(); save(); askRequestBusy = false; askUpdateDocumentControls(); toast("You have reached today's AI prompt allowance. Upgrade to Pro for unlimited prompts.", "info"); go("pricing");
+        state.chat.pop(); save(); askRequestBusy = false; askUpdateSendControl(); toast("You have reached today's AI prompt allowance. Upgrade to Pro for unlimited prompts.", "info"); go("pricing");
         await emRefreshEntitlement(); return;
       }
       state.chat.pop(); save();
       state.chat.push({ role: "assistant", lead: message, steps: [], why: "No scripted fallback was substituted.", sources: [] });
-      askRequestBusy = false; askUpdateDocumentControls();
+      askRequestBusy = false; askUpdateSendControl();
       paintChat(); toast(message, "info"); return;
     }
     const sources = Array.isArray(data.resources) ? data.resources.slice(0, 6).map((r, i) => ({
       id: "live-resource-" + i, name: r.title || r.name || "Learning resource", url: r.url || r.canonical_url || ""
     })).filter(r => /^https:\/\//i.test(r.url)) : [];
     state.chat.push({ role: "assistant", lead: data.reply, steps: [], why: data.resource_search_status ? "Einstein Minds directory: " + data.resource_search_status : "Generated by the connected Einstein AI service.", sources });
-    askRequestBusy = false; askUpdateDocumentControls();
+    askRequestBusy = false; askUpdateSendControl();
     if (tutoring) {
       state.tutor.pathRequest = false;
       if (data.learning_state && typeof data.learning_state === "object") {
@@ -8188,7 +8387,7 @@ async function sendAsk() {
     if (tutoring && emR42Consent.enabled) void emR42FetchSummary(true);
   } catch (err) {
     think.remove(); state.chat.pop(); save();
-    askRequestBusy = false; askUpdateDocumentControls();
+    askRequestBusy = false; askUpdateSendControl();
     const message = err.message || "Ask Einstein could not reach the AI service.";
     state.chat.push({ role: "assistant", lead: message, steps: [], why: "No scripted answer was substituted.", sources: [] });
     paintChat(); toast(message, "info");
@@ -12267,10 +12466,15 @@ function focusModeLabel() { return focus.mode === "winddown" ? t("wb.winddown") 
 function renderFocus() {
   const host = $("#focusBody"); if (!host) return;
   host.innerHTML = "";
+  const layout = el("div", "focus-wellbeing-layout");
+  const focusColumn = el("section", "focus-wellbeing-focus");
+  const wellbeingColumn = el("section", "focus-wellbeing-hub");
   const stage = el("div", "focus-stage focus-hero");
   const seg = el("div", "mode-seg");
   ["focus", "short", "long"].forEach(m => {
     const b = el("button", focus.mode === m ? "on" : "");
+    b.type = "button";
+    b.setAttribute("aria-pressed", focus.mode === m ? "true" : "false");
     b.textContent = m === "focus" ? t("focus.pomodoro") : t("focus." + m);
     b.addEventListener("click", () => { stopFocus(); focus.mode = m; focus.total = MODES[m]; focus.left = MODES[m]; renderFocus(); });
     seg.appendChild(b);
@@ -12281,26 +12485,25 @@ function renderFocus() {
   ring.innerHTML = '<svg viewBox="0 0 260 260"><circle class="track" cx="130" cy="130" r="' + R + '"/><circle class="bar" id="ringBar" cx="130" cy="130" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
     '<div class="ring-center"><div class="timer-read" id="focusRead">25:00</div><div class="micro" id="focusMode">' + esc(focusModeLabel()) + '</div></div>';
   stage.appendChild(ring);
-  const ctr = el("div", "flexrow"); ctr.style.justifyContent = "center";
-  const b1 = el("button", "btn btn-accent btn-lg"); b1.id = "focusToggle"; b1.textContent = t("focus.start");
-  const b2 = el("button", "btn btn-outline"); b2.textContent = t("focus.reset");
-  b2.addEventListener("click", () => { stopFocus(); focus.left = focus.total; paintFocus(); const t2 = $("#focusToggle"); if (t2) t2.textContent = t("focus.start"); });
-  b1.addEventListener("click", () => {
+  const controls = el("div", "flexrow"); controls.style.justifyContent = "center";
+  const startButton = el("button", "btn btn-accent btn-lg"); startButton.id = "focusToggle"; startButton.type = "button"; startButton.textContent = t("focus.start");
+  const resetButton = el("button", "btn btn-outline"); resetButton.type = "button"; resetButton.textContent = t("focus.reset");
+  resetButton.addEventListener("click", () => { stopFocus(); focus.left = focus.total; paintFocus(); const button = $("#focusToggle"); if (button) button.textContent = t("focus.start"); });
+  startButton.addEventListener("click", () => {
     if (!isSigned()) { openAuth("signup"); return; }
-    if (focus.running) { stopFocus(); b1.textContent = t("focus.resume"); }
-    else { startFocus(); b1.textContent = t("focus.pause"); }
+    if (focus.running) { stopFocus(); startButton.textContent = t("focus.resume"); }
+    else { startFocus(); startButton.textContent = t("focus.pause"); }
   });
-  ctr.appendChild(b1); ctr.appendChild(b2);
-  stage.appendChild(ctr);
-  host.appendChild(stage);
-
-  /* P4 redesign: sessions today as a quiet badge in the hero; all wellbeing
-     tools live in the single hub below (breath opens the real exercise). */
+  controls.appendChild(startButton); controls.appendChild(resetButton); stage.appendChild(controls);
+  focusColumn.appendChild(stage);
   const sessions = (state.focus.sessions || {})[todayKey()] || 0;
-  const sc = el("div", "flexrow"); sc.style.cssText = "justify-content:center;margin-top:.9rem";
-  sc.innerHTML = '<span class="badge outline">' + svgIco("clock", 13) + "<span>" + esc(t("focus.sessions")) + ': ' + nfFull(sessions) + "</span></span>";
-  host.appendChild(sc);
-  renderWellbeing(host);
+  const sessionRow = el("div", "flexrow"); sessionRow.style.cssText = "justify-content:center;margin-top:.9rem";
+  sessionRow.innerHTML = '<span class="badge outline">' + svgIco("clock", 13) + "<span>" + esc(t("focus.sessions")) + ': ' + nfFull(sessions) + "</span></span>";
+  focusColumn.appendChild(sessionRow);
+  renderWellbeing(wellbeingColumn);
+  layout.appendChild(focusColumn);
+  layout.appendChild(wellbeingColumn);
+  host.appendChild(layout);
   renderHelpBar();
   paintFocus();
 }
@@ -13217,32 +13420,27 @@ function openDbPicker(onAdd) {
 }
 
 /* --------------------------------------------------------- 23. Settings */
-const SET_TABS = ["account", "appearance", "notifications", "language", "data", "about"];
+const SET_TABS = ["account", "appearance", "notifications", "language", "data"];
 function renderSettings() {
   const nav = $("#setNav"); if (!nav) return;
   nav.innerHTML = "";
-  SET_TABS.forEach(k => {
-    const b = el("button", state.settingsTab === k ? "on" : "");
-    b.textContent = k === "notifications" ? t("notif.title") : t("set." + k);
-    b.addEventListener("click", () => { state.settingsTab = k; save(); renderSettings(); refreshHash(); });
-    nav.appendChild(b);
-  });
-  if (isOwner()) {
-    const backup = el("button", state.settingsTab === "backups" ? "on" : "");
-    backup.textContent = "Conversation backups";
-    backup.addEventListener("click", () => { state.settingsTab = "backups"; save(); renderSettings(); refreshHash(); });
-    nav.appendChild(backup);
-    const legal = el("button", state.settingsTab === "legal" ? "on" : "");
-    legal.textContent = "Legal review";
-    legal.addEventListener("click", () => { state.settingsTab = "legal"; save(); renderSettings(); refreshHash(); });
-    nav.appendChild(legal);
-  }
+  const addTab = (key, label) => {
+    const button = el("button", state.settingsTab === key ? "on" : "");
+    button.type = "button";
+    button.textContent = label || (key === "notifications" ? t("notif.title") : t("set." + key));
+    button.setAttribute("aria-current", state.settingsTab === key ? "page" : "false");
+    button.addEventListener("click", () => { state.settingsTab = key; save(); renderSettings(); refreshHash(); });
+    nav.appendChild(button);
+  };
+  SET_TABS.forEach(key => addTab(key));
   if (isAdmin()) {
-    const pend = state.queue.filter(q => q.status === "pending").length;
-    const b = el("button", state.settingsTab === "admin" ? "on" : "");
-    b.textContent = t("set.queue") + (pend ? " · " + pend : "");
-    b.addEventListener("click", () => { state.settingsTab = "admin"; save(); renderSettings(); refreshHash(); });
-    nav.appendChild(b);
+    const pending = state.queue.filter(item => item.status === "pending").length;
+    addTab("admin", t("set.queue") + (pending ? " · " + pending : ""));
+  }
+  addTab("about", t("set.about"));
+  if (isOwner()) {
+    addTab("backups", "Conversation backups");
+    addTab("legal", "Legal review");
   }
   const host = $("#setBody"); host.innerHTML = "";
   const k = state.settingsTab;
@@ -13637,6 +13835,24 @@ function paintSettingsNotifications(host) {
   soundPanel.appendChild(setRow(t("set.audio"), t("set.audioSub"), soundSegment));
   host.appendChild(soundPanel);
 
+  const notificationSoundPanel = panel("notif.sound");
+  const notificationSoundSegment = el("div", "seg");
+  [false, true].forEach(enabled => {
+    const button = el("button", state.notificationSound === enabled ? "on" : "");
+    button.type = "button";
+    button.textContent = t(enabled ? "set.audioOn" : "set.audioOff");
+    button.setAttribute("aria-pressed", state.notificationSound === enabled ? "true" : "false");
+    button.addEventListener("click", () => {
+      state.notificationSound = enabled;
+      save();
+      renderSettings();
+    });
+    notificationSoundSegment.appendChild(button);
+  });
+  const notificationSoundDescription = t("notif.soundSub") + (state.sound ? "" : " " + t("notif.soundNeedsGlobal"));
+  notificationSoundPanel.appendChild(setRow(t("notif.sound"), notificationSoundDescription, notificationSoundSegment));
+  host.appendChild(notificationSoundPanel);
+
   const historyPanel = panel("set.notificationHistory");
   const header = el("div", "nt-head");
   const heading = el("div");
@@ -13664,9 +13880,21 @@ function paintSettingsNotifications(host) {
   clearAll.style.cssText = "font-weight:600;color:var(--ink-3);font-size:.78rem;background:none;border:0;cursor:pointer";
   clearAll.textContent = t("notif.clearAll");
   clearAll.addEventListener("click", () => {
-    state.notifications = [];
-    save();
-    renderSettings();
+    const body = el("p", "small muted");
+    body.textContent = t("notif.clearAllConfirm");
+    openModal({
+      title: t("notif.clearAll"), size: "slim", body,
+      foot: [
+        { label: t("common.cancel"), cls: "btn-ghost", onClick: close => close() },
+        "spacer",
+        { label: t("notif.clearAll"), cls: "btn-danger", onClick: close => {
+          state.notifications = [];
+          save();
+          close();
+          renderSettings();
+        } }
+      ]
+    });
   });
   header.appendChild(clearAll);
   historyPanel.appendChild(header);
@@ -13730,11 +13958,11 @@ function paintSettingsLanguage(host) {
   const pTr = panel("tr.title2");
   const translationNote = el("div", "notice");
   translationNote.style.alignItems = "flex-start";
-  translationNote.innerHTML = '<span>' + svgIco("info", 17) + '</span><span><strong>Translation availability</strong><br>Settings provides built-in phrasebook translations for supported phrases and terms. For longer text or supported documents, paste the text or attach a document in Ask Einstein and request a translation; this uses the configured AI service and is subject to service availability and usage limits. Whole-page translation is not applied automatically.</span>';
+  translationNote.innerHTML = '<span>' + svgIco("info", 17) + '</span><span><strong>' + esc(t("tr.availabilityTitle")) + '</strong><br>' + esc(t("tr.availabilityBody")) + '</span>';
   pTr.appendChild(translationNote);
   const providerNote = el("div", "notice");
   providerNote.style.marginTop = ".7rem";
-  providerNote.innerHTML = '<span>' + svgIco("shield", 17) + '</span><span><strong>AI provider security</strong><br>Ask Einstein and Einstein Tutor use server-managed AI configuration. Provider API keys must never be entered or stored in this browser settings page.</span>';
+  providerNote.innerHTML = '<span>' + svgIco("shield", 17) + '</span><span><strong>' + esc(t("tr.providerSecurityTitle")) + '</strong><br>' + esc(t("tr.providerSecurityBody")) + '</span>';
   pTr.appendChild(providerNote);
   if (isOwner()) {
     const healthRow = el("div", "setrow");
@@ -14371,15 +14599,53 @@ $("#btnResync").addEventListener("click", () => { toast(t("explore.syncing"), "r
 $("#homeAskSend").addEventListener("click", askFromHome);
 $("#homeAsk").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); askFromHome(); } });
 $("#askSend").addEventListener("click", sendAsk);
-$("#askAttach").addEventListener("click", askPickDocument);
-$("#askDocumentFile").addEventListener("change", e => { void askAttachDocument(e.currentTarget); });
-$("#askDocumentRemove").addEventListener("click", () => { askClearDocument(); toast("Document removed from this Ask session.", "info"); });
+$("#askWorkspaceChat").addEventListener("click", askOpenChatWorkspace);
+$("#askWorkspaceNav").addEventListener("keydown", event => {
+  const tabs = ["#askWorkspaceChat", "#askWorkspaceTutor", "#askWorkspaceHistory"].map(selector => $(selector)).filter(Boolean);
+  const index = tabs.indexOf(document.activeElement);
+  if (index < 0) return;
+  let next = index;
+  if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+  else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+  else if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = tabs.length - 1;
+  else return;
+  event.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
+});
+$("#askWorkspaceHistory").addEventListener("click", () => {
+  if (askRequestBusy) return;
+  askSyncActiveThread();
+  askWorkspaceView = "history";
+  askRenderThreadControls();
+});
+$("#askWorkspaceTutor").addEventListener("click", () => {
+  if (askRequestBusy) return;
+  if (state.tutor && state.tutor.active) {
+    askWorkspaceView = "tutor";
+    askRenderWorkspaceView();
+    return;
+  }
+  if (!isSigned()) {
+    openAuth("signin");
+    toast("Sign in to use Einstein Tutor.", "info");
+    return;
+  }
+  askStartNewThread({ tutor: true, title: t("ask.newInteractiveLesson") });
+  askWorkspaceView = "tutor";
+  askRenderWorkspaceView();
+  paintTutorStatus();
+  paintChat();
+  const input = $("#askInput");
+  if (input) input.focus();
+  toast("Einstein Tutor started.", "check");
+});
 $("#askInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAsk(); } });
 $("#askInput").addEventListener("input", function () { this.style.height = "auto"; this.style.height = Math.min(this.scrollHeight, 144) + "px"; });
-$("#askThreadSelect").addEventListener("change", e => askSwitchThread(e.target.value));
 // Use one delegated handler so the conversation controls remain live after SPA rerenders.
 document.addEventListener("click", e => {
-  const button = e.target && e.target.closest ? e.target.closest("#askNewThread,#askTutorStart,#askPathwayBuild,#askDiagnosticStart,[data-ask-path-module],[data-ask-repair]") : null;
+  const button = e.target && e.target.closest ? e.target.closest("#askNewThread,#askPathwayBuild,#askDiagnosticStart,[data-ask-path-module],[data-ask-repair]") : null;
   if (!button || button.disabled) return;
   e.preventDefault();
   if (button.id === "askPathwayBuild") {
@@ -14391,34 +14657,24 @@ document.addEventListener("click", e => {
   } else if (button.hasAttribute("data-ask-path-module")) {
     askStartPathModule(button.getAttribute("data-ask-path-module"));
   } else if (button.id === "askNewThread") {
+    if (askRequestBusy) {
+      toast(t("ask.waitForResponse"), "info");
+      return;
+    }
     const thread = askStartNewThread({ title: t("ask.newConversation") });
     go("ask");
     const input = $("#askInput"); if (input) { input.value = ""; input.focus(); }
     toast("New conversation created.", "check");
-  } else if (button.id === "askTutorStart") {
-    if (state.tutor && state.tutor.active) { toast("Einstein Tutor is active in this conversation.", "info"); return; }
-    if (!isSigned()) { openAuth("signin"); toast("Sign in to use Einstein Tutor.", "info"); return; }
-    askStartNewThread({ tutor:true, title:t("ask.newInteractiveLesson") });
-    go("ask");
-    paintTutorStatus(); paintChat();
-    const input = $("#askInput"); if (input) input.focus();
-    toast("Einstein Tutor started. Choose a subject or skill in the message box.", "check");
   }
 });
 $("#askTutorEnd").addEventListener("click", () => {
   if (!state.tutor || !state.tutor.active) return;
   setAskTutorActive(false);
-  save(); paintTutorStatus();
+  askWorkspaceView = "chat";
+  save();
+  askRenderWorkspaceView();
+  paintTutorStatus();
   toast(t("ask.tutorEnded"), "info");
-});
-$("#askClear").addEventListener("click", () => {
-  if (!state.chat.length && !(state.tutor && state.tutor.active)) return;
-  const d = el("div"); d.innerHTML = '<p class="small muted">' + esc(t("ask.clear")) + ' · ' + state.chat.length + '</p>';
-  openModal({
-    title: t("ask.clear"), size: "slim", body: d,
-    foot: [{ label: t("common.cancel"), cls: "btn-ghost", onClick: c => c() }, "spacer",
-      { label: t("ask.clear"), cls: "btn-danger", onClick: c => { askClearDocument(); state.chat.length = 0; setAskTutorActive(false, ""); state.tutor = { active: false, topic: "", completedTurns: 0, startedAt: null, lastActivityAt: Date.now() }; save(); c(); askRenderThreadControls(); paintChat(); renderQuota("#askQuota"); } }]
-  });
 });
 
 /* ------------------------------------------------- 34. quota reset ticker */
@@ -14442,7 +14698,6 @@ render = function () {
   stopBreathTimer();
   clearAskTimers();
   _render();
-  if (state.route !== "ask") askClearDocument();
   if (state.route !== "home") stopHomeMascotRotation();
   if (state.route === "explore") renderSyncPanel();
   renderQuota("#askQuota"); renderQuota("#homeQuota");
@@ -14469,7 +14724,7 @@ function applyHash() {
   const known = ["home","explore","domain","games","ask","portfolio","discover","assessment","focus","pricing","saved","settings"];
   if (known.indexOf(r) === -1) return;
   if (r === "domain" && parts[1] && domainOf(parts[1])) state.lastDomain = parts[1];
-  if (r === "settings" && parts[1] && SET_TABS.concat(["admin", "backups", "legal"]).indexOf(parts[1]) !== -1) state.settingsTab = parts[1];
+  if (r === "settings" && parts[1] && SET_TABS.concat(["admin", "about", "backups", "legal"]).indexOf(parts[1]) !== -1) state.settingsTab = parts[1];
   /* Workstream I: #/saved deep links redirect to Portfolio → Saved tab (Q19) */
   if (r === "saved") { state.route = "portfolio"; state.pfTab = "saved"; return; }
   state.route = r;

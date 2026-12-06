@@ -54,8 +54,12 @@ const speakerCss = html.match(/\.home-mascot-speaker\{([^}]*)\}/);
 check(!!speakerCss && /display:none/.test(speakerCss[1]), "Only the greeting text is shown; the speaker label is hidden");
 const mascotStageCss = html.match(/\.home-mascot-stage\{([^}]*)\}/);
 check(!!mascotStageCss && /background:transparent/.test(mascotStageCss[1]) && /box-shadow:none/.test(mascotStageCss[1]), "Mascot stage itself has a fully transparent background");
+const homeIntroCss = html.match(/\.home-intro-grid\{([^}]*)\}/);
 const mascotPositionCss = html.match(/\.home-mascot\{([^}]*)\}/);
-check(!!mascotPositionCss && /translateY\(clamp\(/.test(mascotPositionCss[1]), "Mascot panel is shifted down into the vertical space below the top navigation");
+check(!!homeIntroCss && /display:grid/.test(homeIntroCss[1]) && /grid-template-columns/.test(homeIntroCss[1]) && !!mascotPositionCss && /transform:none/.test(mascotPositionCss[1]),
+  "Mascot is naturally aligned in the Home intro grid without a legacy top-navigation offset");
+check(!html.includes("translateY(clamp(1.3rem,3.4vh,2.4rem))"),
+  "Obsolete topbar-dependent mascot offset is absent");
 const canRotate = html.match(/function homeMascotCanRotate\(\)\s*\{([^}]*)\}/);
 check(!!canRotate && canRotate[1].includes('state.route === "home"') && canRotate[1].includes('!document.hidden') && canRotate[1].includes('!homeMascotPaused') && !canRotate[1].includes('homeMascotMotionQuery'), "Automatic rotation runs continuously on visible Home regardless of hover, focus, or reduced-motion settings");
 

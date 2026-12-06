@@ -68,7 +68,7 @@ jobs:
         run: deno check --no-config supabase/functions/mock-openai/index.ts
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
-      - name: Validate topbar removal and Settings notification controls
+      - name: Validate Home, Ask, Settings, Focus and 14-language product upgrade
         run: node scripts/validate-master-ui-upgrade.mjs
       - name: Validate Einstein and Mira multilingual home mascots
         run: node scripts/validate-mascots.mjs
