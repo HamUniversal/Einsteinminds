@@ -1296,15 +1296,15 @@ body.r35-review-mode #r35ReviewNotice{display:block}
     <!-- ---------- ASK ---------- -->
     <section class="page" id="page-ask" data-page="ask">
       <div class="ask-wrap">
-        <div class="ask-workspace-nav" id="askWorkspaceNav" role="tablist" aria-label="Ask Einstein workspace">
+        <div class="ask-workspace-nav" id="askWorkspaceNav" role="tablist" aria-label="Ask Einstein workspace" data-i18n-aria="ask.workspaceLabel">
           <button class="ask-workspace-tab on" id="askWorkspaceChat" type="button" role="tab" aria-selected="true" aria-controls="askChatView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabChat">Chat</span></button>
           <button class="ask-workspace-tab" id="askWorkspaceTutor" type="button" role="tab" aria-selected="false" aria-controls="askChatView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabTutor">Tutor</span></button>
           <button class="ask-workspace-tab" id="askWorkspaceHistory" type="button" role="tab" aria-selected="false" aria-controls="askHistoryView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabHistory">History</span></button>
           <span class="spacer"></span>
-          <button class="ask-new-thread" id="askNewThread" type="button" aria-label="New conversation"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="ask.newConversation">New conversation</span></button>
+          <button class="ask-new-thread" id="askNewThread" type="button" aria-label="New conversation" data-i18n-aria="ask.newConversation"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="ask.newConversation">New conversation</span></button>
         </div>
-        <div class="ask-history-view" id="askHistoryView" role="tabpanel" aria-label="Conversation history" hidden><div class="ask-history-list" id="askHistoryList" role="list"></div></div>
-        <div class="ask-chat-view" id="askChatView" role="tabpanel" aria-label="Current conversation">
+        <div class="ask-history-view" id="askHistoryView" role="tabpanel" aria-label="Conversation history" data-i18n-aria="ask.tabHistory" hidden><div class="ask-history-list" id="askHistoryList" role="list"></div></div>
+        <div class="ask-chat-view" id="askChatView" role="tabpanel" aria-label="Current conversation" data-i18n-aria="ask.tabChat">
         <div class="ask-tutor-status" id="askTutorStatus" hidden aria-live="polite">
           <div class="ask-tutor-copy">
             <span class="ask-tutor-dot" aria-hidden="true"></span>
@@ -2738,6 +2738,22 @@ Object.assign(STR, {
     "기록",
     "इतिहास",
     "Historia"
+  ],
+  "ask.workspaceLabel": [
+    "Ask Einstein workspace",
+    "Espacio de Ask Einstein",
+    "Espace Ask Einstein",
+    "Ask-Einstein-Arbeitsbereich",
+    "Area di lavoro di Ask Einstein",
+    "Espaço de trabalho do Ask Einstein",
+    "Рабочая область Ask Einstein",
+    "Ask Einstein çalışma alanı",
+    "مساحة عمل اسأل أينشتاين",
+    "Ask Einstein 工作区",
+    "Ask Einstein ワークスペース",
+    "Ask Einstein 작업 공간",
+    "Ask Einstein कार्यक्षेत्र",
+    "Nafasi ya kazi ya Ask Einstein"
   ],
   "ask.historyEmpty": [
     "No conversations yet",
@@ -7475,7 +7491,7 @@ function askStartNewThread(options = {}) {
   if (tutorActive) {
     thread.messages.push({
       role: "assistant",
-      lead: "Welcome to your new interactive lesson. Tell me the subject or skill you want to learn. I’ll teach one small idea, give a worked example when useful, ask one question, and wait for your answer before continuing.",
+      lead: t("ask.tutorWelcome"),
       steps: [], why: "", sources: []
     });
   }
@@ -7613,6 +7629,7 @@ async function askImportConversationFile(file) {
 
 function renderAsk() {
   askEnsureThreads();
+  if (askWorkspaceView !== "history") askWorkspaceView = state.tutor && state.tutor.active ? "tutor" : "chat";
   askRenderThreadControls();
   emR42BindMasteryToggle();
   if (isSigned()) void emR42RefreshConsent(false);
