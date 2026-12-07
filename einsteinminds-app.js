@@ -463,6 +463,8 @@ const STR = {
 "explore.seeAll":["See all","Ver todo","Tout voir","Alle ansehen","Vedi tutto","Ver tudo","Смотреть все","Tümünü gör","عرض الكل","查看全部","すべて見る","전체 보기","सभी देखें","Ona zote"],
 "explore.syncing":["Syncing live index","Sincronizando índice","Synchronisation de l'index","Index wird synchronisiert","Sincronizzazione indice","Sincronizando índice","Синхронизация индекса","Dizin eşitleniyor","جارٍ مزامنة الفهرس","正在同步索引","インデックス同期中","색인 동기화 중","अनुक्रमणिका सिंक हो रही है","Inasawazisha kielelezo"],
 "explore.synced":["Live index synced","Índice sincronizado","Index synchronisé","Index synchronisiert","Indice sincronizzato","Índice sincronizado","Индекс синхронизирован","Dizin eşitlendi","تمت مزامنة الفهرس","索引已同步","同期完了","동기화 완료","सिंक पूर्ण","Usawazishwa"],
+"explore.catalogueCount":["{listings} category listings · {unique} unique resources","{listings} listados por categoría · {unique} recursos únicos","{listings} entrées par catégorie · {unique} ressources uniques","{listings} Kategorieeinträge · {unique} eindeutige Ressourcen","{listings} voci per categoria · {unique} risorse uniche","{listings} listagens por categoria · {unique} recursos únicos","{listings} записей по категориям · {unique} уникальных ресурсов","{listings} kategori kaydı · {unique} benzersiz kaynak","{listings} إدراجًا ضمن الفئات · {unique} موردًا فريدًا","{listings} 个分类条目 · {unique} 个独立资源","カテゴリ掲載 {listings} 件 · ユニークなリソース {unique} 件","카테고리 등록 {listings}개 · 고유 리소스 {unique}개","{listings} श्रेणी प्रविष्टियाँ · {unique} अलग-अलग संसाधन","{listings} vipengee vya kategoria · {unique} rasilimali za kipekee"],
+"explore.catalogueUnavailable":["Live category sync could not be confirmed. Select Resync to retry.","No se pudo confirmar la sincronización de categorías. Selecciona Resincronizar para intentarlo de nuevo.","La synchronisation des catégories n’a pas pu être confirmée. Sélectionnez Resynchroniser pour réessayer.","Die Live-Synchronisierung der Kategorien konnte nicht bestätigt werden. Wähle Erneut synchronisieren, um es erneut zu versuchen.","Impossibile confermare la sincronizzazione delle categorie. Seleziona Risincronizza per riprovare.","Não foi possível confirmar a sincronização das categorias. Selecione Ressincronizar para tentar novamente.","Не удалось подтвердить синхронизацию категорий. Нажмите «Обновить», чтобы повторить попытку.","Canlı kategori eşitlemesi doğrulanamadı. Yeniden denemek için Yeniden eşitle'yi seçin.","تعذّر تأكيد مزامنة الفئات المباشرة. اختر إعادة المزامنة للمحاولة مجددًا.","无法确认实时分类同步。选择“重新同步”再试一次。","カテゴリのライブ同期を確認できませんでした。「再同期」を選択して再試行してください。","실시간 카테고리 동기화를 확인하지 못했습니다. 다시 동기화를 선택해 재시도하세요.","लाइव श्रेणी सिंक की पुष्टि नहीं हो सकी। फिर से प्रयास करने के लिए पुनः सिंक चुनें।","Usawazishaji wa moja kwa moja wa kategoria haukuweza kuthibitishwa. Chagua Sawazisha upya ili ujaribu tena."],
 "explore.snapshot":["Offline snapshot. Live sync unavailable","Copia local sin conexión. Sincronización no disponible","Instantané hors ligne. Synchronisation indisponible","Offlinesnapshot. Synchronisierung nicht verfügbar","Snapshot offline. Sincronizzazione non disponibile","Snapshot offline. Sincronização indisponível","Автономный снимок. Синхронизация недоступна","Çevrimdışı anlık görüntü. Eşitleme kullanılamıyor","لقطة دون اتصال. المزامنة غير متاحة","离线快照， 无法实时同步","オフラインスナップショット、 同期不可","오프라인 스냅샷. 동기화 불가","ऑफ़लाइन स्नैपशॉट. सिंक अनुपलब्ध","Picha nje ya mtandao. usawazishaji haupatikani"],
 "explore.empty":["No domains match that search.","Ningún área coincide con la búsqueda.","Aucun domaine ne correspond.","Keine passenden Gebiete.","Nessuna area corrisponde.","Nenhuma área corresponde.","Ничего не найдено.","Eşleşen alan yok.","لا توجد مجالات مطابقة.","没有匹配的领域。","一致する領域がありません。","일치하는 영역이 없습니다।","कोई क्षेत्र मेल नहीं खाता।","Hakuna nyanja inayolingana."],
 
@@ -3044,7 +3046,7 @@ const EM_DOMAIN_CATEGORY = {
   agri:"agriculture", arts:"arts", biz:"business", culinary:"culinary", design:"making", early:"early",
   emerging:"emerging", eng:"tech", film:"film", fit:"fitness", game:"esports", health:"health",
   human:"humanities", langcom:"language", law:"law", lead:"leadership", ling:"linguistics", math:"math",
-  music:"audio", nat:"science", social:"social", space:"space", uni:"university", voc:"vocational"
+  music:"audio", nat:"science", social:"social", space:"space", uni:"university", voca:"vocational"
 };
 function emMapLiveResource(row, domainId) {
   const categories = Array.isArray(row.categories) ? row.categories : [];
@@ -3068,15 +3070,25 @@ async function emLoadLiveResourceStats() {
     const { data, error } = await sb.functions.invoke("resource-search", { body: { action: "stats" } });
     if (error) throw error;
     if (!data || !Array.isArray(data.categories) || !Number.isFinite(Number(data.total))) throw new Error("Invalid resource statistics response.");
-    DB.liveStats = { total: Number(data.total), categories: data.categories };
-    const bySlug = new Map(data.categories.map(c => [String(c.slug), Number(c.actual_listings) || 0]));
-    DOMAINS.forEach(d => { DB.counts[d.id] = bySlug.get(EM_DOMAIN_CATEGORY[d.id]) || 0; });
+    const expectedSlugs = DOMAINS.map(d => EM_DOMAIN_CATEGORY[d.id]);
+    const bySlug = new Map(data.categories.map(c => [String(c.slug), Number(c.actual_listings)]));
+    if (expectedSlugs.length !== DOMAINS.length || expectedSlugs.some(slug => !slug) ||
+        new Set(expectedSlugs).size !== DOMAINS.length || data.categories.length !== DOMAINS.length ||
+        expectedSlugs.some(slug => !bySlug.has(slug)) ||
+        data.categories.some(c => !Number.isFinite(Number(c.actual_listings)) || Number(c.actual_listings) < 0)) {
+      throw new Error("Live catalogue category coverage is incomplete.");
+    }
+    const categoryListings = data.categories.reduce((sum, category) => sum + Number(category.actual_listings), 0);
+    DB.liveStats = { total: Number(data.total), categoryListings, categories: data.categories };
+    DOMAINS.forEach(d => { DB.counts[d.id] = bySlug.get(EM_DOMAIN_CATEGORY[d.id]); });
     DB.mode = "live"; DB.syncedAt = new Date();
     renderHomeStats(); renderHomeDomains(); renderDomainTiles($("#domainSearch") ? $("#domainSearch").value : "");
     renderSyncPanel(); renderRail();
     return DB.liveStats;
   } catch (err) {
-    console.warn("Live resource statistics unavailable; retaining the public directory snapshot.", err);
+    DB.liveStats = null;
+    console.warn("Live resource category sync could not be confirmed; retaining the directory snapshot.", err);
+    renderSyncPanel(); renderDomainTiles($("#domainSearch") ? $("#domainSearch").value : "");
     return null;
   }
 }
@@ -3141,6 +3153,7 @@ async function loadGames(force) {
 
 async function syncAll(force) {
   if (DB.inflight) return;
+  DB.liveStats = null;
   DB.inflight = true; DB.progress = 0;
   renderSyncPanel();
   const queue = DOMAINS.slice();
@@ -3159,7 +3172,8 @@ async function syncAll(force) {
   for (let i = 0; i < 5; i++) workers.push(worker());
   await loadGames(force);
   await Promise.all(workers);
-  DB.mode = liveCount >= 20 ? "live" : (liveCount > 0 ? "partial" : "snapshot");
+  const liveStats = await emLoadLiveResourceStats();
+  DB.mode = liveStats ? "live" : (liveCount > 0 ? "partial" : "snapshot");
   DB.syncedAt = new Date();
   DB.inflight = false; DB.progress = DOMAINS.length;
   renderSyncPanel(); renderDomainTiles($("#domainSearch") ? $("#domainSearch").value : "");
@@ -3190,6 +3204,10 @@ function bootstrapSnapshot() {
 function totalResources() {
   if (DB.liveStats && Number.isFinite(Number(DB.liveStats.total))) return Number(DB.liveStats.total);
   let n = 0; DOMAINS.forEach(d => { n += (DB.byDomain[d.id] || []).length; }); return n;
+}
+function totalCategoryListings() {
+  if (DB.liveStats && Number.isFinite(Number(DB.liveStats.categoryListings))) return Number(DB.liveStats.categoryListings);
+  return DOMAINS.reduce((sum, d) => sum + Number(DB.counts[d.id] || 0), 0);
 }
 function domainOf(id) { return DOMAINS.find(d => d.id === id); }
 
@@ -4887,11 +4905,15 @@ function renderSyncPanel() {
       '<span class="micro">' + esc(t("explore.syncing")) + '</span><span style="flex:1"></span>' +
       '<span class="small dim num">' + done + '/' + total + '</span></div>' +
       '<div class="progress"><i style="width:' + Math.round(done / total * 100) + '%"></i></div></div>';
-  } else if (DB.mode === "snapshot") {
-    host.innerHTML = '<div class="notice warn"><span>' + svgIco("info", 17) + '</span><span>' + esc(t("explore.snapshot")) + ', ' + esc(t("err.network")) + '</span></div>';
+  } else if (!DB.liveStats) {
+    host.innerHTML = '<div class="notice warn"><span>' + svgIco("info", 17) + '</span><span>' + esc(t("explore.catalogueUnavailable")) + '</span></div>';
   } else {
+    const catalogueCount = t("explore.catalogueCount", {
+      listings: nfFull(totalCategoryListings()),
+      unique: nfFull(totalResources())
+    });
     host.innerHTML = '<div class="notice good"><span>' + svgIco("check", 17) + '</span><span>' + esc(t("explore.synced")) +
-      ' · ' + esc(DB.syncedAt ? dtf(DB.syncedAt) : "") + ' · ' + nfFull(totalResources()) + ' ' + esc(t("domain.resources")) + '</span></div>';
+      ' · ' + esc(DB.syncedAt ? dtf(DB.syncedAt) : "") + ' · ' + esc(catalogueCount) + '</span></div>';
   }
 }
 function domainTile(d) {
@@ -13352,12 +13374,10 @@ function boot() {
   if (!isSigned()) startPreview(); else stopPreview();
 
   setTimeout(() => {
-    syncAll(false).then(async () => {
+    syncAll(false).then(() => {
       render();
-      if (DB.mode !== "snapshot") toast(t("explore.synced") + " · " + nfFull(totalResources()) + " " + t("domain.resources"), "check");
-      await emLoadLiveResourceStats();
-      if (state.route === "explore") renderExplore();
-    }).catch(() => { DB.mode = "snapshot"; renderSyncPanel(); });
+      if (DB.liveStats && state.route === "explore") renderExplore();
+    }).catch(() => { DB.liveStats = null; DB.mode = "snapshot"; renderSyncPanel(); });
   }, 280);
 
   try {
