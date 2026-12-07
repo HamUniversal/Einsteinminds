@@ -2,11 +2,13 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
+const app = fs.readFileSync("einsteinminds-app.js", "utf8");
+const source = html + "\n" + app;
 const favicon = fs.readFileSync("favicon.svg", "utf8");
 const failures = [];
 const passes = [];
-const requireText = (value, label) => (html.includes(value) ? passes : failures).push(label);
-const forbidText = (value, label) => (!html.includes(value) ? passes : failures).push(label);
+const requireText = (value, label) => (source.includes(value) ? passes : failures).push(label);
+const forbidText = (value, label) => (!source.includes(value) ? passes : failures).push(label);
 const check = (condition, label) => (condition ? passes : failures).push(label);
 
 forbidText('<header class="topbar">', "Top navigation is removed");
@@ -22,7 +24,7 @@ forbidText('e.key === "k" || e.key === "K"', "Command-K shortcut is removed");
 forbidText('e.key === "/"', "Slash-to-search shortcut is removed");
 requireText('id="btnMobNav"', "Mobile navigation launcher remains");
 requireText(".mobile-nav-launcher{display:none}", "Mobile launcher has desktop-hidden default");
-const nav = html.match(/const NAV_MAIN = \[([\s\S]*?)\];/);
+const nav = app.match(/const NAV_MAIN = \[([\s\S]*?)\];/);
 const order = nav ? [...nav[1].matchAll(/r:\s*"([^"]+)"/g)].map(m => m[1]) : [];
 check(JSON.stringify(order) === JSON.stringify(["home", "ask", "explore", "games"]), "Primary sidebar order is Home, Ask Einstein, Explore Knowledge, Games");
 requireText('const NAV_TOOLS = [\n  { r: "portfolio"', "Portfolio, Discover, Assessment and Focus remain");
@@ -143,9 +145,9 @@ requireText('id = "settingsNotifCount"', "Notification centre shows unread count
 requireText('notif.clearAllConfirm', "Clear-all notification history requires confirmation");
 requireText('(state.notifications || []).forEach(item => { item.read = true; })', "Mark-all-read action remains");
 requireText('addTab("about", t("set.about"))', "About exists after Review Queue");
-const settingsStart = html.indexOf("function renderSettings()");
-const settingsEnd = html.indexOf("function paintSettingsBackups", settingsStart);
-const settings = html.slice(settingsStart, settingsEnd);
+const settingsStart = app.indexOf("function renderSettings()");
+const settingsEnd = app.indexOf("function paintSettingsBackups", settingsStart);
+const settings = app.slice(settingsStart, settingsEnd);
 check(settings.indexOf('addTab("admin"') < settings.indexOf('addTab("about"'), "About follows Review Queue in Settings");
 
 requireText('function renderFocus()', "Focus page remains");
@@ -169,10 +171,10 @@ check(!!shell, "Desktop shell has no empty topbar row");
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
 check(new Set(ids).size === ids.length, "All static DOM IDs are unique");
 function readDict(name) {
-  const start = html.indexOf("const " + name + " = ");
-  const open = html.indexOf("{", start), close = html.indexOf("\n};", open);
+  const start = app.indexOf("const " + name + " = ");
+  const open = app.indexOf("{", start), close = app.indexOf("\n};", open);
   if (start < 0 || open < 0 || close < 0) throw new Error("Missing locale dictionary " + name);
-  return vm.runInNewContext("(" + html.slice(open, close + 2) + ")");
+  return vm.runInNewContext("(" + app.slice(open, close + 2) + ")");
 }
 for (const name of ["STR","STR2"]) {
   const dict = readDict(name), keys = Object.keys(dict);
@@ -180,11 +182,11 @@ for (const name of ["STR","STR2"]) {
   check(incomplete.length === 0, name + " contains " + keys.length + " complete entries for all 14 locales");
 }
 requireText('const LANG_ORDER = ["en", "es", "fr", "de", "it", "pt", "ru", "tr", "ar", "zh", "ko", "ja", "hi", "sw"]', "All 14 locales remain supported");
-const extensionStart = html.indexOf("Object.assign(STR, {");
-const extensionOpen = html.indexOf("{", extensionStart);
-const extensionEnd = html.indexOf("\n});", extensionStart);
+const extensionStart = app.indexOf("Object.assign(STR, {");
+const extensionOpen = app.indexOf("{", extensionStart);
+const extensionEnd = app.indexOf("\n});", extensionStart);
 if (extensionStart < 0 || extensionOpen < 0 || extensionEnd < 0) throw new Error("Missing extended locale dictionary");
-const extension = vm.runInNewContext("(" + html.slice(extensionOpen, extensionEnd + 2) + ")");
+const extension = vm.runInNewContext("(" + app.slice(extensionOpen, extensionEnd + 2) + ")");
 const addedKeys = ["notif.sound","notif.soundSub","notif.soundNeedsGlobal","notif.clearAllConfirm","ask.tabChat","ask.tabTutor","ask.tabHistory","ask.historyEmpty","ask.historyEmptySub","ask.messageCount","ask.deleteConversation","ask.deleteConfirm","ask.deleteAction","ask.deleteBusy","ask.waitForResponse","ask.workspaceLabel","tr.availabilityTitle","tr.availabilityBody","tr.providerSecurityTitle","tr.providerSecurityBody"];
 const missing = addedKeys.filter(key => !Array.isArray(extension[key]) || extension[key].length !== 14 || extension[key].some(value => typeof value !== "string" || !value.trim()));
 check(missing.length === 0 && Object.keys(extension).length === addedKeys.length, "All 20 added notification, Ask and translation labels have complete 14-locale strings");
