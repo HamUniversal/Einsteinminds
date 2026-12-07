@@ -56,17 +56,18 @@ check(html.includes('id="homeInfoLinks"') && html.includes('Explore knowledge') 
 check(app.includes('const HOME_MASCOT_ASSET_VERSION = "20261207-3"') && app.includes('url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION)'), "Einstein and Mira image URLs force fresh uploaded asset versions");
 check(app.includes('function updateBrandFavicon()') && app.includes('canvas.toDataURL("image/png")'), "Uploaded favicon JPEG is converted into a browser-compatible circular PNG icon");
 check(app.includes('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";'), "Mascot loader maps the Einstein and Mira keys to the exact case-sensitive uploaded PNG filenames");
-check(app.includes('candidates.push(new URL(directory + pngFile, location.href).href)')
-  && app.includes('for (const directory of ["/assets/mascots/", "assets/mascots/", "/assets/", "assets/"])'),
-  "Mascot loader checks transparent PNGs in both supported File Manager folders before WebP fallbacks");
-check(app.includes('candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href)') && app.includes('candidates.push(new URL("assets/mascots/" + asset + ".webp", location.href).href)'), "Existing WebP mascots remain available as a fallback when PNG uploads are absent");
+check(app.includes('addVersioned(directory + pngFile)')
+  && app.includes('for (const directory of ["/assets/mascots/", "assets/mascots/", "/assets/", "assets/"])')
+  && app.includes('url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION)'),
+  "Mascot loader checks versioned transparent PNGs in both supported File Manager folders before WebP fallbacks");
+check(app.includes('addVersioned("/assets/mascots/" + asset + ".webp")') && app.includes('addVersioned("assets/mascots/" + asset + ".webp")'), "Existing WebP mascots remain available as a fallback when PNG uploads are absent");
 check(app.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent PNGs are displayed without destructive background processing");
 check(app.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && app.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Mascots alternate Einstein first, then Mira");
 check(app.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout(() => {') && app.includes('}, 3000);'), "Greeting slot advances at exactly 3,000 milliseconds");
 check(app.includes('homeMascotTimer = null;\n    advanceHomeMascot(1);') && app.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout'), "Three-second greeting timer re-arms continuously without duplicate timers");
 check(app.includes('document.addEventListener("visibilitychange", scheduleHomeMascotRotation)'), "Rotation pauses only while the browser tab is hidden");
 check(!app.includes('homeMascotHoverPaused') && !app.includes('homeMascotFocusPaused'), "Hovering or focusing the mascot does not interrupt the continuous greeting loop");
-check(app.includes('matchMedia("(prefers-reduced-motion: reduce)")') && html.includes('.home-mascot-stage img,.home-mascot-control{transition:none!important}'), "Reduced-motion preference removes fades without stopping the content cycle");
+check(app.includes('matchMedia("(prefers-reduced-motion: reduce)")') && html.includes('.home-mascot-stage img{transition:none!important}'), "Reduced-motion preference removes mascot fades without manual controls");
 check(app.includes('greeting.lang = item.locale.bcp') && app.includes('greeting.dir = item.locale.dir'), "Greeting language and text direction follow the configured locale, including Arabic RTL");
 check(app.includes('function homeMascotHasTransparentCorner(source)') && app.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent supplied assets are used untouched while legacy opaque assets retain background cleanup");
 check(app.includes('const homeMascotImageCache = Object.create(null)') && app.includes('function loadHomeMascotImage(asset)'), "Transparent mascot assets are cached after their first successful load");
