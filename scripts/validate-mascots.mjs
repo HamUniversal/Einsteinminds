@@ -30,12 +30,12 @@ check(
   "The assets directory remains denied except for the exact mascot, theme-logo and favicon files",
 );
 check(htaccess.includes("RewriteRule ^assets/(?:einstein|mira)") && htaccess.includes("RewriteRule ^assets/einsteinminds"), "Root assets folder supports exact mascot, logo and favicon paths as a fallback");
-check(html.includes('href="data:image/png;base64,') && html.includes('rel="apple-touch-icon"')
-  && html.includes('type="image/png" sizes="128x128"'),
-  "Document installs the supplied infinity-lightbulb PNG favicon for browser and touch icons");
-check(app.includes('BRAND_FAVICON = "data:image/png;base64,')
-  && app.includes('function updateBrandFavicon()'),
-  "App-managed favicon uses the supplied PNG data URI without depending on a stale uploaded JPEG");
+check(html.includes('href="/assets/mascots/einsteinminds%20favicon.jpeg?v=20261208-3"')
+  && html.includes('rel="apple-touch-icon"') && html.includes('type="image/jpeg" sizes="128x128"'),
+  "Document installs the circular favicon asset for browser and touch icons");
+check(app.includes('BRAND_FAVICON = "/assets/mascots/einsteinminds%20favicon.jpeg?v=20261208-3"')
+  && app.includes('setAll(BRAND_FAVICON, "image/jpeg")') && app.includes('function updateBrandFavicon()'),
+  "App-managed favicon loads the same-origin round favicon and converts it to browser-compatible PNG");
 
 const expected = ["en", "es", "zh", "fr", "de", "it", "pt", "ru", "tr", "ar", "ko", "ja", "hi", "sw"];
 const sequenceMatch = app.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
@@ -50,16 +50,17 @@ const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(
 check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort()), "Both mascots have localized alternative text for all 14 languages");
 
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
-check(html.includes('src="/assets/mascots/einstein.png?v=20261208-2" width="2048" height="2048"') && !html.includes('id="homeMascotPause"') && !html.includes('id="homeMascotNext"'), "Initial Home image uses the refreshed transparent Einstein PNG with both greeting controls removed");
+check(html.includes('src="/assets/mascots/einstein.webp?v=20261208-3" width="768" height="768"') && !html.includes('id="homeMascotPause"') && !html.includes('id="homeMascotNext"'), "Initial Home image uses the refreshed transparent 768px Einstein WebP with both greeting controls removed");
 check(html.includes('id="homeInfoLinks"') && html.includes('Explore knowledge') && html.includes('Play to learn') && html.includes('Refer a friend') && html.includes('Upgrade for more'), "Home footer contains all four requested in-app destinations");
-check(app.includes('const HOME_MASCOT_ASSET_VERSION = "20261208-2"') && app.includes('url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION)'), "Einstein and Mira image URLs force fresh uploaded asset versions");
+check(app.includes('const HOME_MASCOT_ASSET_VERSION = "20261208-3"') && app.includes('url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION)'), "Einstein and Mira image URLs force fresh asset versions");
 check(app.includes('function updateBrandFavicon()') && app.includes('BRAND_FAVICON = "data:image/png;base64,'), "Supplied PNG favicon is applied to app-managed browser icon links");
-check(app.includes('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";'), "Mascot loader maps the Einstein and Mira keys to the exact case-sensitive uploaded PNG filenames");
-check(app.includes('addVersioned(directory + pngFile)')
-  && app.includes('for (const directory of ["/assets/mascots/", "assets/mascots/", "/assets/", "assets/"])')
-  && app.includes('url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION)'),
-  "Mascot loader checks versioned transparent PNGs in both supported File Manager folders before WebP fallbacks");
-check(app.includes('addVersioned("/assets/mascots/" + asset + ".webp")') && app.includes('addVersioned("assets/mascots/" + asset + ".webp")'), "Existing WebP mascots remain available as a fallback when PNG uploads are absent");
+check(app.includes('const webpFile = asset === "einstein" ? "einstein.webp" : asset === "mira" ? "mira.webp" : "";'), "Mascot loader maps Einstein and Mira to the exact committed WebP masters");
+check(app.includes('addVersioned("/assets/mascots/" + webpFile)')
+  && app.includes('addVersioned("assets/mascots/" + webpFile)')
+  && app.includes('url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION)')
+  && app.includes('Never select the obsolete 144px/296px PNG copies'),
+  "Mascot loader uses versioned WebP masters only and cannot fall back to the low-resolution PNG copies");
+check(app.includes('const webpFile = asset === "einstein" ? "einstein.webp" : asset === "mira" ? "mira.webp" : "";'), "The refreshed WebP masters are the primary mascot source, not a legacy fallback");
 check(app.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent PNGs are displayed without destructive background processing");
 check(app.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && app.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Mascots alternate Einstein first, then Mira");
 check(app.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout(() => {') && app.includes('}, 3000);'), "Greeting slot advances at exactly 3,000 milliseconds");
