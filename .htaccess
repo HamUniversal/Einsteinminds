@@ -33,11 +33,15 @@ Options -Indexes
   RewriteRule ^[^/]+\.gitignore$ - [F,L,NC]
   RewriteRule ^netlify\.toml$ - [F,L,NC]
 
-  # Client-side route fallback. Existing files/folders (including /classic/ and
-  # /upgrade-preview/) are served directly and are not rewritten.
+  # The primary app uses hash routes. Keep referral invitations working at /join?ref=...
+  RewriteRule ^join/?$ index.html [L]
+
+  # Existing public files/folders (including /classic/, /upgrade-preview/,
+  # robots.txt, sitemap.xml, llms.txt, About and Contact) are served directly.
+  # Unknown paths return a real HTTP 404 rather than a misleading Home-page 200.
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^ index.html [L]
+  RewriteRule ^ - [R=404,L]
 </IfModule>
 
 <IfModule mod_headers.c>
