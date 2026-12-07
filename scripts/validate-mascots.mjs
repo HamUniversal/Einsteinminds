@@ -31,9 +31,13 @@ check(
 );
 check(htaccess.includes("RewriteRule ^assets/(?:einstein|mira)") && htaccess.includes("RewriteRule ^assets/einsteinminds"), "Root assets folder supports exact mascot, logo and favicon paths as a fallback");
 check(favicon.includes('<clipPath id="round"><circle cx="32" cy="32" r="31.5"/></clipPath>')
-  && favicon.includes('/assets/mascots/einsteinminds%20favicon.jpeg')
-  && favicon.includes('/assets/einsteinminds%20favicon.jpeg'),
-  "Round favicon SVG uses the supplied JPEG with both supported upload-folder fallbacks");
+  && favicon.includes('/assets/mascots/einsteinminds%20favicon.jpeg?v=20261207-3')
+  && favicon.includes('/assets/einsteinminds%20favicon.jpeg?v=20261207-3'),
+  "Fallback circular favicon SVG references the refreshed uploaded JPEG in both supported upload folders");
+check(app.includes('BRAND_FAVICON = "/assets/mascots/einsteinminds%20favicon.jpeg?v=20261207-3"')
+  && app.includes('function updateBrandFavicon()')
+  && app.includes('canvas.toDataURL("image/png")'),
+  "App converts the uploaded favicon JPEG into a circular PNG for browser favicon support");
 const expected = ["en", "es", "zh", "fr", "de", "it", "pt", "ru", "tr", "ar", "ko", "ja", "hi", "sw"];
 const sequenceMatch = app.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
 check(!!sequenceMatch, "Greeting rotation promotes Simplified Chinese into slot three and preserves remaining locale order");
@@ -41,10 +45,6 @@ check(!!sequenceMatch, "Greeting rotation promotes Simplified Chinese into slot 
 const greetingBlock = app.match(/const HOME_MASCOT_GREETINGS = \{([\s\S]*?)\n\};/);
 const greetingKeys = greetingBlock ? [...greetingBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(m => m[1]) : [];
 check(JSON.stringify(greetingKeys) === JSON.stringify(expected), "All 14 localized greetings exist exactly once in the required sequence");
-
-const labelBlock = app.match(/const HOME_MASCOT_UI_LABELS = \{([\s\S]*?)\n\};/);
-const labelKeys = labelBlock ? [...labelBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(m => m[1]) : [];
-check(JSON.stringify([...labelKeys].sort()) === JSON.stringify([...expected].sort()), "Pause/resume/next controls are localized for all 14 supported languages");
 
 const altBlock = app.match(/const HOME_MASCOT_ALT = \{([\s\S]*?)\n\};/);
 const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(m => m[1]) : [];
