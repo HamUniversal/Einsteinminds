@@ -521,7 +521,7 @@ console.log("R42 learning evidence tests passed: consent provenance, withdrawal,
 import fs from "node:fs";
 const agentSource = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
 const previewAgentSource = fs.readFileSync("supabase/functions/agent-tutor-preview/index.ts", "utf8");
-const frontendSource = fs.readFileSync("index.html", "utf8");
+const frontendSource = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("einsteinminds-app.js", "utf8");
 const recordFunction = fs.readFileSync("supabase/functions/learning-record/index.ts", "utf8");
 const consentFunction = fs.readFileSync("supabase/functions/learning-record-consent/index.ts", "utf8");
 const evidenceSource = fs.readFileSync("supabase/functions/_shared/learning-evidence.js", "utf8");

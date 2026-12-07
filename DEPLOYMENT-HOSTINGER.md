@@ -49,7 +49,8 @@ Do not manually upload or replace these files after a normal Git deployment: the
 
 ## Application files and routing
 
-- `index.html` is the root dashboard document.
+- `index.html` is the root dashboard document and compact static shell.
+- `einsteinminds-app.js` contains the main browser application. The shell loads it from the same origin at the original end-of-document script position with a versioned URL; do not add `async` or `defer`, which would change the existing boot order. Bump the query-string version whenever this file changes.
 - `.htaccess` sets the directory index, SPA fallback, protected source-folder rules, selected response headers and cache directives.
 - The production app uses the root-level assets and files committed for the current build. Do not delete, rename or replace files based only on their apparent age.
 - The legacy workspace is preserved under `/classic/`; it is not the source for the root production app.

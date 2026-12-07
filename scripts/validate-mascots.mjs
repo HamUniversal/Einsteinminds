@@ -8,6 +8,7 @@ function check(condition, message) {
 }
 
 const html = fs.readFileSync("index.html", "utf8");
+const app = fs.readFileSync("einsteinminds-app.js", "utf8");
 const htaccess = fs.readFileSync(".htaccess", "utf8");
 const favicon = fs.readFileSync("favicon.svg", "utf8");
 const mascotPngAllowRule = "RewriteRule ^assets/mascots/(?:einstein|mira)\\.png$ - [L,NC]";
@@ -34,38 +35,38 @@ check(favicon.includes('<clipPath id="round"><circle cx="32" cy="32" r="31.5"/><
   && favicon.includes('/assets/einsteinminds%20favicon.jpeg'),
   "Round favicon SVG uses the supplied JPEG with both supported upload-folder fallbacks");
 const expected = ["en", "es", "zh", "fr", "de", "it", "pt", "ru", "tr", "ar", "ko", "ja", "hi", "sw"];
-const sequenceMatch = html.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
+const sequenceMatch = app.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
 check(!!sequenceMatch, "Greeting rotation promotes Simplified Chinese into slot three and preserves remaining locale order");
 
-const greetingBlock = html.match(/const HOME_MASCOT_GREETINGS = \{([\s\S]*?)\n\};/);
+const greetingBlock = app.match(/const HOME_MASCOT_GREETINGS = \{([\s\S]*?)\n\};/);
 const greetingKeys = greetingBlock ? [...greetingBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(m => m[1]) : [];
 check(JSON.stringify(greetingKeys) === JSON.stringify(expected), "All 14 localized greetings exist exactly once in the required sequence");
 
-const labelBlock = html.match(/const HOME_MASCOT_UI_LABELS = \{([\s\S]*?)\n\};/);
+const labelBlock = app.match(/const HOME_MASCOT_UI_LABELS = \{([\s\S]*?)\n\};/);
 const labelKeys = labelBlock ? [...labelBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(m => m[1]) : [];
 check(JSON.stringify([...labelKeys].sort()) === JSON.stringify([...expected].sort()), "Pause/resume/next controls are localized for all 14 supported languages");
 
-const altBlock = html.match(/const HOME_MASCOT_ALT = \{([\s\S]*?)\n\};/);
+const altBlock = app.match(/const HOME_MASCOT_ALT = \{([\s\S]*?)\n\};/);
 const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(m => m[1]) : [];
 check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort()), "Both mascots have localized alternative text for all 14 languages");
 
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
 check(html.includes('src="/assets/mascots/einstein.png" width="2048" height="2048"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Home image uses the exact uploaded transparent Einstein PNG");
-check(html.includes('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";'), "Mascot loader maps the Einstein and Mira keys to the exact case-sensitive uploaded PNG filenames");
-check(html.includes('candidates.push(new URL(directory + pngFile, location.href).href)')
-  && html.includes('for (const directory of ["/assets/mascots/", "assets/mascots/", "/assets/", "assets/"])'),
+check(app.includes('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";'), "Mascot loader maps the Einstein and Mira keys to the exact case-sensitive uploaded PNG filenames");
+check(app.includes('candidates.push(new URL(directory + pngFile, location.href).href)')
+  && app.includes('for (const directory of ["/assets/mascots/", "assets/mascots/", "/assets/", "assets/"])'),
   "Mascot loader checks transparent PNGs in both supported File Manager folders before WebP fallbacks");
-check(html.includes('candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href)') && html.includes('candidates.push(new URL("assets/mascots/" + asset + ".webp", location.href).href)'), "Existing WebP mascots remain available as a fallback when PNG uploads are absent");
-check(html.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent PNGs are displayed without destructive background processing");
-check(html.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && html.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Mascots alternate Einstein first, then Mira");
-check(html.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout(() => {') && html.includes('}, 3000);'), "Greeting slot advances at exactly 3,000 milliseconds");
-check(html.includes('homeMascotTimer = null;\n    advanceHomeMascot(1);') && html.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout'), "Three-second greeting timer re-arms continuously without duplicate timers");
-check(html.includes('document.addEventListener("visibilitychange", scheduleHomeMascotRotation)'), "Rotation pauses only while the browser tab is hidden");
-check(!html.includes('homeMascotHoverPaused') && !html.includes('homeMascotFocusPaused'), "Hovering or focusing the mascot does not interrupt the continuous greeting loop");
-check(html.includes('matchMedia("(prefers-reduced-motion: reduce)")') && html.includes('.home-mascot-stage img,.home-mascot-control{transition:none!important}'), "Reduced-motion preference removes fades without stopping the content cycle");
-check(html.includes('greeting.lang = item.locale.bcp') && html.includes('greeting.dir = item.locale.dir'), "Greeting language and text direction follow the configured locale, including Arabic RTL");
-check(html.includes('function homeMascotHasTransparentCorner(source)') && html.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent supplied assets are used untouched while legacy opaque assets retain background cleanup");
-check(html.includes('const homeMascotImageCache = Object.create(null)') && html.includes('function loadHomeMascotImage(asset)'), "Transparent mascot assets are cached after their first successful load");
+check(app.includes('candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href)') && app.includes('candidates.push(new URL("assets/mascots/" + asset + ".webp", location.href).href)'), "Existing WebP mascots remain available as a fallback when PNG uploads are absent");
+check(app.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent PNGs are displayed without destructive background processing");
+check(app.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && app.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Mascots alternate Einstein first, then Mira");
+check(app.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout(() => {') && app.includes('}, 3000);'), "Greeting slot advances at exactly 3,000 milliseconds");
+check(app.includes('homeMascotTimer = null;\n    advanceHomeMascot(1);') && app.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout'), "Three-second greeting timer re-arms continuously without duplicate timers");
+check(app.includes('document.addEventListener("visibilitychange", scheduleHomeMascotRotation)'), "Rotation pauses only while the browser tab is hidden");
+check(!app.includes('homeMascotHoverPaused') && !app.includes('homeMascotFocusPaused'), "Hovering or focusing the mascot does not interrupt the continuous greeting loop");
+check(app.includes('matchMedia("(prefers-reduced-motion: reduce)")') && html.includes('.home-mascot-stage img,.home-mascot-control{transition:none!important}'), "Reduced-motion preference removes fades without stopping the content cycle");
+check(app.includes('greeting.lang = item.locale.bcp') && app.includes('greeting.dir = item.locale.dir'), "Greeting language and text direction follow the configured locale, including Arabic RTL");
+check(app.includes('function homeMascotHasTransparentCorner(source)') && app.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent supplied assets are used untouched while legacy opaque assets retain background cleanup");
+check(app.includes('const homeMascotImageCache = Object.create(null)') && app.includes('function loadHomeMascotImage(asset)'), "Transparent mascot assets are cached after their first successful load");
 const greetingCss = html.match(/\.home-mascot-greeting\{([^}]*)\}/);
 check(!!greetingCss && /background:transparent/.test(greetingCss[1]) && /padding:0/.test(greetingCss[1]) && /border-radius:0/.test(greetingCss[1]), "Mascot greeting is displayed directly on the page without a visible container");
 const speakerCss = html.match(/\.home-mascot-speaker\{([^}]*)\}/);
@@ -78,11 +79,11 @@ check(!!homeIntroCss && /display:flex/.test(homeIntroCss[1]) && /flex-direction:
   "Home intro is a centered vertical stack with a naturally centered mascot and no legacy top-navigation offset");
 check(!html.includes("translateY(clamp(1.3rem,3.4vh,2.4rem))"),
   "Obsolete topbar-dependent mascot offset is absent");
-const canRotate = html.match(/function homeMascotCanRotate\(\)\s*\{([^}]*)\}/);
+const canRotate = app.match(/function homeMascotCanRotate\(\)\s*\{([^}]*)\}/);
 check(!!canRotate && canRotate[1].includes('state.route === "home"') && canRotate[1].includes('!document.hidden') && canRotate[1].includes('!homeMascotPaused') && !canRotate[1].includes('homeMascotMotionQuery'), "Automatic rotation runs continuously on visible Home regardless of hover, focus, or reduced-motion settings");
 
-check(html.includes('if (state.route !== "home") stopHomeMascotRotation()'), "Mascot timer is stopped when navigating away from the home page");
-check(html.includes('const EM_R42_LEARNING_RECORDS_ENABLED = false;'), "Existing R42 learning-record feature remains explicitly disabled");
+check(app.includes('if (state.route !== "home") stopHomeMascotRotation()'), "Mascot timer is stopped when navigating away from the home page");
+check(app.includes('const EM_R42_LEARNING_RECORDS_ENABLED = false;'), "Existing R42 learning-record feature remains explicitly disabled");
 
 for (const file of ["assets/mascots/einstein.webp", "assets/mascots/mira.webp"]) {
   if (!fs.existsSync(file)) {
