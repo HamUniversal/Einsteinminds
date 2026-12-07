@@ -4,6 +4,7 @@ import vm from "node:vm";
 const html = fs.readFileSync("index.html", "utf8");
 const app = fs.readFileSync("einsteinminds-app.js", "utf8");
 const source = html + "\n" + app;
+const invalidSingleElementIterations = [...app.matchAll(/(?<!\$)\$\([^)]*\)\s*\.forEach\s*\(/g)];
 const favicon = fs.readFileSync("favicon.svg", "utf8");
 const failures = [];
 const passes = [];
@@ -65,6 +66,7 @@ requireText('font-size:clamp(2rem,4.4vw,3.05rem)', "Home tagline uses the Home h
 requireText('<section class="page on" id="page-home" data-page="home">', "Home renders as a nonblank static fallback before JavaScript startup");
 requireText('One calm place for every curious mind.', "Home has a pre-rendered heading if interactive startup is interrupted");
 requireText('window.__emBootStage = "ready"', "Startup records its completion after the first successful render");
+check(invalidSingleElementIterations.length === 0, "DOM collection loops use the array-returning $$ helper, not the single-element $ helper");
 requireText('window.addEventListener("unhandledrejection"', "Unhandled startup rejections produce a visible recovery notice");
 requireText('id="emStartupNotice" role="alert" hidden', "A visible recovery notice prevents silent blank-screen startup failures");
 requireText('.askbox textarea:focus,.askbox textarea:focus-visible,', "Composer focus styling is explicitly overridden");
