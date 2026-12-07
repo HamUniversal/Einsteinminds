@@ -10,7 +10,7 @@ This record describes the live production platform following the 7 December 2026
 - GitHub Actions post-merge release workflow run `47790867603` (run #326) passed its complete validation job.
 - The deployed root HTML shell is 150,568 bytes; the extracted, unchanged app bundle is 1,491,714 bytes and is loaded synchronously at `/einsteinminds-app.js?v=20261207-1`. The root HTML shell is about 91% smaller than the pre-extraction production file.
 - Production Supabase project: `fxxjainrhtdezyzbqynn` (`us-west-2`).
-- Current production backend Agent: `agent` v64 and `agent-tutor-preview` v52; both active, source-matched and JWT verification enabled at the R49 baseline.
+- Most recent verified production backend Agent readback (5 December 2026): `agent` v64 and `agent-tutor-preview` v52; both were active, source-matched and JWT verification enabled at the R49 baseline. PR #61 and PR #72 did not include backend deployments.
 - Production R42 learning-record feature flag: `EM_R42_LEARNING_RECORDS_ENABLED = false`.
 
 ## Confirmed capabilities
