@@ -92,7 +92,8 @@ requireText('uiDefaultsVersion: 0', "A one-time UI-default migration marker is a
 requireText('theme: Number(state.uiDefaultsVersion || 0) >= 1 ? state.theme : "dark"', "Legacy users receive dark mode as the new default once");
 requireText('sbMin: Number(state.uiDefaultsVersion || 0) >= 1 ? state.sbMin === true : true', "Legacy users receive a minimized sidebar as the new default once");
 requireText('uiDefaultsVersion: 1', "The default migration is recorded so later manual preferences persist");
-requireText('<html lang="en" data-theme="dark" data-sb="min" data-tsize="L">', "Dark theme and minimized sidebar are initial pre-render defaults");
+requireText('<html lang="en" data-theme="dark" data-sb="min" data-tsize="M">', "Dark theme, minimized sidebar and Medium text are initial pre-render defaults");
+requireText('if (["S", "M", "L", "XL"].indexOf(merged.tsize) === -1) { merged.tsize = "M"; }', "Medium is the fallback while valid saved text-size choices are preserved");
 requireText('uiDefaultsVersion: state.uiDefaultsVersion', "Display-default migration survives guest resets and restored device preferences");
 requireText('if (!state.theme) { state.theme = "dark"; save(); }', "First-run theme fallback is dark");
 
@@ -120,6 +121,14 @@ for (const token of ["askDocument","askAttachDocument","askPickDocument","askCle
 requireText('id="askWorkspaceChat"', "Chat tab exists");
 requireText('id="askWorkspaceTutor"', "Tutor tab is at the top");
 requireText('id="askWorkspaceHistory"', "History tab exists");
+requireText('id="askTutorMenuToggle"', "Tutor ellipsis appears with the active Tutor tab");
+requireText('id="askTutorPopover"', "Tutor status and learning-tools popover exists");
+requireText('id="askTutorStatus"', "Tutor status and End Lesson control are present");
+requireText('id="askInsightsPanel"', "Learning Insights dropdown is present");
+requireText('id="askPathwayPanel"', "Learning Pathway dropdown is present");
+requireText('id="askDiagnosticPanel"', "Learning Diagnostics dropdown is present");
+requireText('function askCloseTutorPopover', "Tutor popover has a single accessible close handler");
+requireText('if (event.key === "Escape" && popover && !popover.hidden)', "Tutor popover closes on Escape");
 requireText('data-i18n-aria="ask.workspaceLabel"', "Ask workspace tablist label is localized");
 requireText('data-i18n-aria="ask.newConversation"', "New conversation accessible label is localized");
 requireText('data-i18n-aria="ask.tabHistory"', "History panel accessible label is localized");
