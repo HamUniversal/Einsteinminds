@@ -316,7 +316,7 @@ function avatarFX(node) {
 const BRAND_LOGO_LIGHT = "/assets/mascots/einsteinminds%20logo%20black.png";
 const BRAND_LOGO_DARK = "/assets/mascots/einsteinminds%20logo%20white.png";
 const BRAND_LOGO_DARK_CASE_FALLBACK = "/assets/mascots/einsteinminds%20Logo%20white.png";
-const BRAND_FAVICON = "/assets/mascots/einsteinminds-favicon.png?v=20261208-4";
+const BRAND_FAVICON = "/assets/einsteinminds-favicon.png?v=20261208-5";
 let BRAND_FAVICON_PNG = "";
 let BRAND_FAVICON_LOADING = false;
 function brandLogoCandidates(dark) {
@@ -4434,7 +4434,7 @@ function homeMascotHasTransparentCorner(source) {
   context.drawImage(source, 0, 0, 1, 1);
   return context.getImageData(0, 0, 1, 1).data[3] < 255;
 }
-const HOME_MASCOT_ASSET_VERSION = "20261208-4";
+const HOME_MASCOT_ASSET_VERSION = "20261208-5";
 function loadHomeMascotImage(asset) {
   if (homeMascotImageCache[asset]) return Promise.resolve(homeMascotImageCache[asset]);
   if (homeMascotImageLoads[asset]) return homeMascotImageLoads[asset];
@@ -4442,15 +4442,14 @@ function loadHomeMascotImage(asset) {
   const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";
   if (!pngFile) return Promise.resolve(null);
   try {
-    // Use the original 2048px transparent mascot PNGs from assets/mascots only.
+    // Use the original 2048px transparent mascot PNGs from assets only.
     // Never select the older low-resolution PNG or WebP copies.
     const addVersioned = path => {
       const url = new URL(path, location.href);
       url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION);
       candidates.push(url.href);
     };
-    addVersioned("/assets/mascots/" + pngFile);
-    addVersioned("assets/mascots/" + pngFile);
+    addVersioned("/assets/" + pngFile);
   } catch (error) {}
   const uniqueCandidates = [...new Set(candidates)];
   const pending = new Promise(resolve => {
@@ -4458,12 +4457,8 @@ function loadHomeMascotImage(asset) {
     const loader = new Image();
     let candidateIndex = 0;
     loader.onload = () => {
-      let result = loader.src;
-      try {
-        // Keep supplied transparent PNGs untouched; only legacy opaque
-        // fallbacks use the edge-background cleanup.
-        if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);
-      } catch (error) {}
+      // Use the supplied transparent PNG directly; never process or alter it.
+      const result = loader.src;
       homeMascotImageCache[asset] = result;
       resolve(result);
     };
