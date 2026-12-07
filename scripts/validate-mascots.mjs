@@ -53,7 +53,10 @@ check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') 
 check(html.includes('src="/assets/mascots/einstein.webp?v=20261208-3" width="768" height="768"') && !html.includes('id="homeMascotPause"') && !html.includes('id="homeMascotNext"'), "Initial Home image uses the refreshed transparent 768px Einstein WebP with both greeting controls removed");
 check(html.includes('id="homeInfoLinks"') && html.includes('Explore knowledge') && html.includes('Play to learn') && html.includes('Refer a friend') && html.includes('Upgrade for more'), "Home footer contains all four requested in-app destinations");
 check(app.includes('const HOME_MASCOT_ASSET_VERSION = "20261208-3"') && app.includes('url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION)'), "Einstein and Mira image URLs force fresh asset versions");
-check(app.includes('function updateBrandFavicon()') && app.includes('BRAND_FAVICON = "data:image/png;base64,'), "Supplied PNG favicon is applied to app-managed browser icon links");
+check(app.includes('function updateBrandFavicon()')
+  && app.includes('BRAND_FAVICON = "/assets/mascots/einsteinminds%20favicon.jpeg?v=20261208-3"')
+  && app.includes('setAll(BRAND_FAVICON, "image/jpeg")'),
+  "Round favicon source is applied to app-managed browser icon links");
 check(app.includes('const webpFile = asset === "einstein" ? "einstein.webp" : asset === "mira" ? "mira.webp" : "";'), "Mascot loader maps Einstein and Mira to the exact committed WebP masters");
 check(app.includes('addVersioned("/assets/mascots/" + webpFile)')
   && app.includes('addVersioned("assets/mascots/" + webpFile)')
