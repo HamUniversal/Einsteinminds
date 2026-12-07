@@ -316,7 +316,9 @@ function avatarFX(node) {
 const BRAND_LOGO_LIGHT = "/assets/mascots/einsteinminds%20logo%20black.png";
 const BRAND_LOGO_DARK = "/assets/mascots/einsteinminds%20logo%20white.png";
 const BRAND_LOGO_DARK_CASE_FALLBACK = "/assets/mascots/einsteinminds%20Logo%20white.png";
-const BRAND_FAVICON = "/favicon.svg";
+const BRAND_FAVICON = "/assets/mascots/einsteinminds%20favicon.jpeg?v=20261207-3";
+let BRAND_FAVICON_PNG = "";
+let BRAND_FAVICON_LOADING = false;
 function brandLogoCandidates(dark) {
   return dark
     ? [BRAND_LOGO_DARK, BRAND_LOGO_DARK_CASE_FALLBACK,
@@ -346,6 +348,57 @@ function twinMarkSVG(size, fg, bg) {
 function svgURI(svg) {
   try { return "data:image/svg+xml," + encodeURIComponent(svg); } catch (e) { return ""; }
 }
+function updateBrandFavicon() {
+  const selectors = ["#favSvg", "#favPng", "#favIco", "#appleTouch"];
+  const setAll = (href, type) => {
+    selectors.forEach(selector => {
+      const link = $(selector);
+      if (!link) return;
+      if (type) link.setAttribute("type", type);
+      link.setAttribute("href", href);
+    });
+  };
+  // Convert the uploaded JPEG into a circular PNG favicon. Some browsers do
+  // not display external raster images embedded inside an SVG favicon.
+  setAll(BRAND_FAVICON, "image/jpeg");
+  if (BRAND_FAVICON_PNG) { setAll(BRAND_FAVICON_PNG, "image/png"); return; }
+  if (BRAND_FAVICON_LOADING) return;
+  BRAND_FAVICON_LOADING = true;
+  const source = new Image();
+  source.onload = () => {
+    try {
+      const size = 192;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Favicon canvas is unavailable");
+      const width = source.naturalWidth || source.width;
+      const height = source.naturalHeight || source.height;
+      const side = Math.min(width, height);
+      const sx = Math.floor((width - side) / 2);
+      const sy = Math.floor((height - side) / 2);
+      context.clearRect(0, 0, size, size);
+      context.save();
+      context.beginPath();
+      context.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2);
+      context.closePath();
+      context.clip();
+      context.drawImage(source, sx, sy, side, side, 0, 0, size, size);
+      context.restore();
+      BRAND_FAVICON_PNG = canvas.toDataURL("image/png");
+      if (!BRAND_FAVICON_PNG.startsWith("data:image/png")) throw new Error("Favicon PNG export failed");
+      setAll(BRAND_FAVICON_PNG, "image/png");
+    } catch (error) {
+      console.warn("Einsteinminds favicon conversion failed; retaining the uploaded image URL.", error);
+    } finally {
+      BRAND_FAVICON_LOADING = false;
+    }
+  };
+  source.onerror = () => { BRAND_FAVICON_LOADING = false; };
+  source.src = BRAND_FAVICON;
+}
+
 function updateBrandMarks() {
   const dark = document.documentElement.getAttribute("data-theme") === "dark";
   const themeKey = dark ? "dark" : "light";
@@ -367,14 +420,7 @@ function updateBrandMarks() {
   const mt = $("#metaTheme");
   if (mt) mt.setAttribute("content", dark ? "#0E0E11" : "#FFFFFF");
 
-  // Use the same-origin circular SVG file for every icon slot. Its embedded
-  // images fall back across both supported File Manager upload locations.
-  ["#favSvg", "#favPng", "#favIco", "#appleTouch"].forEach(selector => {
-    const link = $(selector);
-    if (!link) return;
-    link.setAttribute("type", "image/svg+xml");
-    link.setAttribute("href", BRAND_FAVICON);
-  });
+  updateBrandFavicon();
 }
 
   /* --------------------------------------------------------- 2. i18n (14 langs) */
@@ -3286,7 +3332,8 @@ function go(route, opts) {
   closeSidebarMobile();
   try {
     const suffix = route === "domain" && state.lastDomain ? "/" + state.lastDomain
-      : (route === "settings" && state.settingsTab ? "/" + state.settingsTab : "");
+      : (route === "settings" && state.settingsTab ? "/" + state.settingsTab
+      : (route === "portfolio" && state.pfTab ? "/" + state.pfTab : ""));
     if (location.hash !== "#/" + route + suffix) history.replaceState(null, "", "#/" + route + suffix);
   } catch (e) { /* file:// environments */ }
 }
@@ -4268,22 +4315,7 @@ const HOME_MASCOT_GREETINGS = {
   hi: "नमस्ते! आज आप क्या नया जानना चाहेंगे?",
   sw: "Habari! Ungependa kugundua nini leo?"
 };
-const HOME_MASCOT_UI_LABELS = {
-  en: { pause: "Pause greetings", resume: "Resume greetings", next: "Next greeting" },
-  es: { pause: "Pausar saludos", resume: "Reanudar saludos", next: "Siguiente saludo" },
-  zh: { pause: "暂停问候", resume: "继续问候", next: "下一条问候" },
-  fr: { pause: "Mettre les salutations en pause", resume: "Reprendre les salutations", next: "Salutation suivante" },
-  de: { pause: "Begrüßungen pausieren", resume: "Begrüßungen fortsetzen", next: "Nächste Begrüßung" },
-  it: { pause: "Metti in pausa i saluti", resume: "Riprendi i saluti", next: "Saluto successivo" },
-  pt: { pause: "Pausar saudações", resume: "Retomar saudações", next: "Saudação seguinte" },
-  ru: { pause: "Приостановить приветствия", resume: "Возобновить приветствия", next: "Следующее приветствие" },
-  tr: { pause: "Selamlamaları duraklat", resume: "Selamlamaları sürdür", next: "Sonraki selamlama" },
-  ar: { pause: "إيقاف التحيات مؤقتًا", resume: "استئناف التحيات", next: "التحية التالية" },
-  ko: { pause: "인사 일시 정지", resume: "인사 다시 시작", next: "다음 인사" },
-  ja: { pause: "あいさつを一時停止", resume: "あいさつを再開", next: "次のあいさつ" },
-  hi: { pause: "अभिवादन रोकें", resume: "अभिवादन फिर शुरू करें", next: "अगला अभिवादन" },
-  sw: { pause: "Sitisha salamu", resume: "Endelea na salamu", next: "Salamu inayofuata" }
-};
+
 const HOME_MASCOT_ALT = {
   en: { einstein: "Einstein, the green Einstein Minds learning companion", mira: "Mira, the orange Einstein Minds learning companion" },
   es: { einstein: "Einstein, el compañero de aprendizaje verde de Einstein Minds", mira: "Mira, la compañera de aprendizaje naranja de Einstein Minds" },
@@ -4309,15 +4341,13 @@ const HOME_MASCOT_SEQUENCE = HOME_MASCOT_ROTATION_CODES.map((code, index) => ({
 }));
 let homeMascotIndex = 0;
 let homeMascotTimer = null;
-let homeMascotPaused = false;
 let homeMascotBound = false;
 let homeMascotMotionQuery = null;
 const homeMascotImageCache = Object.create(null);
 const homeMascotImageLoads = Object.create(null);
 function homeMascotCanRotate() {
-  // Keep the 14-language cycle running continuously while Home is visible.
-  // It pauses only when the user explicitly pauses, leaves Home, or hides the tab.
-  return !!(state.route === "home" && !document.hidden && !homeMascotPaused);
+  // Keep the 14-language cycle running while Home is visible.
+  return !!(state.route === "home" && !document.hidden);
 }
 function stopHomeMascotRotation() {
   if (homeMascotTimer) { clearTimeout(homeMascotTimer); homeMascotTimer = null; }
@@ -4406,6 +4436,7 @@ function homeMascotHasTransparentCorner(source) {
   context.drawImage(source, 0, 0, 1, 1);
   return context.getImageData(0, 0, 1, 1).data[3] < 255;
 }
+const HOME_MASCOT_ASSET_VERSION = "20261207-3";
 function loadHomeMascotImage(asset) {
   if (homeMascotImageCache[asset]) return Promise.resolve(homeMascotImageCache[asset]);
   if (homeMascotImageLoads[asset]) return homeMascotImageLoads[asset];
@@ -4413,17 +4444,20 @@ function loadHomeMascotImage(asset) {
   const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";
   if (!pngFile) return Promise.resolve(null);
   try {
-    // Use the exact case-sensitive transparent files uploaded to Hostinger.
-    // Existing WebP assets remain as resilient same-origin fallbacks.
+    // Hostinger File Manager uploads replace stable paths. Version each URL
+    // so browsers do not reuse the earlier low-resolution mascot files.
+    const addVersioned = path => {
+      const url = new URL(path, location.href);
+      url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION);
+      candidates.push(url.href);
+    };
     const capitalizedPng = pngFile.charAt(0).toUpperCase() + pngFile.slice(1);
-    // Check both likely File Manager destinations and both historical filename
-    // capitalizations before using the older WebP fallback.
     for (const directory of ["/assets/mascots/", "assets/mascots/", "/assets/", "assets/"]) {
-      candidates.push(new URL(directory + pngFile, location.href).href);
-      if (capitalizedPng !== pngFile) candidates.push(new URL(directory + capitalizedPng, location.href).href);
+      addVersioned(directory + pngFile);
+      if (capitalizedPng !== pngFile) addVersioned(directory + capitalizedPng);
     }
-    candidates.push(new URL("/assets/mascots/" + asset + ".webp", location.href).href);
-    candidates.push(new URL("assets/mascots/" + asset + ".webp", location.href).href);
+    addVersioned("/assets/mascots/" + asset + ".webp");
+    addVersioned("assets/mascots/" + asset + ".webp");
   } catch (error) {}
   const uniqueCandidates = [...new Set(candidates)];
   const pending = new Promise(resolve => {
@@ -4433,8 +4467,8 @@ function loadHomeMascotImage(asset) {
     loader.onload = () => {
       let result = loader.src;
       try {
-        // Keep already-transparent supplied assets untouched. Older opaque
-        // assets retain the prior edge-background cleanup as a safe fallback.
+        // Keep supplied transparent PNGs untouched; only legacy opaque
+        // fallbacks use the edge-background cleanup.
         if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);
       } catch (error) {}
       homeMascotImageCache[asset] = result;
@@ -4466,9 +4500,7 @@ function paintHomeMascot() {
   const greeting = $("#homeMascotGreeting");
   const speaker = $("#homeMascotSpeaker");
   const textNode = $("#homeMascotText");
-  const pause = $("#homeMascotPause");
-  const next = $("#homeMascotNext");
-  if (!host || !image || !greeting || !speaker || !textNode || !pause || !next) return;
+  if (!host || !image || !greeting || !speaker || !textNode) return;
   const item = HOME_MASCOT_SEQUENCE[homeMascotIndex];
   if (!item) return;
   if (image.dataset.mascotAsset !== item.asset) {
@@ -4486,7 +4518,6 @@ function paintHomeMascot() {
       requestAnimationFrame(() => image.classList.remove("is-changing"));
     });
   }
-  const labels = HOME_MASCOT_UI_LABELS[item.code] || HOME_MASCOT_UI_LABELS.en;
   const alt = HOME_MASCOT_ALT[item.code] || HOME_MASCOT_ALT.en;
   image.alt = alt[item.asset];
   greeting.lang = item.locale.bcp;
@@ -4494,14 +4525,6 @@ function paintHomeMascot() {
   greeting.setAttribute("aria-label", item.speaker + ": " + item.greeting);
   speaker.textContent = item.speaker;
   textNode.textContent = item.greeting;
-  pause.innerHTML = homeMascotPaused
-    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
-    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
-  pause.setAttribute("aria-label", homeMascotPaused ? labels.resume : labels.pause);
-  pause.title = homeMascotPaused ? labels.resume : labels.pause;
-  pause.setAttribute("aria-pressed", homeMascotPaused ? "true" : "false");
-  next.setAttribute("aria-label", labels.next);
-  next.title = labels.next;
   host.setAttribute("data-mascot-code", item.code);
   host.setAttribute("data-mascot-speaker", item.speaker.toLowerCase());
 }
@@ -4515,14 +4538,6 @@ function initHomeMascot() {
   if (!host) return;
   if (!homeMascotBound) {
     homeMascotBound = true;
-    const pause = $("#homeMascotPause");
-    const next = $("#homeMascotNext");
-    if (pause) pause.addEventListener("click", () => {
-      homeMascotPaused = !homeMascotPaused;
-      paintHomeMascot();
-      scheduleHomeMascotRotation();
-    });
-    if (next) next.addEventListener("click", () => advanceHomeMascot(1));
     document.addEventListener("visibilitychange", scheduleHomeMascotRotation);
     try {
       homeMascotMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -4536,6 +4551,24 @@ function initHomeMascot() {
 }
 
 /* ---------------------------------------------------------- 11. home page */
+function initHomeInfoLinks() {
+  const nav = $("#homeInfoLinks");
+  if (!nav || nav._routeWired) return;
+  nav._routeWired = true;
+  nav.addEventListener("click", event => {
+    const link = event.target.closest("a[data-home-destination]");
+    if (!link || !nav.contains(link)) return;
+    event.preventDefault();
+    const destination = link.getAttribute("data-home-destination");
+    if (destination === "referral") {
+      state.pfTab = "referral";
+      go("portfolio");
+      return;
+    }
+    if (["explore", "games", "pricing"].includes(destination)) go(destination);
+  });
+}
+
 function renderHome() {
   initHomeMascot();
   renderQuota("#homeQuota");
@@ -12873,6 +12906,15 @@ function paintSettingsAbout(host) {
     '<div class="flexrow" style="margin-top:.9rem;gap:.5rem"><button class="btn btn-sm btn-soft" id="auLink">' + svgIco("ext", 13) + '<span>https://www.einsteinminds.com/</span></button></div>';
   intro.querySelector("#auLink").addEventListener("click", () => window.open("https://www.einsteinminds.com/", "_blank", "noopener"));
   p.appendChild(intro);
+  const overview = el("div", "cv-preview");
+  overview.style.marginBottom = "1.2rem";
+  overview.innerHTML =
+    '<p style="line-height:1.7;font-size:.95rem;margin:0 0 1rem">A multilingual learning platform bringing knowledge discovery, learning resources, games, AI-assisted tutoring and learner tools together in one place.</p>' +
+    '<div style="margin-top:.9rem"><h3 style="font-size:1rem;margin:0 0 .35rem">Explore knowledge</h3><p style="line-height:1.65;margin:0">Einsteinminds brings together 24 knowledge domains and a searchable directory of learning resources, including tools, courses, libraries and datasets.</p></div>' +
+    '<div style="margin-top:.9rem"><h3 style="font-size:1rem;margin:0 0 .35rem">Learn with Ask Einstein</h3><p style="line-height:1.65;margin:0">Ask Einstein provides an AI-assisted learning workspace, with chat and Tutor experiences designed to support explanation, practice and learner progress. AI-generated responses can be incomplete or inaccurate and should be reviewed before being relied upon.</p></div>' +
+    '<div style="margin-top:.9rem"><h3 style="font-size:1rem;margin:0 0 .35rem">Tools for the learning journey</h3><p style="line-height:1.65;margin:0">The platform also includes learning games, a learner portfolio, assessment tools, and Focus and Wellbeing features. The interface supports 14 languages.</p></div>' +
+    '<div style="margin-top:.9rem"><h3 style="font-size:1rem;margin:0 0 .35rem">Availability</h3><p style="line-height:1.65;margin:0">Features and usage limits can depend on account type, plan, age or supervision settings, and feature availability. Sign in to see the tools available to your account.</p></div>';
+  p.appendChild(overview);
   const g = el("div", "stats-strip"); g.style.marginBottom = "1.2rem";
   g.innerHTML =
     '<div class="stat"><div class="stat-value">' + nf(DOMAINS.length) + '</div><div class="stat-label">' + esc(t("stat.domains")) + '</div></div>' +
@@ -12910,6 +12952,15 @@ function paintSettingsAbout(host) {
   const n2 = el("div", "notice"); n2.innerHTML = '<span>' + svgIco(isOwner() ? "shield" : "lock", 17) + '</span><span>' + esc(isOwner() ? t("own.locked") : t("set.ownerNote")) + '</span>';
   p2.appendChild(n2);
   host.appendChild(p2);
+
+  const contact = panel("Contact Einsteinminds", "For help with account access, platform features, learning tools, accessibility or general questions, contact the Einsteinminds support team.");
+  const contactBody = el("div", "cv-preview");
+  contactBody.innerHTML =
+    '<p style="line-height:1.65;margin:0 0 .75rem">Please describe the issue and include the page or feature involved.</p>' +
+    '<p style="line-height:1.65;margin:0 0 .75rem"><a href="mailto:Hello@einsteinminds.com" style="color:var(--accent);text-decoration:underline;font-weight:600">Hello@einsteinminds.com</a></p>' +
+    '<p class="small dim" style="line-height:1.6;margin:0">Do not email passwords, payment-card numbers or other highly sensitive information.</p>';
+  contact.appendChild(contactBody);
+  host.appendChild(contact);
 
   const p3 = panel("common.reset");
   const rb = pillBtn(t("common.reset"), () => {
@@ -13235,6 +13286,7 @@ function applyHash() {
   if (known.indexOf(r) === -1) return;
   if (r === "domain" && parts[1] && domainOf(parts[1])) state.lastDomain = parts[1];
   if (r === "settings" && parts[1] && SET_TABS.concat(["admin", "about", "backups", "legal"]).indexOf(parts[1]) !== -1) state.settingsTab = parts[1];
+  if (r === "portfolio" && parts[1] && PF_TABS.indexOf(parts[1]) !== -1) state.pfTab = parts[1];
   /* Workstream I: #/saved deep links redirect to Portfolio → Saved tab (Q19) */
   if (r === "saved") { state.route = "portfolio"; state.pfTab = "saved"; return; }
   state.route = r;
@@ -13261,6 +13313,7 @@ function boot() {
   applyI18nStatic();
   window.__emBootStage = "boot:sidebar";
   renderSidebar();
+  initHomeInfoLinks();
   const mobileNav = $("#btnMobNav"); if (mobileNav) { mobileNav.setAttribute("aria-label", t("nav.openMenu")); mobileNav.title = t("nav.openMenu"); }
   renderTopbar();
 
