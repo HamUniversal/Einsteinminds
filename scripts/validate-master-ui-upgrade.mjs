@@ -62,18 +62,19 @@ const homeMarkup = html.slice(homeSectionStart, homeSectionEnd);
 check(homeSectionStart >= 0 && homeSectionEnd > homeSectionStart, "Direct Home route has one bounded page section");
 check((html.match(/<section class="page on" id="page-home"/g) || []).length === 1, "Home has exactly one visible static fallback section before boot");
 check(homeMarkup.indexOf('class="hero home-hero"') < homeMarkup.indexOf('id="homeMascot"') && homeMarkup.indexOf('id="homeMascot"') < homeMarkup.indexOf('class="home-ask-wrap"'), "Home title, mascot and composer appear in the intended vertical order");
-requireText('src="/assets/mascots/einstein.png" width="2048" height="2048"', "Home starts with the owner-uploaded transparent Einstein PNG");
+requireText('src="/assets/mascots/einstein.png?v=20261207-3" width="2048" height="2048"', "Home starts with the refreshed owner-uploaded transparent Einstein PNG");
 requireText('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";', "Home mascot loader uses the exact case-sensitive uploaded Einstein and Mira filenames");
 requireText('class="home-tagline">The future of learning is here. Start</div>', "The requested Home tagline appears immediately above the mascot");
 requireText('BRAND_LOGO_LIGHT = "/assets/mascots/einsteinminds%20logo%20black.png"', "Light mode uses the uploaded black Einsteinminds logo");
 requireText('BRAND_LOGO_DARK = "/assets/mascots/einsteinminds%20logo%20white.png"', "Dark mode uses the uploaded white Einsteinminds logo");
-requireText('BRAND_FAVICON = "/favicon.svg"', "Circular same-origin SVG is used as the favicon");
+requireText('BRAND_FAVICON = "/assets/mascots/einsteinminds%20favicon.jpeg?v=20261207-3"', "Uploaded favicon JPEG is the current favicon source");
+requireText('function updateBrandFavicon()', "Favicon initializer is available");
+requireText('canvas.toDataURL("image/png")', "Uploaded favicon is converted into a browser-compatible circular PNG");
+requireText('context.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2)', "Generated PNG favicon is circular");
+requireText('["#favSvg", "#favPng", "#favIco", "#appleTouch"]', "Every browser and touch icon is updated from the uploaded favicon");
 check(favicon.includes('<clipPath id="round"><circle cx="32" cy="32" r="31.5"/></clipPath>')
-  && favicon.includes('/assets/mascots/einsteinminds%20favicon.jpeg')
-  && favicon.includes('/assets/einsteinminds%20favicon.jpeg'),
-  "Same-origin favicon.svg clips the uploaded JPEG into a full circle and supports both upload folders");
-requireText('["#favSvg", "#favPng", "#favIco", "#appleTouch"]', "Every browser and touch icon uses the circular favicon source");
-requireText('link.setAttribute("type", "image/svg+xml")', "No raw square JPEG favicon can override the circular SVG");
+  && favicon.includes('/assets/mascots/einsteinminds%20favicon.jpeg?v=20261207-3'),
+  "Fallback favicon SVG also references the refreshed uploaded JPEG");
 requireText('html[data-theme="dark"] .home-tagline{color:#fff}', "Home tagline is white in dark mode");
 requireText('font-size:clamp(2rem,4.4vw,3.05rem)', "Home tagline uses the Home heading size");
 requireText('<section class="page on" id="page-home" data-page="home">', "Home renders as a nonblank static fallback before JavaScript startup");
