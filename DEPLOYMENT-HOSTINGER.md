@@ -31,17 +31,21 @@ The Hostinger build observed for production cloned `main`, installed the declare
 
 ## Home mascot, logo and favicon assets
 
-The root Home page uses owner-supplied image files stored in Hostinger at `public_html/assets/mascots/`:
+The production Home page assets are committed to Git at `assets/mascots/` and are included in Hostinger's automatic deployment from `main`. The deployed files and exact case-sensitive names are:
 
 | File | Bytes | Use |
 | --- | ---: | --- |
-| `einstein.png` | 1,576,388 | Transparent Home mascot |
-| `mira.png` | 2,008,906 | Transparent Home mascot |
-| `einsteinminds logo black.png` | 487,868 | Light-mode logo |
-| `einsteinminds Logo white.png` | 554,571 | Dark-mode logo (capital “L” is part of the exact filename) |
-| `einsteinminds favicon.jpeg` | 206,364 | Circular browser favicon and touch icon |
+| `einstein.png` | 10,040 | Transparent Einstein Home mascot |
+| `mira.png` | 9,019 | Transparent Mira Home mascot |
+| `einsteinminds logo black.png` | 4,201 | Light-mode logo |
+| `einsteinminds logo white.png` | 6,023 | Dark-mode logo |
+| `einsteinminds favicon.jpeg` | 105,852 | Owner-supplied circular favicon artwork |
+| `einstein.webp` | 18,822 | Legacy mascot fallback |
+| `mira.webp` | 18,426 | Legacy mascot fallback |
 
-These five uploaded images are not committed to Git. Hostinger's Git-triggered deployment publishes tracked repository contents and may remove these manually uploaded files. After every production deployment, upload or verify all five exact files again in `assets/mascots/` before considering the image portion of the release complete. The `.htaccess` allow-list exposes only these approved image paths before the broad assets-directory deny rule. The mascot loader uses the exact lowercase PNG filenames first and retains the existing WebP files as fallbacks. Do not substitute the old WebP files for the transparent PNG mascots.
+The root `favicon.svg` clips the supplied JPEG into a circular icon and supports the approved `/assets/mascots/` and `/assets/` paths. The Home mascot loader uses the exact lowercase transparent PNG filenames first and retains the WebP files as fallbacks. The `.htaccess` allow-list exposes these exact approved image paths before the broad assets-directory deny rule.
+
+Do not manually upload or replace these files after a normal Git deployment: their tracked repository versions are the source of truth. After each production deploy, verify the mascot, logo and favicon paths in the deployed folder and smoke-test the Home page in both themes. Do not substitute the WebP fallbacks for the transparent PNG mascots.
 
 ## Application files and routing
 
