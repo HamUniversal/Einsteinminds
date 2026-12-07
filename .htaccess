@@ -22,6 +22,7 @@ Options -Indexes
   RewriteRule ^assets/mascots/(?:einstein|mira)\.webp$ - [L]
   RewriteRule ^assets/mascots/(?:einstein|mira)\.png$ - [L,NC]
   RewriteRule ^assets/mascots/einsteinminds\x20logo\x20(?:black|white)\.png$ - [L,NC]
+  RewriteRule ^assets/mascots/einsteinminds-favicon\.png$ - [L,NC]
   RewriteRule ^assets/mascots/einsteinminds\x20favicon\.jpeg$ - [L,NC]
   # Also allow the same owner uploads when File Manager places them directly in assets/.
   RewriteRule ^assets/(?:einstein|mira)\.png$ - [L,NC]
