@@ -26,6 +26,7 @@ Options -Indexes
   RewriteRule ^assets/mascots/einsteinminds\x20favicon\.jpeg$ - [L,NC]
   # Also allow the same owner uploads when File Manager places them directly in assets/.
   RewriteRule ^assets/(?:einstein|mira)\.png$ - [L,NC]
+  RewriteRule ^assets/einsteinminds-favicon\.png$ - [L,NC]
   RewriteRule ^assets/einsteinminds\x20logo\x20(?:black|white)\.png$ - [L,NC]
   RewriteRule ^assets/einsteinminds\x20favicon\.jpeg$ - [L,NC]
   RewriteRule ^(?:assets|assets\.[0-9]+|einsteinminds-groq-ask-hostinger|EinsteinMinds-Complete-Hostinger-6-Files-2026-11-18|Einsteinminds_Safe_Preview_Package)(?:/|$) - [F,L,NC]
