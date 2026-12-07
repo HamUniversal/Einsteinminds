@@ -13374,7 +13374,13 @@ function boot() {
   setTimeout(() => {
     syncAll(false).then(() => {
       render();
-      if (DB.liveStats && state.route === "explore") renderExplore();
+      if (DB.liveStats) {
+        toast(t("explore.synced", {
+          listings: nfFull(totalCategoryListings()),
+          unique: nfFull(totalResources())
+        }), "check");
+        if (state.route === "explore") renderExplore();
+      }
     }).catch(() => { DB.liveStats = null; DB.mode = "snapshot"; renderSyncPanel(); });
   }, 280);
 
