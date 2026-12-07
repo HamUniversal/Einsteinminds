@@ -30,14 +30,13 @@ check(
   "The assets directory remains denied except for the exact mascot, theme-logo and favicon files",
 );
 check(htaccess.includes("RewriteRule ^assets/(?:einstein|mira)") && htaccess.includes("RewriteRule ^assets/einsteinminds"), "Root assets folder supports exact mascot, logo and favicon paths as a fallback");
-check(favicon.includes('<clipPath id="round"><circle cx="32" cy="32" r="31.5"/></clipPath>')
-  && favicon.includes('/assets/mascots/einsteinminds%20favicon.jpeg?v=20261207-3')
-  && favicon.includes('/assets/einsteinminds%20favicon.jpeg?v=20261207-3'),
-  "Fallback circular favicon SVG references the refreshed uploaded JPEG in both supported upload folders");
-check(app.includes('BRAND_FAVICON = "/assets/mascots/einsteinminds%20favicon.jpeg?v=20261207-3"')
-  && app.includes('function updateBrandFavicon()')
-  && app.includes('canvas.toDataURL("image/png")'),
-  "App converts the uploaded favicon JPEG into a circular PNG for browser favicon support");
+check(html.includes('href="data:image/png;base64,') && html.includes('rel="apple-touch-icon"')
+  && html.includes('type="image/png" sizes="128x128"'),
+  "Document installs the supplied infinity-lightbulb PNG favicon for browser and touch icons");
+check(app.includes('BRAND_FAVICON = "data:image/png;base64,')
+  && app.includes('function updateBrandFavicon()'),
+  "App-managed favicon uses the supplied PNG data URI without depending on a stale uploaded JPEG");
+
 const expected = ["en", "es", "zh", "fr", "de", "it", "pt", "ru", "tr", "ar", "ko", "ja", "hi", "sw"];
 const sequenceMatch = app.match(/const HOME_MASCOT_ROTATION_CODES = \["en", "es", "zh"\]\.concat\(LANG_ORDER\.filter\(code => !\["en", "es", "zh"\]\.includes\(code\)\)\);/);
 check(!!sequenceMatch, "Greeting rotation promotes Simplified Chinese into slot three and preserves remaining locale order");
@@ -51,10 +50,10 @@ const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(
 check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort()), "Both mascots have localized alternative text for all 14 languages");
 
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
-check(html.includes('src="/assets/mascots/einstein.png?v=20261207-3" width="2048" height="2048"') && !html.includes('id="homeMascotPause"') && !html.includes('id="homeMascotNext"'), "Initial Home image uses the refreshed transparent Einstein PNG with both greeting controls removed");
+check(html.includes('src="/assets/mascots/einstein.png?v=20261208-2" width="2048" height="2048"') && !html.includes('id="homeMascotPause"') && !html.includes('id="homeMascotNext"'), "Initial Home image uses the refreshed transparent Einstein PNG with both greeting controls removed");
 check(html.includes('id="homeInfoLinks"') && html.includes('Explore knowledge') && html.includes('Play to learn') && html.includes('Refer a friend') && html.includes('Upgrade for more'), "Home footer contains all four requested in-app destinations");
-check(app.includes('const HOME_MASCOT_ASSET_VERSION = "20261207-3"') && app.includes('url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION)'), "Einstein and Mira image URLs force fresh uploaded asset versions");
-check(app.includes('function updateBrandFavicon()') && app.includes('canvas.toDataURL("image/png")'), "Uploaded favicon JPEG is converted into a browser-compatible circular PNG icon");
+check(app.includes('const HOME_MASCOT_ASSET_VERSION = "20261208-2"') && app.includes('url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION)'), "Einstein and Mira image URLs force fresh uploaded asset versions");
+check(app.includes('function updateBrandFavicon()') && app.includes('BRAND_FAVICON = "data:image/png;base64,'), "Supplied PNG favicon is applied to app-managed browser icon links");
 check(app.includes('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";'), "Mascot loader maps the Einstein and Mira keys to the exact case-sensitive uploaded PNG filenames");
 check(app.includes('addVersioned(directory + pngFile)')
   && app.includes('for (const directory of ["/assets/mascots/", "assets/mascots/", "/assets/", "assets/"])')
