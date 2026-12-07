@@ -1576,7 +1576,7 @@ const STORE_KEY = "einsteinminds.pure.v1";
 const DEFAULT_STATE = {
   sbMin: true,
   uiDefaultsVersion: 0,
-  lang: "en", theme: "dark", tsize: "L", tsMig: false, onboarded: false, route: "home", routeParam: null,
+  lang: "en", theme: "dark", tsize: "M", tsMig: false, onboarded: false, route: "home", routeParam: null,
   user: null, guestSaved: [], prompts: { day: "", used: 0 }, chat: [],
   askThreads: [], activeAskThreadId: "",
   tutor: { active: false, topic: "", completedTurns: 0, startedAt: null, lastActivityAt: null, subjectArea: "unspecified", learnerLevel: "unspecified", lessonGoal: "", currentConcept: "", understanding: "unassessed", lastCheck: "not_assessed", misconception: "", nextStep: "", evidence: "" }, domains: [],
@@ -1636,9 +1636,8 @@ function load() {
   merged.spell = Object.assign({ dict: {}, auto: false, ignored: {} }, (s && s.spell) || {});
   merged.provider = Object.assign({ name: "none", key: "" }, (s && s.provider) || {});
   if (!Array.isArray(merged.bookings)) merged.bookings = [];
-  /* Text-size default is now L (user release note). "M" was only ever the shipped
-     default, so upgrade it once; a deliberate M choice afterwards (tsMig set) is kept. */
-  if (!merged.tsMig && merged.tsize === "M") { merged.tsize = "L"; }
+  /* M is the default for new or unset preferences. Preserve every valid saved choice. */
+  if (["S", "M", "L", "XL"].indexOf(merged.tsize) === -1) { merged.tsize = "M"; }
   merged.tsMig = true;
   merged.accounts = Object.assign({}, (s && s.accounts) || {});
   if (!Array.isArray(merged.queue)) merged.queue = [];
@@ -5911,6 +5910,15 @@ function askOpenChatWorkspace() {
   askWorkspaceView = "chat";
   askRenderWorkspaceView();
 }
+function askCloseTutorPopover(returnFocus = false) {
+  const popover = $("#askTutorPopover");
+  const toggle = $("#askTutorMenuToggle");
+  if (popover) popover.hidden = true;
+  if (toggle) {
+    toggle.setAttribute("aria-expanded", "false");
+    if (returnFocus) toggle.focus();
+  }
+}
 function askRenderWorkspaceView() {
   const history = askWorkspaceView === "history";
   const historyView = $("#askHistoryView"), chatView = $("#askChatView");
@@ -5924,6 +5932,10 @@ function askRenderWorkspaceView() {
     button.setAttribute("aria-selected", selected ? "true" : "false");
     button.tabIndex = selected ? 0 : -1;
   });
+  const tutorSelected = askWorkspaceView === "tutor" && !!(state.tutor && state.tutor.active);
+  const menuToggle = $("#askTutorMenuToggle");
+  if (menuToggle) menuToggle.hidden = !tutorSelected;
+  if (!tutorSelected) askCloseTutorPopover(false);
 }
 function askRenderThreadControls() {
   const host = $("#askHistoryList");
@@ -13202,6 +13214,29 @@ $("#askWorkspaceTutor").addEventListener("click", () => {
   if (input) input.focus();
   toast("Einstein Tutor started.", "check");
 });
+const askTutorMenuToggle = $("#askTutorMenuToggle");
+if (askTutorMenuToggle) askTutorMenuToggle.addEventListener("click", event => {
+  event.preventDefault();
+  event.stopPropagation();
+  const popover = $("#askTutorPopover");
+  if (!popover || askTutorMenuToggle.hidden) return;
+  const open = popover.hidden;
+  popover.hidden = !open;
+  askTutorMenuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+});
+const askTutorMenuClose = $("#askTutorMenuClose");
+if (askTutorMenuClose) askTutorMenuClose.addEventListener("click", () => askCloseTutorPopover(true));
+document.addEventListener("click", event => {
+  const popover = $("#askTutorPopover"), wrap = $("#askTutorTabWrap");
+  if (popover && !popover.hidden && wrap && !wrap.contains(event.target)) askCloseTutorPopover(false);
+});
+document.addEventListener("keydown", event => {
+  const popover = $("#askTutorPopover");
+  if (event.key === "Escape" && popover && !popover.hidden) {
+    event.preventDefault();
+    askCloseTutorPopover(true);
+  }
+});
 $("#askInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAsk(); } });
 $("#askInput").addEventListener("input", function () { this.style.height = "auto"; this.style.height = Math.min(this.scrollHeight, 144) + "px"; });
 // Use one delegated handler so the conversation controls remain live after SPA rerenders.
@@ -13300,7 +13335,7 @@ function boot() {
      changes legacy defaults once, then preserves the learner's later choice. */
   if (!state.theme) { state.theme = "dark"; save(); }
   if (["light", "dark"].indexOf(state.theme) === -1) { state.theme = "dark"; save(); }
-  if (["S","M","L","XL"].indexOf(state.tsize) === -1) { state.tsize = "L"; save(); }
+  if (["S","M","L","XL"].indexOf(state.tsize) === -1) { state.tsize = "M"; save(); }
   state.accounts = {}; /* all credentials are managed by Supabase Auth */
   state.user = null; /* never revive an unverified local-only account */
   /* Preserve the remembered/session-only choice loaded from sessionStorage. */

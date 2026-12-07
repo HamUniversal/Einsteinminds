@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-sb="min" data-tsize="L">
+<html lang="en" data-theme="dark" data-sb="min" data-tsize="M">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1228,6 +1228,74 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
 .app{min-height:0;overflow:hidden}
 .main{min-height:0;overscroll-behavior-x:none;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}
 .nav-scroll,.ask-log,.modal-body,.notes-canvas,.onb-body,#gate{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+/* 2026-12-08 focused Ask workspace controls and Tutor popover */
+.ask-workspace-nav{
+  position:relative;overflow:visible!important;gap:.8rem!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+}
+.ask-tutor-tab-wrap{position:relative;display:flex;flex:none;flex-direction:column;align-items:center;gap:0;min-width:0}
+.ask-workspace-tab{
+  min-height:2rem;padding:.34rem .42rem!important;border:0!important;border-radius:4px!important;
+  background:transparent!important;box-shadow:none!important;color:var(--ink-2);
+}
+.ask-workspace-tab.on{
+  color:var(--ink);background:transparent!important;box-shadow:none!important;
+  text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:6px;
+}
+.ask-tab-icon{display:none!important}
+.ask-new-thread{
+  min-height:2rem;padding:.34rem .45rem!important;border-radius:4px!important;
+  background:transparent!important;color:var(--accent)!important;box-shadow:none!important;
+}
+.ask-new-thread:hover{background:var(--elev-1)!important;filter:none!important}
+.ask-tutor-menu-toggle{
+  display:inline-flex;align-items:center;justify-content:center;min-width:2rem;height:1rem;min-height:1rem;
+  margin:-.08rem 0 0;padding:0 .3rem;border:0;border-radius:3px;background:transparent;
+  color:var(--ink-3);font-size:1.05rem;line-height:1;letter-spacing:.14em;cursor:pointer;
+}
+.ask-tutor-menu-toggle:hover,.ask-tutor-menu-toggle:focus-visible{background:var(--elev-2);color:var(--ink)}
+.ask-tutor-menu-toggle[hidden]{display:none!important}
+.ask-tutor-popover{
+  position:absolute;z-index:120;top:calc(100% + .35rem);inset-inline-start:0;
+  width:min(340px,calc(100vw - 1.5rem));max-height:min(70vh,620px);overflow:auto;
+  overscroll-behavior:contain;padding:.7rem .8rem;background:var(--surface);
+  border:1px solid var(--hair);border-radius:8px;box-shadow:0 14px 38px rgba(0,0,0,.16);
+  color:var(--ink);text-align:start;
+}
+.ask-tutor-popover[hidden]{display:none!important}
+.ask-tutor-popover-head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:0 0 .45rem;border-bottom:1px solid var(--hair)}
+.ask-tutor-popover-title{font-size:.84rem;font-weight:650}
+.ask-tutor-popover-close{
+  display:inline-flex;align-items:center;justify-content:center;width:1.8rem;height:1.8rem;
+  padding:0;border:0;border-radius:4px;background:transparent;color:var(--ink-2);
+  font-size:1.25rem;line-height:1;cursor:pointer;
+}
+.ask-tutor-popover-close:hover{background:var(--elev-2);color:var(--ink)}
+.ask-tutor-popover-body{padding-top:.55rem}
+.ask-tutor-status{
+  gap:.6rem;margin:0 0 .55rem;padding:0 0 .65rem;border:0;border-bottom:1px solid var(--hair);
+  border-radius:0;background:transparent;box-shadow:none;
+}
+.ask-tutor-status .btn{border-radius:4px!important}
+.ask-tools-panel{display:block;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.ask-tools-panel[hidden]{display:none!important}
+.ask-tools-heading{display:flex;flex-direction:column;gap:.08rem;padding:.1rem 0 .35rem}
+.ask-tools-heading #askToolsLabel{font-size:.78rem;font-weight:650;color:var(--ink)}
+.ask-tools-caption{font-size:.68rem;text-align:start;color:var(--ink-3)}
+.ask-tools-grid{display:flex;flex-direction:column;gap:0;max-height:none;padding:0;overflow:visible}
+.ask-tools-grid>.ask-mastery-panel{margin:0;align-self:stretch}
+.ask-mastery-panel{
+  margin:0;border:0;border-top:1px solid var(--hair);border-radius:0;background:transparent;overflow:visible;
+}
+.ask-mastery-panel summary{padding:.62rem .1rem;border-radius:0;font-size:.8rem}
+.ask-mastery-content{padding:0 .1rem .65rem}
+.ask-mastery-item,.ask-pathway-item,.ask-diagnostic-column,.ask-diagnostic-readiness{border-radius:4px}
+@media(max-width:540px){
+  .ask-workspace-nav{gap:.42rem!important}
+  .ask-tutor-popover{width:min(320px,calc(100vw - 1rem));max-height:65vh}
+}
+
 </style>
 </head>
 <body>
@@ -1359,13 +1427,15 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
       <div class="ask-wrap">
         <div class="ask-workspace-nav" id="askWorkspaceNav" role="tablist" aria-label="Ask Einstein workspace" data-i18n-aria="ask.workspaceLabel">
           <button class="ask-workspace-tab on" id="askWorkspaceChat" type="button" role="tab" aria-selected="true" aria-controls="askChatView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabChat">Chat</span></button>
-          <button class="ask-workspace-tab" id="askWorkspaceTutor" type="button" role="tab" aria-selected="false" aria-controls="askChatView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabTutor">Tutor</span></button>
-          <button class="ask-workspace-tab" id="askWorkspaceHistory" type="button" role="tab" aria-selected="false" aria-controls="askHistoryView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabHistory">History</span></button>
-          <span class="spacer"></span>
-          <button class="ask-new-thread" id="askNewThread" type="button" aria-label="New conversation" data-i18n-aria="ask.newConversation"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="ask.newConversation">New conversation</span></button>
-        </div>
-        <div class="ask-history-view" id="askHistoryView" role="tabpanel" aria-label="Conversation history" data-i18n-aria="ask.tabHistory" hidden><div class="ask-history-list" id="askHistoryList" role="list"></div></div>
-        <div class="ask-chat-view" id="askChatView" role="tabpanel" aria-label="Current conversation" data-i18n-aria="ask.tabChat">
+          <div class="ask-tutor-tab-wrap" id="askTutorTabWrap">
+            <button class="ask-workspace-tab" id="askWorkspaceTutor" type="button" role="tab" aria-selected="false" aria-controls="askChatView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabTutor">Tutor</span></button>
+            <button class="ask-tutor-menu-toggle" id="askTutorMenuToggle" type="button" aria-label="Open Tutor menu" title="Tutor menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="askTutorPopover" hidden>⋯</button>
+            <div class="ask-tutor-popover" id="askTutorPopover" role="dialog" aria-label="Tutor status and learning tools" hidden>
+              <div class="ask-tutor-popover-head">
+                <strong class="ask-tutor-popover-title">Tutor</strong>
+                <button class="ask-tutor-popover-close" id="askTutorMenuClose" type="button" aria-label="Close Tutor menu" title="Close">×</button>
+              </div>
+              <div class="ask-tutor-popover-body">
         <div class="ask-tutor-status" id="askTutorStatus" hidden aria-live="polite">
           <div class="ask-tutor-copy">
             <span class="ask-tutor-dot" aria-hidden="true"></span>
@@ -1378,8 +1448,8 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
           </div>
           <button class="btn btn-soft btn-sm" id="askTutorEnd" type="button" data-i18n="ask.tutorEnd"></button>
         </div>
-        <details class="ask-tools-panel" id="askToolsPanel" hidden>
-          <summary><span id="askToolsLabel">Learning tools</span><span class="ask-tools-caption" id="askToolsCaption">Insights · Pathway · Readiness</span></summary>
+        <div class="ask-tools-panel" id="askToolsPanel" hidden>
+          <div class="ask-tools-heading"><span id="askToolsLabel">Learning tools</span><span class="ask-tools-caption" id="askToolsCaption">Insights · Pathway · Readiness</span></div>
           <div class="ask-tools-grid">
         <details class="ask-mastery-panel" id="askMasteryPanel" hidden>
           <summary><span id="askMasteryTitle">Learning progress</span><span class="ask-mastery-summary" id="askMasterySummary"></span></summary>
@@ -1415,7 +1485,17 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
           </div>
         </details>
           </div>
-        </details>
+        </div>
+              </div>
+            </div>
+          </div>
+          <button class="ask-workspace-tab" id="askWorkspaceHistory" type="button" role="tab" aria-selected="false" aria-controls="askHistoryView"><span class="ask-tab-icon" aria-hidden="true"></span><span data-i18n="ask.tabHistory">History</span></button>
+          <span class="spacer"></span>
+          <button class="ask-new-thread" id="askNewThread" type="button" aria-label="New conversation" data-i18n-aria="ask.newConversation"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="ask.newConversation">New conversation</span></button>
+        </div>
+        <div class="ask-history-view" id="askHistoryView" role="tabpanel" aria-label="Conversation history" data-i18n-aria="ask.tabHistory" hidden><div class="ask-history-list" id="askHistoryList" role="list"></div></div>
+        <div class="ask-chat-view" id="askChatView" role="tabpanel" aria-label="Current conversation" data-i18n-aria="ask.tabChat">
+
         <div class="ask-log" id="askLog"></div>
         <div class="ask-composer-meta"><span class="quota-chip" id="askQuota"></span></div>
         <div class="composer">
@@ -1581,6 +1661,6 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
   <div class="wz-foot" id="wzFoot"></div>
 </div>
 
-<script src="/einsteinminds-app.js?v=20261207-3"></script>
+<script src="/einsteinminds-app.js?v=20261208-1"></script>
 </body>
 </html>
