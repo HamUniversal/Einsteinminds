@@ -6,13 +6,14 @@
 **Repository:** https://github.com/HamUniversal/Einsteinminds  
 **Production branch:** `main`
 
-This repository is the source of truth for the production Einstein Minds application. The production app is the current single-page dashboard at the repository root (`index.html)); the older workspace remains separately preserved at `/classic/`.
+This repository is the source of truth for the production Einstein Minds application. The production app is the single-page dashboard at the repository root (`index.html`); the older workspace remains separately preserved at `/classic/`.
 
 ## Current production baseline
 
 - Application package version: `5.0.0` (`package.json`).
-- Latest verified production application release before this candidate: master UI upgrade, merge commit `0bc33cc373fd7c5a42fbf46751ef46b21b44c882` (7 December 2026).
-- Hostinger's last verified production deployment was completed from `main` at `0bc33cc373fd7c5a42fbf46751ef46b21b44c882`; the build completed and the application restarted successfully on 7 December 2026.
+- Latest verified production source: merge commit `2c0992306ea2e6e08825033dd233dd345bce0d07` (PR #72, 7 December 2026), following the Home, Ask, Focus and Settings release in PR #61 (`17988b03259e857320bdf480cf03f0de49bc4fc2`). PR #72 moved the unchanged browser application script into the same-origin `einsteinminds-app.js` bundle and preserved its original blocking execution position at the end of the document.
+- Hostinger production build `01a24fd8-4dd3-7366-a49d-745672e741f3` completed at `2026-12-07 09:31:55 UTC` from `main` at the exact `2c0992306ea2e6e08825033dd233dd345bce0d07` commit; the Node.js 22 application restarted successfully.
+- The deployed root `index.html` is 150,568 bytes and the deployed `einsteinminds-app.js` is 1,491,714 bytes. The root HTML is about 91% smaller than the pre-extraction production file. The bundle is loaded synchronously with the cache-versioned URL `/einsteinminds-app.js?v=20261207-1`.
 - Hostinger Git auto-deployment is enabled. A reviewed merge to `main` is therefore a production deployment event.
 - Hostinger website runtime: Node.js 22, website type `other`; the repository root contains the application entry document, and no custom Node.js entry file or build command is configured.
 - Production Supabase project: `fxxjainrhtdezyzbqynn` (`Einsteinminds`, region `us-west-2`).
@@ -21,7 +22,7 @@ The current application release marker in the root HTML is aligned to package ve
 
 ## Production application map
 
-The Home screen presents the title, Einstein and Mira companions, and the Ask composer as a centered vertical layout. The mascot loader prefers the original transparent green Einstein and orange Mira PNGs, with the same-origin WebP images retained as a fallback until those PNGs are uploaded to Hostinger. The mascots rotate through the existing 14-language greeting sequence. The centered “Recommended for you” tool cards remain below the composer. Home no longer displays the offline-snapshot banner, live-sync status label or former statistics strip; connection diagnostics remain available on Explore.
+The Home screen presents the title, Einstein and Mira companions, and the Ask composer as a centered vertical layout. The uploaded transparent green Einstein and orange Mira PNGs are present in Hostinger's `assets/mascots/` directory and are used before the same-origin WebP fallbacks. The mascots rotate through the 14-language greeting sequence; Einstein speaks first in English, Mira follows in Spanish, and Einstein speaks third in Simplified Chinese. Dark theme and the minimized sidebar are the default interface state. The centered “Recommended for you” tool cards remain below the composer. Home no longer displays the offline-snapshot banner, live-sync status label or former statistics strip; connection diagnostics remain available on Explore.
 
 The dashboard's ten primary routes are:
 
@@ -77,8 +78,9 @@ Release notes: [`docs/PRODUCTION_TUTOR_R49_RELEASE_2026-12-05.md`](docs/PRODUCTI
 
 ## Validation and production safeguards
 
-- GitHub Actions run `47379445473` (#257) completed successfully on 5 December 2026; all 31 validation steps passed.
-- Validation covers release-file presence, root/classic JavaScript syntax, Tutor policy checks, mascot assets, R42 client-side disabled-state guards, isolated PostgreSQL/RLS fixtures and local Supabase Auth/JWT/Edge Function integration.
+- GitHub Actions post-merge release workflow run `47790867603` (run #326) completed successfully for production commit `2c0992306ea2e6e08825033dd233dd345bce0d07` on 7 December 2026.
+- The completed validation job passed release-file and JavaScript checks, Home/Ask/Settings/Focus and 14-locale UI assertions, mascot checks, Tutor interaction checks, R42 guard/evidence tests, PostgreSQL 17/RLS/privilege fixtures and isolated local Supabase Auth/JWT/Edge Function integration.
+- The production Home/Ask UI remains source-validated for dark-theme defaults, minimized sidebar defaults, right-aligned send control, transparent PNG-first mascot loading, theme-matched logos and the round same-origin favicon.
 - The production frontend keeps `EM_R42_LEARNING_RECORDS_ENABLED = false`. Do not represent durable R42 learner evidence or consent records as enabled in production.
 - No production database schema change was part of the R43–R49 application release.
 - Staging PR #42 remains a separate draft R42 preview. Do not merge it as a production bundle or use it as the source of the live homepage.
