@@ -316,7 +316,7 @@ function avatarFX(node) {
 const BRAND_LOGO_LIGHT = "/assets/mascots/einsteinminds%20logo%20black.png";
 const BRAND_LOGO_DARK = "/assets/mascots/einsteinminds%20logo%20white.png";
 const BRAND_LOGO_DARK_CASE_FALLBACK = "/assets/mascots/einsteinminds%20Logo%20white.png";
-const BRAND_FAVICON = "/assets/mascots/einsteinminds%20favicon.jpeg?v=20261208-3";
+const BRAND_FAVICON = "/assets/mascots/einsteinminds-favicon.png?v=20261208-4";
 let BRAND_FAVICON_PNG = "";
 let BRAND_FAVICON_LOADING = false;
 function brandLogoCandidates(dark) {
@@ -358,9 +358,8 @@ function updateBrandFavicon() {
       link.setAttribute("href", href);
     });
   };
-  // Convert the uploaded JPEG into a circular PNG favicon. Some browsers do
-  // not display external raster images embedded inside an SVG favicon.
-  setAll(BRAND_FAVICON, "image/jpeg");
+  // The supplied favicon PNG is clipped to a clean circle for browser and touch icons.
+  setAll(BRAND_FAVICON, "image/png");
   if (BRAND_FAVICON_PNG) { setAll(BRAND_FAVICON_PNG, "image/png"); return; }
   if (BRAND_FAVICON_LOADING) return;
   BRAND_FAVICON_LOADING = true;
@@ -4435,23 +4434,23 @@ function homeMascotHasTransparentCorner(source) {
   context.drawImage(source, 0, 0, 1, 1);
   return context.getImageData(0, 0, 1, 1).data[3] < 255;
 }
-const HOME_MASCOT_ASSET_VERSION = "20261208-3";
+const HOME_MASCOT_ASSET_VERSION = "20261208-4";
 function loadHomeMascotImage(asset) {
   if (homeMascotImageCache[asset]) return Promise.resolve(homeMascotImageCache[asset]);
   if (homeMascotImageLoads[asset]) return homeMascotImageLoads[asset];
   const candidates = [];
-  const webpFile = asset === "einstein" ? "einstein.webp" : asset === "mira" ? "mira.webp" : "";
-  if (!webpFile) return Promise.resolve(null);
+  const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";
+  if (!pngFile) return Promise.resolve(null);
   try {
-    // Use the committed transparent 768px WebP masters as the only image source.
-    // Never select the obsolete 144px/296px PNG copies that cause visible blur.
+    // Use the original 2048px transparent mascot PNGs from assets/mascots only.
+    // Never select the older low-resolution PNG or WebP copies.
     const addVersioned = path => {
       const url = new URL(path, location.href);
       url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION);
       candidates.push(url.href);
     };
-    addVersioned("/assets/mascots/" + webpFile);
-    addVersioned("assets/mascots/" + webpFile);
+    addVersioned("/assets/mascots/" + pngFile);
+    addVersioned("assets/mascots/" + pngFile);
   } catch (error) {}
   const uniqueCandidates = [...new Set(candidates)];
   const pending = new Promise(resolve => {

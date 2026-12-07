@@ -3,6 +3,6 @@
   <defs>
     <clipPath id="round"><circle cx="32" cy="32" r="31.5"/></clipPath>
   </defs>
-  <image href="/assets/mascots/einsteinminds%20favicon.jpeg?v=20261208-3" xlink:href="/assets/mascots/einsteinminds%20favicon.jpeg?v=20261208-3" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#round)"/>
-  <image href="/assets/einsteinminds%20favicon.jpeg?v=20261208-3" xlink:href="/assets/einsteinminds%20favicon.jpeg?v=20261208-3" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#round)"/>
+  <image href="/assets/mascots/einsteinminds-favicon.png?v=20261208-4" xlink:href="/assets/mascots/einsteinminds-favicon.png?v=20261208-4" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#round)"/>
+  <image href="/assets/mascots/einsteinminds-favicon.png?v=20261208-4" xlink:href="/assets/mascots/einsteinminds-favicon.png?v=20261208-4" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#round)"/>
 </svg>
