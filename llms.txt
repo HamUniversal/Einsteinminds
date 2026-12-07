@@ -1,0 +1,19 @@
+# Einsteinminds
+
+> Einsteinminds is a multilingual learning platform with 24 knowledge domains, a searchable learning-resource directory, learning games, Ask Einstein, learner portfolio, assessment, and focus and wellbeing tools.
+
+## Product
+
+- [Home](https://www.einsteinminds.com/#/home): Main platform entry point.
+- [Ask Einstein](https://www.einsteinminds.com/#/ask): AI-supported learning and tutoring workspace.
+- [Explore knowledge](https://www.einsteinminds.com/#/explore): Browse knowledge domains and learning resources.
+- [Learning games](https://www.einsteinminds.com/#/games): Learning games and activities.
+- [Portfolio](https://www.einsteinminds.com/#/portfolio): Learner portfolio workspace.
+- [Assessment](https://www.einsteinminds.com/#/assessment): Learning assessment area.
+- [Focus and wellbeing](https://www.einsteinminds.com/#/focus): Focus and wellbeing tools.
+
+## Information and support
+
+- [About Einsteinminds](https://www.einsteinminds.com/#/settings/about)
+- [Legal and privacy information](https://www.einsteinminds.com/#/settings/legal)
+- [Contact support](mailto:Hello@einsteinminds.com)
