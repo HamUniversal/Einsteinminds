@@ -35,17 +35,17 @@ The production Home page assets are committed to Git at `assets/mascots/` and ar
 
 | File | Bytes | Use |
 | --- | ---: | --- |
-| `einstein.png` | 10,040 | Transparent Einstein Home mascot |
-| `mira.png` | 9,019 | Transparent Mira Home mascot |
+| `einstein.webp` | 18,822 | Transparent 768px Einstein Home mascot master |
+| `mira.webp` | 18,426 | Transparent 768px Mira Home mascot master |
 | `einsteinminds logo black.png` | 4,201 | Light-mode logo |
 | `einsteinminds logo white.png` | 6,023 | Dark-mode logo |
 | `einsteinminds favicon.jpeg` | 105,852 | Owner-supplied circular favicon artwork |
 | `einstein.webp` | 18,822 | Legacy mascot fallback |
 | `mira.webp` | 18,426 | Legacy mascot fallback |
 
-The root `favicon.svg` clips the supplied JPEG into a circular icon and supports the approved `/assets/mascots/` and `/assets/` paths. The Home mascot loader uses the exact lowercase transparent PNG filenames first and retains the WebP files as fallbacks. The `.htaccess` allow-list exposes these exact approved image paths before the broad assets-directory deny rule.
+The Home mascot loader uses the committed lowercase transparent WebP files as its only source; it never selects the older low-resolution PNG copies. The browser and touch icons use the existing circular favicon JPEG, converted to PNG at runtime; the root `favicon.svg` references the same versioned asset. The `.htaccess` allow-list exposes these approved paths before the broad assets-directory deny rule.
 
-Do not manually upload or replace these files after a normal Git deployment: their tracked repository versions are the source of truth. After each production deploy, verify the mascot, logo and favicon paths in the deployed folder and smoke-test the Home page in both themes. Do not substitute the WebP fallbacks for the transparent PNG mascots.
+Do not manually upload or replace these files after a normal Git deployment: their tracked repository versions are the source of truth. After each production deploy, verify the mascot, logo and favicon paths in the deployed folder and smoke-test the Home page in both themes. Do not replace the transparent WebP master files with the obsolete low-resolution PNG copies.
 
 ## Application files and routing
 
