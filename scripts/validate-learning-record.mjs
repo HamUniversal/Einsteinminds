@@ -588,19 +588,20 @@ assert.ok(frontendSource.includes('askR42EvidenceBlock'), "Ask must render the c
 assert.ok(frontendSource.includes('learning-record-consent'), "The frontend must call the server consent workflow rather than writing consent directly.");
 assert.ok(frontendSource.includes('learning-record'), "The frontend must read summaries and review items through the dedicated service.");
 
-const toolsPanelIndex = frontendSource.indexOf('<details class="ask-tools-panel" id="askToolsPanel"');
+const tutorPopoverIndex = frontendSource.indexOf('<div class="ask-tutor-popover" id="askTutorPopover"');
+const toolsPanelIndex = frontendSource.indexOf('<div class="ask-tools-panel" id="askToolsPanel"', tutorPopoverIndex);
 const toolsGridIndex = frontendSource.indexOf('<div class="ask-tools-grid">', toolsPanelIndex);
 const askLogIndex = frontendSource.indexOf('<div class="ask-log" id="askLog">', toolsPanelIndex);
 const composerIndex = frontendSource.indexOf('<div class="composer">', askLogIndex);
-assert.ok(toolsPanelIndex >= 0 && toolsGridIndex > toolsPanelIndex, "Compact learning-tools shell must exist.");
+assert.ok(tutorPopoverIndex >= 0 && toolsPanelIndex > tutorPopoverIndex && toolsGridIndex > toolsPanelIndex, "Tutor popover must contain the learning-tools shell.");
 for (const panelId of ["askMasteryPanel", "askInsightsPanel", "askPathwayPanel", "askDiagnosticPanel"]) {
   const panelIndex = frontendSource.indexOf('id="' + panelId + '"', toolsGridIndex);
-  assert.ok(panelIndex > toolsGridIndex && panelIndex < askLogIndex, panelId + " must remain inside the learning-tools shell before the chat log.");
+  assert.ok(panelIndex > toolsGridIndex && panelIndex < askLogIndex, panelId + " must remain inside the Tutor popover learning-tools shell before the chat log.");
 }
-assert.ok(askLogIndex > toolsGridIndex && composerIndex > askLogIndex, "Chat log and composer must remain outside and after the bounded learning-tools grid.");
-assert.ok(frontendSource.includes(".ask-tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"), "Learning tools use the compact desktop grid.");
-assert.ok(frontendSource.includes("max-height:min(34vh,18rem)"), "The learning-tools grid must stay vertically bounded.");
-assert.ok(frontendSource.includes("@media(max-width:700px){.ask-tools-grid{grid-template-columns:minmax(0,1fr)"), "Learning tools collapse to one column on mobile.");
+assert.ok(askLogIndex > toolsGridIndex && composerIndex > askLogIndex, "Chat log and composer must remain outside and after the Tutor popover learning-tools shell.");
+assert.ok(frontendSource.includes(".ask-tools-grid{display:flex;flex-direction:column;gap:0;max-height:none;padding:0;overflow:visible}"), "Learning tools use a simple vertical accordion list.");
+assert.ok(frontendSource.includes("max-height:min(70vh,620px);overflow:auto;"), "Tutor popover is bounded and scrollable.");
+assert.ok(frontendSource.includes(".ask-mastery-panel summary{padding:.62rem .1rem;border-radius:0;font-size:.8rem}"), "Learning tool accordions use minimalist text rows.");
 
 assert.ok(recordFunction.includes("db.auth.getUser(token)"));
 assert.ok(evidenceSource.includes('.eq("user_id", userId)'));
