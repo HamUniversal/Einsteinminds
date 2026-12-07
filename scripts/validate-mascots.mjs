@@ -59,12 +59,11 @@ check(app.includes('function updateBrandFavicon()')
   "Round favicon source is applied to app-managed browser icon links");
 check(app.includes('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";'), "Mascot loader maps Einstein and Mira to the exact 2048px transparent PNG originals");
 check(app.includes('addVersioned("/assets/" + pngFile)')
-  && app.includes('addVersioned("assets/" + pngFile)')
   && app.includes('url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION)')
   && app.includes('Never select the older low-resolution PNG or WebP copies'),
   "Mascot loader uses versioned 2048px PNG masters only and cannot fall back to low-resolution copies");
 check(app.includes('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";'), "The original transparent PNG masters are the primary mascot source, not a legacy fallback");
-check(app.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent PNGs are displayed without destructive background processing");
+check(app.includes('// Use the supplied transparent PNG directly; never process or alter it.') && app.includes('const result = loader.src;'), "Transparent PNGs are displayed directly without destructive background processing");
 check(app.includes('speaker: index % 2 === 0 ? "Einstein" : "Mira"') && app.includes('asset: index % 2 === 0 ? "einstein" : "mira"'), "Mascots alternate Einstein first, then Mira");
 check(app.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout(() => {') && app.includes('}, 3000);'), "Greeting slot advances at exactly 3,000 milliseconds");
 check(app.includes('homeMascotTimer = null;\n    advanceHomeMascot(1);') && app.includes('if (!homeMascotTimer) homeMascotTimer = setTimeout'), "Three-second greeting timer re-arms continuously without duplicate timers");
@@ -72,7 +71,7 @@ check(app.includes('document.addEventListener("visibilitychange", scheduleHomeMa
 check(!app.includes('homeMascotHoverPaused') && !app.includes('homeMascotFocusPaused'), "Hovering or focusing the mascot does not interrupt the continuous greeting loop");
 check(app.includes('matchMedia("(prefers-reduced-motion: reduce)")') && html.includes('.home-mascot-stage img{transition:none!important}'), "Reduced-motion preference removes mascot fades without manual controls");
 check(app.includes('greeting.lang = item.locale.bcp') && app.includes('greeting.dir = item.locale.dir'), "Greeting language and text direction follow the configured locale, including Arabic RTL");
-check(app.includes('function homeMascotHasTransparentCorner(source)') && app.includes('if (!homeMascotHasTransparentCorner(loader)) result = makeHomeMascotTransparent(loader);'), "Transparent supplied assets are used untouched while legacy opaque assets retain background cleanup");
+check(app.includes('// Use the supplied transparent PNG directly; never process or alter it.') && app.includes('const result = loader.src;'), "Supplied mascot PNGs remain unprocessed throughout the Home rotation");
 check(app.includes('const homeMascotImageCache = Object.create(null)') && app.includes('function loadHomeMascotImage(asset)'), "Transparent mascot assets are cached after their first successful load");
 const greetingCss = html.match(/\.home-mascot-greeting\{([^}]*)\}/);
 check(!!greetingCss && /background:transparent/.test(greetingCss[1]) && /padding:0/.test(greetingCss[1]) && /border-radius:0/.test(greetingCss[1]), "Mascot greeting is displayed directly on the page without a visible container");
