@@ -51,7 +51,10 @@ const altKeys = altBlock ? [...altBlock[1].matchAll(/^\s{2}([a-z]{2}):/gm)].map(
 check(JSON.stringify([...altKeys].sort()) === JSON.stringify([...expected].sort()), "Both mascots have localized alternative text for all 14 languages");
 
 check(html.includes('id="homeMascot"') && html.includes('id="homeMascotImage"') && html.includes('id="homeMascotGreeting"'), "Home page includes the mascot stage and greeting region");
-check(html.includes('src="/assets/mascots/einstein.png" width="2048" height="2048"') && html.includes('id="homeMascotPause"') && html.includes('id="homeMascotNext"'), "Initial Home image uses the exact uploaded transparent Einstein PNG");
+check(html.includes('src="/assets/mascots/einstein.png?v=20261207-3" width="2048" height="2048"') && !html.includes('id="homeMascotPause"') && !html.includes('id="homeMascotNext"'), "Initial Home image uses the refreshed transparent Einstein PNG with both greeting controls removed");
+check(html.includes('id="homeInfoLinks"') && html.includes('Explore knowledge') && html.includes('Play to learn') && html.includes('Refer a friend') && html.includes('Upgrade for more'), "Home footer contains all four requested in-app destinations");
+check(app.includes('const HOME_MASCOT_ASSET_VERSION = "20261207-3"') && app.includes('url.searchParams.set("v", HOME_MASCOT_ASSET_VERSION)'), "Einstein and Mira image URLs force fresh uploaded asset versions");
+check(app.includes('function updateBrandFavicon()') && app.includes('canvas.toDataURL("image/png")'), "Uploaded favicon JPEG is converted into a browser-compatible circular PNG icon");
 check(app.includes('const pngFile = asset === "einstein" ? "einstein.png" : asset === "mira" ? "mira.png" : "";'), "Mascot loader maps the Einstein and Mira keys to the exact case-sensitive uploaded PNG filenames");
 check(app.includes('candidates.push(new URL(directory + pngFile, location.href).href)')
   && app.includes('for (const directory of ["/assets/mascots/", "assets/mascots/", "/assets/", "assets/"])'),
@@ -80,7 +83,7 @@ check(!!homeIntroCss && /display:flex/.test(homeIntroCss[1]) && /flex-direction:
 check(!html.includes("translateY(clamp(1.3rem,3.4vh,2.4rem))"),
   "Obsolete topbar-dependent mascot offset is absent");
 const canRotate = app.match(/function homeMascotCanRotate\(\)\s*\{([^}]*)\}/);
-check(!!canRotate && canRotate[1].includes('state.route === "home"') && canRotate[1].includes('!document.hidden') && canRotate[1].includes('!homeMascotPaused') && !canRotate[1].includes('homeMascotMotionQuery'), "Automatic rotation runs continuously on visible Home regardless of hover, focus, or reduced-motion settings");
+check(!!canRotate && canRotate[1].includes('state.route === "home"') && canRotate[1].includes('!document.hidden') && !canRotate[1].includes('homeMascotPaused'), "Automatic rotation runs continuously on visible Home without manual controls");
 
 check(app.includes('if (state.route !== "home") stopHomeMascotRotation()'), "Mascot timer is stopped when navigating away from the home page");
 check(app.includes('const EM_R42_LEARNING_RECORDS_ENABLED = false;'), "Existing R42 learning-record feature remains explicitly disabled");
