@@ -152,7 +152,7 @@ requireText('id="askQuota"', "Ask quota/account indicator remains");
 const askStart = html.indexOf('<section class="page" id="page-ask"');
 const askEnd = html.indexOf('<!-- ---------- PORTFOLIO', askStart);
 const ask = html.slice(askStart, askEnd);
-check(ask.indexOf('id="askQuota"') < ask.indexOf('id="askInput"'), "Ask usage indicator is above composer");
+check(ask.indexOf('id="askInput"') < ask.indexOf('id="askQuota"') && ask.indexOf('id="askQuota"') < ask.indexOf('id="askSend"'), "Ask usage indicator remains in the composer bar between the message field and Send control");
 requireText('class="ask-send"', "Ask send button is circular");
 requireText('M12 19V5M5 12l7-7 7 7', "Ask send arrow points upward");
 
