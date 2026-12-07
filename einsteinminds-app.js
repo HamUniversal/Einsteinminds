@@ -350,7 +350,7 @@ function updateBrandMarks() {
   const dark = document.documentElement.getAttribute("data-theme") === "dark";
   const themeKey = dark ? "dark" : "light";
   const candidates = brandLogoCandidates(dark);
-  $(".brand-tile").forEach(mark => {
+  $$(".brand-tile").forEach(mark => {
     if (mark.dataset.brandFallbackTheme === themeKey) return;
     mark.dataset.brandFallbackTheme = themeKey;
     let candidateIndex = 0;
@@ -1472,9 +1472,9 @@ function nfFull(n) { try { return new Intl.NumberFormat(LOCALES[LANG_IDX[LANG]].
 function dtf(d) { try { return new Intl.DateTimeFormat(LOCALES[LANG_IDX[LANG]].bcp, { dateStyle: "medium" }).format(d); } catch (e) { return String(d); } }
 
 function applyI18nStatic() {
-  $("[data-i18n]").forEach(n => { n.textContent = t(n.getAttribute("data-i18n")); });
-  $("[data-i18n-ph]").forEach(n => { n.setAttribute("placeholder", t(n.getAttribute("data-i18n-ph"))); });
-  $("[data-i18n-aria]").forEach(n => { n.setAttribute("aria-label", t(n.getAttribute("data-i18n-aria"))); });
+  $$("[data-i18n]").forEach(n => { n.textContent = t(n.getAttribute("data-i18n")); });
+  $$("[data-i18n-ph]").forEach(n => { n.setAttribute("placeholder", t(n.getAttribute("data-i18n-ph"))); });
+  $$("[data-i18n-aria]").forEach(n => { n.setAttribute("aria-label", t(n.getAttribute("data-i18n-aria"))); });
   const loc = LOCALES[LANG_IDX[LANG]];
   document.documentElement.lang = loc.code;
   document.documentElement.dir = loc.dir;
