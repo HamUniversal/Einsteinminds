@@ -17,3 +17,6 @@
 - [About Einsteinminds](https://www.einsteinminds.com/#/settings/about)
 - [Legal and privacy information](https://www.einsteinminds.com/#/settings/legal)
 - [Contact support](mailto:Hello@einsteinminds.com)
+
+- [About Einsteinminds](https://www.einsteinminds.com/about.html): Platform overview and feature summary.
+- [Contact support](https://www.einsteinminds.com/contact.html): Public customer-support contact page.
