@@ -298,7 +298,7 @@ const previewSource = fs.readFileSync("supabase/functions/agent-tutor-preview/in
 assert.equal(previewSource, source, "Production/staging agent and tutor-preview source copies must remain byte-identical.");
 assert.ok(source.includes("const HUMAN_INTERACTION_ENGINE_R43 = "), "R43 human interaction runtime is missing.");
 const r43Start = source.indexOf("const HUMAN_INTERACTION_ENGINE_R43 = ");
-const r43End = source.indexOf("\n\nconst TUTOR_R38_ASSESSMENT_RUNTIME", r43Start);
+const r43End = source.indexOf("\n\nconst ASK_R51_EXECUTION_QUALITY_RUNTIME", r43Start);
 assert.ok(r43End > r43Start, "R43 human interaction runtime boundary is missing.");
 const r43Statement = source.slice(r43Start, r43End).trim();
 const r43Literal = r43Statement.replace(/^const HUMAN_INTERACTION_ENGINE_R43 = /, "").replace(/;$/, "");
