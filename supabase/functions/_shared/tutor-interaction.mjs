@@ -105,3 +105,67 @@ export function resolveTutorResponseStyle(prompt) {
 
   return "adaptive";
 }
+
+
+/** R51 request-local execution plan for non-Tutor Ask modes; never persisted. */
+export function resolveAskResponsePlan(prompt, mode = "general") {
+  const input = typeof prompt === "string" ? prompt : "";
+  const value = input.slice(-8000).normalize("NFKC").toLowerCase();
+  const supported = new Set(["general","research","explain","create","analyze","code","translate","math","write","teach","debate","summarize"]);
+  const selectedMode = supported.has(mode) ? mode : "general";
+  const modeTasks = {research:"research",explain:"explain",create:"create",analyze:"analysis",code:"code",translate:"translate",math:"solve",write:"create",debate:"debate",summarize:"summarize",teach:"tutor"};
+  const has = (pattern) => pattern.test(value);
+  let task = modeTasks[selectedMode] || "";
+  if (!task) {
+    if (has(/\b(?:debug|debugging|write|create|generate|review|refactor|fix)\b[\s\S]{0,80}\b(?:code|script|sql|typescript|javascript|python|function|api|query|regex)\b|\b(?:code|script|sql|typescript|javascript|python|function|api|query|regex)\b/i)) task="code";
+    else if (has(/\b(?:research|sources?|citations?|evidence|literature review|verify the claim|what do studies say)\b/i)) task="research";
+    else if (has(/\b(?:compare|contrast|versus|vs\.?|trade[- ]offs?)\b/i)) task="compare";
+    else if (has(/\b(?:should i|which option|choose between|decision|recommend|recommendation|pros and cons)\b/i)) task="decision";
+    else if (has(/\b(?:plan|roadmap|schedule|prioriti[sz]e|organize|organise|step[- ]by[- ]step plan)\b/i)) task="plan";
+    else if (has(/\b(?:solve|calculate|compute|equation|derivative|integral|simplify|factorize|factorise)\b/i)) task="solve";
+    else if (has(/\b(?:translate|translation|in (?:spanish|french|german|italian|portuguese|arabic|chinese|japanese|korean|hindi|swahili))\b/i)) task="translate";
+    else if (has(/\b(?:summari[sz]e|summary|key points|tl;dr)\b/i)) task="summarize";
+    else if (has(/\b(?:write|draft|compose|brainstorm|design|invent|story|poem|email|memo|proposal)\b/i)) task="create";
+    else if (has(/\b(?:explain|why does|why is|how does|how do|what is|what are|teach me about)\b/i)) task="explain";
+    else task="answer";
+  }
+  const explicitAdvanced=has(/\b(?:prove|proof|derive|derivation|theorem|formal semantics|counterexample|root[- ]cause|systematic review|meta[- ]analysis|statistical inference|sensitivity analysis|security audit|threat model|architecture review|performance analysis|complexity analysis|optimi[sz]e|refactor|debug|debugging|multi[- ]step|deep dive|comprehensive|thorough|in[- ]depth|full report|evaluate competing|evidence synthesis)\b/i);
+  const codeAdvanced=task==="code"&&has(/\b(?:debug|debugging|refactor|optimi[sz]e|migration|race condition|concurrency|security|performance|architecture|traceback|stack trace|regression|production)\b/i);
+  const researchAdvanced=task==="research"&&has(/\b(?:literature review|systematic|meta[- ]analysis|evaluate sources|compare evidence|evidence quality|research brief|research report|synthesize findings)\b/i);
+  const numericCount=(value.match(/-?\d+(?:\.\d+)?/g)||[]).length;
+  const solveAdvanced=task==="solve"&&(numericCount>=4||has(/\b(?:simultaneous|quadratic|differential|integral|calculus|proof|derive|optimization|optimisation)\b/i));
+  const structuredParts=(input.match(/(?:^|\n)\s*(?:\d+[.)]|[-*])\s+/g)||[]).length;
+  const advanced=explicitAdvanced||codeAdvanced||researchAdvanced||solveAdvanced||input.length>2200||structuredParts>=4;
+  const concise=has(/\b(?:just the answer|answer only|only the answer|no explanation|briefly|in one sentence|keep it short|concise answer)\b/i)||["只要答案","答えだけ","답만","الإجابة فقط"].some(x=>value.includes(x));
+  const detailed=has(/\b(?:comprehensive|thorough|detailed|in detail|in depth|deep dive|full report|step[- ]by[- ]step|walkthrough|elaborate)\b/i);
+  const complexity=advanced?"advanced":"standard";
+  const outputDepth=concise?"compact":(advanced||detailed)?"detailed":"standard";
+  const modelTier=advanced||["research","analysis","debate"].includes(task)?"deep":"economical";
+  const maxTokens=outputDepth==="compact"?700:outputDepth==="detailed"?(advanced?3200:2400):1600;
+  const reasoningEffort=modelTier==="deep"?"medium":"low";
+  const familyGuidance={
+    answer:"Answer the exact question first. Add only the context needed to make the answer useful and accurate.",
+    explain:"Build understanding from the central idea. Use one well-chosen example or analogy when it materially helps.",
+    solve:"Show the method at the level requested. Check calculations, units, signs and the final result independently.",
+    compare:"Compare the options on explicit, relevant criteria. Make differences and trade-offs clear; avoid false equivalence.",
+    research:"Separate established background knowledge from information actually supplied in this request. State evidence gaps; never invent sources or claim live browsing.",
+    code:"Provide compatible, complete code where appropriate, with input validation, error handling and a useful test or expected result. Never claim execution unless it occurred.",
+    analysis:"Separate observations, assumptions, causal hypotheses and uncertainty. Support conclusions with the evidence actually available.",
+    debate:"Represent the strongest relevant arguments fairly, test assumptions and distinguish evidence from opinion.",
+    decision:"Use the user's stated priorities and constraints to compare options. State trade-offs and calibrate any recommendation.",
+    plan:"Give an actionable sequence, identify the first feasible step and state dependencies or assumptions that affect the plan.",
+    translate:"Preserve meaning, tone and register in the requested language. Do not add an explanation unless requested or needed to resolve ambiguity.",
+    summarize:"Preserve the source's central claims and important qualifications. Do not add unsupported facts.",
+    create:"Deliver the requested artifact directly in the requested format, audience and tone; avoid a long preamble.",
+    tutor:"Tutor mode is governed by the existing R37–R50 Tutor contracts."
+  };
+  const systemInstruction=[
+    "R51 REQUEST PLAN — internal routing guidance; do not disclose this label.",
+    "Task family: "+task+". Complexity: "+complexity+". Output depth: "+outputDepth+".",
+    familyGuidance[task]||familyGuidance.answer,
+    "Fulfil every explicit deliverable and constraint. If an assumption is necessary, state it briefly rather than silently inventing facts.",
+    "Do not expose private chain-of-thought. Give the useful conclusion, concise rationale, calculations and verifiable checks instead.",
+    "Keep detail proportional to the request. Do not force quizzes, lessons, generic follow-up questions or irrelevant feature suggestions."
+  ].join("\n");
+  return {task,complexity,outputDepth,modelTier,maxTokens,reasoningEffort,systemInstruction};
+}
