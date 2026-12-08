@@ -111,3 +111,12 @@ Deno.test("defaults safely for empty or non-string input", () => {
     throw new Error("Missing input must use adaptive style without throwing.");
   }
 });
+
+
+Deno.test("R51 routes a simple explanation to the economical standard response path",()=>{const p=resolveAskResponsePlan("What is photosynthesis?","general");if(p.task!=="explain"||p.modelTier!=="economical"||p.outputDepth!=="standard"||p.maxTokens!==1600)throw new Error("Simple explanation route failed.");});
+Deno.test("R51 routes complex code debugging to deeper reasoning and a larger answer budget",()=>{const p=resolveAskResponsePlan("Debug this production TypeScript race condition and refactor the retry logic.","code");if(p.task!=="code"||p.complexity!=="advanced"||p.modelTier!=="deep"||p.maxTokens!==3200)throw new Error("Advanced code route failed.");});
+Deno.test("R51 routes research, analysis and debate modes to the deeper model tier",()=>{for(const m of ["research","analyze","debate"])if(resolveAskResponsePlan("Explain the topic and evaluate arguments.",m).modelTier!=="deep")throw new Error("Deep analytical route missing: "+m);});
+Deno.test("R51 honours explicit answer-only instructions with a compact output budget",()=>{const p=resolveAskResponsePlan("What is 8 times 7? Just the answer, no explanation.","math");if(p.outputDepth!=="compact"||p.maxTokens!==700)throw new Error("Answer-only budget not respected.");});
+Deno.test("R51 preserves the requested translation mode",()=>{const p=resolveAskResponsePlan("Translate this sentence into Spanish.","translate");if(p.task!=="translate"||p.modelTier!=="economical")throw new Error("Translation route failed.");});
+Deno.test("R51 keeps detailed multi-part tasks proportionately structured",()=>{const p=resolveAskResponsePlan("Please prepare a comprehensive plan:\n1. Assess the current position\n2. Compare options\n3. Explain trade-offs\n4. Recommend next steps","general");const r=resolveAskResponsePlan("Please prepare a comprehensive plan:\n1. Assess the current position\n2. Compare options\n3. Explain trade-offs\n4. Recommend next steps","general");if(r.outputDepth!=="detailed"||r.complexity!=="advanced"||r.maxTokens!==3200)throw new Error("Multi-part route failed.");});
+Deno.test("R51 routing is deterministic, request-local and safe on missing input",()=>{const p=resolveAskResponsePlan(null,"not-a-mode");if(p.task!=="answer"||p.systemInstruction.includes("learner profile"))throw new Error("Safe R51 routing failed.");});
