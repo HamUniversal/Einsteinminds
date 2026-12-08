@@ -51,3 +51,24 @@ export function ensureExplicitEmotionAcknowledgement(prompt, reply) {
 
   return signal.acknowledgement + "\n\n" + reply.trimStart();
 }
+
+
+/**
+ * Resolves only explicit learner requests about how they want this Tutor turn
+ * handled. It is request-local: it does not create a learning-style profile.
+ */
+export function resolveTutorResponseStyle(prompt) {
+  if (typeof prompt !== "string" || !prompt.trim()) return "adaptive";
+  const value = prompt.slice(0, 4000).toLowerCase();
+
+  const guidedPractice = /\b(?:quiz me|test me|ask me (?:one|a) question|one question at a time|practice with me|let me try|don't just give me (?:the )?answer|do not just give me (?:the )?answer|don't tell me (?:the )?answer|do not tell me (?:the )?answer|keep the answer hidden|hide the answer|give me a hint|hint only|guide me through|help me work it out|socratic|teach me interactively|ponme a prueba|quiero practicar|déjame intentarlo|no me des la respuesta|hazme preguntas|interroge-moi|fais-moi pratiquer|laisse-moi essayer|ne me donne pas la réponse|frag mich ab|lass mich versuchen|gib mir nicht die antwort|quero praticar|deixe-me tentar|não me dê a resposta|fammi domande|voglio esercitarmi|lasciami provare|non dirmi la risposta|只问我一个问题|让我先试试|不要告诉我答案)\b/i.test(value);
+  if (guidedPractice) return "guided_practice";
+
+  const workedSolution = /\b(?:step[- ]by[- ]step|full walkthrough|complete walkthrough|full solution|complete solution|worked solution|show all (?:the )?steps|solve (?:it|this) (?:fully|completely)|resuelve(?:lo)? paso a paso|soluciona(?:lo)? paso a paso|solution complète|résolution complète|vollständige lösung|schritt für schritt|resolva(?:-o)? passo a passo|soluzione completa|passo dopo passo|完整步骤|逐步解答|完整解答)\b/i.test(value);
+  if (workedSolution) return "worked_solution";
+
+  const directAnswer = /\b(?:just (?:give|tell) me (?:the )?(?:answer|result)|only (?:the )?(?:answer|result)|(?:answer|result) only|no explanation|without (?:an )?explanation|don't ask (?:me )?(?:any )?(?:more )?questions|do not ask (?:me )?(?:any )?(?:more )?questions|stop asking questions|no quiz|without a quiz|what (?:is|was) the final answer|solo la respuesta|dame solo la respuesta|sin explicación|no me hagas preguntas|juste la réponse|réponse seulement|sans explication|ne me pose pas de questions|nur die antwort|ohne erklärung|keine fragen|somente a resposta|apenas a resposta|sem explicação|não faça perguntas|solo la risposta|senza spiegazione|non farmi domande|只要答案|直接给我答案|不要解释|不要再问问题)\b/i.test(value);
+  if (directAnswer) return "direct_answer";
+
+  return "adaptive";
+}
