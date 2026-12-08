@@ -226,7 +226,7 @@ assert.ok(classifyR41Fixture("I can't focus on homework. Help me break the task 
 assert.ok(!classifyR41Fixture("What is working memory?"), "R41 classifier must not classify a simple definition as coaching.");
 assert.ok(source.includes('const history=historyOf(body?.history, documentContext ? 4 : (rolePlayContextCandidate ? 8 : (structuredTutorContextCandidate ? 6 : (mode==="teach" ? 8 : 14)))'), "R41 task context does not preserve role-play continuity and bound other structured history.");
 assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME'), "Every teach turn must retain compact R37 adaptive capabilities.");
-assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "R41 output-token budget is not active.");
+assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600'), "R41 output-token budget is not active.");
 
 
 // R46 deterministic acknowledgement guard: no extra provider call, no persistent emotional state.
@@ -316,7 +316,7 @@ for (const phrase of [
   "Never repeat or paraphrase that same question elsewhere in the turn"
 ]) assert.ok(r43Policy.toLowerCase().includes(phrase.toLowerCase()), `R43 policy is missing: ${phrase}`);
 assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:askRuntime)'), "R43 must be applied to all Ask Einstein modes without displacing the existing Teach runtime.");
-assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "Existing task-specific output-token budgets must remain unchanged.");
+assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600'), "Existing task-specific output-token budgets must remain unchanged.");
 assert.ok(r43Policy.includes("Do not store inferred emotional states"), "R43 must not persist inferred emotional states.");
 
 
