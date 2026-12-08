@@ -174,30 +174,43 @@
     if ($('#rnSearch')) $('#rnSearch').value = state.query;
   }
 
-  async function loadStats() {
-    const data = await callFunction('resource-search', { action: 'stats' });
-    state.categories = Array.isArray(data.categories) ? data.categories : [];
-    state.total = Number.isFinite(data.total) ? data.total : 0;
-    const categorySelect = $('#rnCategory');
-    if (categorySelect) {
-      categorySelect.innerHTML = '<option value="">All 24 domains</option>' + state.categories.map((category) =>
-        `<option value="${escapeHtml(category.slug)}">${escapeHtml(category.name)} (${Number(category.actual_listings) || 0})</option>`
-      ).join('');
-      categorySelect.value = state.category;
-    }
-    for (const category of state.categories) {
-      const localCategory = typeof CATS !== 'undefined' && CATS.find((item) => item.id === category.slug);
-      if (localCategory) localCategory.count = Number(category.actual_listings) || 0;
-    }
-    const totalEl = $('#resourceTotal');
-    if (totalEl) totalEl.textContent = new Intl.NumberFormat().format(state.total);
-    const badgeText = $('.hero-badge [data-i18n="h_badge"]') || $('.hero-badge span');
-    if (badgeText) badgeText.textContent = 'unique directory listings · not independently reviewed';
-    renderKnowledgeDomains();
-    const note = $('#rnNote');
-    if (note) note.textContent = `${state.total.toLocaleString()} unique directory listings across ${state.categories.length} knowledge domains. Provider inclusion is not an endorsement.`;
-  }
+  let statsLoadedAt = 0;
+  let statsInFlight = null;
 
+  async function loadStats(force) {
+    if (statsInFlight) return statsInFlight;
+    if (!force && statsLoadedAt && Date.now() - statsLoadedAt < 30000) return;
+    const pending = (async () => {
+      const data = await callFunction('resource-search', { action: 'stats' });
+      state.categories = Array.isArray(data.categories) ? data.categories : [];
+      state.total = Number.isFinite(data.total) ? data.total : 0;
+      const categorySelect = $('#rnCategory');
+      if (categorySelect) {
+        categorySelect.innerHTML = '<option value="">All 24 domains</option>' + state.categories.map((category) =>
+          `<option value="${escapeHtml(category.slug)}">${escapeHtml(category.name)} (${Number(category.actual_listings) || 0})</option>`
+        ).join('');
+        categorySelect.value = state.category;
+      }
+      for (const category of state.categories) {
+        const localCategory = typeof CATS !== 'undefined' && CATS.find((item) => item.id === category.slug);
+        if (localCategory) localCategory.count = Number(category.actual_listings) || 0;
+      }
+      const totalEl = $('#resourceTotal');
+      if (totalEl) totalEl.textContent = new Intl.NumberFormat().format(state.total);
+      const badgeText = $('.hero-badge [data-i18n="h_badge"]') || $('.hero-badge span');
+      if (badgeText) badgeText.textContent = 'unique directory listings · not independently reviewed';
+      renderKnowledgeDomains();
+      const note = $('#rnNote');
+      if (note) note.textContent = `${state.total.toLocaleString()} unique directory listings across ${state.categories.length} knowledge domains. Provider inclusion is not an endorsement.`;
+      statsLoadedAt = Date.now();
+    })();
+    statsInFlight = pending;
+    try {
+      return await pending;
+    } finally {
+      if (statsInFlight === pending) statsInFlight = null;
+    }
+  }
 
   function renderKnowledgeDomains() {
     const grid = $('#taxGrid');
@@ -577,6 +590,7 @@
         addStageFilterToLegacyModal();
         bindDelegatedEvents();
         syncLegacyFilters();
+        loadStats().catch((error) => console.warn("Live category counts refresh failed:", error));
         refresh();
       }
     };
@@ -587,6 +601,7 @@
       state.cache.clear();
       originalOpenCat(id);
       syncLegacyFilters();
+      loadStats().catch((error) => console.warn("Live category counts refresh failed:", error));
       refresh();
     };
     const originalApplyFilters = Lib.applyFilters.bind(Lib);
