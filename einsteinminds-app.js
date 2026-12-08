@@ -3716,14 +3716,24 @@ function setTSize(s) {
 const SND = {
   ctx: null,
   ensure() {
-    if (this.ctx) { if (this.ctx.state === "suspended") { this.ctx.resume().catch(() => {}); } return this.ctx; }
+    if (this.ctx && this.ctx.state !== "closed") return this.ctx;
+    this.ctx = null;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     try { this.ctx = new AC(); } catch (e) { return null; }
     return this.ctx;
   },
+  unlock() {
+    const context = this.ensure();
+    if (!context || context.state === "closed" || context.state === "running") return context;
+    try {
+      const resumed = context.resume();
+      if (resumed && typeof resumed.catch === "function") resumed.catch(() => {});
+    } catch (e) { /* browser audio may remain locked until another gesture */ }
+    return context;
+  },
   tone(freq, start, dur, vol, type) {
-    const c = this.ctx; if (!c) return;
+    const c = this.ctx; if (!c || c.state !== "running") return;
     const o = c.createOscillator(), g = c.createGain();
     o.type = type || "sine"; o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, c.currentTime + start);
@@ -3733,16 +3743,39 @@ const SND = {
     o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + .05);
   },
   play(name) {
-    if (!state.sound) return;                       /* audio toggle silences all */
-    if (!this.ensure()) return;
-    try {
-      if (name === "tick") { this.tone(1720, 0, .07, .045); }
-      else if (name === "chime") { this.tone(880, 0, .18, .05); this.tone(1318.5, .09, .24, .04); }
-      else if (name === "rise") { this.tone(523.25, 0, .12, .05); this.tone(659.25, .1, .12, .05); this.tone(783.99, .2, .22, .055); }
-      else if (name === "gong") { this.tone(220, 0, .9, .055); this.tone(440, .02, .7, .028); }
-    } catch (e) { /* audio unavailable — stay silent */ }
+    if (!state.sound) return;
+    const context = this.ensure();
+    if (!context || context.state === "closed") return;
+    const playNow = () => {
+      if (!state.sound || context.state !== "running") return;
+      try {
+        if (name === "tick") { this.tone(1720, 0, .07, .045); }
+        else if (name === "chime") { this.tone(880, 0, .18, .05); this.tone(1318.5, .09, .24, .04); }
+        else if (name === "rise") { this.tone(523.25, 0, .12, .05); this.tone(659.25, .1, .12, .05); this.tone(783.99, .2, .22, .055); }
+        else if (name === "gong") { this.tone(220, 0, .9, .055); this.tone(440, .02, .7, .028); }
+      } catch (e) { /* audio unavailable — stay silent */ }
+    };
+    if (context.state !== "running") {
+      try {
+        const resumed = context.resume();
+        if (resumed && typeof resumed.then === "function") resumed.then(playNow).catch(() => {});
+        else if (context.state === "running") playNow();
+      } catch (e) { /* browser audio may remain locked until another gesture */ }
+      return;
+    }
+    playNow();
   }
 };
+function unlockEinsteinAudioOnGesture() {
+  if (!state.sound && !state.notificationSound) return;
+  SND.unlock();
+  document.removeEventListener("pointerdown", unlockEinsteinAudioOnGesture, true);
+  document.removeEventListener("touchstart", unlockEinsteinAudioOnGesture, true);
+  document.removeEventListener("keydown", unlockEinsteinAudioOnGesture, true);
+}
+["pointerdown", "touchstart", "keydown"].forEach(type => {
+  document.addEventListener(type, unlockEinsteinAudioOnGesture, { capture: true, passive: true });
+});
 function copyText(text, okMsg) {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -12410,6 +12443,7 @@ function paintSettingsNotifications(host) {
       state.notificationSound = enabled;
       save();
       renderSettings();
+      if (enabled && state.sound) SND.play("chime");
     });
     notificationSoundSegment.appendChild(button);
   });
