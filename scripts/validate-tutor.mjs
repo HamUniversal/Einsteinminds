@@ -115,7 +115,7 @@ assert.ok(!source.includes("const TUTOR_R36_PROTOCOL ="), "Obsolete standalone R
 assert.ok(!source.includes("one completed exchange as one learner contribution followed by one corresponding in-character assistant response"), "Obsolete R40.1 role-play exchange definition remains.");
 assert.ok(source.includes('const complexProblemTask=mode==="teach" && isR40ComplexProblemTask(prompt);'), "R40 task detection is not restricted to teach mode.");
 assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME'), "R37 adaptive core and R41 universal runtime must be active in teach mode.");
-assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:"")'), "Universal R43 human interaction layer must precede mode-specific tutor runtime.");
+assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:askRuntime)'), "Universal R43 human interaction layer must precede mode-specific tutor runtime.");
 assert.ok(!source.includes('content:SYSTEM+(mode==="teach"?(rolePlayTask?TUTOR_R39_ROLEPLAY_RUNTIME'), "Obsolete oversized master-prompt runtime injection remains.");
 assert.ok(source.includes("function isR38StructuredTask(prompt:string)"), "R38 structured-task classifier missing.");
 assert.ok(source.includes("function isR39ScenarioTask(prompt:string)"), "R39 scenario-task classifier missing.");
@@ -140,8 +140,8 @@ assert.ok(source.includes("const capacityLimited=failedStatus===429 || (failedSt
 const runtimePolicyMatch = source.match(/const TUTOR_R39_ROLEPLAY_RUNTIME = "([^"]*)";/);
 assert.ok(runtimePolicyMatch, "Compact R39 role-play runtime policy is missing.");
 assert.ok(runtimePolicyMatch[1].length < 4000, "Compact R39 role-play runtime policy exceeds its size budget.");
-assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600 : curriculumAssessmentTask ? 2600 : (pathRequest || diagnosticRequest) ? 2200 : scenarioTask ? 2600 : complexProblemTask ? 2800 : r41SelfRegulatedLearningTask ? 1500 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;'), "R41 compact task output budget or task precedence changed.");
-assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask ? "medium" : "low"'), "Existing structured-task reasoning effort selection missing.");
+assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600 : curriculumAssessmentTask ? 2600 : (pathRequest || diagnosticRequest) ? 2200 : scenarioTask ? 2600 : complexProblemTask ? 2800 : r41SelfRegulatedLearningTask ? 1500 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;'), "R41 compact task output budget or task precedence changed.");
+assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask || askResponsePlan?.reasoningEffort==="medium" ? "medium" : "low"'), "Existing structured-task reasoning effort selection missing.");
 assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt) || isR39ScenarioTask(prompt) || isR40ComplexProblemTask(prompt);"), "R40 tasks do not select deeper reasoning.");
 assert.ok(source.includes('(complexProblemTask?TUTOR_R40_SYSTEMS_RUNTIME:"")'), "R40 systems overlay is not routed to complex problem tasks.");
 assert.ok(source.includes("Object.prototype.hasOwnProperty.call(x,key)"), "Tutor continuity merge missing.");
@@ -230,7 +230,7 @@ assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlay
 
 
 // R46 deterministic acknowledgement guard: no extra provider call, no persistent emotional state.
-assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";'), "R46/R50 explicit-emotion and request-style helper imports are missing.");
+assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";'), "R46/R50 explicit-emotion and request-style helper imports are missing.");
 assert.ok(source.includes('if(mode==="teach") reply=ensureExplicitEmotionAcknowledgement(prompt,reply);'), "R46 guard must run on the final learner-facing Tutor reply.");
 assert.ok(source.includes("Do not store inferred emotional states"), "R46 must preserve the no-emotional-profile constraint.");
 
@@ -315,7 +315,7 @@ for (const phrase of [
   "name the specific reasoning or strategy that worked",
   "Never repeat or paraphrase that same question elsewhere in the turn"
 ]) assert.ok(r43Policy.toLowerCase().includes(phrase.toLowerCase()), `R43 policy is missing: ${phrase}`);
-assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:"")'), "R43 must be applied to all Ask Einstein modes without displacing the existing Teach runtime.");
+assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:askRuntime)'), "R43 must be applied to all Ask Einstein modes without displacing the existing Teach runtime.");
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "Existing task-specific output-token budgets must remain unchanged.");
 assert.ok(r43Policy.includes("Do not store inferred emotional states"), "R43 must not persist inferred emotional states.");
 
@@ -335,7 +335,19 @@ for (const phrase of [
   "The latest explicit learner instruction may change the response style mid-lesson"
 ]) assert.ok(r50Policy.toLowerCase().includes(phrase.toLowerCase()), `R50 policy is missing: ${phrase}`);
 assert.ok(source.includes('const tutorResponseStyle=mode==="teach"?resolveTutorResponseStyle(prompt):"adaptive";'), "R50 response-style resolver must run only for Tutor mode.");
-assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";'), "R50 response-style helper import is missing.");
+assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";'), "R50 response-style helper import is missing.");
 assert.ok(source.includes('TUTOR_R42_STATE_OUTPUT_CONTRACT+"\\n\\n"+TUTOR_R50_REQUEST_STYLE_RUNTIME'), "R50 must follow the existing Tutor state contract in the system prompt.");
 
-console.log("Ask Einstein Tutor R50 validation: contextual progression, verified learner-supplied steps, strict unanswered-check gate, answer ownership, human interaction, R41 learning design, byte parity and platform safeguards passed.");
+
+const r51Policy=readStringConstant("ASK_R51_EXECUTION_QUALITY_RUNTIME");
+assert.ok(r51Policy.length<2200,"R51 execution-quality runtime exceeds its compact budget.");
+for(const x of ["Non-Tutor Ask modes only","Lead with the requested answer or artifact","does not browse the open web","never claim live research","independently check calculations","never claim code was executed","Do not expose private chain-of-thought","No forced quizzes"])assert.ok(r51Policy.toLowerCase().includes(x.toLowerCase()),"R51 runtime missing: "+x);
+assert.ok(source.includes('const askResponsePlan=mode==="teach"?null:resolveAskResponsePlan(prompt,mode);'),"R51 planning must run only outside Tutor mode.");
+assert.ok(source.includes("askResponsePlan.systemInstruction"),"R51 request-specific system instruction missing.");
+assert.ok(source.includes('const model=await chooseModel(base,key,"",prompt,mode,askResponsePlan);'),"R51 plan is not passed to model selection.");
+assert.ok(source.includes('askPlan?.modelTier==="economical" ? tutorModels.economical : tutorModels.deep'),"R51 economy/deep model routing missing.");
+assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600'),"R51 output budget is not active.");
+assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask || askResponsePlan?.reasoningEffort==="medium" ? "medium" : "low"'),"R51 reasoning depth is not active.");
+assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";'),"R51 helper import missing.");
+
+console.log("Ask Einstein R51 validation: task-aware execution routing, adaptive model and output budgets, R37–R50 Tutor invariants, byte parity and platform safeguards passed.");
