@@ -48,6 +48,11 @@ Deno.test("honours an explicit direct-answer request without forcing a quiz", ()
   if (style !== "direct_answer") throw new Error("A direct-answer request must not be routed into interactive practice.");
 });
 
+Deno.test("recognizes an ordinary explicit answer request", () => {
+  const style = resolveTutorResponseStyle("Show me the answer, please.");
+  if (style !== "direct_answer") throw new Error("A plain request for the answer should receive the answer.");
+});
+
 Deno.test("routes a complete step-by-step request to a worked solution", () => {
   const style = resolveTutorResponseStyle("Show me the complete step-by-step solution.");
   if (style !== "worked_solution") throw new Error("A full worked-solution request must be honoured.");
