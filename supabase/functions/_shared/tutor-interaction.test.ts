@@ -1,4 +1,4 @@
-import { ensureExplicitEmotionAcknowledgement, resolveTutorResponseStyle } from "./tutor-interaction.mjs";
+import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "./tutor-interaction.mjs";
 
 Deno.test("acknowledges explicitly stated frustration before the teaching response", () => {
   const prompt = "I'm still frustrated. Why does the denominator stay 4?";
