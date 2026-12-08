@@ -86,6 +86,13 @@ Deno.test("supports explicit response preferences in supported non-English langu
 Deno.test("recognizes explicit response preferences across the 14-language interface", () => {
   const fixtures = [
     ["проверь меня", "guided_practice"],
+    ["dame la respuesta", "direct_answer"],
+    ["donne-moi la réponse", "direct_answer"],
+    ["gib mir die antwort", "direct_answer"],
+    ["dammi la risposta", "direct_answer"],
+    ["me dê a resposta", "direct_answer"],
+    ["只要答案", "direct_answer"],
+    ["こんにちは。答えだけ", "direct_answer"],
     ["adım adım çöz", "worked_solution"],
     ["أعطني الإجابة", "direct_answer"],
     ["クイズを出して", "guided_practice"],
