@@ -3030,7 +3030,7 @@ async function loadDomain(d, force) {
         } catch (e) { /* twin unavailable — publish true count */ }
       }
       DB.byDomain[d.id] = ing.rows;
-      DB.counts[d.id] = ing.rows.length;
+      if (!DB.liveStats) DB.counts[d.id] = ing.rows.length;
       DB.loaded[d.id] = { live: true, count: ing.rows.length, fixed: ing.fixed, dupes: ing.dupes };
       return DB.loaded[d.id];
     }
@@ -3151,9 +3151,10 @@ async function loadGames(force) {
 
 async function syncAll(force) {
   if (DB.inflight) return;
-  DB.liveStats = null;
   DB.inflight = true; DB.progress = 0;
   renderSyncPanel();
+  // Fetch authoritative category placements immediately; legacy directory refresh can take longer.
+  const liveStatsPromise = emLoadLiveResourceStats();
   const queue = DOMAINS.slice();
   let liveCount = 0;
   async function worker() {
@@ -3170,7 +3171,7 @@ async function syncAll(force) {
   for (let i = 0; i < 5; i++) workers.push(worker());
   await loadGames(force);
   await Promise.all(workers);
-  const liveStats = await emLoadLiveResourceStats();
+  const liveStats = await liveStatsPromise;
   DB.mode = liveStats ? "live" : (liveCount > 0 ? "partial" : "snapshot");
   DB.syncedAt = new Date();
   DB.inflight = false; DB.progress = DOMAINS.length;
@@ -4948,14 +4949,17 @@ function renderSyncPanel() {
   }
 }
 function domainTile(d) {
-  const n = DB.counts[d.id] || 0;
+  const n = Number(DB.counts[d.id]);
+  const hasLiveCount = !!DB.liveStats && Number.isFinite(n);
   const tile = el("button", "tile");
   const head = el("div", "card-top"); head.style.marginBottom = "0";
   const it = el("div", "icon-tile hero"); it.innerHTML = svgIco(d.icon, 26); head.appendChild(it);
   const wrap = el("div", "card-titles");
   const h = el("h3", "clamp2"); h.textContent = d.name(); wrap.appendChild(h);
   const c = el("div", "tile-count num");
-  c.textContent = n ? (nfFull(n) + " " + t("domain.resources")) : (DB.inflight ? t("common.loading") + "…" : "—");
+  c.textContent = hasLiveCount
+    ? (nfFull(n) + " " + t("domain.resources"))
+    : (DB.inflight ? t("common.loading") + "…" : "—");
   wrap.appendChild(c);
   head.appendChild(wrap);
   tile.appendChild(head);
