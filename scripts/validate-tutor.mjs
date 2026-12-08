@@ -343,7 +343,7 @@ const r51Policy=readStringConstant("ASK_R51_EXECUTION_QUALITY_RUNTIME");
 assert.ok(r51Policy.length<2200,"R51 execution-quality runtime exceeds its compact budget.");
 for(const x of ["Non-Tutor Ask modes only","Lead with the requested answer or artifact","does not browse the open web","never claim live research","independently check calculations","never claim code was executed","Do not expose private chain-of-thought","No forced quizzes"])assert.ok(r51Policy.toLowerCase().includes(x.toLowerCase()),"R51 runtime missing: "+x);
 assert.ok(source.includes('const askResponsePlan=mode==="teach"?null:resolveAskResponsePlan(prompt,mode);'),"R51 planning must run only outside Tutor mode.");
-assert.ok(source.includes("askResponsePlan.systemInstruction"),"R51 request-specific system instruction missing.");
+assert.ok(source.includes('askResponsePlan?.systemInstruction||""'),"R51 request-specific system instruction must be safely guarded outside Tutor mode.");
 assert.ok(source.includes('const model=await chooseModel(base,key,"",prompt,mode,askResponsePlan);'),"R51 plan is not passed to model selection.");
 assert.ok(source.includes('askPlan?.modelTier==="economical" ? tutorModels.economical : tutorModels.deep'),"R51 economy/deep model routing missing.");
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600'),"R51 output budget is not active.");
