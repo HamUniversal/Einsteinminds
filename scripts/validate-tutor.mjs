@@ -319,4 +319,22 @@ assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlayTask ? 1600'), "Existing task-specific output-token budgets must remain unchanged.");
 assert.ok(r43Policy.includes("Do not store inferred emotional states"), "R43 must not persist inferred emotional states.");
 
-console.log("Ask Einstein Tutor R49 validation: contextual progression, verified learner-supplied steps, strict unanswered-check gate, answer ownership, human interaction, R41 learning design, byte parity and platform safeguards passed.");
+
+const r50Start = source.indexOf("const TUTOR_R50_REQUEST_STYLE_RUNTIME = ");
+assert.ok(r50Start >= 0, "R50 request-style runtime is missing.");
+const r50End = source.indexOf(";\\n", r50Start);
+assert.ok(r50End > r50Start, "R50 runtime boundary is missing.");
+const r50Literal = source.slice(r50Start, r50End + 1).replace(/^const TUTOR_R50_REQUEST_STYLE_RUNTIME = /, "");
+const r50Policy = JSON.parse(r50Literal);
+assert.ok(r50Policy.length < 3000, "R50 request-style policy exceeds its compact runtime budget.");
+for (const phrase of [
+  "explicit request for the current turn outranks generic coaching defaults",
+  "DIRECT_ANSWER", "WORKED_SOLUTION", "GUIDED_PRACTICE", "ADAPTIVE",
+  "never make every explanation end in a quiz",
+  "Do not infer a permanent learning style",
+  "The latest explicit learner instruction may change the response style mid-lesson"
+]) assert.ok(r50Policy.toLowerCase().includes(phrase.toLowerCase()), `R50 policy is missing: ${phrase}`);
+assert.ok(source.includes('const tutorResponseStyle=mode==="teach"?resolveTutorResponseStyle(prompt):"adaptive";'), "R50 response-style resolver must run only for Tutor mode.");
+assert.ok(source.includes('TUTOR_R42_STATE_OUTPUT_CONTRACT+"\\n\\n"+TUTOR_R50_REQUEST_STYLE_RUNTIME'), "R50 must follow the existing Tutor state contract in the system prompt.");
+
+console.log("Ask Einstein Tutor R50 validation: contextual progression, verified learner-supplied steps, strict unanswered-check gate, answer ownership, human interaction, R41 learning design, byte parity and platform safeguards passed.");
