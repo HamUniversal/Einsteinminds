@@ -230,7 +230,7 @@ assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? 1800 : rolePlay
 
 
 // R46 deterministic acknowledgement guard: no extra provider call, no persistent emotional state.
-assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement } from "../_shared/tutor-interaction.mjs";'), "R46 explicit-emotion output guard import is missing.");
+assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";'), "R46/R50 explicit-emotion and request-style helper imports are missing.');
 assert.ok(source.includes('if(mode==="teach") reply=ensureExplicitEmotionAcknowledgement(prompt,reply);'), "R46 guard must run on the final learner-facing Tutor reply.");
 assert.ok(source.includes("Do not store inferred emotional states"), "R46 must preserve the no-emotional-profile constraint.");
 
@@ -335,6 +335,7 @@ for (const phrase of [
   "The latest explicit learner instruction may change the response style mid-lesson"
 ]) assert.ok(r50Policy.toLowerCase().includes(phrase.toLowerCase()), `R50 policy is missing: ${phrase}`);
 assert.ok(source.includes('const tutorResponseStyle=mode==="teach"?resolveTutorResponseStyle(prompt):"adaptive";'), "R50 response-style resolver must run only for Tutor mode.");
+assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";'), "R50 response-style helper import is missing.");
 assert.ok(source.includes('TUTOR_R42_STATE_OUTPUT_CONTRACT+"\\n\\n"+TUTOR_R50_REQUEST_STYLE_RUNTIME'), "R50 must follow the existing Tutor state contract in the system prompt.");
 
 console.log("Ask Einstein Tutor R50 validation: contextual progression, verified learner-supplied steps, strict unanswered-check gate, answer ownership, human interaction, R41 learning design, byte parity and platform safeguards passed.");
