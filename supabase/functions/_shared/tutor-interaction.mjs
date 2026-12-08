@@ -51,3 +51,57 @@ export function ensureExplicitEmotionAcknowledgement(prompt, reply) {
 
   return signal.acknowledgement + "\n\n" + reply.trimStart();
 }
+
+
+/**
+ * Resolves only explicit learner requests about how they want this Tutor turn
+ * handled. It is request-local: it does not create a learning-style profile.
+ */
+export function resolveTutorResponseStyle(prompt) {
+  if (typeof prompt !== "string" || !prompt.trim()) return "adaptive";
+  const value = prompt.slice(-6000).normalize("NFKC").toLowerCase();
+  const includesAny = (phrases) => phrases.some((phrase) => value.includes(phrase));
+
+  const guidedPractice = /\b(?:quiz me|test me|ask me (?:one|a) question|one question at a time|practice with me|let me try|don't just give me (?:the )?answer|do not just give me (?:the )?answer|don't tell me (?:the )?answer|do not tell me (?:the )?answer|keep the answer hidden|hide the answer|give me a hint|hint only|guide me through|help me work it out|socratic|teach me interactively|ponme a prueba|quiero practicar|déjame intentarlo|no me des la respuesta|hazme preguntas|interroge-moi|fais-moi pratiquer|laisse-moi essayer|ne me donne pas la réponse|frag mich ab|lass mich versuchen|gib mir nicht die antwort|quero praticar|deixe-me tentar|não me dê a resposta|fammi domande|voglio esercitarmi|lasciami provare|non dirmi la risposta)\b/i.test(value)
+    || includesAny([
+      "只问我一个问题", "让我先试试", "不要告诉我答案",
+      "проверь меня", "задай мне один вопрос", "не говори ответ", "дай мне попробовать",
+      "beni test et", "tek tek sor", "cevabı söyleme", "önce ben deneyeyim",
+      "اختبرني", "اسألني سؤالاً واحداً", "لا تخبرني بالإجابة", "دعني أحاول",
+      "クイズを出して", "一問ずつ", "答えを言わないで", "先に試したい",
+      "퀴즈를 내줘", "한 번에 한 문제씩", "답을 알려주지 마", "내가 먼저 풀어볼게",
+      "मेरा टेस्ट लो", "एक-एक सवाल पूछो", "उत्तर मत बताओ", "मुझे कोशिश करने दो",
+      "nijaribu", "niulize swali moja", "usiniambie jibu", "nipime"
+    ]);
+  if (guidedPractice) return "guided_practice";
+
+  const workedSolution = /\b(?:step[- ]by[- ]step|full walkthrough|complete walkthrough|full solution|complete solution|worked solution|show all (?:the )?steps|show your work|explain all (?:the )?steps|walk me through|solve (?:it|this) (?:fully|completely)|solution complète|résolution complète|vollständige lösung|schritt für schritt|soluzione completa|passo dopo passo)\b/i.test(value)
+    || includesAny([
+      "resuelve", "soluciona", "paso a paso",
+      "只看完整步骤", "完整步骤", "逐步解答", "完整解答",
+      "пошаговое решение", "покажи все шаги", "полное решение",
+      "adım adım çöz", "tam çözüm", "bütün adımları göster",
+      "خطوة بخطوة", "الحل الكامل", "اشرح كل الخطوات",
+      "ステップごとに解いて", "完全な解答", "すべての手順",
+      "단계별 풀이", "전체 풀이", "모든 단계 보여줘",
+      "चरण-दर-चरण हल", "पूरा समाधान", "सभी चरण दिखाओ",
+      "suluhisho hatua kwa hatua", "onyesha hatua zote", "suluhisho kamili"
+    ]);
+  if (workedSolution) return "worked_solution";
+
+  const directAnswer = /\b(?:just (?:give|tell) me (?:the )?(?:answer|result)|just (?:the )?(?:answer|result)|(?:give|show|tell) me (?:the )?(?:answer|result)|what(?:'s| is) (?:the )?(?:answer|result)|only (?:the )?(?:answer|result)|(?:answer|result) only|no explanation|without (?:an )?explanation|don't ask (?:me )?(?:any )?(?:more )?questions|do not ask (?:me )?(?:any )?(?:more )?questions|stop asking questions|no quiz|without a quiz|what (?:is|was) the final answer|solo la respuesta|dame solo la respuesta|sin explicación|no me hagas preguntas|juste la réponse|réponse seulement|sans explication|ne me pose pas de questions|nur die antwort|ohne erklärung|keine fragen|somente a resposta|apenas a resposta|sem explicação|não faça perguntas|solo la risposta|senza spiegazione|non farmi domande)\b/i.test(value)
+    || includesAny([
+      "只要答案", "直接给我答案", "不要解释", "不要再问问题",
+      "dame la respuesta", "dime la respuesta", "donne-moi la réponse", "gib mir die antwort", "dammi la risposta", "me dê a resposta", "dê-me a resposta", "give me the final answer", "show me the final answer", "tell me the final answer",
+      "только ответ", "дай ответ", "без объяснений", "ответ без объяснения",
+      "sadece cevap", "cevabı ver", "açıklama yapma",
+      "الإجابة فقط", "أعطني الإجابة", "بدون شرح",
+      "答えだけ", "答えを教えて", "説明なし",
+      "답만", "정답만", "답을 알려줘", "설명 없이",
+      "सिर्फ उत्तर", "मुझे उत्तर बताओ", "बिना समझाए",
+      "jibu tu", "nipe jibu", "bila maelezo"
+    ]);
+  if (directAnswer) return "direct_answer";
+
+  return "adaptive";
+}

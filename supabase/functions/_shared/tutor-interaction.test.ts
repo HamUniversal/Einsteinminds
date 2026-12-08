@@ -1,4 +1,4 @@
-import { ensureExplicitEmotionAcknowledgement } from "./tutor-interaction.mjs";
+import { ensureExplicitEmotionAcknowledgement, resolveTutorResponseStyle } from "./tutor-interaction.mjs";
 
 Deno.test("acknowledges explicitly stated frustration before the teaching response", () => {
   const prompt = "I'm still frustrated. Why does the denominator stay 4?";
@@ -40,4 +40,74 @@ Deno.test("leaves ordinary prompts and responses unchanged", () => {
   const reply = "The denominator tells us the number of equal parts.";
   const result = ensureExplicitEmotionAcknowledgement(prompt, reply);
   if (result !== reply) throw new Error("Ordinary prompts must remain unchanged.");
+});
+
+
+Deno.test("honours an explicit direct-answer request without forcing a quiz", () => {
+  const style = resolveTutorResponseStyle("Just give me the answer. No more questions.");
+  if (style !== "direct_answer") throw new Error("A direct-answer request must not be routed into interactive practice.");
+});
+
+Deno.test("recognizes an ordinary explicit answer request", () => {
+  const style = resolveTutorResponseStyle("Show me the answer, please.");
+  if (style !== "direct_answer") throw new Error("A plain request for the answer should receive the answer.");
+});
+
+Deno.test("routes a complete step-by-step request to a worked solution", () => {
+  const style = resolveTutorResponseStyle("Show me the complete step-by-step solution.");
+  if (style !== "worked_solution") throw new Error("A full worked-solution request must be honoured.");
+});
+
+Deno.test("routes explicit quiz requests to one-at-a-time guided practice", () => {
+  const style = resolveTutorResponseStyle("Quiz me one question at a time and do not reveal the answer.");
+  if (style !== "guided_practice") throw new Error("Explicit quiz requests must use guided practice.");
+});
+
+Deno.test("learner agency takes priority over a phrase that mentions the answer", () => {
+  const style = resolveTutorResponseStyle("Don't just give me the answer—let me try first.");
+  if (style !== "guided_practice") throw new Error("A request to try independently must not be classified as direct-answer mode.");
+});
+
+Deno.test("ordinary explanation requests remain adaptive rather than forced into a quiz", () => {
+  const style = resolveTutorResponseStyle("Explain why the denominator stays the same when adding fractions.");
+  if (style !== "adaptive") throw new Error("A normal explanation request should use adaptive response selection.");
+});
+
+Deno.test("supports explicit response preferences in supported non-English languages", () => {
+  const direct = resolveTutorResponseStyle("Solo la respuesta, sin explicación.");
+  const guided = resolveTutorResponseStyle("Quiero practicar; no me des la respuesta.");
+  const worked = resolveTutorResponseStyle("Resuelve el problema paso a paso.");
+  const chineseDirect = resolveTutorResponseStyle("只要答案，不要解释。");
+  if (direct !== "direct_answer" || guided !== "guided_practice" || worked !== "worked_solution" || chineseDirect !== "direct_answer") {
+    throw new Error("Spanish response-style instructions must be recognized consistently.");
+  }
+});
+
+Deno.test("recognizes explicit response preferences across the 14-language interface", () => {
+  const fixtures = [
+    ["проверь меня", "guided_practice"],
+    ["dame la respuesta", "direct_answer"],
+    ["donne-moi la réponse", "direct_answer"],
+    ["gib mir die antwort", "direct_answer"],
+    ["dammi la risposta", "direct_answer"],
+    ["me dê a resposta", "direct_answer"],
+    ["只要答案", "direct_answer"],
+    ["こんにちは。答えだけ", "direct_answer"],
+    ["adım adım çöz", "worked_solution"],
+    ["أعطني الإجابة", "direct_answer"],
+    ["クイズを出して", "guided_practice"],
+    ["답만", "direct_answer"],
+    ["सिर्फ उत्तर", "direct_answer"],
+    ["suluhisho hatua kwa hatua", "worked_solution"]
+  ];
+  for (const [prompt, expected] of fixtures) {
+    const actual = resolveTutorResponseStyle(prompt);
+    if (actual !== expected) throw new Error("Localized request style was not recognized: " + prompt + " -> " + actual);
+  }
+});
+
+Deno.test("defaults safely for empty or non-string input", () => {
+  if (resolveTutorResponseStyle("") !== "adaptive" || resolveTutorResponseStyle(null) !== "adaptive") {
+    throw new Error("Missing input must use adaptive style without throwing.");
+  }
 });
