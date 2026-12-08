@@ -72,7 +72,7 @@ jobs:
         run: node scripts/validate-master-ui-upgrade.mjs
       - name: Validate Einstein and Mira multilingual home mascots
         run: node scripts/validate-mascots.mjs
-      - name: Validate Ask Einstein Tutor R41 adaptive learning runtime, compact task policies and R37–R40 safeguards
+      - name: Validate Ask Einstein Tutor R52 adaptive cadence, R37–R50 policies and platform safeguards
         run: node scripts/validate-tutor.mjs
       - name: Validate R42 evidence, mastery and review projections
         run: node scripts/validate-learning-record.mjs
