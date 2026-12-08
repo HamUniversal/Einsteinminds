@@ -72,7 +72,8 @@ Deno.test("supports explicit response preferences in supported non-English langu
   const direct = resolveTutorResponseStyle("Solo la respuesta, sin explicación.");
   const guided = resolveTutorResponseStyle("Quiero practicar; no me des la respuesta.");
   const worked = resolveTutorResponseStyle("Resuelve el problema paso a paso.");
-  if (direct !== "direct_answer" || guided !== "guided_practice" || worked !== "worked_solution") {
+  const chineseDirect = resolveTutorResponseStyle("只要答案，不要解释。");
+  if (direct !== "direct_answer" || guided !== "guided_practice" || worked !== "worked_solution" || chineseDirect !== "direct_answer") {
     throw new Error("Spanish response-style instructions must be recognized consistently.");
   }
 });
