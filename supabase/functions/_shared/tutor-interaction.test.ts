@@ -83,6 +83,22 @@ Deno.test("supports explicit response preferences in supported non-English langu
   }
 });
 
+Deno.test("recognizes explicit response preferences across the 14-language interface", () => {
+  const fixtures = [
+    ["проверь меня", "guided_practice"],
+    ["adım adım çöz", "worked_solution"],
+    ["أعطني الإجابة", "direct_answer"],
+    ["クイズを出して", "guided_practice"],
+    ["답만", "direct_answer"],
+    ["सिर्फ उत्तर", "direct_answer"],
+    ["suluhisho hatua kwa hatua", "worked_solution"]
+  ];
+  for (const [prompt, expected] of fixtures) {
+    const actual = resolveTutorResponseStyle(prompt);
+    if (actual !== expected) throw new Error("Localized request style was not recognized: " + prompt + " -> " + actual);
+  }
+});
+
 Deno.test("defaults safely for empty or non-string input", () => {
   if (resolveTutorResponseStyle("") !== "adaptive" || resolveTutorResponseStyle(null) !== "adaptive") {
     throw new Error("Missing input must use adaptive style without throwing.");
