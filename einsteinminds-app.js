@@ -3634,7 +3634,7 @@ function relTime(at) {
 }
 function notify(type, vars) {
   if (state.notificationsEnabled === false) return;
-  const KEYMAP = { welcome: "notif.welcome", sync: "notif.sync", importSubmitted: "notif.importSubmitted", importAccepted: "notif.importAccepted", importChanges: "notif.importChanges", plan: "notif.plan", assess: "notif.assess", learn: "notif.learn", focus: "notif.focus", quota: "notif.quota" };
+  const KEYMAP = { welcome: "notif.welcome", sync: "notif.sync", import: "disc.requestSent", importSubmitted: "notif.importSubmitted", importAccepted: "notif.importAccepted", importChanges: "notif.importChanges", plan: "notif.plan", assess: "notif.assess", learn: "notif.learn", focus: "notif.focus", quota: "notif.quota" };
   const key = KEYMAP[type];
   if (!key) return;
   const text = t(key, vars || {});
