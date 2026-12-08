@@ -322,9 +322,9 @@ assert.ok(r43Policy.includes("Do not store inferred emotional states"), "R43 mus
 
 const r50Start = source.indexOf("const TUTOR_R50_REQUEST_STYLE_RUNTIME = ");
 assert.ok(r50Start >= 0, "R50 request-style runtime is missing.");
-const r50End = source.indexOf(";\\n", r50Start);
+const r50End = source.indexOf(";\n", r50Start);
 assert.ok(r50End > r50Start, "R50 runtime boundary is missing.");
-const r50Literal = source.slice(r50Start, r50End + 1).replace(/^const TUTOR_R50_REQUEST_STYLE_RUNTIME = /, "");
+const r50Literal = source.slice(r50Start, r50End).replace(/^const TUTOR_R50_REQUEST_STYLE_RUNTIME = /, "").trim();
 const r50Policy = JSON.parse(r50Literal);
 assert.ok(r50Policy.length < 3000, "R50 request-style policy exceeds its compact runtime budget.");
 for (const phrase of [
