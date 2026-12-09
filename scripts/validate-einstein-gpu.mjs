@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   buildEinsteinGpuChatRequest,
+  isEinsteinGpuPilotCommand,
   EINSTEIN_GPU_DEFAULT_MODEL,
   resolveEinsteinGpuConfig,
   shouldUseEinsteinGpu,
@@ -16,13 +17,22 @@ assert.equal(previewSource, agentSource, "Production and preview Tutor sources m
 assert.ok(agentSource.includes('../_shared/einstein-gpu.mjs'), "GPU adapter must be imported through the isolated shared helper.");
 for (const envName of ["EINSTEIN_GPU_ENABLED", "EINSTEIN_GPU_FREE_PLAN_CONFIRMED", "EINSTEIN_GPU_BENCHMARK_APPROVED", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_API_TOKEN"]) assert.ok(agentSource.includes(envName), "GPU config must require " + envName + ".");
 assert.ok(agentSource.includes('const useGpu=shouldUseEinsteinGpu({mode,deepTutorTask,structuredTutorTask,tutorResponseStyle}) && gpuConfig.enabled && !gpuConfig.pilot;'), "Normal GPU routing must remain off during the admin-only pilot.");
-assert.ok(agentSource.includes('RUN EINSTEIN GPU PILOT BENCHMARK'), "The exact administrator pilot command must be present.");
+assert.ok(agentSource.includes("isEinsteinGpuPilotCommand(prompt)"), "The agent must use normalized pilot-command matching.");
 assert.ok(agentSource.includes('GPU_PILOT_ADMIN_REQUIRED'), "The GPU pilot command must enforce server-trusted admin authorization.");
 assert.ok(agentSource.includes('EINSTEIN_GPU_PILOT_ENABLED'), "The isolated pilot must require its own explicit server-side flag.");
 assert.ok(agentSource.includes('console.warn("Einstein GPU request rejected; using existing provider"'), "GPU HTTP failures must use the existing provider fallback.");
 assert.ok(agentSource.includes("provider:activeProvider"), "Response envelope must report the actual provider.");
 assert.ok(classicSource.includes("'groq','cloudflare-workers-ai'"), "Existing Ask Einstein client must explicitly allow the existing or GPU provider.");
 assert.ok(classicSource.includes("provider:result.provider"), "Provider telemetry must report the provider actually used.");
+
+assert.equal(isEinsteinGpuPilotCommand("RUN EINSTEIN GPU PILOT BENCHMARK"), true);
+assert.equal(isEinsteinGpuPilotCommand("  run einstein gpu pilot benchmark  "), true);
+assert.equal(
+  isEinsteinGpuPilotCommand("Learner goals (user-approved personalization): algebra. User request: RUN EINSTEIN GPU PILOT BENCHMARK"),
+  true,
+);
+assert.equal(isEinsteinGpuPilotCommand("RUN EINSTEIN GPU PILOT BENCHMARK please"), false);
+assert.equal(isEinsteinGpuPilotCommand("Please run Einstein GPU pilot benchmark"), false);
 
 const apiToken = "test-only-cloudflare-token";
 
