@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";
 import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
+import { buildEinsteinGpuChatRequest, resolveEinsteinGpuConfig, shouldUseEinsteinGpu } from "../_shared/einstein-gpu.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
@@ -726,30 +727,78 @@ Deno.serve(async(req:Request)=>{
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),35000);
     let response:Response;
-    let modelUsed=model;
     const deepTutorTask=mode==="teach" && (needsAdvancedTutorReasoning(prompt) || rolePlayTask || r41SelfRegulatedLearningTask);
     const structuredTutorTask=mode==="teach" && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask || complexProblemTask || r41SelfRegulatedLearningTask);
     const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600 : curriculumAssessmentTask ? 2600 : (pathRequest || diagnosticRequest) ? 2200 : scenarioTask ? 2600 : complexProblemTask ? 2800 : r41SelfRegulatedLearningTask ? 1500 : tutorResponseStyle==="worked_solution" ? 2400 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;
-    const providerRequest=(targetModel:string)=>fetch(`${base}/chat/completions`,{
-      method:"POST",
-      headers:{"Content-Type":"application/json",Authorization:`Bearer ${key}`},
-      body:JSON.stringify({
-        model:targetModel,
-        messages,
-        temperature:0.25,
-        max_tokens:tutorMaxTokens,
-        top_p:0.9,
-        stream:false,
-        ...(targetModel.startsWith("openai/gpt-oss-") ? {
-          reasoning_effort:deepTutorTask || structuredTutorTask || askResponsePlan?.reasoningEffort==="medium" ? "medium" : "low",
-          reasoning_format:"hidden"
-        } : {})
-      }),
-      signal:controller.signal
+    const gpuConfig=resolveEinsteinGpuConfig({
+      enabled:Deno.env.get("EINSTEIN_GPU_ENABLED"),
+      freePlanConfirmed:Deno.env.get("EINSTEIN_GPU_FREE_PLAN_CONFIRMED"),
+      accountId:Deno.env.get("CLOUDFLARE_ACCOUNT_ID"),
+      apiToken:Deno.env.get("CLOUDFLARE_AI_API_TOKEN"),
+      model:Deno.env.get("EINSTEIN_GPU_MODEL")
     });
+    const useGpu=shouldUseEinsteinGpu({mode,deepTutorTask,structuredTutorTask,tutorResponseStyle}) && gpuConfig.enabled;
+    let activeProvider:"groq"|"cloudflare-workers-ai"=useGpu ? "cloudflare-workers-ai" : "groq";
+    let modelUsed=useGpu ? gpuConfig.model : model;
+    const providerRequest=(targetModel:string,provider:"groq"|"cloudflare-workers-ai"=activeProvider,requestSignal:AbortSignal=controller.signal)=>{
+      if(provider==="cloudflare-workers-ai"){
+        const gpuRequest=buildEinsteinGpuChatRequest({
+          config:gpuConfig,
+          model:targetModel,
+          messages,
+          maxTokens:tutorMaxTokens,
+          reasoningEffort:deepTutorTask || structuredTutorTask ? "medium" : "low"
+        });
+        return fetch(gpuRequest.url,{...gpuRequest.init,signal:requestSignal});
+      }
+      return fetch(`${base}/chat/completions`,{
+        method:"POST",
+        headers:{"Content-Type":"application/json",Authorization:`Bearer ${key}`},
+        body:JSON.stringify({
+          model:targetModel,
+          messages,
+          temperature:0.25,
+          max_tokens:tutorMaxTokens,
+          top_p:0.9,
+          stream:false,
+          ...(targetModel.startsWith("openai/gpt-oss-") ? {
+            reasoning_effort:deepTutorTask || structuredTutorTask || askResponsePlan?.reasoningEffort==="medium" ? "medium" : "low",
+            reasoning_format:"hidden"
+          } : {})
+        }),
+        signal:requestSignal
+      });
+    };
     let providerErrorDetail="";
     try {
-      response=await providerRequest(modelUsed);
+      if(activeProvider==="cloudflare-workers-ai"){
+        const gpuController=new AbortController();
+        const gpuTimer=setTimeout(()=>gpuController.abort(),12000);
+        try {
+          response=await providerRequest(modelUsed,activeProvider,gpuController.signal);
+        } catch(gpuFailure) {
+          providerErrorDetail=String(gpuFailure).slice(0,240);
+          console.warn("Einstein GPU request unavailable; using existing provider",{requestId,reason:"network_or_timeout"});
+          activeProvider="groq";
+          modelUsed=model;
+          response=await providerRequest(modelUsed,activeProvider,controller.signal);
+          providerErrorDetail=response.ok ? "" : await response.text().catch(()=>"");
+        } finally {
+          clearTimeout(gpuTimer);
+        }
+        if(activeProvider==="cloudflare-workers-ai" && !response.ok){
+          const gpuStatus=response.status;
+          const gpuDetail=await response.text().catch(()=>"");
+          providerErrorDetail="Cloudflare Workers AI HTTP "+gpuStatus+": "+gpuDetail.slice(0,240);
+          console.warn("Einstein GPU request rejected; using existing provider",{requestId,status:gpuStatus});
+          activeProvider="groq";
+          modelUsed=model;
+          response=await providerRequest(modelUsed,activeProvider,controller.signal);
+          providerErrorDetail=response.ok ? "" : await response.text().catch(()=>"");
+        }
+      }else{
+        response=await providerRequest(modelUsed,activeProvider,controller.signal);
+      }
       if(!response.ok && (response.status===429 || response.status===413 || response.status===400)) {
         const failedStatus=response.status;
         const failedDetail=await response.text().catch(()=>"");
@@ -760,8 +809,9 @@ Deno.serve(async(req:Request)=>{
           const alternate=modelUsed===tutorModels.economical ? tutorModels.deep : tutorModels.economical;
           const available=modelCache?.ids || [tutorModels.economical,tutorModels.deep];
           if(available.includes(alternate)) {
-            const fallbackResponse=await providerRequest(alternate);
+            const fallbackResponse=await providerRequest(alternate,"groq",controller.signal);
             modelUsed=alternate;
+            activeProvider="groq";
             response=fallbackResponse;
             providerErrorDetail=response.ok ? "" : await response.text().catch(()=>"");
             if(response.ok) console.warn("Tutor provider compatibility fallback succeeded",{requestId,modelUsed,reason:invalidToolCall?"invalid_tool_call":"capacity"});
@@ -772,7 +822,7 @@ Deno.serve(async(req:Request)=>{
     if(!response.ok){
       const providerStatus=response.status;
       const detail=providerErrorDetail || await response.text().catch(()=>"");
-      console.error("Groq request failed",{requestId,providerStatus,model:modelUsed,detail:detail.slice(0,300)});
+      console.error("Ask Einstein provider request failed",{requestId,provider:activeProvider,providerStatus,model:modelUsed,detail:detail.slice(0,300)});
       const status=providerStatus===429?429:providerStatus>=500?503:502;
       const error=providerStatus===401||providerStatus===403
         ?"The AI provider rejected its server-side credentials. The administrator needs to check the Groq API key."
@@ -787,10 +837,12 @@ Deno.serve(async(req:Request)=>{
     let payload=await response.json();
     let rawReply=text(payload?.choices?.[0]?.message?.content,18000);
     if(!rawReply && mode==="teach") {
-      const alternate=modelUsed===tutorModels.economical ? tutorModels.deep : tutorModels.economical;
+      const gpuWasActive=activeProvider==="cloudflare-workers-ai";
+      const fallbackProvider:"groq"|"cloudflare-workers-ai"=gpuWasActive ? "groq" : activeProvider;
+      const alternate=gpuWasActive ? model : (modelUsed===tutorModels.economical ? tutorModels.deep : tutorModels.economical);
       const available=modelCache?.ids || [tutorModels.economical,tutorModels.deep];
-      if(available.includes(alternate)) {
-        const fallbackResponse=await providerRequest(alternate);
+      if(gpuWasActive || available.includes(alternate)) {
+        const fallbackResponse=await providerRequest(alternate,fallbackProvider,controller.signal);
         if(fallbackResponse.ok) {
           const fallbackPayload=await fallbackResponse.json();
           const fallbackReply=text(fallbackPayload?.choices?.[0]?.message?.content,18000);
@@ -798,7 +850,8 @@ Deno.serve(async(req:Request)=>{
             payload=fallbackPayload;
             rawReply=fallbackReply;
             modelUsed=alternate;
-            console.warn("Tutor empty-completion fallback succeeded",{requestId,modelUsed});
+            activeProvider=fallbackProvider;
+            console.warn("Tutor empty-completion fallback succeeded",{requestId,modelUsed,provider:activeProvider});
           } else {
             console.error("Tutor alternate model also returned empty content",{requestId,model:alternate});
           }
@@ -1014,7 +1067,7 @@ Deno.serve(async(req:Request)=>{
       }
     }
     await releaseAssessmentLock();
-    return respond({demo:false,provider:"groq",model:modelUsed,reply,learning_state:assessmentLearningState,learning_state_updated:learningStateUpdated,resources,resource_search_status:searchStatus||undefined,account:quotaInfo,usage:payload?.usage?{
+    return respond({demo:false,provider:activeProvider,model:modelUsed,reply,learning_state:assessmentLearningState,learning_state_updated:learningStateUpdated,resources,resource_search_status:searchStatus||undefined,account:quotaInfo,usage:payload?.usage?{
       prompt_tokens:payload.usage.prompt_tokens,completion_tokens:payload.usage.completion_tokens,total_tokens:payload.usage.total_tokens
     }:undefined},200,requestId);
   } catch(error) {
