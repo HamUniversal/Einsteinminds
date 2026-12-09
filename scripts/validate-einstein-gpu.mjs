@@ -15,7 +15,10 @@ const classicSource = fs.readFileSync(repoRoot + "/classic/index.html", "utf8");
 assert.equal(previewSource, agentSource, "Production and preview Tutor sources must remain byte-identical.");
 assert.ok(agentSource.includes('../_shared/einstein-gpu.mjs'), "GPU adapter must be imported through the isolated shared helper.");
 for (const envName of ["EINSTEIN_GPU_ENABLED", "EINSTEIN_GPU_FREE_PLAN_CONFIRMED", "EINSTEIN_GPU_BENCHMARK_APPROVED", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_API_TOKEN"]) assert.ok(agentSource.includes(envName), "GPU config must require " + envName + ".");
-assert.ok(agentSource.includes('const useGpu=shouldUseEinsteinGpu({mode,deepTutorTask,structuredTutorTask,tutorResponseStyle}) && gpuConfig.enabled;'), "GPU routing must be Tutor-only and task-gated.");
+assert.ok(agentSource.includes('const useGpu=shouldUseEinsteinGpu({mode,deepTutorTask,structuredTutorTask,tutorResponseStyle}) && gpuConfig.enabled && !gpuConfig.pilot;'), "Normal GPU routing must remain off during the admin-only pilot.");
+assert.ok(agentSource.includes('RUN EINSTEIN GPU PILOT BENCHMARK'), "The exact administrator pilot command must be present.");
+assert.ok(agentSource.includes('GPU_PILOT_ADMIN_REQUIRED'), "The GPU pilot command must enforce server-trusted admin authorization.");
+assert.ok(agentSource.includes('EINSTEIN_GPU_PILOT_ENABLED'), "The isolated pilot must require its own explicit server-side flag.");
 assert.ok(agentSource.includes('console.warn("Einstein GPU request rejected; using existing provider"'), "GPU HTTP failures must use the existing provider fallback.");
 assert.ok(agentSource.includes("provider:activeProvider"), "Response envelope must report the actual provider.");
 assert.ok(classicSource.includes("'groq','cloudflare-workers-ai'"), "Existing Ask Einstein client must explicitly allow the existing or GPU provider.");
@@ -51,6 +54,32 @@ const requiresBenchmarkApproval = resolveEinsteinGpuConfig({
 });
 assert.equal(requiresBenchmarkApproval.enabled, false);
 assert.equal(requiresBenchmarkApproval.reason, "benchmark_not_approved");
+
+const adminPilotConfig = resolveEinsteinGpuConfig({
+  enabled: "true",
+  freePlanConfirmed: "true",
+  benchmarkApproved: "false",
+  pilotEnabled: "true",
+  isAdmin: true,
+  accountId,
+  apiToken,
+});
+assert.equal(adminPilotConfig.enabled, true);
+assert.equal(adminPilotConfig.pilot, true);
+assert.equal(adminPilotConfig.reason, "admin_pilot");
+
+const nonAdminPilotConfig = resolveEinsteinGpuConfig({
+  enabled: "true",
+  freePlanConfirmed: "true",
+  benchmarkApproved: "false",
+  pilotEnabled: "true",
+  isAdmin: false,
+  accountId,
+  apiToken,
+});
+assert.equal(nonAdminPilotConfig.enabled, false);
+assert.equal(nonAdminPilotConfig.pilot, false);
+assert.equal(nonAdminPilotConfig.reason, "pilot_admin_only");
 
 const config = resolveEinsteinGpuConfig({
   enabled: "true",
