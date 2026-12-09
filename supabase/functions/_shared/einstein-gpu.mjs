@@ -43,12 +43,21 @@ export function resolveEinsteinGpuConfig(env = {}) {
   };
 }
 
-export function shouldUseEinsteinGpu({
-  mode = "",
-  deepTutorTask = false,
-  structuredTutorTask = false,
-  tutorResponseStyle = "adaptive",
-} = {}) {
+/**
+ * @param {{
+ *   mode?: string,
+ *   deepTutorTask?: boolean,
+ *   structuredTutorTask?: boolean,
+ *   tutorResponseStyle?: string
+ * }} options
+ */
+export function shouldUseEinsteinGpu(options = {}) {
+  const {
+    mode = "",
+    deepTutorTask = false,
+    structuredTutorTask = false,
+    tutorResponseStyle = "adaptive",
+  } = options;
   return mode === "teach" && (
     deepTutorTask === true ||
     structuredTutorTask === true ||
@@ -56,13 +65,23 @@ export function shouldUseEinsteinGpu({
   );
 }
 
-export function buildEinsteinGpuChatRequest({
-  config = null,
-  model = config?.model,
-  messages = [],
-  maxTokens = 1000,
-  reasoningEffort = "low",
-} = {}) {
+/**
+ * @param {{
+ *   config?: { enabled: boolean, accountId: string, apiToken: string, model: string },
+ *   model?: string,
+ *   messages?: Array<{ role: string, content: string }>,
+ *   maxTokens?: number,
+ *   reasoningEffort?: string
+ * }} options
+ */
+export function buildEinsteinGpuChatRequest(options = {}) {
+  const {
+    config,
+    model = config?.model,
+    messages = [],
+    maxTokens = 1000,
+    reasoningEffort = "low",
+  } = options;
   if (!config?.enabled) {
     throw new Error("Einstein GPU inference is not enabled.");
   }
