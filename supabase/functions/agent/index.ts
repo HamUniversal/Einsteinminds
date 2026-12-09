@@ -512,6 +512,111 @@ Deno.serve(async(req:Request)=>{
     }
     const prompt=text(body?.prompt,6000);
     if(!prompt) return respond({error:"Please enter a question or task.",code:"EMPTY_PROMPT"},400,requestId);
+
+    // Synthetic, administrator-only GPU pilot. It intentionally runs before
+    // quota consumption, learner-context loading, and persistence.
+    if(prompt.trim().toUpperCase()==="RUN EINSTEIN GPU PILOT BENCHMARK"){
+      if(!trustedAdmin)return respond({error:"Administrator access is required for the GPU pilot.",code:"GPU_PILOT_ADMIN_REQUIRED"},403,requestId);
+      if(Deno.env.get("EINSTEIN_GPU_PILOT_ENABLED")!=="true"){
+        return respond({error:"The administrator GPU pilot is not enabled. Add EINSTEIN_GPU_PILOT_ENABLED=true to Edge Function Secrets.",code:"GPU_PILOT_NOT_ENABLED"},409,requestId);
+      }
+      const pilotConfig=resolveEinsteinGpuConfig({
+        enabled:"true",
+        freePlanConfirmed:Deno.env.get("EINSTEIN_GPU_FREE_PLAN_CONFIRMED"),
+        benchmarkApproved:Deno.env.get("EINSTEIN_GPU_BENCHMARK_APPROVED"),
+        pilotEnabled:Deno.env.get("EINSTEIN_GPU_PILOT_ENABLED"),
+        isAdmin:trustedAdmin,
+        accountId:Deno.env.get("CLOUDFLARE_ACCOUNT_ID"),
+        apiToken:Deno.env.get("CLOUDFLARE_AI_API_TOKEN"),
+        model:Deno.env.get("EINSTEIN_GPU_MODEL")
+      });
+      if(!pilotConfig.enabled)return respond({
+        error:"The GPU pilot is not ready: "+pilotConfig.reason+". Check its server-side configuration.",
+        code:"GPU_PILOT_CONFIG_INVALID",
+        gpu_benchmark:{ready:false,reason:pilotConfig.reason}
+      },409,requestId);
+
+      const parseBenchmarkJson=(value:string)=>{
+        const start=value.indexOf("{");
+        const end=value.lastIndexOf("}");
+        if(start<0||end<=start)return null;
+        try{return JSON.parse(value.slice(start,end+1));}catch{return null;}
+      };
+      const benchmarkCases:Array<{id:string;prompt:string;maxTokens:number;validate:(value:any)=>boolean}> = [
+        {
+          id:"integer_arithmetic",
+          prompt:"Compute 17 + 25. Return only JSON with keys answer (number) and explanation (short string).",
+          maxTokens:220,
+          validate:(value)=>Number(value?.answer)===42
+        },
+        {
+          id:"fraction_misconception",
+          prompt:"A learner claims 1/3 + 1/4 = 2/7. Correct the misconception gently. Return only JSON with keys answer (string) and explanation (short string). The correct answer must be 7/12 and the explanation must mention a common denominator.",
+          maxTokens:280,
+          validate:(value)=>String(value?.answer??"").replace(/\s/g,"")==="7/12"&&/common denominator/i.test(String(value?.explanation||""))
+        },
+        {
+          id:"linear_equation",
+          prompt:"Solve 2x + 5 = 17. Return only JSON with keys answer (string) and steps (array of at least two short strings). The answer must state x = 6.",
+          maxTokens:300,
+          validate:(value)=>String(value?.answer??"").toLowerCase().replace(/\s/g,"").includes("x=6")&&Array.isArray(value?.steps)&&value.steps.length>=2
+        }
+      ];
+      const checks:Array<Record<string,unknown>>=[];
+      for(const benchmarkCase of benchmarkCases){
+        const requestData=buildEinsteinGpuChatRequest({
+          config:pilotConfig,
+          messages:[
+            {role:"system",content:"You are a precise educational tutor benchmark. Follow the requested JSON output contract exactly. Be mathematically accurate. Return no Markdown and no extra prose."},
+            {role:"user",content:benchmarkCase.prompt}
+          ],
+          maxTokens:benchmarkCase.maxTokens,
+          reasoningEffort:"low"
+        });
+        const started=Date.now();
+        const gpuController=new AbortController();
+        const gpuTimer=setTimeout(()=>gpuController.abort(),12000);
+        try{
+          const gpuResponse=await fetch(requestData.url,{...requestData.init,signal:gpuController.signal});
+          const elapsedMs=Date.now()-started;
+          if(!gpuResponse.ok){
+            checks.push({id:benchmarkCase.id,passed:false,http_status:gpuResponse.status,elapsed_ms:elapsedMs,error:"Cloudflare Workers AI returned HTTP "+gpuResponse.status+"."});
+            continue;
+          }
+          const gpuPayload=await gpuResponse.json();
+          const output=text(gpuPayload?.choices?.[0]?.message?.content,1800);
+          const parsed=parseBenchmarkJson(output);
+          checks.push({
+            id:benchmarkCase.id,
+            passed:benchmarkCase.validate(parsed),
+            http_status:gpuResponse.status,
+            elapsed_ms:elapsedMs,
+            output:output.slice(0,700),
+            usage:gpuPayload?.usage?{
+              prompt_tokens:Number(gpuPayload.usage.prompt_tokens||0),
+              completion_tokens:Number(gpuPayload.usage.completion_tokens||0),
+              total_tokens:Number(gpuPayload.usage.total_tokens||0)
+            }:undefined
+          });
+        }catch(gpuError){
+          checks.push({id:benchmarkCase.id,passed:false,elapsed_ms:Date.now()-started,error:gpuError instanceof Error&&gpuError.name==="AbortError"?"Cloudflare request timed out.":"Cloudflare request failed; check the server-side token and network access."});
+        }finally{
+          clearTimeout(gpuTimer);
+        }
+      }
+      const passedCount=checks.filter((check:any)=>check.passed===true).length;
+      const allPassed=passedCount===benchmarkCases.length;
+      const lines=checks.map((check:any)=>(check.passed?"PASS ":"CHECK ")+check.id+" — "+check.elapsed_ms+" ms"+(check.output?" | "+String(check.output).slice(0,260):check.error?" | "+check.error:""));
+      const summary="Einstein GPU pilot: "+passedCount+"/"+benchmarkCases.length+" checks passed on "+pilotConfig.model+" | "+lines.join(" | ")+" | "+(allPassed?"All three deterministic checks passed. This is a successful smoke test, not approval for general learner traffic.":"At least one check needs review. Keep general GPU activation disabled.");
+      console.log("Einstein GPU admin pilot completed",{requestId,model:pilotConfig.model,passed:passedCount,total:benchmarkCases.length});
+      return respond({
+        demo:false,
+        provider:"cloudflare-workers-ai",
+        model:pilotConfig.model,
+        reply:summary,
+        gpu_benchmark:{ready:true,passed:allPassed,passed_count:passedCount,total:benchmarkCases.length,checks}
+      },200,requestId);
+    }
     const key=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY");
     if(!key)return respond({error:"Ask Einstein is not connected to its AI provider. Please contact the site administrator.",code:"AI_PROVIDER_NOT_CONFIGURED",demo:false},503,requestId);
     const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
@@ -734,11 +839,13 @@ Deno.serve(async(req:Request)=>{
       enabled:Deno.env.get("EINSTEIN_GPU_ENABLED"),
       freePlanConfirmed:Deno.env.get("EINSTEIN_GPU_FREE_PLAN_CONFIRMED"),
       benchmarkApproved:Deno.env.get("EINSTEIN_GPU_BENCHMARK_APPROVED"),
+      pilotEnabled:Deno.env.get("EINSTEIN_GPU_PILOT_ENABLED"),
+      isAdmin:trustedAdmin,
       accountId:Deno.env.get("CLOUDFLARE_ACCOUNT_ID"),
       apiToken:Deno.env.get("CLOUDFLARE_AI_API_TOKEN"),
       model:Deno.env.get("EINSTEIN_GPU_MODEL")
     });
-    const useGpu=shouldUseEinsteinGpu({mode,deepTutorTask,structuredTutorTask,tutorResponseStyle}) && gpuConfig.enabled;
+    const useGpu=shouldUseEinsteinGpu({mode,deepTutorTask,structuredTutorTask,tutorResponseStyle}) && gpuConfig.enabled && !gpuConfig.pilot;
     let activeProvider:"groq"|"cloudflare-workers-ai"=useGpu ? "cloudflare-workers-ai" : "groq";
     let modelUsed=useGpu ? gpuConfig.model : model;
     const providerRequest=(targetModel:string,provider:"groq"|"cloudflare-workers-ai"=activeProvider,requestSignal:AbortSignal=controller.signal)=>{

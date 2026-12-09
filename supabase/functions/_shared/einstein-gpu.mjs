@@ -21,6 +21,8 @@ export function resolveEinsteinGpuConfig(env = {}) {
   const enabledFlag = env.enabled === "true";
   const freePlanConfirmed = env.freePlanConfirmed === "true";
   const benchmarkApproved = env.benchmarkApproved === "true";
+  const pilotEnabled = env.pilotEnabled === "true";
+  const isAdmin = env.isAdmin === true;
   const accountId = String(env.accountId || "").trim();
   const apiToken = String(env.apiToken || "").trim();
   const requestedModel = String(env.model || EINSTEIN_GPU_DEFAULT_MODEL).trim();
@@ -29,13 +31,17 @@ export function resolveEinsteinGpuConfig(env = {}) {
 
   if (!enabledFlag) reason = "disabled";
   else if (!freePlanConfirmed) reason = "free_plan_not_confirmed";
-  else if (!benchmarkApproved) reason = "benchmark_not_approved";
   else if (!CLOUDFLARE_ACCOUNT_ID_PATTERN.test(accountId)) reason = "invalid_account_id";
   else if (!apiToken) reason = "missing_api_token";
   else if (!modelAllowed) reason = "model_not_allowlisted";
+  else if (!benchmarkApproved) {
+    if (pilotEnabled && isAdmin) reason = "admin_pilot";
+    else reason = pilotEnabled ? "pilot_admin_only" : "benchmark_not_approved";
+  }
 
   return {
-    enabled: reason === "ready",
+    enabled: reason === "ready" || reason === "admin_pilot",
+    pilot: reason === "admin_pilot",
     reason,
     accountId: CLOUDFLARE_ACCOUNT_ID_PATTERN.test(accountId) ? accountId : "",
     apiToken: apiToken,
