@@ -44,7 +44,7 @@ export function resolveEinsteinGpuConfig(env = {}) {
 }
 
 export function shouldUseEinsteinGpu({
-  mode,
+  mode = "",
   deepTutorTask = false,
   structuredTutorTask = false,
   tutorResponseStyle = "adaptive",
@@ -57,9 +57,9 @@ export function shouldUseEinsteinGpu({
 }
 
 export function buildEinsteinGpuChatRequest({
-  config,
+  config = null,
   model = config?.model,
-  messages,
+  messages = [],
   maxTokens = 1000,
   reasoningEffort = "low",
 } = {}) {
