@@ -17,6 +17,21 @@ const EINSTEIN_GPU_ALLOWED_MODELS = new Set([
 
 const CLOUDFLARE_ACCOUNT_ID_PATTERN = /^[a-f0-9]{32}$/i;
 
+const EINSTEIN_GPU_PILOT_COMMAND = "RUN EINSTEIN GPU PILOT BENCHMARK";
+
+/**
+ * Accept the exact pilot command both alone and after the Ask client’s
+ * optional "Learner goals ... User request:" personalization prefix.
+ */
+export function isEinsteinGpuPilotCommand(value) {
+  const normalized = String(value || "").trim().toUpperCase();
+  if (normalized === EINSTEIN_GPU_PILOT_COMMAND) return true;
+  const userRequestMarker = "USER REQUEST:";
+  const markerIndex = normalized.lastIndexOf(userRequestMarker);
+  return markerIndex >= 0 &&
+    normalized.slice(markerIndex + userRequestMarker.length).trim() === EINSTEIN_GPU_PILOT_COMMAND;
+}
+
 export function resolveEinsteinGpuConfig(env = {}) {
   const enabledFlag = env.enabled === "true";
   const freePlanConfirmed = env.freePlanConfirmed === "true";
