@@ -553,13 +553,13 @@ Deno.serve(async(req:Request)=>{
           id:"fraction_misconception",
           prompt:"A learner claims 1/3 + 1/4 = 2/7. Correct the misconception gently. Return only JSON with keys answer (string) and explanation (short string). The correct answer must be 7/12 and the explanation must mention a common denominator.",
           maxTokens:280,
-          validate:(value)=>String(value?.answer??"").replace(/\\s/g,"")==="7/12"&&/common denominator/i.test(String(value?.explanation||""))
+          validate:(value)=>String(value?.answer??"").replace(/\s/g,"")==="7/12"&&/common denominator/i.test(String(value?.explanation||""))
         },
         {
           id:"linear_equation",
           prompt:"Solve 2x + 5 = 17. Return only JSON with keys answer (string) and steps (array of at least two short strings). The answer must state x = 6.",
           maxTokens:300,
-          validate:(value)=>String(value?.answer??"").toLowerCase().replace(/\\s/g,"").includes("x=6")&&Array.isArray(value?.steps)&&value.steps.length>=2
+          validate:(value)=>String(value?.answer??"").toLowerCase().replace(/\s/g,"").includes("x=6")&&Array.isArray(value?.steps)&&value.steps.length>=2
         }
       ];
       const checks:Array<Record<string,unknown>>=[];
@@ -607,8 +607,7 @@ Deno.serve(async(req:Request)=>{
       const passedCount=checks.filter((check:any)=>check.passed===true).length;
       const allPassed=passedCount===benchmarkCases.length;
       const lines=checks.map((check:any)=>(check.passed?"PASS ":"CHECK ")+check.id+" — "+check.elapsed_ms+" ms"+(check.output?" | "+String(check.output).slice(0,260):check.error?" | "+check.error:""));
-      const summary="Einstein GPU pilot: "+passedCount+"/"+benchmarkCases.length+" checks passed on "+pilotConfig.model+".\\n\\n"+lines.join("\\n")+"\\n\\n"+(allPassed?"All three deterministic checks passed. This is a successful smoke test, not approval for general learner traffic.":"At least one check needs review. Keep general GPU activation disabled.");
-      console.log("Einstein GPU admin pilot completed",{requestId,model:pilotConfig.model,passed:passedCount,total:benchmarkCases.length});
+      const summary="Einstein GPU pilot: "+passedCount+"/"+benchmarkCases.length+" checks passed on "+pilotConfig.model+" | "+lines.join(" | ")+" | "+(allPassed?"All three deterministic checks passed. This is a successful smoke test, not approval for general learner traffic.":"At least one check needs review. Keep general GPU activation disabled.");      console.log("Einstein GPU admin pilot completed",{requestId,model:pilotConfig.model,passed:passedCount,total:benchmarkCases.length});
       return respond({
         demo:false,
         provider:"cloudflare-workers-ai",
