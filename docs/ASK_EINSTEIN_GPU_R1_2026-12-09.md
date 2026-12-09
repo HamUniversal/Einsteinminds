@@ -65,3 +65,14 @@ Automated tests validate default-off behavior, the explicit free-plan guard, req
 A live GPU call requires Cloudflare account credentials and confirmation that the account is on the Workers Free plan. Because those credentials were not available, no live GPU request, free quota verification, production deployment or learner traffic change is claimed.
 
 The current R52 Tutor remains the active production path until the credentials are configured and a controlled GPU inference benchmark passes.
+
+
+## Administrator-only GPU smoke test (2026-12-10)
+
+The controlled pre-approval pilot uses an exact Ask Einstein prompt:
+
+`RUN EINSTEIN GPU PILOT BENCHMARK`
+
+Add `EINSTEIN_GPU_PILOT_ENABLED=true` to production Edge Function Secrets. Keep `EINSTEIN_GPU_ENABLED=false` and `EINSTEIN_GPU_BENCHMARK_APPROVED=false`.
+
+The command is checked against the existing server-trusted administrator identity and runs three fixed, synthetic education checks directly against the allowlisted Cloudflare model. It executes before learner quota consumption and without learner history, learning-state writes, or message persistence. Normal Tutor requests cannot use the GPU while the pilot is pending. The response reports the direct Cloudflare provider, model, pass/fail per check, latency, and token usage. Do not mark the benchmark approved merely because the smoke test passes; a broader quality review is still required.
