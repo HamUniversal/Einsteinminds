@@ -6952,7 +6952,7 @@ async function sendAsk() {
       body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined }
     });
     think.remove();
-    if (error || !data || !data.reply || data.demo === true || data.provider !== "groq") {
+    if (error || !data || !data.reply || data.demo === true || !["groq", "cloudflare-workers-ai"].includes(data.provider)) {
       const agentError = await emReadAgentErrorBody(data, error);
       const message = agentError?.error || data?.error || error?.message || "Ask Einstein did not receive a confirmed AI response. Please try again.";
       if (emIsDailyAskQuotaError(agentError)) {
