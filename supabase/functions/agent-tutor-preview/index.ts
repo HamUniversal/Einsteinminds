@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";
 import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
-import { buildEinsteinGpuChatRequest, resolveEinsteinGpuConfig, shouldUseEinsteinGpu } from "../_shared/einstein-gpu.mjs";
+import { buildEinsteinGpuChatRequest, isEinsteinGpuPilotCommand, resolveEinsteinGpuConfig, shouldUseEinsteinGpu } from "../_shared/einstein-gpu.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
@@ -515,7 +515,7 @@ Deno.serve(async(req:Request)=>{
 
     // Synthetic, administrator-only GPU pilot. It intentionally runs before
     // quota consumption, learner-context loading, and persistence.
-    if(prompt.trim().toUpperCase()==="RUN EINSTEIN GPU PILOT BENCHMARK"){
+    if(isEinsteinGpuPilotCommand(prompt)){
       if(!trustedAdmin)return respond({error:"Administrator access is required for the GPU pilot.",code:"GPU_PILOT_ADMIN_REQUIRED"},403,requestId);
       if(Deno.env.get("EINSTEIN_GPU_PILOT_ENABLED")!=="true"){
         return respond({error:"The administrator GPU pilot is not enabled. Add EINSTEIN_GPU_PILOT_ENABLED=true to Edge Function Secrets.",code:"GPU_PILOT_NOT_ENABLED"},409,requestId);
