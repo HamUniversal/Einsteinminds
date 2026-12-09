@@ -29,11 +29,12 @@ The adapter excludes models identified by Cloudflare as requiring a paid billing
 The GPU route is disabled by default. It can only be selected when all of the following are true:
 - `EINSTEIN_GPU_ENABLED=true`
 - `EINSTEIN_GPU_FREE_PLAN_CONFIRMED=true`
+- `EINSTEIN_GPU_BENCHMARK_APPROVED=true`
 - `CLOUDFLARE_ACCOUNT_ID` contains a valid account ID.
 - `CLOUDFLARE_AI_API_TOKEN` is configured server-side.
 - The model is in the adapter's allowlist.
 
-**Important:** The free-plan flag is an explicit operator attestation; the application cannot independently inspect the Cloudflare billing plan with the available credentials. Set it only for a Cloudflare Workers Free account. Do not configure this adapter on a Workers Paid account, add paid billing for this feature, or upgrade the account. The Free plan quota is limited and may be exhausted; in that case the GPU request is abandoned and the existing Groq path is used.
+**Important:** The free-plan flag is an explicit operator attestation; the application cannot independently inspect the Cloudflare billing plan with the available credentials. Set it only after verifying that the Cloudflare account is on the Workers Free plan. A separate benchmark-approval flag is required only after comparative educational-quality tests demonstrate improvement. Do not configure this adapter on a Workers Paid account, add paid billing for this feature, or upgrade the account. The Free plan quota is limited and may be exhausted; in that case the GPU request is abandoned and the existing Groq path is used.
 
 No Cloudflare credentials were present in the connected Einstein Minds project during this implementation. Therefore the feature remains disabled. No secrets were created, changed or deployed.
 
