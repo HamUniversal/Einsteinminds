@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - hardening/r42-function-execute-defaults
+      - feature/ask-einstein-gpu-r1-zero-cost-20261209
       - main
   workflow_dispatch:
 
