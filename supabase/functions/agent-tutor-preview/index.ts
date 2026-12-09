@@ -542,7 +542,7 @@ Deno.serve(async(req:Request)=>{
         if(start<0||end<=start)return null;
         try{return JSON.parse(value.slice(start,end+1));}catch{return null;}
       };
-      const benchmarkCases:Array<{id:string;prompt:string;maxTokens:number;validate:(value:any)=>boolean}>= [
+      const benchmarkCases:Array<{id:string;prompt:string;maxTokens:number;validate:(value:any)=>boolean}> = [
         {
           id:"integer_arithmetic",
           prompt:"Compute 17 + 25. Return only JSON with keys answer (number) and explanation (short string).",
@@ -607,7 +607,8 @@ Deno.serve(async(req:Request)=>{
       const passedCount=checks.filter((check:any)=>check.passed===true).length;
       const allPassed=passedCount===benchmarkCases.length;
       const lines=checks.map((check:any)=>(check.passed?"PASS ":"CHECK ")+check.id+" — "+check.elapsed_ms+" ms"+(check.output?" | "+String(check.output).slice(0,260):check.error?" | "+check.error:""));
-      const summary="Einstein GPU pilot: "+passedCount+"/"+benchmarkCases.length+" checks passed on "+pilotConfig.model+" | "+lines.join(" | ")+" | "+(allPassed?"All three deterministic checks passed. This is a successful smoke test, not approval for general learner traffic.":"At least one check needs review. Keep general GPU activation disabled.");      console.log("Einstein GPU admin pilot completed",{requestId,model:pilotConfig.model,passed:passedCount,total:benchmarkCases.length});
+      const summary="Einstein GPU pilot: "+passedCount+"/"+benchmarkCases.length+" checks passed on "+pilotConfig.model+" | "+lines.join(" | ")+" | "+(allPassed?"All three deterministic checks passed. This is a successful smoke test, not approval for general learner traffic.":"At least one check needs review. Keep general GPU activation disabled.");
+      console.log("Einstein GPU admin pilot completed",{requestId,model:pilotConfig.model,passed:passedCount,total:benchmarkCases.length});
       return respond({
         demo:false,
         provider:"cloudflare-workers-ai",
