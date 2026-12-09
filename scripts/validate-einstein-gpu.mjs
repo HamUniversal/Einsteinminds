@@ -13,6 +13,7 @@ const repoRoot = process.cwd();
 const agentSource = fs.readFileSync(repoRoot + "/supabase/functions/agent/index.ts", "utf8");
 const previewSource = fs.readFileSync(repoRoot + "/supabase/functions/agent-tutor-preview/index.ts", "utf8");
 const classicSource = fs.readFileSync(repoRoot + "/classic/index.html", "utf8");
+const rootAppSource = fs.readFileSync(repoRoot + "/einsteinminds-app.js", "utf8");
 assert.equal(previewSource, agentSource, "Production and preview Tutor sources must remain byte-identical.");
 assert.ok(agentSource.includes('../_shared/einstein-gpu.mjs'), "GPU adapter must be imported through the isolated shared helper.");
 for (const envName of ["EINSTEIN_GPU_ENABLED", "EINSTEIN_GPU_FREE_PLAN_CONFIRMED", "EINSTEIN_GPU_BENCHMARK_APPROVED", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_API_TOKEN"]) assert.ok(agentSource.includes(envName), "GPU config must require " + envName + ".");
@@ -25,6 +26,7 @@ assert.ok(agentSource.includes("provider:activeProvider"), "Response envelope mu
 assert.ok(classicSource.includes("'groq','cloudflare-workers-ai'"), "Existing Ask Einstein client must explicitly allow the existing or GPU provider.");
 assert.ok(classicSource.includes("provider:result.provider"), "Provider telemetry must report the provider actually used.");
 assert.ok(classicSource.includes("apikey:SUPABASE_PUBLISHABLE_KEY"), "Raw Ask Einstein Edge Function requests must send the project publishable key in the apikey header.");
+assert.ok(rootAppSource.includes('!["groq", "cloudflare-workers-ai"].includes(data.provider)'), "The live root Ask Einstein client must accept both Groq and the administrator-only Cloudflare GPU pilot provider.");
 
 assert.equal(isEinsteinGpuPilotCommand("RUN EINSTEIN GPU PILOT BENCHMARK"), true);
 assert.equal(isEinsteinGpuPilotCommand("  run einstein gpu pilot benchmark  "), true);
