@@ -24,6 +24,7 @@ assert.ok(agentSource.includes('console.warn("Einstein GPU request rejected; usi
 assert.ok(agentSource.includes("provider:activeProvider"), "Response envelope must report the actual provider.");
 assert.ok(classicSource.includes("'groq','cloudflare-workers-ai'"), "Existing Ask Einstein client must explicitly allow the existing or GPU provider.");
 assert.ok(classicSource.includes("provider:result.provider"), "Provider telemetry must report the provider actually used.");
+assert.ok(classicSource.includes("apikey:SUPABASE_PUBLISHABLE_KEY"), "Raw Ask Einstein Edge Function requests must send the project publishable key in the apikey header.");
 
 assert.equal(isEinsteinGpuPilotCommand("RUN EINSTEIN GPU PILOT BENCHMARK"), true);
 assert.equal(isEinsteinGpuPilotCommand("  run einstein gpu pilot benchmark  "), true);
