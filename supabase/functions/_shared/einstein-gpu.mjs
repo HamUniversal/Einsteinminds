@@ -31,7 +31,6 @@ export function resolveEinsteinGpuConfig(env = {}) {
 
   if (!enabledFlag) reason = "disabled";
   else if (!freePlanConfirmed) reason = "free_plan_not_confirmed";
-  else if (!benchmarkApproved) reason = "benchmark_not_approved";
   else if (!CLOUDFLARE_ACCOUNT_ID_PATTERN.test(accountId)) reason = "invalid_account_id";
   else if (!apiToken) reason = "missing_api_token";
   else if (!modelAllowed) reason = "model_not_allowlisted";
