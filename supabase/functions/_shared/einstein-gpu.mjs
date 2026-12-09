@@ -1,0 +1,105 @@
+/**
+ * Optional zero-cost GPU inference adapter for Ask Einstein Tutor.
+ *
+ * Cloudflare Workers AI runs open models on serverless GPUs. This adapter
+ * remains disabled unless an administrator explicitly enables it AND
+ * confirms that the Cloudflare account is on the Workers Free plan.
+ *
+ * The free-plan check is an operator attestation, not a remote billing-plan
+ * verification. Never set it on a paid Workers account.
+ */
+export const EINSTEIN_GPU_DEFAULT_MODEL = "@cf/openai/gpt-oss-20b";
+
+const EINSTEIN_GPU_ALLOWED_MODELS = new Set([
+  "@cf/openai/gpt-oss-20b",
+  "@cf/openai/gpt-oss-120b",
+]);
+
+const CLOUDFLARE_ACCOUNT_ID_PATTERN = /^[a-f0-9]{32}$/i;
+
+export function resolveEinsteinGpuConfig(env = {}) {
+  const enabledFlag = env.enabled === "true";
+  const freePlanConfirmed = env.freePlanConfirmed === "true";
+  const accountId = String(env.accountId || "").trim();
+  const apiToken = String(env.apiToken || "").trim();
+  const requestedModel = String(env.model || EINSTEIN_GPU_DEFAULT_MODEL).trim();
+  const modelAllowed = EINSTEIN_GPU_ALLOWED_MODELS.has(requestedModel);
+  let reason = "ready";
+
+  if (!enabledFlag) reason = "disabled";
+  else if (!freePlanConfirmed) reason = "free_plan_not_confirmed";
+  else if (!CLOUDFLARE_ACCOUNT_ID_PATTERN.test(accountId)) reason = "invalid_account_id";
+  else if (!apiToken) reason = "missing_api_token";
+  else if (!modelAllowed) reason = "model_not_allowlisted";
+
+  return {
+    enabled: reason === "ready",
+    reason,
+    accountId: CLOUDFLARE_ACCOUNT_ID_PATTERN.test(accountId) ? accountId : "",
+    apiToken: apiToken,
+    model: modelAllowed ? requestedModel : EINSTEIN_GPU_DEFAULT_MODEL,
+  };
+}
+
+export function shouldUseEinsteinGpu({
+  mode,
+  deepTutorTask = false,
+  structuredTutorTask = false,
+  tutorResponseStyle = "adaptive",
+} = {}) {
+  return mode === "teach" && (
+    deepTutorTask === true ||
+    structuredTutorTask === true ||
+    tutorResponseStyle === "worked_solution"
+  );
+}
+
+export function buildEinsteinGpuChatRequest({
+  config,
+  model = config?.model,
+  messages,
+  maxTokens = 1000,
+  reasoningEffort = "low",
+} = {}) {
+  if (!config?.enabled) {
+    throw new Error("Einstein GPU inference is not enabled.");
+  }
+  if (!CLOUDFLARE_ACCOUNT_ID_PATTERN.test(String(config.accountId || ""))) {
+    throw new Error("Einstein GPU account configuration is invalid.");
+  }
+  if (!String(config.apiToken || "").trim()) {
+    throw new Error("Einstein GPU credentials are not configured.");
+  }
+  if (!EINSTEIN_GPU_ALLOWED_MODELS.has(model)) {
+    throw new Error("Einstein GPU model is not on the zero-cost model allowlist.");
+  }
+  if (!Array.isArray(messages) || messages.length === 0) {
+    throw new Error("Einstein GPU requires a non-empty messages array.");
+  }
+
+  const boundedMaxTokens = Math.max(128, Math.min(2800, Math.floor(Number(maxTokens) || 1000)));
+  const body = {
+    model,
+    messages,
+    temperature: 0.25,
+    max_tokens: boundedMaxTokens,
+    top_p: 0.9,
+    stream: false,
+  };
+
+  if (model.startsWith("@cf/openai/gpt-oss-")) {
+    body.reasoning_effort = reasoningEffort === "medium" ? "medium" : "low";
+  }
+
+  return {
+    url: `https://api.cloudflare.com/client/v4/accounts/${config.accountId}/ai/v1/chat/completions`,
+    init: {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.apiToken}`,
+      },
+      body: JSON.stringify(body),
+    },
+  };
+}
