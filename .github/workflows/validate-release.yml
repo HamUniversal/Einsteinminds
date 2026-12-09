@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - hardening/r42-function-execute-defaults
+      - feature/ask-einstein-gpu-r1-zero-cost-20261209
       - main
   workflow_dispatch:
 
@@ -58,6 +59,8 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
       - name: Type-check explicit-emotion Tutor response guard
         run: deno check --no-config supabase/functions/_shared/tutor-interaction.mjs
+      - name: Type-check isolated Einstein GPU inference adapter
+        run: deno check --no-config supabase/functions/_shared/einstein-gpu.mjs
       - name: Test explicit-emotion Tutor response guard
         run: deno test --no-check supabase/functions/_shared/tutor-interaction.test.ts
       - name: Type-check Ask Einstein agent Edge Function and assessment lifecycle
@@ -74,6 +77,8 @@ jobs:
         run: node scripts/validate-mascots.mjs
       - name: Validate Ask Einstein Tutor R52 adaptive cadence, R37–R50 policies and platform safeguards
         run: node scripts/validate-tutor.mjs
+      - name: Validate zero-cost Einstein GPU routing guards and request construction
+        run: node scripts/validate-einstein-gpu.mjs
       - name: Validate R42 evidence, mastery and review projections
         run: node scripts/validate-learning-record.mjs
       - name: Install PostgreSQL client for isolated schema tests
