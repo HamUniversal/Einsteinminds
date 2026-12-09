@@ -733,6 +733,7 @@ Deno.serve(async(req:Request)=>{
     const gpuConfig=resolveEinsteinGpuConfig({
       enabled:Deno.env.get("EINSTEIN_GPU_ENABLED"),
       freePlanConfirmed:Deno.env.get("EINSTEIN_GPU_FREE_PLAN_CONFIRMED"),
+      benchmarkApproved:Deno.env.get("EINSTEIN_GPU_BENCHMARK_APPROVED"),
       accountId:Deno.env.get("CLOUDFLARE_ACCOUNT_ID"),
       apiToken:Deno.env.get("CLOUDFLARE_AI_API_TOKEN"),
       model:Deno.env.get("EINSTEIN_GPU_MODEL")
