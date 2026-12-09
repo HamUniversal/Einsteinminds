@@ -20,6 +20,7 @@ const CLOUDFLARE_ACCOUNT_ID_PATTERN = /^[a-f0-9]{32}$/i;
 export function resolveEinsteinGpuConfig(env = {}) {
   const enabledFlag = env.enabled === "true";
   const freePlanConfirmed = env.freePlanConfirmed === "true";
+  const benchmarkApproved = env.benchmarkApproved === "true";
   const accountId = String(env.accountId || "").trim();
   const apiToken = String(env.apiToken || "").trim();
   const requestedModel = String(env.model || EINSTEIN_GPU_DEFAULT_MODEL).trim();
@@ -28,6 +29,7 @@ export function resolveEinsteinGpuConfig(env = {}) {
 
   if (!enabledFlag) reason = "disabled";
   else if (!freePlanConfirmed) reason = "free_plan_not_confirmed";
+  else if (!benchmarkApproved) reason = "benchmark_not_approved";
   else if (!CLOUDFLARE_ACCOUNT_ID_PATTERN.test(accountId)) reason = "invalid_account_id";
   else if (!apiToken) reason = "missing_api_token";
   else if (!modelAllowed) reason = "model_not_allowlisted";
@@ -85,11 +87,10 @@ export function buildEinsteinGpuChatRequest({
     max_tokens: boundedMaxTokens,
     top_p: 0.9,
     stream: false,
+    ...(model.startsWith("@cf/openai/gpt-oss-")
+      ? { reasoning_effort: reasoningEffort === "medium" ? "medium" : "low" }
+      : {}),
   };
-
-  if (model.startsWith("@cf/openai/gpt-oss-")) {
-    body.reasoning_effort = reasoningEffort === "medium" ? "medium" : "low";
-  }
 
   return {
     url: `https://api.cloudflare.com/client/v4/accounts/${config.accountId}/ai/v1/chat/completions`,
