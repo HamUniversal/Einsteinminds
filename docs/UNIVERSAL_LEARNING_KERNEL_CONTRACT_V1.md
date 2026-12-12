@@ -128,11 +128,18 @@ The current R42 SQL, consent proposal and evidence-provenance work remain separa
 
 ## 8. Next implementation sequence
 
-1. Create an actual English reading/vocabulary domain pack from reviewed source content and reviewed CEFR mapping; retain exact source versions and licence evidence.
-2. Create a small mathematics test pack using the existing Tutor arithmetic cases as a technical cross-domain test, not as a claim of a complete mathematics curriculum.
-3. Define tenant/relationship/role authority and a data-flow/retention map before any institutional or longitudinal learner evidence is stored.
-4. Reconcile the v1 event envelope with the R42 proposal and document the mapping, version lifecycle and compatibility strategy.
-5. Run the consent and evidence pipeline in an isolated environment with real authenticated user roles, negative tenant-isolation tests, withdrawal tests, export/correction/deletion drills and no production learner data.
-6. Only then propose a separately reviewed, opt-in production release.
+**Completed as source-only drafts — 13 December 2026:**
+
+1. English reading and academic vocabulary: `domain-packs/english-reading-vocabulary/0.1.0.json` contains 60 original competency records (Grades 3–5 plus six conditional adult ESL A2 candidates). It remains draft-only: framework mappings are unreviewed, rights are pending, safety is not reviewed, evaluation has not run, and no governance approvals are recorded.
+2. Mathematics fractions: `domain-packs/math-fractions-technical-benchmark/0.1.0.json` contains nine narrow competency records to test cross-domain contract portability. It has no external framework mappings and remains draft-only with rights, safety, evaluation and governance gates open.
+
+**Next execution gates:**
+
+3. Define tenant, relationship and role authority, plus the data-flow and retention map, before any institutional or longitudinal learner evidence is stored.
+4. Reconcile the canonical v1 evidence-event envelope with the R42 storage/event shape through an explicit, loss-aware adapter and documented version lifecycle. Do not silently discard tenant, pack, competency, provenance, purpose or assessment fields.
+5. Run the consent and evidence pipeline in an isolated environment with authenticated roles, negative tenant-isolation tests, withdrawal tests, and export/correction/deletion drills using synthetic users only.
+6. Only then propose a separately reviewed, opt-in production release. Production R42 collection remains disabled until that release is independently authorized and all required gates pass.
+
+Both draft packs have deterministic structural validation in release CI. A passing structural test does not establish curriculum alignment, assessment validity, content rights, safety approval, learning efficacy or readiness for a learner pilot.
 
 **North-star rule:** one shared kernel, many reviewed domain packs; evidence before inference; policy before prompt; interoperability instead of replacement.
