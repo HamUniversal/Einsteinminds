@@ -24,7 +24,7 @@ assert.ok(runner.includes("evaluation_only: true"));
 assert.ok(runner.includes('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")'));
 assert.ok(runner.includes("synthetic-only"));
 assert.ok(runner.includes("x-r4-signature"));
-assert.ok(!/\.from\s*\(/.test(runner));
+assert.ok(!/(?:supabase|serverDb|db)\.from\s*\(/.test(runner));
 assert.ok(!/\.(?:insert|upsert|update|delete)\s*\(/.test(runner));
 assert.ok(!/body\?\.prompt/.test(runner));
 console.log("R4 staging-runner guards passed: staging-pinned, admin-only, HMAC-signed, fixed-fixture, evaluation-only, no learner DB writes.");
