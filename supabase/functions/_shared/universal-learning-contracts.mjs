@@ -160,7 +160,8 @@ export function validateDomainPack(pack) {
     if (!Array.isArray(competency.assessmentMethods) || competency.assessmentMethods.length === 0) add(errors, path + ".assessmentMethods", "assessment_method_required", "Each competency must declare at least one assessment method.");
     if (!Array.isArray(competency.instructionalStrategies) || competency.instructionalStrategies.length === 0) add(errors, path + ".instructionalStrategies", "strategy_required", "Each competency must declare at least one instructional strategy.");
     if (competency.frameworkMappings != null && !Array.isArray(competency.frameworkMappings)) add(errors, path + ".frameworkMappings", "array_required", "frameworkMappings must be an array.");
-    for (const [j, mapping] of (competency.frameworkMappings || []).entries()) {
+    const mappings = Array.isArray(competency.frameworkMappings) ? competency.frameworkMappings : [];
+    for (const [j, mapping] of mappings.entries()) {
       const mp = path + ".frameworkMappings[" + j + "]";
       if (!isRecord(mapping)) { add(errors, mp, "object_required", "A framework mapping is required."); continue; }
       checkAllowedKeys(mapping, mp, ["frameworkId","frameworkVersion","competencyId","mappingConfidence"], errors);
@@ -204,7 +205,8 @@ export function validateDomainPack(pack) {
     add(errors, "$.contentRights.sources", "array_required", "contentRights.sources must be an array.");
     }
   }
-  for (const [i, source] of (rights?.sources || []).entries()) {
+  const rightsSources = Array.isArray(rights?.sources) ? rights.sources : [];
+  for (const [i, source] of rightsSources.entries()) {
     const path = "$.contentRights.sources[" + i + "]";
     if (!isRecord(source)) { add(errors, path, "object_required", "A content-rights source is required."); continue; }
     checkAllowedKeys(source, path, ["sourceRef","rightsType","reviewedAt"], errors);
@@ -248,7 +250,8 @@ export function validateDomainPack(pack) {
   const governance = pack.governance;
   if (!isRecord(governance) || !Array.isArray(governance.approvals)) add(errors, "$.governance.approvals", "approvals_required", "A governance approval list is required.");
   else checkAllowedKeys(governance, "$.governance", ["approvals"], errors);
-  for (const [i, approval] of (governance?.approvals || []).entries()) {
+  const approvals = Array.isArray(governance?.approvals) ? governance.approvals : [];
+  for (const [i, approval] of approvals.entries()) {
     const path = "$.governance.approvals[" + i + "]";
     if (!isRecord(approval)) { add(errors, path, "object_required", "An approval record is required."); continue; }
     checkAllowedKeys(approval, path, ["role","approvalRef","approvedAt"], errors);
@@ -261,13 +264,13 @@ export function validateDomainPack(pack) {
     if (rights?.status !== "cleared" || !(rights.sources || []).length || (rights.sources || []).some(s => !s || s.rightsType === "pending_review" || !isDateTime(s.reviewedAt))) add(errors, "$.contentRights", "release_rights_gate", "Pilot/production packs require reviewed content rights and timestamps.");
     if (safety?.reviewStatus !== "approved" || safety?.ageAppropriate !== true) add(errors, "$.safety", "release_safety_gate", "Pilot/production packs require an approved, age-appropriate safety review.");
     if (evaluation?.status !== "passed" || !(evaluation?.caseCount > 0)) add(errors, "$.evaluation", "release_evaluation_gate", "Pilot/production packs require a passing, non-empty evaluation suite.");
-    const roles = new Set((governance?.approvals || []).map(x => x?.role));
+    const roles = new Set(approvals.map(x => x?.role));
     for (const role of ["domain_expert", "learning_science", "content_rights", "safety_privacy"]) {
       if (!roles.has(role)) add(errors, "$.governance.approvals", "missing_release_approval", "Missing required release approval: " + role + ".");
     }
   }
   if (pack.lifecycle === "production") {
-    const roles = new Set((governance?.approvals || []).map(x => x?.role));
+    const roles = new Set(approvals.map(x => x?.role));
     for (const role of ["platform_architecture", "ai_quality"]) {
       if (!roles.has(role)) add(errors, "$.governance.approvals", "missing_production_approval", "Missing production approval: " + role + ".");
     }
@@ -305,7 +308,8 @@ export function validateLearningEvidenceEvent(event) {
   }
 
   if (!Array.isArray(event.competencyRefs) || event.competencyRefs.length === 0) add(errors, "$.competencyRefs", "competency_refs_required", "At least one competency reference is required.");
-  for (const [i, ref] of (event.competencyRefs || []).entries()) {
+  const competencyRefs = Array.isArray(event.competencyRefs) ? event.competencyRefs : [];
+  for (const [i, ref] of competencyRefs.entries()) {
     const path = "$.competencyRefs[" + i + "]";
     if (!isRecord(ref)) { add(errors, path, "object_required", "A competency reference is required."); continue; }
     checkAllowedKeys(ref, path, ["framework","frameworkVersion","competencyId"], errors);
@@ -380,7 +384,8 @@ export function validateLearningEvidenceEvent(event) {
       if (!["unassessed", "emerging", "developing", "secure", "unknown"].includes(inference.estimatedState)) add(errors, "$.inference.estimatedState", "invalid_estimated_state", "Estimated state must use a declared status.");
       if (!["low", "medium", "high", "not_calibrated"].includes(inference.confidence)) add(errors, "$.inference.confidence", "invalid_confidence", "Confidence must be explicit.");
       if (!Array.isArray(inference.evidenceEventRefs) || inference.evidenceEventRefs.length === 0) add(errors, "$.inference.evidenceEventRefs", "evidence_refs_required", "Inferences must cite one or more evidence events.");
-      for (const [i, ref] of (inference.evidenceEventRefs || []).entries()) checkRef(ref, "$.inference.evidenceEventRefs[" + i + "]", errors);
+      const evidenceEventRefs = Array.isArray(inference.evidenceEventRefs) ? inference.evidenceEventRefs : [];
+      for (const [i, ref] of evidenceEventRefs.entries()) checkRef(ref, "$.inference.evidenceEventRefs[" + i + "]", errors);
     }
   } else if (event.inference != null) add(errors, "$.inference", "unexpected_inference", "Only inference events carry an inference object.");
 
