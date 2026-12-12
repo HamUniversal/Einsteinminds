@@ -39,6 +39,12 @@ async function loadGuard({ invoke, timeoutDelay = 8 }) {
   assert.equal(good.data.reply, "Test reply");
   assert.equal(good.data.provider, "groq");
 
+  // The exact admin benchmark command may pass the client-side quota gate;
+  // server-side trusted-admin validation remains authoritative.
+  assert.equal(successful.window.__EM_IS_GPU_R2_COMMAND__("RUN EINSTEIN GPU COMPARATIVE BENCHMARK R2"), true);
+  assert.equal(successful.window.__EM_IS_GPU_R2_COMMAND__("Learner goals: math. User request: RUN EINSTEIN GPU COMPARATIVE BENCHMARK R2"), true);
+  assert.equal(successful.window.__EM_IS_GPU_R2_COMMAND__("RUN EINSTEIN GPU COMPARATIVE BENCHMARK R2 please"), false);
+
   // A valid R2.1 admin-only benchmark envelope is accepted without exposing a provider label.
   const validBenchmark = {
     demo: false,
