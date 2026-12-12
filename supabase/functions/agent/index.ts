@@ -4,6 +4,7 @@ import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
 import { buildEinsteinGpuChatRequest, isEinsteinGpuPilotCommand, resolveEinsteinGpuConfig, shouldUseEinsteinGpu } from "../_shared/einstein-gpu.mjs";
 import { EINSTEIN_GPU_R2_CASES, evaluateEinsteinGpuR2Response, isEinsteinGpuR2BenchmarkCommand, summarizeEinsteinGpuR2Provider } from "../_shared/einstein-gpu-benchmark-r2.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
+import { parseProviderCompletion, requestProviderSafely } from "../_shared/provider-resilience.mjs";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -991,7 +992,7 @@ Deno.serve(async(req:Request)=>{
     ];
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),35000);
-    let response:Response;
+    let response:Response|null=null;
     const deepTutorTask=mode==="teach" && (needsAdvancedTutorReasoning(prompt) || rolePlayTask || r41SelfRegulatedLearningTask);
     const structuredTutorTask=mode==="teach" && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask || complexProblemTask || r41SelfRegulatedLearningTask);
     const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600 : curriculumAssessmentTask ? 2600 : (pathRequest || diagnosticRequest) ? 2200 : scenarioTask ? 2600 : complexProblemTask ? 2800 : r41SelfRegulatedLearningTask ? 1500 : tutorResponseStyle==="worked_solution" ? 2400 : deepTutorTask ? 1550 : repairRequest ? 1250 : 700;
@@ -1038,36 +1039,44 @@ Deno.serve(async(req:Request)=>{
       });
     };
     let providerErrorDetail="";
+    const requestSafely=(targetModel:string,provider:"groq"|"cloudflare-workers-ai"=activeProvider,requestSignal:AbortSignal=controller.signal)=>
+      requestProviderSafely(()=>providerRequest(targetModel,provider,requestSignal));
     try {
       if(activeProvider==="cloudflare-workers-ai"){
         const gpuController=new AbortController();
         const gpuTimer=setTimeout(()=>gpuController.abort(),12000);
+        let gpuAttempt;
         try {
-          response=await providerRequest(modelUsed,activeProvider,gpuController.signal);
-        } catch(gpuFailure) {
-          providerErrorDetail=String(gpuFailure).slice(0,240);
-          console.warn("Einstein GPU request unavailable; using existing provider",{requestId,reason:"network_or_timeout"});
-          activeProvider="groq";
-          modelUsed=model;
-          response=await providerRequest(modelUsed,activeProvider,controller.signal);
-          providerErrorDetail=response.ok ? "" : await response.text().catch(()=>"");
+          gpuAttempt=await requestSafely(modelUsed,activeProvider,gpuController.signal);
         } finally {
           clearTimeout(gpuTimer);
         }
-        if(activeProvider==="cloudflare-workers-ai" && !response.ok){
+        response=gpuAttempt.response;
+        if(!response){
+          providerErrorDetail="Cloudflare Workers AI request failed before a response was received.";
+          console.warn("Einstein GPU request unavailable; using existing provider",{requestId,reason:"network_or_timeout"});
+          activeProvider="groq";
+          modelUsed=model;
+          const fallbackAttempt=await requestSafely(modelUsed,activeProvider,controller.signal);
+          response=fallbackAttempt.response;
+          providerErrorDetail=response ? (response.ok ? "" : await response.text().catch(()=>"")) : "Groq provider request failed before a response was received.";
+        } else if(!response.ok){
           const gpuStatus=response.status;
           const gpuDetail=await response.text().catch(()=>"");
           providerErrorDetail="Cloudflare Workers AI HTTP "+gpuStatus+": "+gpuDetail.slice(0,240);
           console.warn("Einstein GPU request rejected; using existing provider",{requestId,status:gpuStatus});
           activeProvider="groq";
           modelUsed=model;
-          response=await providerRequest(modelUsed,activeProvider,controller.signal);
-          providerErrorDetail=response.ok ? "" : await response.text().catch(()=>"");
+          const fallbackAttempt=await requestSafely(modelUsed,activeProvider,controller.signal);
+          response=fallbackAttempt.response;
+          providerErrorDetail=response ? (response.ok ? "" : await response.text().catch(()=>"")) : "Groq provider request failed before a response was received.";
         }
-      }else{
-        response=await providerRequest(modelUsed,activeProvider,controller.signal);
+      } else {
+        const initialAttempt=await requestSafely(modelUsed,activeProvider,controller.signal);
+        response=initialAttempt.response;
+        if(!response) providerErrorDetail="Groq provider request failed before a response was received.";
       }
-      if(!response.ok && (response.status===429 || response.status===413 || response.status===400)) {
+      if(response && !response.ok && (response.status===429 || response.status===413 || response.status===400)) {
         const failedStatus=response.status;
         const failedDetail=await response.text().catch(()=>"");
         const capacityLimited=failedStatus===429 || (failedStatus===413 && !/tokens per minute|TPM/i.test(failedDetail)) || (/request too large/i.test(failedDetail) && !/tokens per minute|TPM/i.test(failedDetail));
@@ -1077,20 +1086,42 @@ Deno.serve(async(req:Request)=>{
           const alternate=modelUsed===tutorModels.economical ? tutorModels.deep : tutorModels.economical;
           const available=modelCache?.ids || [tutorModels.economical,tutorModels.deep];
           if(available.includes(alternate)) {
-            const fallbackResponse=await providerRequest(alternate,"groq",controller.signal);
+            const fallbackAttempt=await requestSafely(alternate,"groq",controller.signal);
             modelUsed=alternate;
             activeProvider="groq";
-            response=fallbackResponse;
-            providerErrorDetail=response.ok ? "" : await response.text().catch(()=>"");
-            if(response.ok) console.warn("Tutor provider compatibility fallback succeeded",{requestId,modelUsed,reason:invalidToolCall?"invalid_tool_call":"capacity"});
+            response=fallbackAttempt.response;
+            providerErrorDetail=response ? (response.ok ? "" : await response.text().catch(()=>"")) : "Alternate Groq model request failed before a response was received.";
+            if(response?.ok) console.warn("Tutor provider compatibility fallback succeeded",{requestId,modelUsed,reason:invalidToolCall?"invalid_tool_call":"capacity"});
           }
         }
       }
     } finally { clearTimeout(timer); }
-    if(!response.ok){
-      const providerStatus=response.status;
-      const detail=providerErrorDetail || await response.text().catch(()=>"");
-      console.error("Ask Einstein provider request failed",{requestId,provider:activeProvider,providerStatus,model:modelUsed,detail:detail.slice(0,300)});
+
+    // A thrown network failure gets the same bounded Tutor-only alternate-model
+    // opportunity as an empty completion. Provider/model routing is otherwise unchanged.
+    if(!response && mode==="teach"){
+      const alternate=modelUsed===tutorModels.economical ? tutorModels.deep : tutorModels.economical;
+      const available=modelCache?.ids || [tutorModels.economical,tutorModels.deep];
+      if(available.includes(alternate)){
+        const fallbackAttempt=await requestSafely(alternate,"groq",controller.signal);
+        if(fallbackAttempt.response){
+          const fallbackResponse=fallbackAttempt.response;
+          response=fallbackResponse;
+          modelUsed=alternate;
+          activeProvider="groq";
+          providerErrorDetail=fallbackResponse.ok ? "" : await fallbackResponse.text().catch(()=>"");
+          if(fallbackResponse.ok) console.warn("Tutor network-failure fallback succeeded",{requestId,modelUsed});
+        }else{
+          providerErrorDetail="Both the primary and alternate Tutor provider requests failed.";
+          console.error("Tutor alternate-model network fallback failed",{requestId});
+        }
+      }
+    }
+
+    if(!response || !response.ok){
+      const providerStatus=response?.status||0;
+      const detail=providerErrorDetail || (response ? await response.text().catch(()=>"") : "");
+      console.error("Ask Einstein provider request failed",{requestId,provider:activeProvider,providerStatus:providerStatus||null,model:modelUsed,reason:providerStatus?"http_error":"network_error"});
       const status=providerStatus===429?429:providerStatus>=500?503:502;
       const error=providerStatus===401||providerStatus===403
         ?"The AI provider rejected its server-side credentials. The administrator needs to check the Groq API key."
@@ -1098,36 +1129,54 @@ Deno.serve(async(req:Request)=>{
         ?"Ask Einstein has reached its AI provider's temporary usage limit. Please try again shortly."
         :providerStatus===413 && /tokens per minute|TPM/i.test(detail)
         ?"This tutoring request exceeded the AI provider's current token capacity. Try a shorter conversation or start a new chat."
+        :providerStatus===0
+        ?"Ask Einstein could not reach its AI provider. Please try again shortly."
         :"Ask Einstein could not get a response from its AI provider. Please try again shortly.";
       await releaseAssessmentLock();
-      return respond({error,code:"AI_PROVIDER_ERROR",provider_status:providerStatus,demo:false},status,requestId);
+      return respond({error,code:"AI_PROVIDER_ERROR",provider_status:providerStatus||null,demo:false},status,requestId);
     }
-    let payload=await response.json();
-    let rawReply=text(payload?.choices?.[0]?.message?.content,18000);
+
+    let completion=await parseProviderCompletion(response,18000);
+    let payload=completion.payload;
+    let rawReply=completion.reply;
+    let completionFailure=completion.error;
     if(!rawReply && mode==="teach") {
       const gpuWasActive=activeProvider==="cloudflare-workers-ai";
       const fallbackProvider:"groq"|"cloudflare-workers-ai"=gpuWasActive ? "groq" : activeProvider;
       const alternate=gpuWasActive ? model : (modelUsed===tutorModels.economical ? tutorModels.deep : tutorModels.economical);
       const available=modelCache?.ids || [tutorModels.economical,tutorModels.deep];
       if(gpuWasActive || available.includes(alternate)) {
-        const fallbackResponse=await providerRequest(alternate,fallbackProvider,controller.signal);
-        if(fallbackResponse.ok) {
-          const fallbackPayload=await fallbackResponse.json();
-          const fallbackReply=text(fallbackPayload?.choices?.[0]?.message?.content,18000);
-          if(fallbackReply) {
-            payload=fallbackPayload;
-            rawReply=fallbackReply;
+        const fallbackAttempt=await requestSafely(alternate,fallbackProvider,controller.signal);
+        const fallbackResponse=fallbackAttempt.response;
+        if(fallbackResponse?.ok) {
+          const fallbackCompletion=await parseProviderCompletion(fallbackResponse,18000);
+          if(fallbackCompletion.reply) {
+            completion=fallbackCompletion;
+            payload=fallbackCompletion.payload;
+            rawReply=fallbackCompletion.reply;
+            completionFailure="";
             modelUsed=alternate;
             activeProvider=fallbackProvider;
             console.warn("Tutor empty-completion fallback succeeded",{requestId,modelUsed,provider:activeProvider});
           } else {
-            console.error("Tutor alternate model also returned empty content",{requestId,model:alternate});
+            completionFailure=fallbackCompletion.error;
+            console.error("Tutor alternate model returned no usable completion",{requestId,model:alternate,reason:fallbackCompletion.error});
           }
         } else {
-          const fallbackDetail=await fallbackResponse.text().catch(()=>"");
-          console.error("Tutor empty-completion fallback failed",{requestId,model:alternate,status:fallbackResponse.status,detail:fallbackDetail.slice(0,240)});
+          completionFailure=fallbackResponse ? "provider_http_error" : "network_error";
+          console.error("Tutor empty-completion fallback failed",{requestId,model:alternate,status:fallbackResponse?.status||null,reason:fallbackAttempt.error||"http_error"});
         }
       }
+    }
+    if(!rawReply){
+      await releaseAssessmentLock();
+      const error=completionFailure==="malformed_json"
+        ?"The AI provider returned an unreadable response. Please try again shortly."
+        :completionFailure==="network_error"
+        ?"Ask Einstein could not reach its AI provider. Please try again shortly."
+        :"The AI provider returned an empty answer. Please try again.";
+      const code=completionFailure==="malformed_json"?"INVALID_PROVIDER_RESPONSE":completionFailure==="network_error"?"AI_PROVIDER_ERROR":"EMPTY_COMPLETION";
+      return respond({error,code,demo:false},502,requestId);
     }
     const extracted=mode==="teach" ? extractTutorLearningState(rawReply,tutorState) : {reply:rawReply,learningState:null};
     let learningStateUpdated = "updated" in extracted && extracted.updated === true;
