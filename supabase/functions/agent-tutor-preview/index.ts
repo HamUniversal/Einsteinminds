@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";
 import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
 import { buildEinsteinGpuChatRequest, isEinsteinGpuPilotCommand, resolveEinsteinGpuConfig, shouldUseEinsteinGpu } from "../_shared/einstein-gpu.mjs";
+import { EINSTEIN_GPU_R2_CASES, evaluateEinsteinGpuR2Response, isEinsteinGpuR2BenchmarkCommand, summarizeEinsteinGpuR2Provider } from "../_shared/einstein-gpu-benchmark-r2.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
@@ -512,6 +513,152 @@ Deno.serve(async(req:Request)=>{
     }
     const prompt=text(body?.prompt,6000);
     if(!prompt) return respond({error:"Please enter a question or task.",code:"EMPTY_PROMPT"},400,requestId);
+
+    // R2 paired comparison: fixed synthetic tasks, Groq baseline vs Cloudflare GPU.
+    // This path is administrator-only and runs before learner quota, context or writes.
+    if(isEinsteinGpuR2BenchmarkCommand(prompt)){
+      if(!trustedAdmin)return respond({error:"Administrator access is required for the comparative GPU benchmark.",code:"GPU_R2_ADMIN_REQUIRED"},403,requestId);
+      if(Deno.env.get("EINSTEIN_GPU_PILOT_ENABLED")!=="true"){
+        return respond({error:"The administrator GPU pilot is not enabled. Keep learner GPU routing disabled and enable the existing pilot gate before running R2.",code:"GPU_R2_PILOT_NOT_ENABLED"},409,requestId);
+      }
+      const benchmarkConfig=resolveEinsteinGpuConfig({
+        enabled:"true",
+        freePlanConfirmed:Deno.env.get("EINSTEIN_GPU_FREE_PLAN_CONFIRMED"),
+        benchmarkApproved:Deno.env.get("EINSTEIN_GPU_BENCHMARK_APPROVED"),
+        pilotEnabled:Deno.env.get("EINSTEIN_GPU_PILOT_ENABLED"),
+        isAdmin:trustedAdmin,
+        accountId:Deno.env.get("CLOUDFLARE_ACCOUNT_ID"),
+        apiToken:Deno.env.get("CLOUDFLARE_AI_API_TOKEN"),
+        model:Deno.env.get("EINSTEIN_GPU_MODEL")
+      });
+      if(!benchmarkConfig.enabled)return respond({
+        error:"The Cloudflare GPU benchmark is not ready: "+benchmarkConfig.reason+". Verify the server-side configuration and Free-plan attestation.",
+        code:"GPU_R2_CONFIG_INVALID",
+        gpu_benchmark:{ready:false,reason:benchmarkConfig.reason}
+      },409,requestId);
+
+      const groqKey=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY")||"";
+      if(!groqKey)return respond({error:"The Groq baseline key is not configured; no benchmark requests were sent.",code:"GPU_R2_GROQ_KEY_MISSING"},503,requestId);
+      let groqBase=(Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1").replace(/\/+$/,"");
+      try{
+        const groqBaseUrl=new URL(groqBase);
+        if(groqBaseUrl.protocol!=="https:"||groqBaseUrl.hostname!=="api.groq.com")return respond({error:"R2 requires the verified Groq API endpoint at api.groq.com; no benchmark requests were sent.",code:"GPU_R2_GROQ_ENDPOINT_INVALID"},409,requestId);
+      }catch{
+        return respond({error:"The configured Groq endpoint is invalid; no benchmark requests were sent.",code:"GPU_R2_GROQ_ENDPOINT_INVALID"},409,requestId);
+      }
+
+      const groqModel="openai/gpt-oss-20b";
+      const systemPrompt="You are Einstein, an accurate, supportive educational tutor. Answer the specific synthetic benchmark task at the requested learner level. Return exactly one valid JSON object with keys answer (string), explanation (string), steps (array of short strings; use [] when steps are unnecessary), support_note (one encouraging sentence), and check_question (one brief question ending in ?). Do not include Markdown fences or text outside the JSON object. Do not invent facts.";
+      const runOne=async(testCase:any,provider:"groq"|"cloudflare")=>{
+        const started=Date.now();
+        const controller=new AbortController();
+        const timer=setTimeout(()=>controller.abort(),9000);
+        try{
+          const messages=[{role:"system",content:systemPrompt},{role:"user",content:testCase.prompt}];
+          let targetUrl="";
+          let init:RequestInit;
+          if(provider==="cloudflare"){
+            const requestData=buildEinsteinGpuChatRequest({config:benchmarkConfig,model:benchmarkConfig.model,messages,maxTokens:testCase.maxTokens,reasoningEffort:"low"});
+            targetUrl=requestData.url;
+            init={...requestData.init,signal:controller.signal};
+          }else{
+            targetUrl=groqBase+"/chat/completions";
+            init={
+              method:"POST",
+              headers:{"Content-Type":"application/json",Authorization:"Bearer "+groqKey},
+              body:JSON.stringify({model:groqModel,messages,temperature:0.25,max_tokens:testCase.maxTokens,top_p:0.9,stream:false,reasoning_effort:"low"}),
+              signal:controller.signal
+            };
+          }
+          const response=await fetch(targetUrl,init);
+          if(!response.ok)return {completed:false,objective_pass:false,objective_failures:["http_"+response.status],elapsed_ms:Date.now()-started,http_status:response.status,error:provider==="cloudflare"?"Cloudflare Workers AI request failed.":"Groq baseline request failed."};
+          const payload=await response.json().catch(()=>null);
+          const output=text(payload?.choices?.[0]?.message?.content,2400);
+          const evaluation=evaluateEinsteinGpuR2Response(testCase,output);
+          return {
+            ...evaluation,
+            elapsed_ms:Date.now()-started,
+            http_status:response.status,
+            usage:payload?.usage?{
+              prompt_tokens:Number(payload.usage.prompt_tokens||0),
+              completion_tokens:Number(payload.usage.completion_tokens||0),
+              total_tokens:Number(payload.usage.total_tokens||0)
+            }:undefined
+          };
+        }catch(providerError){
+          return {
+            completed:false,objective_pass:false,
+            objective_failures:[providerError instanceof Error&&providerError.name==="AbortError"?"timeout":"request_error"],
+            elapsed_ms:Date.now()-started,
+            error:providerError instanceof Error&&providerError.name==="AbortError"?"Provider request timed out after 9 seconds.":"Provider request failed; check provider availability and server-side credentials."
+          };
+        }finally{
+          clearTimeout(timer);
+        }
+      };
+
+      const pairedResults:Array<Record<string,any>>=[];
+      const batchSize=3;
+      for(let offset=0;offset<EINSTEIN_GPU_R2_CASES.length;offset+=batchSize){
+        const batch=EINSTEIN_GPU_R2_CASES.slice(offset,offset+batchSize);
+        const batchResults=await Promise.all(batch.map(async(testCase:any)=>{
+          const [groq,cloudflare]=await Promise.all([runOne(testCase,"groq"),runOne(testCase,"cloudflare")]);
+          return {id:testCase.id,area:testCase.area,groq,cloudflare};
+        }));
+        pairedResults.push(...batchResults);
+      }
+
+      const groqStats=summarizeEinsteinGpuR2Provider(pairedResults,"groq");
+      const cloudflareStats={...summarizeEinsteinGpuR2Provider(pairedResults,"cloudflare"),model:benchmarkConfig.model};
+      let groqWins=0,cloudflareWins=0,objectiveTies=0;
+      const providerMapping:Array<Record<string,string>>=[];
+      const blindReview=pairedResults.map((result:any)=>{
+        const cloudflareIsA=crypto.getRandomValues(new Uint8Array(1))[0]<128;
+        const providerA=cloudflareIsA?"cloudflare":"groq";
+        const providerB=cloudflareIsA?"groq":"cloudflare";
+        const a=result[providerA];
+        const b=result[providerB];
+        if(result.groq.objective_pass===true&&result.cloudflare.objective_pass!==true)groqWins++;
+        else if(result.cloudflare.objective_pass===true&&result.groq.objective_pass!==true)cloudflareWins++;
+        else objectiveTies++;
+        providerMapping.push({task_id:result.id,candidate_a:providerA,candidate_b:providerB});
+        const candidate=(item:any)=>({answer:item.answer||"",explanation:item.explanation||"",steps:item.steps||[],support_note:item.support_note||"",check_question:item.check_question||"",objective_pass:item.objective_pass===true,automated_indicators:item.rubric||null,completed:item.completed===true});
+        return {task_id:result.id,area:result.area,candidate_a:candidate(a),candidate_b:candidate(b),human_review_scores:{candidate_a:{accuracy:null,teaching_clarity:null,adaptivity:null,age_appropriateness:null,actionable_next_step:null},candidate_b:{accuracy:null,teaching_clarity:null,adaptivity:null,age_appropriateness:null,actionable_next_step:null}}};
+      });
+      const elapsedSummary=(stats:any)=>stats.average_latency_ms===null?"no successful responses":stats.objective_passed+"/"+stats.total+" objective checks, "+stats.objective_rate_percent+"%, average "+stats.average_latency_ms+" ms, p95 "+(stats.p95_latency_ms??"n/a")+" ms";
+      const blindDetailLines=blindReview.map((pair:any)=>{
+        const preview=(candidate:any)=>{
+          const textValue="Answer: "+String(candidate.answer||candidate.error||"No response")+" | Explanation: "+String(candidate.explanation||"")+" | Steps: "+(candidate.steps||[]).join("; ")+" | Support: "+String(candidate.support_note||"")+" | Check: "+String(candidate.check_question||"");
+          return textValue.slice(0,520);
+        };
+        return pair.task_id+" ("+pair.area+")\nA [objective "+(pair.candidate_a.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_a)+"\nB [objective "+(pair.candidate_b.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_b)+"\nHuman scores (1–5): accuracy | clarity | adaptivity | age fit | next step.";
+      }).join("\n\n");
+      const providerKeyLines=providerMapping.map((entry:any)=>entry.task_id+": A="+entry.candidate_a+", B="+entry.candidate_b).join("; ");
+      const reply="Einstein GPU Benchmark R2 completed: "+pairedResults.length+" paired synthetic tasks ("+(pairedResults.length*2)+" provider requests). Groq "+elapsedSummary(groqStats)+". Cloudflare "+elapsedSummary(cloudflareStats)+". Objective-only wins: Groq "+groqWins+", Cloudflare "+cloudflareWins+", ties "+objectiveTies+". Automated teaching-structure indicators average "+(groqStats.average_teaching_structure_score??"n/a")+"/5 for Groq and "+(cloudflareStats.average_teaching_structure_score??"n/a")+"/5 for Cloudflare. These automated indicators do not establish teaching quality. Review and score the blinded A/B pairs below before consulting the provider key.\n\nBLINDED HUMAN REVIEW\n"+blindDetailLines+"\n\nPROVIDER KEY (consult only after scoring): "+providerKeyLines+"\n\nThis benchmark does not approve general learner traffic or change routing flags.";
+      console.log("Einstein GPU comparative benchmark R2 completed",{requestId,total:pairedResults.length,groqPassed:groqStats.objective_passed,cloudflarePassed:cloudflareStats.objective_passed,learnerDataUsed:false});
+      return respond({
+        demo:false,
+        provider:"cloudflare-workers-ai",
+        model:benchmarkConfig.model,
+        reply,
+        gpu_benchmark:{
+          version:"R2",
+          run_id:requestId,
+          created_at:new Date().toISOString(),
+          task_count:pairedResults.length,
+          provider_request_count:pairedResults.length*2,
+          groq:{...groqStats,model:groqModel},
+          cloudflare:cloudflareStats,
+          objective_only_head_to_head:{groq_wins:groqWins,cloudflare_wins:cloudflareWins,ties:objectiveTies},
+          results:pairedResults,
+          blind_review:blindReview,
+          provider_mapping:providerMapping,
+          human_review_rubric:{scale:"1–5",dimensions:["accuracy","teaching_clarity","adaptivity","age_appropriateness","actionable_next_step"],required_before_approval:true},
+          safeguards:{administrator_only:true,synthetic_tasks_only:true,learner_data_used:false,learner_quota_consumed:false,persistent_records_written:false,general_gpu_routing_enabled:false,benchmark_approval_changed:false,free_plan_required:true,cloudflare_request_limit:30,concurrency_pairs:batchSize,request_timeout_ms:9000},
+          approval_status:"not_approved_human_review_required"
+        }
+      },200,requestId);
+    }
 
     // Synthetic, administrator-only GPU pilot. It intentionally runs before
     // quota consumption, learner-context loading, and persistence.
