@@ -31,7 +31,7 @@ const sendAskStart = rootAppSource.indexOf("async function sendAsk() {");
 const sendAskEnd = rootAppSource.indexOf("function clearAskTimers()", sendAskStart);
 assert.ok(sendAskStart >= 0 && sendAskEnd > sendAskStart, "The live root Ask Einstein send handler must be present.");
 const sendAskSource = rootAppSource.slice(sendAskStart, sendAskEnd);
-assert.ok(sendAskSource.indexOf("try {") < sendAskSource.indexOf("askRequestBusy = true;"), "All Ask Einstein send setup must be inside the request error boundary.");
+assert.ok(sendAskSource.includes("\n  try {\n    askRequestBusy = true;"), "The request error boundary must begin before any Ask Einstein send-state changes.");
 assert.ok(sendAskSource.includes('runUi("conversation save", () => save())'), "Conversation persistence failures must not silently prevent the AI request.");
 assert.ok(sendAskSource.includes('await sb.functions.invoke(agentFunction'), "The guarded Ask Einstein send handler must invoke the selected AI Edge Function.");
 assert.ok(sendAskSource.includes("finally {") && sendAskSource.includes('runUi("send-control reset", () => askUpdateSendControl())'), "The send control must always be released after success or failure.");
