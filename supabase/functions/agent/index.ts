@@ -1105,11 +1105,12 @@ Deno.serve(async(req:Request)=>{
       if(available.includes(alternate)){
         const fallbackAttempt=await requestSafely(alternate,"groq",controller.signal);
         if(fallbackAttempt.response){
-          response=fallbackAttempt.response;
+          const fallbackResponse=fallbackAttempt.response;
+          response=fallbackResponse;
           modelUsed=alternate;
           activeProvider="groq";
-          providerErrorDetail=response.ok ? "" : await response.text().catch(()=>"");
-          if(response.ok) console.warn("Tutor network-failure fallback succeeded",{requestId,modelUsed});
+          providerErrorDetail=fallbackResponse.ok ? "" : await fallbackResponse.text().catch(()=>"");
+          if(fallbackResponse.ok) console.warn("Tutor network-failure fallback succeeded",{requestId,modelUsed});
         }else{
           providerErrorDetail="Both the primary and alternate Tutor provider requests failed.";
           console.error("Tutor alternate-model network fallback failed",{requestId});
