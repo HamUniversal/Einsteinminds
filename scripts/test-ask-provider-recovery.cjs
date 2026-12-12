@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 
 (async () => {
-  const { requestWithBoundedRecovery, validateChatCompletionPayload } =
+  const { requestWithBoundedRecovery, validateChatCompletionPayload, validateChatCompletionResponse, validateSimpleIntegerArithmetic, validateFractionEquivalences } =
     await import("../supabase/functions/_shared/ask-provider-recovery.mjs");
 
   const good = () => new Response(JSON.stringify({
@@ -50,6 +50,44 @@ const assert = require("node:assert/strict");
     choices: [{ message: { content: "⟦EM_STATE⟧{}⟦/EM_STATE⟧" }, finish_reason: "stop" }]
   }).valid, false);
 
+  // Deterministic verification catches simple integer arithmetic contradictions.
+  assert.equal(validateChatCompletionPayload({
+    choices: [{ message: { content: "Split the tens and ones: 17 + 25 = 42." }, finish_reason: "stop" }]
+  }, { verifyMath: true }).valid, true);
+  assert.equal(validateChatCompletionPayload({
+    choices: [{ message: { content: "17 + 25 = 41." }, finish_reason: "stop" }]
+  }, { verifyMath: true }).reason, "integer_arithmetic_contradiction");
+  assert.equal(validateChatCompletionPayload({
+    choices: [{ message: { content: "A common mistake is writing 17 + 25 = 41. The correct sum is 42." }, finish_reason: "stop" }]
+  }, { verifyMath: true }).valid, true);
+  assert.equal(validateSimpleIntegerArithmetic("9 × 8 = 72; 7 − 10 = -3.").valid, true);
+  assert.equal(validateSimpleIntegerArithmetic("9 × 8 = 71.").valid, false);
+
+  // Fraction-equivalence checks use exact integer cross-multiplication.
+  assert.equal(validateFractionEquivalences("1/2 = 2/4 and 3/6 = 1/2.").valid, true);
+  assert.equal(validateFractionEquivalences("1/2 = 3/4.").reason, "fraction_equivalence_contradiction");
+  assert.equal(validateFractionEquivalences("1/0 = 2/4.").reason, "zero_fraction_denominator");
+
+  // The verifier deliberately ignores symbolic algebra and is opt-in outside Tutor/math tasks.
+  assert.equal(validateSimpleIntegerArithmetic("x + 2 = 5; solve for x.").checked, 0);
+  assert.equal(validateChatCompletionPayload({
+    choices: [{ message: { content: "17 + 25 = 41." }, finish_reason: "stop" }]
+  }).valid, true);
+
+  // A semantic math failure receives one bounded same-provider retry.
+  calls = 0;
+  const semanticRecovery = await requestWithBoundedRecovery(async () => {
+    calls += 1;
+    return calls === 1
+      ? new Response(JSON.stringify({ choices: [{ message: { content: "17 + 25 = 41." }, finish_reason: "stop" }] }), { status: 200 })
+      : good();
+  }, {
+    retryDelayMs: 1,
+    validateResponse: (response) => validateChatCompletionResponse(response, { verifyMath: true })
+  });
+  assert.equal(calls, 2);
+  assert.equal((await semanticRecovery.json()).choices[0].message.content, "17 + 25 = 42.");
+
   // Permanent authorization errors are never retried.
   calls = 0;
   const unauthorized = await requestWithBoundedRecovery(async () => {
@@ -72,7 +110,7 @@ const assert = require("node:assert/strict");
   );
   assert.equal(calls, 0);
 
-  console.log("PASS: bounded retry, transient HTTP/network recovery, empty/truncated completion validation, permanent-error passthrough, and cancellation.");
+  console.log("PASS: bounded retry, transient recovery, empty/truncated response checks, integer/fraction integrity, retry on semantic failure, permanent-error passthrough, and cancellation.");
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
