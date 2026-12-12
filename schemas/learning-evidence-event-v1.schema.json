@@ -326,7 +326,8 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 160,
-          "description": "Opaque reference to the applicable server-side consent/authority decision."
+          "description": "Opaque reference to the applicable server-side consent/authority decision.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$"
         },
         "policyVersion": {
           "$ref": "#/$defs/semver"
@@ -428,6 +429,54 @@
           "required": [
             "attestation"
           ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "enum": [
+              "observation",
+              "assessment"
+            ]
+          },
+          "observation": {
+            "properties": {
+              "independence": {
+                "const": "independent"
+              }
+            },
+            "required": [
+              "independence"
+            ]
+          }
+        },
+        "required": [
+          "eventType",
+          "observation"
+        ]
+      },
+      "then": {
+        "properties": {
+          "observation": {
+            "properties": {
+              "supportLevel": {
+                "const": "none"
+              },
+              "independenceBasis": {
+                "enum": [
+                  "server_assessment_lifecycle",
+                  "teacher_verified",
+                  "external_assessment"
+                ]
+              }
+            },
+            "required": [
+              "supportLevel",
+              "independenceBasis"
+            ]
+          }
         }
       }
     }
