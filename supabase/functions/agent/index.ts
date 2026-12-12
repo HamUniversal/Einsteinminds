@@ -622,11 +622,19 @@ Deno.serve(async(req:Request)=>{
         else if(result.cloudflare.objective_pass===true&&result.groq.objective_pass!==true)cloudflareWins++;
         else objectiveTies++;
         providerMapping.push({task_id:result.id,candidate_a:providerA,candidate_b:providerB});
-        const candidate=(item:any)=>({answer:item.answer||"",explanation:item.explanation||"",steps:item.steps||[],support_note:item.support_note||"",check_question:item.check_question||"",automated_indicators:item.rubric||null,completed:item.completed===true});
+        const candidate=(item:any)=>({answer:item.answer||"",explanation:item.explanation||"",steps:item.steps||[],support_note:item.support_note||"",check_question:item.check_question||"",objective_pass:item.objective_pass===true,automated_indicators:item.rubric||null,completed:item.completed===true});
         return {task_id:result.id,area:result.area,candidate_a:candidate(a),candidate_b:candidate(b),human_review_scores:{candidate_a:{accuracy:null,teaching_clarity:null,adaptivity:null,age_appropriateness:null,actionable_next_step:null},candidate_b:{accuracy:null,teaching_clarity:null,adaptivity:null,age_appropriateness:null,actionable_next_step:null}}};
       });
       const elapsedSummary=(stats:any)=>stats.average_latency_ms===null?"no successful responses":stats.objective_passed+"/"+stats.total+" objective checks, "+stats.objective_rate_percent+"%, average "+stats.average_latency_ms+" ms, p95 "+(stats.p95_latency_ms??"n/a")+" ms";
-      const reply="Einstein GPU Benchmark R2 completed: "+pairedResults.length+" paired synthetic tasks ("+(pairedResults.length*2)+" provider requests). Groq "+elapsedSummary(groqStats)+". Cloudflare "+elapsedSummary(cloudflareStats)+". Objective-only wins: Groq "+groqWins+", Cloudflare "+cloudflareWins+", ties "+objectiveTies+". Automated teaching-structure indicators average "+(groqStats.average_teaching_structure_score??"n/a")+"/5 for Groq and "+(cloudflareStats.average_teaching_structure_score??"n/a")+"/5 for Cloudflare. Review the blinded A/B responses and score sheets before any go/no-go decision. This benchmark does not approve general learner traffic or change routing flags.";
+      const blindDetailLines=blindReview.map((pair:any)=>{
+        const preview=(candidate:any)=>{
+          const textValue="Answer: "+String(candidate.answer||candidate.error||"No response")+" | Explanation: "+String(candidate.explanation||"")+" | Steps: "+(candidate.steps||[]).join("; ")+" | Support: "+String(candidate.support_note||"")+" | Check: "+String(candidate.check_question||"");
+          return textValue.slice(0,520);
+        };
+        return pair.task_id+" ("+pair.area+")\\nA [objective "+(pair.candidate_a.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_a)+"\\nB [objective "+(pair.candidate_b.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_b)+"\\nHuman scores (1–5): accuracy | clarity | adaptivity | age fit | next step.";
+      }).join("\\n\\n");
+      const providerKeyLines=providerMapping.map((entry:any)=>entry.task_id+": A="+entry.candidate_a+", B="+entry.candidate_b).join("; ");
+      const reply="Einstein GPU Benchmark R2 completed: "+pairedResults.length+" paired synthetic tasks ("+(pairedResults.length*2)+" provider requests). Groq "+elapsedSummary(groqStats)+". Cloudflare "+elapsedSummary(cloudflareStats)+". Objective-only wins: Groq "+groqWins+", Cloudflare "+cloudflareWins+", ties "+objectiveTies+". Automated teaching-structure indicators average "+(groqStats.average_teaching_structure_score??"n/a")+"/5 for Groq and "+(cloudflareStats.average_teaching_structure_score??"n/a")+"/5 for Cloudflare. These automated indicators do not establish teaching quality. Review and score the blinded A/B pairs below before consulting the provider key.\n\nBLINDED HUMAN REVIEW\n"+blindDetailLines+"\n\nPROVIDER KEY (consult only after scoring): "+providerKeyLines+"\n\nThis benchmark does not approve general learner traffic or change routing flags.";
       console.log("Einstein GPU comparative benchmark R2 completed",{requestId,total:pairedResults.length,groqPassed:groqStats.objective_passed,cloudflarePassed:cloudflareStats.objective_passed,learnerDataUsed:false});
       return respond({
         demo:false,
