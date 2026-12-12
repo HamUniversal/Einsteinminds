@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";
 import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
 import { buildEinsteinGpuChatRequest, isEinsteinGpuPilotCommand, resolveEinsteinGpuConfig, shouldUseEinsteinGpu } from "../_shared/einstein-gpu.mjs";
-import { requestWithBoundedRecovery, validateChatCompletionPayload } from "../_shared/ask-provider-recovery.mjs";
+import { requestWithBoundedRecovery, validateChatCompletionPayload, validateChatCompletionResponse } from "../_shared/ask-provider-recovery.mjs";
 import { EINSTEIN_GPU_R2_CASES, evaluateEinsteinGpuR2Response, isEinsteinGpuR2BenchmarkCommand, summarizeEinsteinGpuR2Provider } from "../_shared/einstein-gpu-benchmark-r2.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 
@@ -834,6 +834,9 @@ Deno.serve(async(req:Request)=>{
     const intentRaw=text(body?.intent,40).toLowerCase();
     const mode=modes.has(modeRaw)?modeRaw:"general";
     const intent=intents.has(intentRaw)?intentRaw:"hint";
+    const verifyMathIntegrity=mode==="teach" || mode==="math"
+      || /\b(math|mathematics|calculate|calculation|arithmetic|fraction|fractions|equation|algebra|percentage|percent|decimal|ratio|geometry|area|perimeter|multiply|multiplication|divide|division|subtract|subtraction|addition|add two|sum of|product of)\b/i.test(prompt)
+      || /-?\d{1,8}\s*[+×*−-]\s*-?\d{1,8}/.test(prompt);
     const tutorResponseStyle=mode==="teach"?resolveTutorResponseStyle(prompt):"adaptive";
     const askResponsePlan=mode==="teach"?null:resolveAskResponsePlan(prompt,mode);
     const tutorState=mode==="teach" ? normalizeTutorState(body?.tutor_state) : null;
@@ -1038,7 +1041,7 @@ Deno.serve(async(req:Request)=>{
           signal:requestSignal
         });
       };
-      return requestWithBoundedRecovery(send,{signal:requestSignal});
+      return requestWithBoundedRecovery(send,{signal:requestSignal,validateResponse:(candidate)=>validateChatCompletionResponse(candidate,{verifyMath:verifyMathIntegrity})});
     };
     let providerErrorDetail="";
     try {
@@ -1117,7 +1120,7 @@ Deno.serve(async(req:Request)=>{
         if(fallbackResponse.ok) {
           const fallbackPayload=await fallbackResponse.json();
           const fallbackReply=text(fallbackPayload?.choices?.[0]?.message?.content,18000);
-          const fallbackValidation=validateChatCompletionPayload(fallbackPayload);
+          const fallbackValidation=validateChatCompletionPayload(fallbackPayload,{verifyMath:verifyMathIntegrity});
           if(fallbackValidation.valid) {
             payload=fallbackPayload;
             rawReply=fallbackReply;
@@ -1133,7 +1136,7 @@ Deno.serve(async(req:Request)=>{
         }
       }
     }
-    if(!validateChatCompletionPayload(payload).valid){
+    if(!validateChatCompletionPayload(payload,{verifyMath:verifyMathIntegrity}).valid){
       console.error("Ask Einstein provider returned an unusable completion",{requestId,provider:activeProvider,model:modelUsed});
       await releaseAssessmentLock();
       return respond({error:"Einstein received an incomplete response. Please retry.",code:"AI_INVALID_COMPLETION",demo:false},502,requestId);
