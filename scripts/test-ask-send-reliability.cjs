@@ -15,7 +15,7 @@ async function loadGuard({ invoke, timeoutDelay = 8 }) {
 }
 
 (async () => {
-  // Non-agent functions are passed through unchanged.
+  // Non-agent functions are passed through unchanged after the wrapper initializes.
   const options = { body: { action: "summary" } };
   let seenOptions;
   const passthrough = await loadGuard({
@@ -24,6 +24,7 @@ async function loadGuard({ invoke, timeoutDelay = 8 }) {
       return { data: { ok: true }, error: null };
     }
   });
+  await passthrough.window.emGetSupabase();
   await passthrough.client.functions.invoke("platform-api", options);
   assert.strictEqual(seenOptions, options);
 
