@@ -315,7 +315,7 @@ for (const phrase of [
   "name the specific reasoning or strategy that worked",
   "Never repeat or paraphrase that same question elsewhere in the turn"
 ]) assert.ok(r43Policy.toLowerCase().includes(phrase.toLowerCase()), `R43 policy is missing: ${phrase}`);
-assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:askRuntime)'), "R43 must be applied to all Ask Einstein modes without displacing the existing Teach runtime.");
+assert.ok(source.includes('content:(mode==="teach"?TUTOR_SYSTEM:SYSTEM)+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:askRuntime)'), "R43 must be applied to all Ask Einstein modes without displacing the existing Teach runtime.");
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600'), "Existing task-specific output-token budgets must remain unchanged.");
 assert.ok(r43Policy.includes("Do not store inferred emotional states"), "R43 must not persist inferred emotional states.");
 
