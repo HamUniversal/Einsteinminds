@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";
 import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
 import { buildEinsteinGpuChatRequest, isEinsteinGpuPilotCommand, resolveEinsteinGpuConfig, shouldUseEinsteinGpu } from "../_shared/einstein-gpu.mjs";
+import { requestWithBoundedRecovery, validateChatCompletionPayload } from "../_shared/ask-provider-recovery.mjs";
 import { EINSTEIN_GPU_R2_CASES, evaluateEinsteinGpuR2Response, isEinsteinGpuR2BenchmarkCommand, summarizeEinsteinGpuR2Provider } from "../_shared/einstein-gpu-benchmark-r2.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 
@@ -1008,33 +1009,36 @@ Deno.serve(async(req:Request)=>{
     let activeProvider:"groq"|"cloudflare-workers-ai"=useGpu ? "cloudflare-workers-ai" : "groq";
     let modelUsed=useGpu ? gpuConfig.model : model;
     const providerRequest=(targetModel:string,provider:"groq"|"cloudflare-workers-ai"=activeProvider,requestSignal:AbortSignal=controller.signal)=>{
-      if(provider==="cloudflare-workers-ai"){
-        const gpuRequest=buildEinsteinGpuChatRequest({
-          config:gpuConfig,
-          model:targetModel,
-          messages,
-          maxTokens:tutorMaxTokens,
-          reasoningEffort:deepTutorTask || structuredTutorTask ? "medium" : "low"
+      const send=()=>{
+        if(provider==="cloudflare-workers-ai"){
+          const gpuRequest=buildEinsteinGpuChatRequest({
+            config:gpuConfig,
+            model:targetModel,
+            messages,
+            maxTokens:tutorMaxTokens,
+            reasoningEffort:deepTutorTask || structuredTutorTask ? "medium" : "low"
+          });
+          return fetch(gpuRequest.url,{...gpuRequest.init,signal:requestSignal});
+        }
+        return fetch(`${base}/chat/completions`,{
+          method:"POST",
+          headers:{"Content-Type":"application/json",Authorization:`Bearer ${key}`},
+          body:JSON.stringify({
+            model:targetModel,
+            messages,
+            temperature:0.25,
+            max_tokens:tutorMaxTokens,
+            top_p:0.9,
+            stream:false,
+            ...(targetModel.startsWith("openai/gpt-oss-") ? {
+              reasoning_effort:deepTutorTask || structuredTutorTask || askResponsePlan?.reasoningEffort==="medium" ? "medium" : "low",
+              reasoning_format:"hidden"
+            } : {})
+          }),
+          signal:requestSignal
         });
-        return fetch(gpuRequest.url,{...gpuRequest.init,signal:requestSignal});
-      }
-      return fetch(`${base}/chat/completions`,{
-        method:"POST",
-        headers:{"Content-Type":"application/json",Authorization:`Bearer ${key}`},
-        body:JSON.stringify({
-          model:targetModel,
-          messages,
-          temperature:0.25,
-          max_tokens:tutorMaxTokens,
-          top_p:0.9,
-          stream:false,
-          ...(targetModel.startsWith("openai/gpt-oss-") ? {
-            reasoning_effort:deepTutorTask || structuredTutorTask || askResponsePlan?.reasoningEffort==="medium" ? "medium" : "low",
-            reasoning_format:"hidden"
-          } : {})
-        }),
-        signal:requestSignal
-      });
+      };
+      return requestWithBoundedRecovery(send,{signal:requestSignal});
     };
     let providerErrorDetail="";
     try {
@@ -1101,9 +1105,9 @@ Deno.serve(async(req:Request)=>{
       await releaseAssessmentLock();
       return respond({error,code:"AI_PROVIDER_ERROR",provider_status:providerStatus,demo:false},status,requestId);
     }
-    let payload=await response.json();
+    let payload=await response.json().catch(()=>null);
     let rawReply=text(payload?.choices?.[0]?.message?.content,18000);
-    if(!rawReply && mode==="teach") {
+    if(!validateChatCompletionPayload(payload).valid && mode==="teach") {
       const gpuWasActive=activeProvider==="cloudflare-workers-ai";
       const fallbackProvider:"groq"|"cloudflare-workers-ai"=gpuWasActive ? "groq" : activeProvider;
       const alternate=gpuWasActive ? model : (modelUsed===tutorModels.economical ? tutorModels.deep : tutorModels.economical);
@@ -1113,7 +1117,8 @@ Deno.serve(async(req:Request)=>{
         if(fallbackResponse.ok) {
           const fallbackPayload=await fallbackResponse.json();
           const fallbackReply=text(fallbackPayload?.choices?.[0]?.message?.content,18000);
-          if(fallbackReply) {
+          const fallbackValidation=validateChatCompletionPayload(fallbackPayload);
+          if(fallbackValidation.valid) {
             payload=fallbackPayload;
             rawReply=fallbackReply;
             modelUsed=alternate;
@@ -1128,10 +1133,20 @@ Deno.serve(async(req:Request)=>{
         }
       }
     }
+    if(!validateChatCompletionPayload(payload).valid){
+      console.error("Ask Einstein provider returned an unusable completion",{requestId,provider:activeProvider,model:modelUsed});
+      await releaseAssessmentLock();
+      return respond({error:"Einstein received an incomplete response. Please retry.",code:"AI_INVALID_COMPLETION",demo:false},502,requestId);
+    }
     const extracted=mode==="teach" ? extractTutorLearningState(rawReply,tutorState) : {reply:rawReply,learningState:null};
     let learningStateUpdated = "updated" in extracted && extracted.updated === true;
     let assessmentLearningState=extracted.learningState;
     const initialReply=cleanTutorReply(extracted.reply);
+    if(!initialReply.trim()){
+      console.error("Ask Einstein provider returned no learner-facing content",{requestId,provider:activeProvider,model:modelUsed});
+      await releaseAssessmentLock();
+      return respond({error:"Einstein could not produce a complete answer. Please retry.",code:"AI_EMPTY_REPLY",demo:false},502,requestId);
+    }
     const arithmeticAssessment=mode==="teach"
       && activeAssessment?.subject_area==="mathematics"
       && priorAssessmentQuestionVerified
