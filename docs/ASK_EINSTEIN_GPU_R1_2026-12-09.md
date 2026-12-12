@@ -76,3 +76,22 @@ The controlled pre-approval pilot uses an exact Ask Einstein prompt:
 Add `EINSTEIN_GPU_PILOT_ENABLED=true` to production Edge Function Secrets. Keep `EINSTEIN_GPU_ENABLED=false` and `EINSTEIN_GPU_BENCHMARK_APPROVED=false`.
 
 The command is checked against the existing server-trusted administrator identity and runs three fixed, synthetic education checks directly against the allowlisted Cloudflare model. It executes before learner quota consumption and without learner history, learning-state writes, or message persistence. Normal Tutor requests cannot use the GPU while the pilot is pending. The response reports the direct Cloudflare provider, model, pass/fail per check, latency, and token usage. Do not mark the benchmark approved merely because the smoke test passes; a broader quality review is still required.
+
+
+## Comparative benchmark R2 — Groq vs Cloudflare (2026-12-12)
+
+The administrator-only command is:
+
+`RUN EINSTEIN GPU COMPARATIVE BENCHMARK R2`
+
+R2 runs a fixed suite of 30 synthetic educational tasks across mathematics, science, reading, writing/language, misconception correction and adaptive problem solving. Each task is sent to both providers with the same system prompt, task prompt, output contract, temperature, token budget and reasoning effort. The comparison uses the matching GPT-OSS 20B model family: Groq `openai/gpt-oss-20b` and the configured Cloudflare Workers AI model (default `@cf/openai/gpt-oss-20b`).
+
+The run is capped at 30 Cloudflare calls and 30 Groq calls, processes three paired tasks at a time (six provider requests concurrently), and applies a nine-second timeout to each provider request. The Groq baseline requires `GROQ_API_KEY` (or the existing `LLM_API_KEY` fallback) and an HTTPS `LLM_BASE_URL` whose hostname is exactly `api.groq.com`. It does not use model discovery or route normal learner traffic.
+
+R2 requires the existing `EINSTEIN_GPU_PILOT_ENABLED=true` gate, a valid Cloudflare account/token, and the explicit `EINSTEIN_GPU_FREE_PLAN_CONFIRMED=true` operator attestation. The implementation does not set or require `EINSTEIN_GPU_BENCHMARK_APPROVED=true`. It runs before learner quota consumption, does not read learner history/context, writes no learner records, and does not change any routing or approval secret.
+
+The report includes per-provider objective pass counts, completion, mean/median/p95 latency, token totals where supplied, per-subject breakdowns, randomized A/B response pairs, a provider key, and blank human-review score sheets. Automated structural indicators (valid response schema, substantive explanation, suitable step structure, support note and formative question) are only screening signals; they are not an AI-quality judgement. A human must score the blinded responses for accuracy, teaching clarity, adaptivity, age appropriateness and actionable next steps before any go/no-go decision.
+
+**Cost guard:** R2 makes 30 Cloudflare inference requests in one execution. Verify the Cloudflare account is actually on Workers Free and check current neuron usage before running. The code can validate only the operator's free-plan attestation; it cannot independently read the account billing plan or reserve a neuron budget. If the Cloudflare Free daily allocation is exhausted, requests may fail; a Paid account can incur charges above its included daily allocation. Do not run R2 on a Paid account or change/upgrade a plan for this test.
+
+CI validates the fixed task count, strict command matching, objective evaluators, rubric calculations, provider summaries, administrator gating and production/preview Agent byte parity. CI makes no live provider requests.
