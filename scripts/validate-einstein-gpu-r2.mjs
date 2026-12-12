@@ -175,9 +175,10 @@ const pilotHandlerPosition = agentSource.indexOf("if(isEinsteinGpuPilotCommand(p
 const quotaPosition = agentSource.indexOf("consume_ask_quota");
 assert.ok(r2HandlerPosition > 0 && pilotHandlerPosition > r2HandlerPosition && quotaPosition > r2HandlerPosition, "R2 must execute before learner quota consumption.");
 const r2Source = agentSource.slice(r2HandlerPosition, pilotHandlerPosition);
-const r2PayloadStart = r2Source.indexOf("return respond({\\n        demo:false");
-const r2PayloadEnd = r2Source.indexOf("},200,requestId);", r2PayloadStart);
-assert.ok(r2PayloadStart >= 0 && r2PayloadEnd > r2PayloadStart, "R2.1 response payload must be identifiable for the blind-review checks.");
+const r2VersionPosition = r2Source.indexOf('version:"R2.1"');
+const r2PayloadStart = r2Source.lastIndexOf("return respond({", r2VersionPosition);
+const r2PayloadEnd = r2Source.indexOf("},200,requestId);", r2VersionPosition);
+assert.ok(r2VersionPosition >= 0 && r2PayloadStart >= 0 && r2PayloadEnd > r2PayloadStart, "R2.1 response payload must be identifiable for the blind-review checks.");
 const r2ResponsePayload = r2Source.slice(r2PayloadStart, r2PayloadEnd);
 assert.ok(r2Source.includes("R2.1 provider key and metrics (admin log only)"), "The provider key and aggregate metrics must be retained only in administrator logs.");
 assert.ok(!r2Source.includes("PROVIDER KEY (consult only after scoring)"), "The blind-review reply must not print the provider key.");
