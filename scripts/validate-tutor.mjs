@@ -379,3 +379,9 @@ assert.ok(ordinaryTutorPolicyChars < 27000, `Ordinary Tutor policy payload is to
 assert.ok(source.includes('content:(mode==="teach"?TUTOR_SYSTEM:SYSTEM)+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:askRuntime)'), "Teach mode must use the compact Tutor system while non-Tutor modes retain the full Agent system.");
 
 console.log("Ask Einstein R52 validation: adaptive Tutor cadence, request-led response styles, bounded worked-solution output, R37–R50 safeguards, byte parity and platform isolation checks passed.");
+
+assert.ok(source.includes('import { hasLearnerFacingReply, parseProviderCompletion, requestProviderSafely } from "../_shared/provider-resilience.mjs";'), "Tutor must use the learner-facing completion validator.");
+assert.ok(source.includes('const hasLearnerFacingTutorText=(candidate:string)=>mode!=="teach"'), "Tutor must evaluate visible text after hidden-state cleanup.");
+assert.ok(source.includes('if(mode==="teach" && !hasLearnerFacingTutorText(rawReply))'), "State-only Tutor completions must trigger alternate-model recovery.");
+assert.ok(source.includes('if(hasLearnerFacingTutorText(fallbackCompletion.reply))'), "A fallback must contain visible learner-facing text to count as success.");
+assert.ok(source.includes('if(!rawReply || (mode==="teach" && !hasLearnerFacingTutorText(rawReply)))'), "The final response gate must reject marker-only output.");
