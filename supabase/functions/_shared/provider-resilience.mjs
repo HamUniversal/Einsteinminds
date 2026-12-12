@@ -29,3 +29,15 @@ export async function parseProviderCompletion(response, maximumLength = 18000) {
     return { payload: null, reply: "", error: "malformed_json" };
   }
 }
+
+export function hasLearnerFacingReply(providerText, cleanReply) {
+  if (typeof providerText !== "string" || !providerText.trim() || typeof cleanReply !== "function") {
+    return false;
+  }
+  try {
+    const learnerText = cleanReply(providerText);
+    return typeof learnerText === "string" && learnerText.trim().length > 0;
+  } catch {
+    return false;
+  }
+}

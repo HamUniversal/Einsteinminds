@@ -1,4 +1,4 @@
-import { parseProviderCompletion, requestProviderSafely } from "./provider-resilience.mjs";
+import { hasLearnerFacingReply, parseProviderCompletion, requestProviderSafely } from "./provider-resilience.mjs";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -71,4 +71,22 @@ Deno.test("completion parser enforces its output bound", async () => {
     choices: [{ message: { content: "abcdefghij" } }],
   }), { status: 200 }), 4);
   assert(result.reply === "abcd", "Provider text must remain within the requested bound.");
+});
+
+Deno.test("Tutor completion containing only the hidden state marker is not learner-facing", () => {
+  const clean = (value) => value.slice(0, value.indexOf("⟦EM_STATE⟧") >= 0 ? value.indexOf("⟦EM_STATE⟧") : value.length).trim();
+  const stateOnly = "⟦EM_STATE⟧{\"subjectArea\":\"mathematics\"}⟦/EM_STATE⟧";
+  assert(hasLearnerFacingReply(stateOnly, clean) === false, "Internal state JSON must not count as a learner-facing answer.");
+});
+
+Deno.test("Tutor completion with visible text plus hidden state marker is learner-facing", () => {
+  const clean = (value) => value.slice(0, value.indexOf("⟦EM_STATE⟧") >= 0 ? value.indexOf("⟦EM_STATE⟧") : value.length).trim();
+  const withReply = "Correct. The common denominator is 120.\\n⟦EM_STATE⟧{\"subjectArea\":\"mathematics\"}⟦/EM_STATE⟧";
+  assert(hasLearnerFacingReply(withReply, clean) === true, "Visible learner text must be retained when state metadata follows it.");
+});
+
+Deno.test("Tutor completion with missing, blank, or failing cleanup is rejected safely", () => {
+  assert(hasLearnerFacingReply("", (value) => value) === false, "Blank provider text must be rejected.");
+  assert(hasLearnerFacingReply("reply", () => "") === false, "Text removed by the final cleanup must be rejected.");
+  assert(hasLearnerFacingReply("reply", () => { throw new Error("cleanup failure"); }) === false, "Cleanup exceptions must fail closed.");
 });
