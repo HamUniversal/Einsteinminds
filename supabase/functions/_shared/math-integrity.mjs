@@ -1,6 +1,6 @@
 function normalizeOperand(value) {
-  const token = String(value).replace(/\\s+/g, "");
-  const fraction = token.match(/^(-?\\d+)\\/(\\d+)$/);
+  const token = String(value).replace(/\s+/g, "");
+  const fraction = token.match(/^(-?\d+)\/(\d+)$/);
   if (fraction) {
     let numerator = BigInt(fraction[1]);
     let denominator = BigInt(fraction[2]);
@@ -10,7 +10,7 @@ function normalizeOperand(value) {
     const divisor = gcd(numerator, denominator) || 1n;
     return (numerator / divisor).toString() + "/" + (denominator / divisor).toString();
   }
-  if (/^-?\\d+(?:\\.\\d+)?$/.test(token)) {
+  if (/^-?\d+(?:\.\d+)?$/.test(token)) {
     const numeric = Number(token);
     return Number.isFinite(numeric) ? String(numeric) : token;
   }
@@ -19,13 +19,13 @@ function normalizeOperand(value) {
 
 function firstSubtraction(text) {
   if (typeof text !== "string" || !text.trim()) return null;
-  const normalized = text.replace(/\\\\(?:t?frac)\\s*\\{\\s*(-?\\d+)\\s*\\}\\s*\\{\\s*(\\d+)\\s*\\}/g, "$1/$2");
-  const number = String.raw`(?:-?\\d+\\s*\\/\\s*\\d+|-?\\d+(?:\\.\\d+)?)`;
+  const normalized = text.replace(/\\(?:t?frac)\s*\{\s*(-?\d+)\s*\}\s*\{\s*(\d+)\s*\}/g, "$1/$2");
+  const number = "(?:-?\\d+\\s*/\\s*\\d+|-?\\d+(?:\\.\\d+)?)";
   const patterns = [
-    { regex: new RegExp(String.raw`\\bsubtract(?:ing)?\\s+(${number})\\s+from\\s+(${number})`, "i"), reverse: true },
-    { regex: new RegExp(String.raw`\\b(?:take|taking)\\s+(${number})\\s+away\\s+from\\s+(${number})`, "i"), reverse: true },
-    { regex: new RegExp(String.raw`(${number})\\s*(?:−|-|–)\\s*(${number})`, "i"), reverse: false },
-    { regex: new RegExp(String.raw`(${number})\\s+minus\\s+(${number})`, "i"), reverse: false }
+    { regex: new RegExp("\\bsubtract(?:ing)?\\s+(" + number + ")\\s+from\\s+(" + number + ")", "i"), reverse: true },
+    { regex: new RegExp("\\b(?:take|taking)\\s+(" + number + ")\\s+away\\s+from\\s+(" + number + ")", "i"), reverse: true },
+    { regex: new RegExp("(" + number + ")\\s*(?:−|-|–)\\s*(" + number + ")", "i"), reverse: false },
+    { regex: new RegExp("(" + number + ")\\s+minus\\s+(" + number + ")", "i"), reverse: false }
   ];
   const matches = patterns.map(({regex, reverse}) => {
     const match = regex.exec(normalized);
