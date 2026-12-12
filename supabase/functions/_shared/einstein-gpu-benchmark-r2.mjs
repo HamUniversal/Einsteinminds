@@ -204,8 +204,7 @@ export const EINSTEIN_GPU_R2_CASES = Object.freeze([
 export function parseEinsteinGpuR2Json(rawValue) {
   const raw = String(rawValue || "").trim();
   if (!raw) return null;
-  const fenced = raw.match(/^\`\`\`(?:json)?\\s*([\\s\\S]*?)\\s*\`\`\`$/i);
-  const candidate = fenced ? fenced[1].trim() : raw;
+  const candidate = raw;
   const start = candidate.indexOf("{");
   const end = candidate.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
@@ -250,7 +249,7 @@ export function evaluateEinsteinGpuR2Response(testCase, rawValue) {
     substantive_explanation: explanation.length >= 45,
     appropriate_steps: Boolean(steps && (testCase.stepsMin ? steps.length >= testCase.stepsMin : steps.length <= 5)),
     learner_support_note: supportNote.length >= 8,
-    formative_check_question: /\\?\\s*$/.test(checkQuestion),
+    formative_check_question: /\?\s*$/.test(checkQuestion),
   };
   rubric.score = Object.values(rubric).filter((value) => value === true).length;
   rubric.maximum = 5;
