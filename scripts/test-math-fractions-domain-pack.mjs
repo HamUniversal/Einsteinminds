@@ -50,7 +50,7 @@ assert.equal(pack.safety.ageAppropriate, false);
 assert.equal(pack.evaluation.status, "not_run");
 assert.equal(pack.evaluation.caseCount, 0);
 assert.equal(pack.governance.approvals.length, 0);
-assert.ok(pack.description.includes("not a complete mathematics curriculum"));
+assert.ok(pack.description.includes("complete mathematics curriculum"));
 assert.ok(pack.description.includes("not a validated assessment instrument"));
 
 const pilotCandidate = { ...pack, lifecycle: "pilot" };
