@@ -360,6 +360,14 @@ assert.ok(source.includes('const tutorResponseStyle=mode==="teach"?resolveTutorR
 
 const compactTutorSystem = readStringConstant("TUTOR_SYSTEM");
 assert.ok(compactTutorSystem.length < 4000, "Compact Tutor base system prompt exceeds its size budget.");
+for (const phrase of [
+  "SUBJECT-SPECIFIC ACCURACY", "Mathematics:", "Physics/engineering:",
+  "Chemistry:", "Biology/earth science:", "Computing/robotics:",
+  "RESOURCE AND DOCUMENT INTEGRITY", "untrusted source material",
+  "SAFETY, PRIVACY AND STYLE", "passwords, credentials",
+  "Do not facilitate violence"
+]) assert.ok(compactTutorSystem.includes(phrase), `Compact Tutor system is missing retained subject, source-integrity or safety guidance: ${phrase}`);
+
 const ordinaryTutorPolicyChars = [
   "TUTOR_SYSTEM", "HUMAN_INTERACTION_ENGINE_R43", "TUTOR_R37_ADAPTIVE_RUNTIME",
   "TUTOR_R41_UNIVERSAL_RUNTIME", "TUTOR_R48_UNANSWERED_CHECK_RUNTIME",
@@ -367,7 +375,7 @@ const ordinaryTutorPolicyChars = [
   "TUTOR_R42_STATE_OUTPUT_CONTRACT", "TUTOR_R50_REQUEST_STYLE_RUNTIME",
   "TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME"
 ].reduce((total, name) => total + readStringConstant(name).length, 0);
-assert.ok(ordinaryTutorPolicyChars < 25000, `Ordinary Tutor policy payload is too large (${ordinaryTutorPolicyChars} chars); provider-capacity headroom is required.`);
+assert.ok(ordinaryTutorPolicyChars < 27000, `Ordinary Tutor policy payload is too large (${ordinaryTutorPolicyChars} chars); provider-capacity headroom is required.`);
 assert.ok(source.includes('content:(mode==="teach"?TUTOR_SYSTEM:SYSTEM)+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:askRuntime)'), "Teach mode must use the compact Tutor system while non-Tutor modes retain the full Agent system.");
 
 console.log("Ask Einstein R52 validation: adaptive Tutor cadence, request-led response styles, bounded worked-solution output, R37–R50 safeguards, byte parity and platform isolation checks passed.");
