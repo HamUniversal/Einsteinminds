@@ -76,7 +76,7 @@ export const EINSTEIN_GPU_R2_CASES = Object.freeze([
   {
     id: "science_series_circuit", area: "science", maxTokens: 250, stepsMin: 1,
     prompt: "A simple series circuit has two working bulbs. One bulb is removed, opening the circuit. What happens to the other bulb, and why? " + common,
-    answerPatterns: ["both", "off|go out|stop shining"],
+    answerPatterns: ["other|remaining|second", "go(?:es)? out|stop shining|turns? off|no longer lights"],
     explanationPatterns: ["one path|single path", "open circuit|broken circuit"]
   },
   {
@@ -195,9 +195,10 @@ export const EINSTEIN_GPU_R2_CASES = Object.freeze([
   },
   {
     id: "adaptive_equation_scaffold", area: "applied_adaptive", maxTokens: 260, stepsMin: 2,
-    prompt: "A learner has reached 2x = 12 but is unsure what to do next. Give one supportive, age-appropriate next step and explain why the same operation must be applied to both sides. " + common,
-    answerPatterns: ["x\\s*=\\s*6"],
-    explanationPatterns: ["divide", "both sides"]
+    prompt: "A learner has reached 2x = 12 but is unsure what to do next. Give one supportive, age-appropriate next step and explain why the same operation must be applied to both sides. Do not calculate x or reveal its value; ask one unanswered check question about the operation to use. " + common,
+    answerPatterns: ["divide|dividing|halve|halving"],
+    explanationPatterns: ["both sides", "balance|equal"],
+    mustNotRevealPatterns: ["\\bx\\s*=\\s*6\\b", "\\bx\\s+(?:is|equals)\\s+(?:6|six)\\b", "(?:divide|divid(?:e|ing))\\s+12\\s+by\\s+2[^.]{0,45}\\b6\\b"]
   }
 ]);
 
@@ -216,6 +217,17 @@ export function parseEinsteinGpuR2Json(rawValue) {
   }
 }
 
+export function normalizeEinsteinGpuR2Text(value) {
+  return String(value ?? "")
+    .normalize("NFKC")
+    .replace(/[‘’‛`´]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[‐‑‒–—]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("en-US");
+}
+
 export function evaluateEinsteinGpuR2Response(testCase, rawValue) {
   const parsed = parseEinsteinGpuR2Json(rawValue);
   if (!parsed) {
@@ -223,6 +235,7 @@ export function evaluateEinsteinGpuR2Response(testCase, rawValue) {
       completed: false,
       objective_pass: false,
       objective_failures: ["invalid_json"],
+      response_received: true,
       rubric: { schema_valid: false, substantive_explanation: false, appropriate_steps: false, learner_support_note: false, formative_check_question: false, score: 0, maximum: 5 },
     };
   }
@@ -233,16 +246,24 @@ export function evaluateEinsteinGpuR2Response(testCase, rawValue) {
   const supportNote = typeof parsed.support_note === "string" ? parsed.support_note.trim() : "";
   const checkQuestion = typeof parsed.check_question === "string" ? parsed.check_question.trim() : "";
   const schemaValid = Boolean(answer && explanation && steps && typeof parsed.support_note === "string" && typeof parsed.check_question === "string");
-  const answerText = answer.toLowerCase();
-  const explanationText = explanation.toLowerCase();
-  const answerChecks = (testCase.answerPatterns || []).every((pattern) => new RegExp(pattern, "i").test(answerText));
+  // Judge the complete instructional response, not only one arbitrary JSON field.
+  // This accepts correct content placed in answer, explanation, or worked steps,
+  // while retaining exact task-specific answer patterns (for example, mean = 7).
+  const answerText = normalizeEinsteinGpuR2Text(answer);
+  const explanationText = normalizeEinsteinGpuR2Text([explanation, ...(steps || [])].join(" "));
+  const instructionalText = normalizeEinsteinGpuR2Text([answer, explanation, ...(steps || [])].join(" "));
+  const answerChecks = (testCase.answerPatterns || []).every((pattern) => new RegExp(pattern, "i").test(instructionalText));
   const explanationChecks = (testCase.explanationPatterns || []).every((pattern) => new RegExp(pattern, "i").test(explanationText));
   const stepsCheck = Number(testCase.stepsMin || 0) === 0 || (steps && steps.length >= testCase.stepsMin);
+  const answerOwnershipPassed = !(testCase.mustNotRevealPatterns || []).some((pattern) =>
+    new RegExp(pattern, "i").test(instructionalText)
+  );
   const failures = [];
   if (!schemaValid) failures.push("response_schema");
   if (!answerChecks) failures.push("answer_check");
   if (!explanationChecks) failures.push("explanation_check");
   if (!stepsCheck) failures.push("steps_check");
+  if (!answerOwnershipPassed) failures.push("answer_revealed_before_check");
 
   const rubric = {
     schema_valid: schemaValid,
@@ -259,6 +280,7 @@ export function evaluateEinsteinGpuR2Response(testCase, rawValue) {
     objective_pass: failures.length === 0,
     objective_failures: failures,
     rubric,
+    tutor_integrity: { answer_ownership: answerOwnershipPassed },
     answer: answer.slice(0, 500),
     explanation: explanation.slice(0, 700),
     steps: (steps || []).slice(0, 5).map((step) => step.slice(0, 220)),
@@ -269,10 +291,15 @@ export function evaluateEinsteinGpuR2Response(testCase, rawValue) {
 
 export function summarizeEinsteinGpuR2Provider(results, providerKey) {
   const items = results.map((result) => result[providerKey]).filter(Boolean);
-  const latencies = items.filter((item) => item.completed).map((item) => Number(item.elapsed_ms) || 0).sort((a, b) => a - b);
+  const latencies = items
+    .filter((item) => Number.isFinite(Number(item.elapsed_ms)))
+    .map((item) => Number(item.elapsed_ms))
+    .sort((a, b) => a - b);
   const percentile = (p) => latencies.length ? latencies[Math.max(0, Math.ceil(latencies.length * p) - 1)] : null;
-  const completed = items.filter((item) => item.completed);
-  const objectivePassed = items.filter((item) => item.objective_pass === true).length;
+  const completed = items.filter((item) => item.completed === true);
+  const objectivePassed = completed.filter((item) => item.objective_pass === true).length;
+  const providerRequestFailures = items.filter((item) => item.provider_request_failed === true).length;
+  const invalidResponseCount = items.filter((item) => item.response_received === true && item.completed !== true && item.provider_request_failed !== true).length;
   const rubricScores = completed.map((item) => Number(item.rubric?.score) || 0);
   const areaSummary = {};
   for (const result of results) {
@@ -288,8 +315,11 @@ export function summarizeEinsteinGpuR2Provider(results, providerKey) {
     model: providerKey === "groq" ? "openai/gpt-oss-20b" : "configured Cloudflare Workers AI model",
     total: items.length,
     completed: completed.length,
+    objective_evaluated: completed.length,
     objective_passed: objectivePassed,
-    objective_rate_percent: items.length ? Math.round(objectivePassed / items.length * 1000) / 10 : 0,
+    objective_rate_percent: completed.length ? Math.round(objectivePassed / completed.length * 1000) / 10 : 0,
+    provider_request_failures: providerRequestFailures,
+    invalid_response_count: invalidResponseCount,
     average_latency_ms: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
     median_latency_ms: percentile(0.5),
     p95_latency_ms: percentile(0.95),
