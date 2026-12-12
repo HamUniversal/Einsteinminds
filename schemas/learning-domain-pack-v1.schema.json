@@ -1,0 +1,706 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://einsteinminds.com/schemas/learning-domain-pack-v1.schema.json",
+  "title": "Einstein Minds Learning Domain Pack v1",
+  "description": "Versioned contract for a governed subject-domain pack. A schema-valid draft is not automatically approved for pilot or production.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "packId",
+    "packVersion",
+    "title",
+    "description",
+    "lifecycle",
+    "domain",
+    "frameworks",
+    "competencies",
+    "contentRights",
+    "instructionalPolicy",
+    "safety",
+    "evaluation",
+    "governance"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "packId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "maxLength": 100
+    },
+    "packVersion": {
+      "$ref": "#/$defs/semver"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200
+    },
+    "lifecycle": {
+      "enum": [
+        "draft",
+        "review",
+        "pilot",
+        "production",
+        "retired"
+      ]
+    },
+    "domain": {
+      "$ref": "#/$defs/domain"
+    },
+    "frameworks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/framework"
+      },
+      "uniqueItems": true
+    },
+    "competencies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/competency"
+      }
+    },
+    "contentRights": {
+      "$ref": "#/$defs/contentRights"
+    },
+    "instructionalPolicy": {
+      "$ref": "#/$defs/instructionalPolicy"
+    },
+    "safety": {
+      "$ref": "#/$defs/safety"
+    },
+    "evaluation": {
+      "$ref": "#/$defs/evaluation"
+    },
+    "governance": {
+      "$ref": "#/$defs/governance"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "contentRights": {
+            "properties": {
+              "status": {
+                "const": "cleared"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "contentRights"
+        ]
+      },
+      "then": {
+        "properties": {
+          "contentRights": {
+            "properties": {
+              "sources": {
+                "minItems": 1,
+                "items": {
+                  "required": [
+                    "reviewedAt"
+                  ],
+                  "properties": {
+                    "reviewedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "rightsType": {
+                      "not": {
+                        "const": "pending_review"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "enum": [
+              "pilot",
+              "production"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "contentRights": {
+            "properties": {
+              "status": {
+                "const": "cleared"
+              }
+            }
+          },
+          "safety": {
+            "properties": {
+              "reviewStatus": {
+                "const": "approved"
+              },
+              "ageAppropriate": {
+                "const": true
+              }
+            }
+          },
+          "evaluation": {
+            "properties": {
+              "status": {
+                "const": "passed"
+              },
+              "caseCount": {
+                "minimum": 1
+              },
+              "lastRunAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "governance": {
+            "properties": {
+              "approvals": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "role": {
+                          "const": "domain_expert"
+                        }
+                      },
+                      "required": [
+                        "role"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "role": {
+                          "const": "learning_science"
+                        }
+                      },
+                      "required": [
+                        "role"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "role": {
+                          "const": "content_rights"
+                        }
+                      },
+                      "required": [
+                        "role"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "role": {
+                          "const": "safety_privacy"
+                        }
+                      },
+                      "required": [
+                        "role"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "production"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "governance": {
+            "properties": {
+              "approvals": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "role": {
+                          "const": "platform_architecture"
+                        }
+                      },
+                      "required": [
+                        "role"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "role": {
+                          "const": "ai_quality"
+                        }
+                      },
+                      "required": [
+                        "role"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subjectArea",
+        "contexts",
+        "languages"
+      ],
+      "properties": {
+        "subjectArea": {
+          "enum": [
+            "mathematics",
+            "physics",
+            "chemistry",
+            "biology",
+            "earth-science",
+            "computer-science",
+            "robotics-engineering",
+            "languages",
+            "history-civics",
+            "social-sciences",
+            "literature",
+            "arts-design",
+            "economics-business",
+            "health-education",
+            "law-finance",
+            "vocational",
+            "reading-literacy",
+            "interdisciplinary",
+            "unspecified"
+          ]
+        },
+        "contexts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "early_childhood",
+              "primary",
+              "middle_school",
+              "secondary",
+              "adult",
+              "higher_education",
+              "workforce",
+              "mixed"
+            ]
+          }
+        },
+        "languages": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$"
+          }
+        }
+      }
+    },
+    "framework": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frameworkId",
+        "title",
+        "version",
+        "authority",
+        "licenseStatement"
+      ],
+      "properties": {
+        "frameworkId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "authority": {
+          "enum": [
+            "official",
+            "institutional",
+            "internal"
+          ]
+        },
+        "sourceUrl": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "licenseStatement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "competency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "competencyId",
+        "title",
+        "objective",
+        "prerequisiteIds",
+        "assessmentMethods",
+        "instructionalStrategies"
+      ],
+      "properties": {
+        "competencyId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "objective": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "prerequisiteIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+          }
+        },
+        "frameworkMappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/frameworkMapping"
+          }
+        },
+        "assessmentMethods": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "instructionalStrategies": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      }
+    },
+    "frameworkMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frameworkId",
+        "frameworkVersion",
+        "competencyId",
+        "mappingConfidence"
+      ],
+      "properties": {
+        "frameworkId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "frameworkVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "competencyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "mappingConfidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unreviewed"
+          ]
+        }
+      }
+    },
+    "contentRights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "sources"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending_review",
+            "cleared",
+            "restricted",
+            "no_content"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/contentSource"
+          }
+        }
+      }
+    },
+    "contentSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceRef",
+        "rightsType"
+      ],
+      "properties": {
+        "sourceRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "rightsType": {
+          "enum": [
+            "original",
+            "public_domain",
+            "open_license",
+            "licensed",
+            "permission_granted",
+            "pending_review",
+            "not_applicable"
+          ]
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "instructionalPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policyId",
+        "version",
+        "allowedStrategies",
+        "answerPolicy"
+      ],
+      "properties": {
+        "policyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "allowedStrategies": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "answerPolicy": {
+          "enum": [
+            "adaptive",
+            "direct_answer_allowed",
+            "attempt_first"
+          ]
+        }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reviewStatus",
+        "externalResourcePolicy",
+        "ageAppropriate",
+        "prohibitedCapabilities"
+      ],
+      "properties": {
+        "reviewStatus": {
+          "enum": [
+            "not_reviewed",
+            "in_review",
+            "approved",
+            "rejected"
+          ]
+        },
+        "externalResourcePolicy": {
+          "enum": [
+            "approved_only",
+            "no_external",
+            "restricted"
+          ]
+        },
+        "ageAppropriate": {
+          "type": "boolean"
+        },
+        "prohibitedCapabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      }
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "testSuiteId",
+        "testSuiteVersion",
+        "caseCount",
+        "lastRunAt"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_run",
+            "passed",
+            "failed"
+          ]
+        },
+        "testSuiteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "testSuiteVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "caseCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastRunAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approvals"
+      ],
+      "properties": {
+        "approvals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/approval"
+          }
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "approvalRef",
+        "approvedAt"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "domain_expert",
+            "learning_science",
+            "content_rights",
+            "safety_privacy",
+            "platform_architecture",
+            "ai_quality"
+          ]
+        },
+        "approvalRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

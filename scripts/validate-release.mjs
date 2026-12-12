@@ -11,6 +11,12 @@ const required = [
   "einsteinminds-app.js",
   "ask-math-renderer.js",
   "scripts/test-ask-math-renderer.cjs",
+  "schemas/learning-domain-pack-v1.schema.json",
+  "schemas/learning-evidence-event-v1.schema.json",
+  "supabase/functions/_shared/universal-learning-contracts.mjs",
+  "scripts/test-universal-learning-contracts.mjs",
+  "docs/UNIVERSAL_LEARNING_KERNEL_CONTRACT_V1.md",
+  "docs/ADR_0001_CONTRACT_FIRST_MODULAR_LEARNING_KERNEL.md",
   "einsteinminds-resource-network.js",
   "resource-network-core.js",
   "resource-network.css",
@@ -104,7 +110,7 @@ function checkInlineScripts(file, html) {
 }
 if (root) checkInlineScripts("index.html", root);
 if (classic) checkInlineScripts("classic/index.html", classic);
-for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js"]) {
+for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs"]) {
   if (!fs.existsSync(file)) continue;
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) fail.push(`JavaScript syntax failure in ${file}: ${result.stderr || result.stdout}`);

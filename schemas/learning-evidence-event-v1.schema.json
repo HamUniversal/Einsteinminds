@@ -1,0 +1,513 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://einsteinminds.com/schemas/learning-evidence-event-v1.schema.json",
+  "title": "Einstein Minds Learning Evidence Event v1",
+  "description": "Interchange envelope for minimal, purpose-authorized learner evidence. Never place raw learner answers or direct identifiers in this event.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "eventId",
+    "eventType",
+    "learnerRef",
+    "occurredAt",
+    "domainPackRef",
+    "competencyRefs",
+    "provenance",
+    "purposeScope"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "enum": [
+        "observation",
+        "assessment",
+        "inference",
+        "attestation"
+      ]
+    },
+    "learnerRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$",
+      "description": "Opaque learner reference. Must not be an email, display name or raw authentication identifier."
+    },
+    "tenantRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sessionRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$"
+    },
+    "domainPackRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "packId",
+        "packVersion"
+      ],
+      "properties": {
+        "packId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+        },
+        "packVersion": {
+          "$ref": "#/$defs/semver"
+        }
+      }
+    },
+    "competencyRefs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "framework",
+          "frameworkVersion",
+          "competencyId"
+        ],
+        "properties": {
+          "framework": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "frameworkVersion": {
+            "$ref": "#/$defs/semver"
+          },
+          "competencyId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    "activityRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activityId",
+        "activityVersion"
+      ],
+      "properties": {
+        "activityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "activityVersion": {
+          "$ref": "#/$defs/semver"
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outcome",
+        "supportLevel",
+        "independence",
+        "independenceBasis"
+      ],
+      "properties": {
+        "responseRef": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$",
+          "description": "Optional protected-object reference; never raw answer text."
+        },
+        "outcome": {
+          "enum": [
+            "correct",
+            "partial",
+            "incorrect",
+            "unscored"
+          ]
+        },
+        "supportLevel": {
+          "enum": [
+            "none",
+            "cue",
+            "hint",
+            "scaffold",
+            "worked_example",
+            "full_solution",
+            "unknown"
+          ]
+        },
+        "independence": {
+          "enum": [
+            "independent",
+            "supported",
+            "unknown"
+          ]
+        },
+        "independenceBasis": {
+          "enum": [
+            "server_assessment_lifecycle",
+            "teacher_verified",
+            "external_assessment",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "methodId",
+        "methodVersion",
+        "assessorType",
+        "reviewStatus"
+      ],
+      "properties": {
+        "methodId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "methodVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "assessorType": {
+          "enum": [
+            "automated_rule",
+            "tutor_assisted",
+            "teacher",
+            "external_assessor"
+          ]
+        },
+        "reviewStatus": {
+          "enum": [
+            "automatic",
+            "human_reviewed",
+            "pending"
+          ]
+        }
+      }
+    },
+    "inference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithmId",
+        "algorithmVersion",
+        "estimatedState",
+        "confidence",
+        "evidenceEventRefs"
+      ],
+      "properties": {
+        "algorithmId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "algorithmVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "estimatedState": {
+          "enum": [
+            "unassessed",
+            "emerging",
+            "developing",
+            "secure",
+            "unknown"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "not_calibrated"
+          ]
+        },
+        "evidenceEventRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$"
+          }
+        }
+      }
+    },
+    "attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuerRef",
+        "criteriaRef",
+        "status"
+      ],
+      "properties": {
+        "issuerRef": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$"
+        },
+        "credentialRef": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$"
+        },
+        "criteriaRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "status": {
+          "enum": [
+            "issued",
+            "revoked",
+            "pending_verification"
+          ]
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "policyVersion",
+        "domainPackVersion"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "tutor",
+            "teacher",
+            "lms",
+            "assessment",
+            "partner",
+            "learner"
+          ]
+        },
+        "policyVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "domainPackVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "correlationRef": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$"
+        }
+      }
+    },
+    "purposeScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "purposeId",
+        "decisionRef",
+        "policyVersion"
+      ],
+      "properties": {
+        "purposeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "decisionRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Opaque reference to the applicable server-side consent/authority decision.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$"
+        },
+        "policyVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "authorityRef": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "enum": [
+              "observation",
+              "assessment"
+            ]
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "required": [
+          "observation"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "assessment"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "required": [
+          "assessment"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "assessment"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "inference"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "required": [
+          "inference"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "inference"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "attestation"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "required": [
+          "attestation"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "attestation"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "enum": [
+              "observation",
+              "assessment"
+            ]
+          },
+          "observation": {
+            "properties": {
+              "independence": {
+                "const": "independent"
+              }
+            },
+            "required": [
+              "independence"
+            ]
+          }
+        },
+        "required": [
+          "eventType",
+          "observation"
+        ]
+      },
+      "then": {
+        "properties": {
+          "observation": {
+            "properties": {
+              "supportLevel": {
+                "const": "none"
+              },
+              "independenceBasis": {
+                "enum": [
+                  "server_assessment_lifecycle",
+                  "teacher_verified",
+                  "external_assessment"
+                ]
+              }
+            },
+            "required": [
+              "supportLevel",
+              "independenceBasis"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "enum": [
+              "observation",
+              "assessment"
+            ]
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {},
+      "else": {
+        "not": {
+          "required": [
+            "observation"
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    }
+  }
+}
