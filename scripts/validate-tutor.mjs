@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
+import { hasConsistentSubtractionDirection } from "../supabase/functions/_shared/math-integrity.mjs";
 
 const source = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
 const required = [
@@ -385,3 +386,13 @@ assert.ok(source.includes('const hasLearnerFacingTutorText=(candidate:string)=>m
 assert.ok(source.includes('if(mode==="teach" && !hasLearnerFacingTutorText(rawReply))'), "State-only Tutor completions must trigger alternate-model recovery.");
 assert.ok(source.includes('if(hasLearnerFacingTutorText(fallbackCompletion.reply))'), "A fallback must contain visible learner-facing text to count as success.");
 assert.ok(source.includes('if(!rawReply || (mode==="teach" && !hasLearnerFacingTutorText(rawReply)))'), "The final response gate must reject marker-only output.");
+
+
+// Deterministic subtraction-direction integrity: reject reversed operand wording and preserve valid order.
+assert.equal(hasConsistentSubtractionDirection("Calculate 31/40 - 1/6.", "Subtracting 31/40 from 1/6 gives 73/120."), false, "A reversed natural-language subtraction statement must be rejected.");
+assert.equal(hasConsistentSubtractionDirection("Subtract 1/6 from 31/40.", "Subtracting 1/6 from 31/40 gives 73/120."), true, "Natural-language subtraction order must be preserved.");
+assert.equal(hasConsistentSubtractionDirection("What is 31/40 − 1/6?", "31/40 - 1/6 = 73/120."), true, "A correctly ordered symbolic subtraction must pass.");
+assert.equal(hasConsistentSubtractionDirection("What is \\frac{31}{40} - \\frac{1}{6}?", "Subtracting \\frac{31}{40} from \\frac{1}{6} gives 73/120."), false, "LaTeX fraction operands must also be checked.");
+assert.equal(hasConsistentSubtractionDirection("What is 31/40 - 1/6?", "The answer is 73/120.", ["Find the difference of 31/40 and 1/6."]), true, "A reply without an explicit subtraction restatement must not be falsely rejected.");
+assert.equal(hasConsistentSubtractionDirection("My answer is 73/120.", "Subtracting 31/40 from 1/6 gives 73/120.", ["What is 31/40 - 1/6?"]), false, "The validator must use the latest available learner task context when the current message is only an answer.");
+console.log("Tutor subtraction-direction integrity fixtures passed.");
