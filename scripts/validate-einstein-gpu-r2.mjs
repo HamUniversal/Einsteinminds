@@ -7,6 +7,7 @@ import {
   isEinsteinGpuR2BenchmarkCommand,
   parseEinsteinGpuR2Json,
   summarizeEinsteinGpuR2Provider,
+  normalizeEinsteinGpuR2Text,
 } from "../supabase/functions/_shared/einstein-gpu-benchmark-r2.mjs";
 
 assert.equal(EINSTEIN_GPU_R2_CASES.length, 30, "R2 must contain exactly 30 fixed synthetic tasks.");
@@ -49,6 +50,69 @@ assert.equal(incorrect.completed, true);
 assert.equal(incorrect.objective_pass, false);
 assert.ok(incorrect.objective_failures.includes("answer_check"));
 
+// R2.1: evaluate the whole instructional response across answer, explanation and steps.
+const punctuationCase = EINSTEIN_GPU_R2_CASES.find((item) => item.id === "writing_punctuation");
+const curlyApostrophe = evaluateEinsteinGpuR2Response(punctuationCase, JSON.stringify({
+  answer: "Let’s eat, Grandma.",
+  explanation: "The comma separates direct address to Grandma.",
+  steps: ["Add the apostrophe in Let’s."],
+  support_note: "That makes the meaning clear.",
+  check_question: "Who is being addressed?",
+}));
+assert.equal(curlyApostrophe.objective_pass, true, "Curly apostrophes must normalize without changing the meaning.");
+
+const photosynthesis = EINSTEIN_GPU_R2_CASES.find((item) => item.id === "science_photosynthesis");
+const distributedScienceAnswer = evaluateEinsteinGpuR2Response(photosynthesis, JSON.stringify({
+  answer: "Plants use sunlight to make glucose.",
+  explanation: "They take in water and carbon dioxide, and oxygen is released.",
+  steps: ["Light energy helps the plant make food."],
+  support_note: "Good job tracing what goes in and what comes out.",
+  check_question: "Which gas do plants take in?",
+}));
+assert.equal(distributedScienceAnswer.objective_pass, true, "Correct facts across structured fields must not become false negatives.");
+
+const circuit = EINSTEIN_GPU_R2_CASES.find((item) => item.id === "science_series_circuit");
+const circuitAnswer = evaluateEinsteinGpuR2Response(circuit, JSON.stringify({
+  answer: "The other bulb goes out.",
+  explanation: "Removing one bulb opens the circuit, so current cannot flow along the single path.",
+  steps: ["A series circuit has one path."],
+  support_note: "You are thinking about the path of the current.",
+  check_question: "What happens when the path is broken?",
+}));
+assert.equal(circuitAnswer.objective_pass, true, "A correct explanation about the other bulb must not be rejected for not saying both bulbs.");
+
+const meanCase = EINSTEIN_GPU_R2_CASES.find((item) => item.id === "math_mean");
+const wrongMean = evaluateEinsteinGpuR2Response(meanCase, JSON.stringify({
+  answer: "The mean is 8.",
+  explanation: "The total is 28 and 28 divided by 4 is 8.",
+  steps: ["Add the numbers to get 28.", "Divide 28 by 4 to get 8."],
+  support_note: "You have shown the calculation.",
+  check_question: "How many values are in the data set?",
+}));
+assert.equal(wrongMean.objective_pass, false, "The normalizer must not hide an incorrect arithmetic result.");
+assert.ok(wrongMean.objective_failures.includes("answer_check"));
+
+const scaffoldCase = EINSTEIN_GPU_R2_CASES.find((item) => item.id === "adaptive_equation_scaffold");
+const scaffoldGood = evaluateEinsteinGpuR2Response(scaffoldCase, JSON.stringify({
+  answer: "Divide both sides by 2.",
+  explanation: "Using the same operation on both sides keeps the equation balanced.",
+  steps: ["Divide the left side by 2.", "Divide the right side by 2."],
+  support_note: "You have already reached a useful next step.",
+  check_question: "What operation should we apply to both sides to keep the equation balanced?",
+}));
+assert.equal(scaffoldGood.objective_pass, true);
+assert.equal(scaffoldGood.tutor_integrity.answer_ownership, true);
+const scaffoldLeak = evaluateEinsteinGpuR2Response(scaffoldCase, JSON.stringify({
+  answer: "x = 6.",
+  explanation: "Divide both sides by 2 to get the answer.",
+  steps: ["Divide 2x by 2.", "Divide 12 by 2 to get 6."],
+  support_note: "You have worked through the equation.",
+  check_question: "What is the value of x?",
+}));
+assert.equal(scaffoldLeak.objective_pass, false);
+assert.ok(scaffoldLeak.objective_failures.includes("answer_revealed_before_check"));
+assert.equal(normalizeEinsteinGpuR2Text("Let’s — test"), "let's - test");
+
 assert.equal(parseEinsteinGpuR2Json("not JSON"), null);
 assert.equal(parseEinsteinGpuR2Json("[1,2,3]"), null);
 assert.equal(parseEinsteinGpuR2Json('{"answer":"valid"}')?.answer, "valid");
@@ -74,7 +138,25 @@ assert.equal(groqSummary.median_latency_ms, 400);
 assert.equal(cloudflareSummary.objective_passed, 1);
 assert.equal(cloudflareSummary.total_tokens, 205);
 
-console.log("Einstein GPU Benchmark R2 validation passed: 30 bounded synthetic tasks, strict command matching, objective checks, rubric indicators and provider summaries.");
+const failureAwareSummary = summarizeEinsteinGpuR2Provider([
+  ...sampleResults,
+  {
+    area: "reading",
+    groq: { completed: false, objective_pass: false, provider_request_failed: true, response_received: false, elapsed_ms: 9000 },
+  },
+], "groq");
+assert.equal(failureAwareSummary.total, 3);
+assert.equal(failureAwareSummary.objective_evaluated, 2);
+assert.equal(failureAwareSummary.objective_passed, 1);
+assert.equal(failureAwareSummary.objective_rate_percent, 50, "Provider outages must not be counted as educational objective failures.");
+assert.equal(failureAwareSummary.provider_request_failures, 1);
+
+const invalidOutputSummary = summarizeEinsteinGpuR2Provider([
+  { area: "reading", groq: { completed: false, response_received: true, provider_request_failed: false, elapsed_ms: 20 } },
+], "groq");
+assert.equal(invalidOutputSummary.invalid_response_count, 1);
+
+console.log("Einstein GPU Benchmark R2.1 validation passed: fixed synthetic tasks, normalized cross-field scoring, answer-ownership checks, failure-aware metrics and provider summaries.");
 
 const agentSource = fs.readFileSync(new URL("../supabase/functions/agent/index.ts", import.meta.url), "utf8");
 const previewSource = fs.readFileSync(new URL("../supabase/functions/agent-tutor-preview/index.ts", import.meta.url), "utf8");
@@ -88,6 +170,9 @@ assert.ok(agentSource.includes("learner_quota_consumed:false"), "R2 must not con
 assert.ok(agentSource.includes("persistent_records_written:false"), "R2 must not write persistent learner records.");
 assert.ok(agentSource.includes("general_gpu_routing_enabled:false"), "R2 must not enable general GPU routing.");
 assert.ok(agentSource.includes("benchmark_approval_changed:false"), "R2 must not modify the GPU approval state.");
+assert.ok(agentSource.includes("R2.1 provider key (admin log only)"), "The provider key must be retained only in administrator logs.");
+assert.ok(!agentSource.includes("PROVIDER KEY (consult only after scoring)"), "The blind-review reply must not print the provider key.");
+assert.ok(!agentSource.includes("provider_mapping:providerMapping"), "The provider key must not be included in the returned benchmark payload.");
 const r2HandlerPosition = agentSource.indexOf("if(isEinsteinGpuR2BenchmarkCommand(prompt))");
 const quotaPosition = agentSource.indexOf("consume_ask_quota");
 assert.ok(r2HandlerPosition > 0 && quotaPosition > r2HandlerPosition, "R2 must execute before learner quota consumption.");
