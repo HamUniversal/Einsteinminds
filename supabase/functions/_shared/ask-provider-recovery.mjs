@@ -36,7 +36,7 @@ function isClearlyPresentedAsAnError(sentence) {
  */
 export function validateSimpleIntegerArithmetic(content) {
   if (typeof content !== "string") return { valid: true, checked: 0, reason: "no_text" };
-  const equality = /(?<![\w.])(-?\d{1,9})\s*([+−\-*×])\s*(-?\d{1,9})\s*=\s*(-?\d{1,12})(?![\w.])/g;
+  const equality = /(?<![\w.])(-?\d{1,9})\s*([+−\-*×])\s*(-?\d{1,9})\s*=\s*(-?\d{1,12})(?![\w]|\.\d)/g;
   let checked = 0;
   for (const match of content.matchAll(equality)) {
     const before = content.slice(Math.max(0, match.index - 140), match.index);
@@ -70,7 +70,7 @@ export function validateSimpleIntegerArithmetic(content) {
  */
 export function validateFractionEquivalences(content) {
   if (typeof content !== "string") return { valid: true, checked: 0, reason: "no_text" };
-  const equality = /(?<![\w.])(\d{1,9})\s*\/\s*(\d{1,9})\s*=\s*(\d{1,9})\s*\/\s*(\d{1,9})(?![\w.])/g;
+  const equality = /(?<![\w.])(\d{1,9})\s*\/\s*(\d{1,9})\s*=\s*(\d{1,9})\s*\/\s*(\d{1,9})(?![\w]|\.\d)/g;
   let checked = 0;
   for (const match of content.matchAll(equality)) {
     const before = content.slice(Math.max(0, match.index - 140), match.index);
