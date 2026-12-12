@@ -14,6 +14,15 @@
   // R2.1 intentionally omits a single-provider label so blind A/B identities
   // stay hidden. Accept only the exact server-attested, administrator-only,
   // synthetic, non-quota, non-persistent benchmark envelope.
+  window.__EM_IS_GPU_R2_COMMAND__ = function (value) {
+    const normalized = String(value || "").trim().toUpperCase();
+    const command = "RUN EINSTEIN GPU COMPARATIVE BENCHMARK R2";
+    if (normalized === command) return true;
+    const marker = "USER REQUEST:";
+    const markerIndex = normalized.lastIndexOf(marker);
+    return markerIndex >= 0 && normalized.slice(markerIndex + marker.length).trim() === command;
+  };
+
   window.__EM_IS_SAFE_GPU_BENCHMARK_RESPONSE__ = function (data) {
     const benchmark = data && data.gpu_benchmark;
     const safeguards = benchmark && benchmark.safeguards;
