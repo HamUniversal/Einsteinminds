@@ -95,3 +95,24 @@ The report includes per-provider objective pass counts, completion, mean/median/
 **Cost guard:** R2 makes 30 Cloudflare inference requests in one execution. Verify the Cloudflare account is actually on Workers Free and check current neuron usage before running. The code can validate only the operator's free-plan attestation; it cannot independently read the account billing plan or reserve a neuron budget. If the Cloudflare Free daily allocation is exhausted, requests may fail; a Paid account can incur charges above its included daily allocation. Do not run R2 on a Paid account or change/upgrade a plan for this test.
 
 CI validates the fixed task count, strict command matching, objective evaluators, rubric calculations, provider summaries, administrator gating and production/preview Agent byte parity. CI makes no live provider requests.
+
+
+## Comparative benchmark R2.1 corrective update (2026-12-12)
+
+R2.1 preserves the same 30-task, paired Groq-versus-Cloudflare structure and administrator-only command. It corrects evaluation/reporting defects identified when reviewing the first R2 output:
+
+- Objective answer patterns are evaluated across the structured instructional content (answer, explanation and steps), so a correct fact is not marked wrong solely because it appears in a different response field. Exact task-specific answer patterns remain in force; for example, the mean task still requires 7, so a response that computes 8 is a genuine failure.
+- Text matching normalizes Unicode punctuation (including curly apostrophes), dash variants, compatibility characters and repeated whitespace without stripping meaningful accents from languages.
+- The series-circuit item accepts a correct statement that the *other* bulb goes out; it does not require the inaccurate or irrelevant phrase "both bulbs".
+- The equation-scaffold item now explicitly tests answer ownership. It asks the model to teach the next operation without calculating or disclosing x, and flags the response if the target result is revealed before the check question.
+- Provider request failures and invalid structured outputs are reported separately. Objective pass percentages use only successfully parsed responses that were actually evaluated; a timeout or provider HTTP failure is not counted as an educationally incorrect answer. Latency statistics still include attempted calls where a duration is available.
+- The A/B provider mapping, provider-labelled raw results, model identity and provider-level aggregate metrics are removed from the returned benchmark payload and blind-review text. The mapping and aggregate metrics are retained only in administrator Edge Function logs under the run ID, so the reviewer can score candidates before provider identity or comparative totals are consulted.
+- The report labels the build R2.1 and retains explicit safeguards: administrator-only access, synthetic prompts, no learner data, no learner-quota consumption, no persistent learner records, no general GPU routing, and no change to the benchmark-approval flag.
+
+One R2 task prompt (the equation-scaffold task) is deliberately tightened to test an unanswered next step rather than a revealed final answer. Therefore R2.1 should be treated as the corrected evaluation baseline, not as a directly comparable rerun of the original R2 scores. The benchmark still requires human review of accuracy, teaching quality, adaptivity, age appropriateness and next-step usefulness. Automated checks remain screening signals, not approval.
+
+The command remains:
+
+`RUN EINSTEIN GPU COMPARATIVE BENCHMARK R2`
+
+No provider secret, learner routing flag, general benchmark approval flag, or billing setting is changed by R2.1.
