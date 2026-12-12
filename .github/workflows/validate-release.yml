@@ -65,6 +65,8 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/tutor-interaction.mjs
       - name: Type-check isolated Einstein GPU inference adapter
         run: deno check --no-config supabase/functions/_shared/einstein-gpu.mjs
+      - name: Type-check Einstein GPU comparative benchmark R2 helper
+        run: deno check --no-config supabase/functions/_shared/einstein-gpu-benchmark-r2.mjs
       - name: Test explicit-emotion Tutor response guard
         run: deno test --no-check supabase/functions/_shared/tutor-interaction.test.ts
       - name: Type-check Ask Einstein agent Edge Function and assessment lifecycle
@@ -83,6 +85,8 @@ jobs:
         run: node scripts/validate-tutor.mjs
       - name: Validate zero-cost Einstein GPU routing guards and request construction
         run: node scripts/validate-einstein-gpu.mjs
+      - name: Validate paired Einstein GPU comparative benchmark R2
+        run: node scripts/validate-einstein-gpu-r2.mjs
       - name: Validate R42 evidence, mastery and review projections
         run: node scripts/validate-learning-record.mjs
       - name: Install PostgreSQL client for isolated schema tests
