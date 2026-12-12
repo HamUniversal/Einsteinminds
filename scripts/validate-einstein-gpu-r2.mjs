@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import {
   EINSTEIN_GPU_R2_CASES,
@@ -74,3 +75,16 @@ assert.equal(cloudflareSummary.objective_passed, 1);
 assert.equal(cloudflareSummary.total_tokens, 205);
 
 console.log("Einstein GPU Benchmark R2 validation passed: 30 bounded synthetic tasks, strict command matching, objective checks, rubric indicators and provider summaries.");
+
+const agentSource = fs.readFileSync(new URL("../supabase/functions/agent/index.ts", import.meta.url), "utf8");
+const previewSource = fs.readFileSync(new URL("../supabase/functions/agent-tutor-preview/index.ts", import.meta.url), "utf8");
+assert.equal(previewSource, agentSource, "Production and preview Agent Edge Functions must stay byte-identical.");
+assert.ok(agentSource.includes("isEinsteinGpuR2BenchmarkCommand(prompt)"), "R2 command must be routed in the Agent.");
+assert.ok(agentSource.includes("GPU_R2_ADMIN_REQUIRED"), "R2 must enforce trusted administrator authorization.");
+assert.ok(agentSource.includes("GPU_R2_CONFIG_INVALID"), "R2 must enforce the Cloudflare Free-plan configuration guard.");
+assert.ok(agentSource.includes("GPU_R2_GROQ_ENDPOINT_INVALID"), "R2 must only label the verified Groq endpoint as Groq.");
+assert.ok(agentSource.includes("learner_quota_consumed:false"), "R2 must not consume learner quota.");
+assert.ok(agentSource.includes("persistent_records_written:false"), "R2 must not write persistent learner records.");
+assert.ok(agentSource.includes("general_gpu_routing_enabled:false"), "R2 must not enable general GPU routing.");
+assert.ok(agentSource.includes("benchmark_approval_changed:false"), "R2 must not modify the GPU approval state.");
+console.log("Einstein GPU Benchmark R2 Agent isolation and production/preview parity checks passed.");
