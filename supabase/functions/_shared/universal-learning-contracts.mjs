@@ -198,8 +198,11 @@ export function validateDomainPack(pack) {
   const rights = pack.contentRights;
   if (!isRecord(rights) || !["pending_review", "cleared", "restricted", "no_content"].includes(rights.status)) {
     add(errors, "$.contentRights", "invalid_content_rights", "A content-rights status is required.");
-  } else if (!Array.isArray(rights.sources)) {
+  } else {
+    checkAllowedKeys(rights, "$.contentRights", ["status","sources"], errors);
+    if (!Array.isArray(rights.sources)) {
     add(errors, "$.contentRights.sources", "array_required", "contentRights.sources must be an array.");
+    }
   }
   for (const [i, source] of (rights?.sources || []).entries()) {
     const path = "$.contentRights.sources[" + i + "]";
@@ -214,6 +217,7 @@ export function validateDomainPack(pack) {
   const policy = pack.instructionalPolicy;
   if (!isRecord(policy)) add(errors, "$.instructionalPolicy", "object_required", "A versioned instructional policy is required.");
   else {
+    checkAllowedKeys(policy, "$.instructionalPolicy", ["policyId","version","allowedStrategies","answerPolicy"], errors);
     requireString(policy.policyId, "$.instructionalPolicy.policyId", errors, { max: 120 });
     checkVersion(policy.version, "$.instructionalPolicy.version", errors);
     if (!Array.isArray(policy.allowedStrategies) || policy.allowedStrategies.length === 0) add(errors, "$.instructionalPolicy.allowedStrategies", "strategy_required", "At least one allowed strategy is required.");
@@ -223,6 +227,7 @@ export function validateDomainPack(pack) {
   const safety = pack.safety;
   if (!isRecord(safety)) add(errors, "$.safety", "object_required", "A domain safety profile is required.");
   else {
+    checkAllowedKeys(safety, "$.safety", ["reviewStatus","externalResourcePolicy","ageAppropriate","prohibitedCapabilities"], errors);
     if (!["not_reviewed", "in_review", "approved", "rejected"].includes(safety.reviewStatus)) add(errors, "$.safety.reviewStatus", "invalid_safety_status", "A safety review state is required.");
     if (!["approved_only", "no_external", "restricted"].includes(safety.externalResourcePolicy)) add(errors, "$.safety.externalResourcePolicy", "invalid_external_policy", "External-resource policy must be explicit.");
     if (typeof safety.ageAppropriate !== "boolean") add(errors, "$.safety.ageAppropriate", "boolean_required", "ageAppropriate must be an explicit review result.");
@@ -232,6 +237,7 @@ export function validateDomainPack(pack) {
   const evaluation = pack.evaluation;
   if (!isRecord(evaluation)) add(errors, "$.evaluation", "object_required", "A versioned evaluation record is required.");
   else {
+    checkAllowedKeys(evaluation, "$.evaluation", ["status","testSuiteId","testSuiteVersion","caseCount","lastRunAt"], errors);
     if (!["not_run", "passed", "failed"].includes(evaluation.status)) add(errors, "$.evaluation.status", "invalid_evaluation_status", "Evaluation status must be explicit.");
     requireString(evaluation.testSuiteId, "$.evaluation.testSuiteId", errors, { max: 120 });
     checkVersion(evaluation.testSuiteVersion, "$.evaluation.testSuiteVersion", errors);
@@ -241,9 +247,11 @@ export function validateDomainPack(pack) {
 
   const governance = pack.governance;
   if (!isRecord(governance) || !Array.isArray(governance.approvals)) add(errors, "$.governance.approvals", "approvals_required", "A governance approval list is required.");
+  else checkAllowedKeys(governance, "$.governance", ["approvals"], errors);
   for (const [i, approval] of (governance?.approvals || []).entries()) {
     const path = "$.governance.approvals[" + i + "]";
     if (!isRecord(approval)) { add(errors, path, "object_required", "An approval record is required."); continue; }
+    checkAllowedKeys(approval, path, ["role","approvalRef","approvedAt"], errors);
     if (!APPROVAL_ROLES.has(approval.role)) add(errors, path + ".role", "invalid_approval_role", "Approval role is not recognized.");
     requireString(approval.approvalRef, path + ".approvalRef", errors, { max: 160 });
     if (!isDateTime(approval.approvedAt)) add(errors, path + ".approvedAt", "invalid_datetime", "Approvals require a timestamp.");
@@ -279,6 +287,15 @@ export function validateLearningEvidenceEvent(event) {
   if (event.tenantRef != null) checkRef(event.tenantRef, "$.tenantRef", errors);
   if (!isDateTime(event.occurredAt)) add(errors, "$.occurredAt", "invalid_datetime", "occurredAt must be an ISO date-time.");
   if (event.sessionRef != null) checkRef(event.sessionRef, "$.sessionRef", errors);
+
+  if (event.activityRef != null) {
+    if (!isRecord(event.activityRef)) add(errors, "$.activityRef", "object_required", "activityRef must be an object.");
+    else {
+      checkAllowedKeys(event.activityRef, "$.activityRef", ["activityId","activityVersion"], errors);
+      requireString(event.activityRef.activityId, "$.activityRef.activityId", errors, { max: 160 });
+      checkVersion(event.activityRef.activityVersion, "$.activityRef.activityVersion", errors);
+    }
+  }
 
   const packRef = event.domainPackRef;
   if (!isRecord(packRef) || !SLUG.test(packRef.packId || "")) add(errors, "$.domainPackRef", "invalid_domain_pack_ref", "A stable domain-pack ID is required.");
