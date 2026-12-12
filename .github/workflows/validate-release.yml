@@ -51,6 +51,9 @@ jobs:
           node --check scripts/evaluate-ask-einstein-r4.mjs
           node --check scripts/test-ask-einstein-r4.mjs
           node scripts/test-ask-einstein-r4.mjs
+          node --check scripts/run-ask-einstein-r4-staging.mjs
+          node --check scripts/test-ask-einstein-r4-runner.mjs
+          node scripts/test-ask-einstein-r4-runner.mjs
       - name: Install and verify node-forge security dependency
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
@@ -71,6 +74,10 @@ jobs:
         run: deno check --no-config supabase/functions/learning-record-consent/index.ts
       - name: Check trusted Agent admin authorization helper
         run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
+      - name: Type-check isolated R4.1 staging candidate and runner
+        run: |
+          deno check --no-config supabase/functions/agent-r4-evaluation-candidate/index.ts
+          deno check --no-config supabase/functions/r4-evaluation-runner/index.ts
       - name: Type-check explicit-emotion Tutor response guard
         run: deno check --no-config supabase/functions/_shared/tutor-interaction.mjs
       - name: Type-check isolated Einstein GPU inference adapter
