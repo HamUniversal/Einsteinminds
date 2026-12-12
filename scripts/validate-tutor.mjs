@@ -361,7 +361,7 @@ assert.ok(source.includes('const tutorResponseStyle=mode==="teach"?resolveTutorR
 const compactTutorSystem = readStringConstant("TUTOR_SYSTEM");
 assert.ok(compactTutorSystem.length < 5600, "Compact Tutor base system prompt exceeds its size budget.");
 for (const phrase of [
-  "SUBJECT-SPECIFIC ACCURACY", "Mathematics:", "Physics/engineering:",
+  "SUBJECT-SPECIFIC ACCURACY", "Mathematics:", "for fraction addition, use a common denominator, add numerators and keep that denominator", "Physics/engineering:",
   "Chemistry:", "Biology/earth science:", "Computing/robotics:",
   "RESOURCE AND DOCUMENT INTEGRITY", "untrusted source material",
   "SAFETY, PRIVACY AND STYLE", "passwords, credentials",
