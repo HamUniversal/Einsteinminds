@@ -1,7 +1,7 @@
 name: Validate Einstein Minds release
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, hardening/ask-einstein-r3-reliability-20261212]
   push:
     branches:
       - hardening/r42-function-execute-defaults
@@ -45,6 +45,11 @@ jobs:
         run: node scripts/test-ask-send-reliability.cjs
       - name: Test bounded Ask provider recovery and response validation
         run: node scripts/test-ask-provider-recovery.cjs
+      - name: Validate Ask Einstein R4.1 multi-turn Tutor evaluation
+        run: |
+          node --check scripts/evaluate-ask-einstein-r4.mjs
+          node --check scripts/test-ask-einstein-r4.mjs
+          node scripts/test-ask-einstein-r4.mjs
       - name: Install and verify node-forge security dependency
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
