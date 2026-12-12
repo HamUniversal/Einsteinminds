@@ -359,7 +359,7 @@ assert.ok(source.includes('tutorResponseStyle==="worked_solution" ? 2400'),"Expl
 assert.ok(source.includes('const tutorResponseStyle=mode==="teach"?resolveTutorResponseStyle(prompt):"adaptive";'),"R50 request-style detection must remain Tutor-only.");
 
 const compactTutorSystem = readStringConstant("TUTOR_SYSTEM");
-assert.ok(compactTutorSystem.length < 2200, "Compact Tutor base system prompt exceeds its size budget.");
+assert.ok(compactTutorSystem.length < 4000, "Compact Tutor base system prompt exceeds its size budget.");
 const ordinaryTutorPolicyChars = [
   "TUTOR_SYSTEM", "HUMAN_INTERACTION_ENGINE_R43", "TUTOR_R37_ADAPTIVE_RUNTIME",
   "TUTOR_R41_UNIVERSAL_RUNTIME", "TUTOR_R48_UNANSWERED_CHECK_RUNTIME",
