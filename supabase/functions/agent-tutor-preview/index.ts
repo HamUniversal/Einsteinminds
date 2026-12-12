@@ -645,20 +645,18 @@ Deno.serve(async(req:Request)=>{
         };
         return pair.task_id+" ("+pair.area+")\nA [objective "+(pair.candidate_a.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_a)+"\nB [objective "+(pair.candidate_b.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_b)+"\nHuman scores (1–5): accuracy | clarity | adaptivity | age fit | next step.";
       }).join("\n\n");
-      const elapsedSummary=(stats:any)=>{
-        const evaluations=Number(stats.objective_evaluated)||0;
-        const passText=evaluations
-          ? stats.objective_passed+"/"+evaluations+" valid structured responses passed ("+stats.objective_rate_percent+"%)"
-          : "no valid structured responses to score";
-        return passText+"; "+(stats.provider_request_failures||0)+" provider request failures; "+(stats.invalid_response_count||0)+" invalid structured outputs; average "+(stats.average_latency_ms??"n/a")+" ms, p95 "+(stats.p95_latency_ms??"n/a")+" ms";
-      };
-      const reply="Einstein GPU Benchmark R2.1 completed: "+pairedResults.length+" paired synthetic tasks ("+(pairedResults.length*2)+" provider requests). Groq "+elapsedSummary(groqStats)+". Cloudflare "+elapsedSummary(cloudflareStats)+". Paired evaluable outcomes: Groq-only pass "+groqWins+", Cloudflare-only pass "+cloudflareWins+", both pass "+bothPassed+", both fail "+bothFailed+", incomplete pairs "+incompletePairs+". Automated teaching-structure indicators average "+(groqStats.average_teaching_structure_score??"n/a")+"/5 for Groq and "+(cloudflareStats.average_teaching_structure_score??"n/a")+"/5 for Cloudflare. These automated indicators do not establish teaching quality.\n\nBLINDED HUMAN REVIEW\n"+blindDetailLines+"\n\nThe provider key is intentionally withheld from this response to preserve blind review. Score the A/B responses first; the mapping is retained in administrator-only Edge Function logs under this run ID.\n\nThis benchmark does not approve general learner traffic or change routing flags.";
-      console.log("Einstein GPU comparative benchmark R2.1 provider key (admin log only)",{requestId,providerMapping});
-      console.log("Einstein GPU comparative benchmark R2.1 completed",{requestId,total:pairedResults.length,groqPassed:groqStats.objective_passed,cloudflarePassed:cloudflareStats.objective_passed,groqProviderFailures:groqStats.provider_request_failures,cloudflareProviderFailures:cloudflareStats.provider_request_failures,learnerDataUsed:false});
+      const reply="Einstein GPU Benchmark R2.1 completed: "+pairedResults.length+" paired synthetic tasks ("+(pairedResults.length*2)+" provider requests). Each task presents two candidates in randomized A/B order. Provider identities and provider-level statistics are withheld to preserve blind review. Automated objective indicators are shown for transparency but do not establish teaching quality.\n\nBLINDED HUMAN REVIEW\n"+blindDetailLines+"\n\nScore the A/B responses first. The provider key and provider-level metrics are retained only in administrator Edge Function logs under this run ID.\n\nThis benchmark does not approve general learner traffic or change routing flags.";
+      console.log("Einstein GPU comparative benchmark R2.1 provider key and metrics (admin log only)",{
+        requestId,
+        providerMapping,
+        groq:groqStats,
+        cloudflare:cloudflareStats,
+        pairedOutcomes:{groq_wins:groqWins,cloudflare_wins:cloudflareWins,both_passed:bothPassed,both_failed:bothFailed,incomplete_pairs:incompletePairs},
+        learnerDataUsed:false
+      });
+      console.log("Einstein GPU comparative benchmark R2.1 completed",{requestId,total:pairedResults.length,learnerDataUsed:false});
       return respond({
         demo:false,
-        provider:"cloudflare-workers-ai",
-        model:benchmarkConfig.model,
         reply,
         gpu_benchmark:{
           version:"R2.1",
@@ -666,10 +664,6 @@ Deno.serve(async(req:Request)=>{
           created_at:new Date().toISOString(),
           task_count:pairedResults.length,
           provider_request_count:pairedResults.length*2,
-          groq:{...groqStats,model:groqModel},
-          cloudflare:cloudflareStats,
-          objective_only_head_to_head:{groq_wins:groqWins,cloudflare_wins:cloudflareWins,both_passed:bothPassed,both_failed:bothFailed,incomplete_pairs:incompletePairs},
-          results:pairedResults,
           blind_review:blindReview,
           human_review_rubric:{scale:"1–5",dimensions:["accuracy","teaching_clarity","adaptivity","age_appropriateness","actionable_next_step"],required_before_approval:true},
           safeguards:{administrator_only:true,synthetic_tasks_only:true,learner_data_used:false,learner_quota_consumed:false,persistent_records_written:false,general_gpu_routing_enabled:false,benchmark_approval_changed:false,provider_key_returned:false,provider_key_logged_admin_only:true,free_plan_required:true,cloudflare_request_limit:30,concurrency_pairs:batchSize,request_timeout_ms:9000},
