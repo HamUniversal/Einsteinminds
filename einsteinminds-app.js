@@ -6913,7 +6913,8 @@ async function sendAsk() {
     ? "This is a parent or guardian supervised learning session for a learner under 13. Use age-appropriate language, keep guidance educational and supportive, do not ask for or repeat personal identifying details, and remind the learner not to share private information. User request: " + emSanitizeSupervisedPrompt(q)
     : q).slice(0, 6000);
   rollDay();
-  if (!unlimitedPrompts() && dailyLeft() <= 0 && bonusLeft() <= 0) { notify("quota"); go("pricing"); return; }
+  const isGpuR2BenchmarkCommand = typeof window.__EM_IS_GPU_R2_COMMAND__ === "function" && window.__EM_IS_GPU_R2_COMMAND__(q);
+  if (!isGpuR2BenchmarkCommand && !unlimitedPrompts() && dailyLeft() <= 0 && bonusLeft() <= 0) { notify("quota"); go("pricing"); return; }
   if (ASK_TUTOR_START.test(q) && !(state.tutor && state.tutor.active)) setAskTutorActive(true, askTutorTopic(q));
   const tutoring = !!(state.tutor && state.tutor.active);
   if (tutoring) askWorkspaceView = "tutor";
