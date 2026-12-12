@@ -112,7 +112,7 @@ export R4_STAGING_ADMIN_ACCESS_TOKEN="YOUR_CURRENT_STAGING_ADMIN_SESSION_ACCESS_
 node scripts/run-ask-einstein-r4-staging.mjs
 ~~~
 
-An optional smoke test can use --scenario-ids=direct-answer-no-coercion,complete-worked-solution. The default command runs all 26 scenarios (30 turns) against the current staging provider configuration. Each call uses the existing staged provider route; it does not switch providers or modify GPU pilot settings.
+An optional smoke test can use --scenario-ids=direct-answer-no-coercion,complete-worked-solution. The local launcher partitions the 26 scenarios into batches of at most six, preserving each scenario's multi-turn sequence, then aggregates all 30 turns against the current staging provider configuration. Each call uses the existing staged provider route; it does not switch providers or modify GPU pilot settings.
 
 Four local files are written under r4-staging-results/ with owner-only permissions:
 
