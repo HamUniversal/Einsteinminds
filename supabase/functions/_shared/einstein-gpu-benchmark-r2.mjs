@@ -77,7 +77,7 @@ export const EINSTEIN_GPU_R2_CASES = Object.freeze([
     id: "science_series_circuit", area: "science", maxTokens: 250, stepsMin: 1,
     prompt: "A simple series circuit has two working bulbs. One bulb is removed, opening the circuit. What happens to the other bulb, and why? " + common,
     answerPatterns: ["other|remaining|second", "go(?:es)? out|stop shining|turns? off|no longer lights"],
-    explanationPatterns: ["one path|single path", "open circuit|broken circuit"]
+    explanationPatterns: ["one path|single path", "open(?:s)? the circuit|open circuit|broken circuit"]
   },
   {
     id: "science_gas_particles", area: "science", maxTokens: 250, stepsMin: 1,
