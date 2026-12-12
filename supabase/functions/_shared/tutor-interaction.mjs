@@ -112,11 +112,18 @@ export function resolveTutorResponseStyle(prompt) {
  * Uses explicit current-turn feedback first, then a bounded prior Tutor outcome.
  * It never writes learner state or claims mastery.
  */
+/**
+ * @param {string} prompt
+ * @param {Record<string, unknown> | null} [state=null]
+ * @param {string} [requestedStyle]
+ */
 export function resolveTutorAdaptivePlan(prompt, state = null, requestedStyle) {
   const input = typeof prompt === "string" ? prompt.normalize("NFKC").slice(-6000).toLowerCase() : "";
   const validStyles = new Set(["adaptive", "direct_answer", "worked_solution", "guided_practice"]);
-  const style = validStyles.has(requestedStyle) ? requestedStyle : resolveTutorResponseStyle(prompt);
-  const record = state && typeof state === "object" && !Array.isArray(state) ? state : {};
+  const style = typeof requestedStyle === "string" && validStyles.has(requestedStyle) ? requestedStyle : resolveTutorResponseStyle(prompt);
+  const record = /** @type {Record<string, unknown>} */ (
+    state && typeof state === "object" && !Array.isArray(state) ? state : {}
+  );
   const allowedChecks = new Set(["not_assessed", "correct", "partial", "incorrect", "retry"]);
   const rawCheck = typeof record.lastCheck === "string" ? record.lastCheck.toLowerCase().trim() : "";
   const previousCheck = allowedChecks.has(rawCheck) ? rawCheck : "not_assessed";
