@@ -89,6 +89,52 @@
     {
       "if": {
         "properties": {
+          "contentRights": {
+            "properties": {
+              "status": {
+                "const": "cleared"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "contentRights"
+        ]
+      },
+      "then": {
+        "properties": {
+          "contentRights": {
+            "properties": {
+              "sources": {
+                "minItems": 1,
+                "items": {
+                  "required": [
+                    "reviewedAt"
+                  ],
+                  "properties": {
+                    "reviewedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "rightsType": {
+                      "not": {
+                        "const": "pending_review"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
           "lifecycle": {
             "enum": [
               "pilot",
