@@ -261,7 +261,7 @@ export function validateDomainPack(pack) {
   }
 
   if (["pilot", "production"].includes(pack.lifecycle)) {
-    if (rights?.status !== "cleared" || !(rights.sources || []).length || (rights.sources || []).some(s => !s || s.rightsType === "pending_review" || !isDateTime(s.reviewedAt))) add(errors, "$.contentRights", "release_rights_gate", "Pilot/production packs require reviewed content rights and timestamps.");
+    if (rights?.status !== "cleared" || rightsSources.length === 0 || rightsSources.some(s => !s || s.rightsType === "pending_review" || !isDateTime(s.reviewedAt))) add(errors, "$.contentRights", "release_rights_gate", "Pilot/production packs require reviewed content rights and timestamps.");
     if (safety?.reviewStatus !== "approved" || safety?.ageAppropriate !== true) add(errors, "$.safety", "release_safety_gate", "Pilot/production packs require an approved, age-appropriate safety review.");
     if (evaluation?.status !== "passed" || !(evaluation?.caseCount > 0)) add(errors, "$.evaluation", "release_evaluation_gate", "Pilot/production packs require a passing, non-empty evaluation suite.");
     const roles = new Set(approvals.map(x => x?.role));
