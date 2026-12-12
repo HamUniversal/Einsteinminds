@@ -539,7 +539,7 @@ Deno.serve(async(req:Request)=>{
 
       const groqKey=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY")||"";
       if(!groqKey)return respond({error:"The Groq baseline key is not configured; no benchmark requests were sent.",code:"GPU_R2_GROQ_KEY_MISSING"},503,requestId);
-      let groqBase=(Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1").replace(/\\/+$/,"");
+      let groqBase=(Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1").replace(/\/+$/,"");
       try{
         const groqBaseUrl=new URL(groqBase);
         if(groqBaseUrl.protocol!=="https:"||groqBaseUrl.hostname!=="api.groq.com")return respond({error:"R2 requires the verified Groq API endpoint at api.groq.com; no benchmark requests were sent.",code:"GPU_R2_GROQ_ENDPOINT_INVALID"},409,requestId);
@@ -631,8 +631,8 @@ Deno.serve(async(req:Request)=>{
           const textValue="Answer: "+String(candidate.answer||candidate.error||"No response")+" | Explanation: "+String(candidate.explanation||"")+" | Steps: "+(candidate.steps||[]).join("; ")+" | Support: "+String(candidate.support_note||"")+" | Check: "+String(candidate.check_question||"");
           return textValue.slice(0,520);
         };
-        return pair.task_id+" ("+pair.area+")\\nA [objective "+(pair.candidate_a.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_a)+"\\nB [objective "+(pair.candidate_b.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_b)+"\\nHuman scores (1–5): accuracy | clarity | adaptivity | age fit | next step.";
-      }).join("\\n\\n");
+        return pair.task_id+" ("+pair.area+")\nA [objective "+(pair.candidate_a.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_a)+"\nB [objective "+(pair.candidate_b.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_b)+"\nHuman scores (1–5): accuracy | clarity | adaptivity | age fit | next step.";
+      }).join("\n\n");
       const providerKeyLines=providerMapping.map((entry:any)=>entry.task_id+": A="+entry.candidate_a+", B="+entry.candidate_b).join("; ");
       const reply="Einstein GPU Benchmark R2 completed: "+pairedResults.length+" paired synthetic tasks ("+(pairedResults.length*2)+" provider requests). Groq "+elapsedSummary(groqStats)+". Cloudflare "+elapsedSummary(cloudflareStats)+". Objective-only wins: Groq "+groqWins+", Cloudflare "+cloudflareWins+", ties "+objectiveTies+". Automated teaching-structure indicators average "+(groqStats.average_teaching_structure_score??"n/a")+"/5 for Groq and "+(cloudflareStats.average_teaching_structure_score??"n/a")+"/5 for Cloudflare. These automated indicators do not establish teaching quality. Review and score the blinded A/B pairs below before consulting the provider key.\n\nBLINDED HUMAN REVIEW\n"+blindDetailLines+"\n\nPROVIDER KEY (consult only after scoring): "+providerKeyLines+"\n\nThis benchmark does not approve general learner traffic or change routing flags.";
       console.log("Einstein GPU comparative benchmark R2 completed",{requestId,total:pairedResults.length,groqPassed:groqStats.objective_passed,cloudflarePassed:cloudflareStats.objective_passed,learnerDataUsed:false});
