@@ -3,7 +3,7 @@
   "packId": "math-fractions-technical-benchmark",
   "packVersion": "0.1.0",
   "title": "Mathematics Fractions — Technical Cross-Domain Benchmark",
-  "description": "A deliberately narrow, draft-only nine-competency mathematics pack used to exercise the shared learning-kernel contract across a second subject. It describes fraction concepts and candidate teaching/assessment method identifiers only. It is not a complete mathematics curriculum, grade or age placement, standards alignment, validated assessment instrument, or evidence of learner mastery.",
+  "description": "A deliberately narrow, draft-only nine-competency mathematics pack used to exercise the shared learning-kernel contract across a second subject. It describes fraction concepts and candidate teaching/assessment method identifiers only. It is not a validated assessment instrument and does not constitute a complete mathematics curriculum, grade or age placement, standards alignment, or evidence of learner mastery.",
   "lifecycle": "draft",
   "domain": {
     "subjectArea": "mathematics",
