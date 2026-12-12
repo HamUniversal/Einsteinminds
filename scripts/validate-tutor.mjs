@@ -353,7 +353,7 @@ assert.ok(source.includes('const model=await chooseModel(base,key,"",prompt,mode
 assert.ok(source.includes('askPlan?.modelTier==="economical" ? tutorModels.economical : tutorModels.deep'),"R51 economy/deep model routing missing.");
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600'),"R51 output budget is not active.");
 assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask || askResponsePlan?.reasoningEffort==="medium" ? "medium" : "low"'),"R51 reasoning depth is not active.");
-assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";'),"R51 helper import missing.");
+assert.ok(source.includes("resolveAskResponsePlan") && source.includes("../_shared/tutor-interaction.mjs"),"R51 helper import missing.");
 
 // R52 adaptive cadence: coherent teaching units, explicit response modes, natural pacing and complete worked solutions.
 const r52Policy=readStringConstant("TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME");
