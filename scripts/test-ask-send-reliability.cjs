@@ -39,6 +39,34 @@ async function loadGuard({ invoke, timeoutDelay = 8 }) {
   assert.equal(good.data.reply, "Test reply");
   assert.equal(good.data.provider, "groq");
 
+  // A valid R2.1 admin-only benchmark envelope is accepted without exposing a provider label.
+  const validBenchmark = {
+    demo: false,
+    reply: "Einstein GPU Benchmark R2.1 completed.",
+    gpu_benchmark: {
+      version: "R2.1",
+      run_id: "test-run-id",
+      task_count: 30,
+      blind_review: Array.from({ length: 30 }, (_, i) => ({ task_id: "task-" + i })),
+      safeguards: {
+        administrator_only: true,
+        synthetic_tasks_only: true,
+        learner_data_used: false,
+        learner_quota_consumed: false,
+        persistent_records_written: false,
+        general_gpu_routing_enabled: false,
+        benchmark_approval_changed: false,
+        provider_key_returned: false,
+        provider_key_logged_admin_only: true
+      }
+    }
+  };
+  assert.equal(successful.window.__EM_IS_SAFE_GPU_BENCHMARK_RESPONSE__(validBenchmark), true);
+  const unsafeBenchmark = structuredClone(validBenchmark);
+  unsafeBenchmark.gpu_benchmark.safeguards.learner_quota_consumed = true;
+  assert.equal(successful.window.__EM_IS_SAFE_GPU_BENCHMARK_RESPONSE__(unsafeBenchmark), false);
+  assert.equal(successful.window.__EM_IS_SAFE_GPU_BENCHMARK_RESPONSE__({ demo: false, reply: "ok", provider: "groq" }), false);
+
   // Stalled Ask requests are aborted and produce a clear timeout error.
   const stalled = await loadGuard({
     timeoutDelay: 5,
