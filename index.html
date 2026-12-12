@@ -512,6 +512,12 @@ html[data-theme="dark"] .src-chip{background:var(--elev-2);box-shadow:none}
 .ask-markdown blockquote{margin:.55rem 0;padding:.2rem .75rem;border-inline-start:3px solid var(--hair);color:var(--ink-2)}
 .ask-markdown hr{border:0;border-top:1px solid var(--hair);margin:.8rem 0}
 .ask-markdown code{font-family:var(--mono);font-size:.86em;background:var(--elev-2);padding:.12rem .3rem;border-radius:5px}
+.ask-math-display{display:block;max-width:100%;margin:.85rem auto;padding:.45rem .2rem;overflow-x:auto;overflow-y:hidden;text-align:center;overscroll-behavior-inline:contain}
+.ask-math-display math{display:inline-block;min-width:max-content;margin:0 auto;font-size:1.12em;line-height:1.7}
+.ask-math-display mtable{margin:0 auto}.ask-math-display mtd{padding:.12em .12em}
+.ask-math-inline{font-size:1.04em;vertical-align:-.12em}
+.ask-math-fallback{overflow-wrap:anywhere;font-family:var(--mono);font-size:.9em}
+@media(max-width:520px){.ask-math-display{max-width:calc(100vw - 7rem)}.ask-math-display math{font-size:1.02em}}
 .ask-markdown pre{white-space:pre;overflow:auto;padding:.75rem;border-radius:10px;background:var(--elev-2);font: .82rem/1.55 var(--mono);margin:.55rem 0}
 .ask-markdown pre code{padding:0;background:transparent}
 .ask-markdown .ask-table-wrap{overflow-x:auto;margin:.6rem 0}
@@ -1667,7 +1673,8 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
   <div class="wz-foot" id="wzFoot"></div>
 </div>
 
-<script src="/einsteinminds-app.js?v=20261212-ask-send-fix-1"></script>
+<script src="/ask-math-renderer.js?v=20261213-1"></script>
+<script src="/einsteinminds-app.js?v=20261213-ask-math-format-1"></script>
 <script src="/ask-send-reliability.js?v=20261212-ask-send-timeout-1"></script>
 </body>
 </html>

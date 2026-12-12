@@ -9,6 +9,8 @@ const required = [
   "classic/index.html",
   "auth-route-guard.js",
   "einsteinminds-app.js",
+  "ask-math-renderer.js",
+  "scripts/test-ask-math-renderer.cjs",
   "einsteinminds-resource-network.js",
   "resource-network-core.js",
   "resource-network.css",
@@ -47,6 +49,12 @@ if (root && !root.includes('id="palClose"')) fail.push("Search palette close con
 const appBundleReference = root.match(/<script src="\/einsteinminds-app\.js\?v=([^"]+)"><\/script>/);
 if (!appBundleReference || !appBundleReference[1].trim()) fail.push("External application bundle is not loaded with a cache version");
 else pass.push(`Application bundle is externalized and cache-versioned (${appBundleReference[1]})`);
+const mathBundleReference = root.match(/<script src="\/ask-math-renderer\.js\?v=([^"]+)"><\/script>/);
+if (!mathBundleReference || !mathBundleReference[1].trim()) fail.push("Ask math renderer is not loaded with a cache version");
+if (root && mathBundleReference && appBundleReference && root.indexOf("/ask-math-renderer.js") > root.indexOf("/einsteinminds-app.js")) fail.push("Ask math renderer must load before the application bundle");
+const mathRenderer = fs.existsSync("ask-math-renderer.js") ? fs.readFileSync("ask-math-renderer.js", "utf8") : "";
+if (mathRenderer && (!mathRenderer.includes("renderDisplay") || !mathRenderer.includes("<mfrac>") || !mathRenderer.includes("<mtable"))) fail.push("Ask math renderer is missing fraction or aligned-equation support");
+if (app && (!app.includes("window.EMAskMath") || !app.includes("mathLine.startsWith"))) fail.push("Ask response renderer is not wired to inline and display mathematics");
 if (fs.statSync("index.html").size > 220000) fail.push("Homepage HTML exceeds the compact-shell size budget");
 else pass.push("Homepage HTML stays within the compact-shell size budget");
 if (source && !source.includes("askExportActiveThread(selectedExportThreadId)")) fail.push("Conversation export selection fix is missing");
@@ -96,7 +104,7 @@ function checkInlineScripts(file, html) {
 }
 if (root) checkInlineScripts("index.html", root);
 if (classic) checkInlineScripts("classic/index.html", classic);
-for (const file of ["auth-route-guard.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js"]) {
+for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js"]) {
   if (!fs.existsSync(file)) continue;
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) fail.push(`JavaScript syntax failure in ${file}: ${result.stderr || result.stdout}`);
