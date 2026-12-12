@@ -4,7 +4,7 @@ import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
 import { buildEinsteinGpuChatRequest, isEinsteinGpuPilotCommand, resolveEinsteinGpuConfig, shouldUseEinsteinGpu } from "../_shared/einstein-gpu.mjs";
 import { EINSTEIN_GPU_R2_CASES, evaluateEinsteinGpuR2Response, isEinsteinGpuR2BenchmarkCommand, summarizeEinsteinGpuR2Provider } from "../_shared/einstein-gpu-benchmark-r2.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
-import { parseProviderCompletion, requestProviderSafely } from "../_shared/provider-resilience.mjs";
+import { hasLearnerFacingReply, parseProviderCompletion, requestProviderSafely } from "../_shared/provider-resilience.mjs";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -1140,7 +1140,14 @@ Deno.serve(async(req:Request)=>{
     let payload=completion.payload;
     let rawReply=completion.reply;
     let completionFailure=completion.error;
-    if(!rawReply && mode==="teach") {
+    const hasLearnerFacingTutorText=(candidate:string)=>mode!=="teach"
+      ? Boolean(candidate.trim())
+      : hasLearnerFacingReply(candidate,(value)=>cleanTutorReply(extractTutorLearningState(value,tutorState).reply));
+    if(mode==="teach" && !hasLearnerFacingTutorText(rawReply)) {
+      completionFailure=completionFailure || "empty_completion";
+      console.warn("Tutor completion has no learner-facing text after state-marker cleanup",{
+        requestId,provider:activeProvider,model:modelUsed,reason:rawReply?"state_only_or_non_displayable":"empty_content"
+      });
       const gpuWasActive=activeProvider==="cloudflare-workers-ai";
       const fallbackProvider:"groq"|"cloudflare-workers-ai"=gpuWasActive ? "groq" : activeProvider;
       const alternate=gpuWasActive ? model : (modelUsed===tutorModels.economical ? tutorModels.deep : tutorModels.economical);
@@ -1150,7 +1157,7 @@ Deno.serve(async(req:Request)=>{
         const fallbackResponse=fallbackAttempt.response;
         if(fallbackResponse?.ok) {
           const fallbackCompletion=await parseProviderCompletion(fallbackResponse,18000);
-          if(fallbackCompletion.reply) {
+          if(hasLearnerFacingTutorText(fallbackCompletion.reply)) {
             completion=fallbackCompletion;
             payload=fallbackCompletion.payload;
             rawReply=fallbackCompletion.reply;
@@ -1159,8 +1166,8 @@ Deno.serve(async(req:Request)=>{
             activeProvider=fallbackProvider;
             console.warn("Tutor empty-completion fallback succeeded",{requestId,modelUsed,provider:activeProvider});
           } else {
-            completionFailure=fallbackCompletion.error;
-            console.error("Tutor alternate model returned no usable completion",{requestId,model:alternate,reason:fallbackCompletion.error});
+            completionFailure=fallbackCompletion.error || "empty_completion";
+            console.error("Tutor alternate model returned no learner-facing completion",{requestId,model:alternate,reason:fallbackCompletion.error || "state_only_or_non_displayable"});
           }
         } else {
           completionFailure=fallbackResponse ? "provider_http_error" : "network_error";
@@ -1168,7 +1175,7 @@ Deno.serve(async(req:Request)=>{
         }
       }
     }
-    if(!rawReply){
+    if(!rawReply || (mode==="teach" && !hasLearnerFacingTutorText(rawReply))){
       await releaseAssessmentLock();
       const error=completionFailure==="malformed_json"
         ?"The AI provider returned an unreadable response. Please try again shortly."
