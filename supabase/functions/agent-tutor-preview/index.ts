@@ -1142,7 +1142,7 @@ Deno.serve(async(req:Request)=>{
     let completionFailure=completion.error;
     const hasLearnerFacingTutorText=(candidate:string)=>mode!=="teach"
       ? Boolean(candidate.trim())
-      : hasLearnerFacingReply(candidate,(value)=>cleanTutorReply(extractTutorLearningState(value,tutorState).reply));
+      : hasLearnerFacingReply(candidate,(value:string)=>cleanTutorReply(extractTutorLearningState(value,tutorState).reply));
     if(mode==="teach" && !hasLearnerFacingTutorText(rawReply)) {
       completionFailure=completionFailure || "empty_completion";
       console.warn("Tutor completion has no learner-facing text after state-marker cleanup",{
