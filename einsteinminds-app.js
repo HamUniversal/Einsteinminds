@@ -6243,7 +6243,8 @@ function renderAskInline(value) {
   const tokens = [];
   const hold = html => "\u0000ASKMD" + (tokens.push(html) - 1) + "\u0000";
   let text = String(value == null ? "" : value);
-  text = text.replace(/`([^`\n]+)`/g, (_, code) => hold("<code>" + esc(code) + "</code>"));
+  const mathRenderer = window.EMAskMath;
+  text = text.replace(/\x60([^\x60\n]+)\x60/g, (_, code) => hold("<code>" + esc(code) + "</code>"));
   text = text.replace(/\[([^\]]{1,240})\]\((https?:\/\/[^\s)]+)\)/g, (whole, label, rawUrl) => {
     try {
       const u = new URL(rawUrl);
@@ -6251,6 +6252,9 @@ function renderAskInline(value) {
       return hold('<a href="' + esc(u.href) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + "</a>");
     } catch (_) { return whole; }
   });
+  if (mathRenderer && typeof mathRenderer.renderInline === "function") {
+    text = text.replace(/\\\(([\s\S]+?)\\\)/g, (_, tex) => hold(mathRenderer.renderInline(tex)));
+  }
   text = esc(text)
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/__(.+?)__/g, "<strong>$1</strong>")
@@ -6331,7 +6335,7 @@ function renderAskMarkdown(source) {
   const lines = String(source || "").replace(/\r\n?/g, "\n").split("\n");
   const out = [];
   let paragraph = [], list = null, listItems = [];
-  const normalize = line => line.replace(/\\([\\`#*_|~>-])/g, "$1");
+  const normalize = line => line.replace(/\\([\\\\\x60#*_|~>-])/g, "$1");
   const flushParagraph = () => {
     if (!paragraph.length) return;
     out.push("<p>" + renderAskInline(paragraph.join(" ")) + "</p>");
@@ -6347,22 +6351,56 @@ function renderAskMarkdown(source) {
   const cells = line => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(v => v.trim());
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i];
-    if (/^\s*```/.test(raw.replace(/\\`/g, "`"))) {
+    if (/^\s*\x60\x60\x60/.test(raw.replace(/\\\x60/g, "\x60"))) {
       flushText();
       const code = [];
       i++;
-      while (i < lines.length && !/^\s*```/.test(lines[i].replace(/\\`/g, "`"))) code.push(lines[i++]);
+      while (i < lines.length && !/^\s*\x60\x60\x60/.test(lines[i].replace(/\\\x60/g, "\x60"))) code.push(lines[i++]);
       out.push("<pre><code>" + esc(code.join("\n")) + "</code></pre>");
       continue;
     }
     const line = normalize(raw).trim();
     if (!line) { flushText(); continue; }
+
+    const mathLine = raw.trim();
+    const mathOpen = mathLine.startsWith("\\[") ? { open: "\\[", close: "\\]" }
+      : mathLine.startsWith("$$") ? { open: "$$", close: "$$" } : null;
+    if (mathOpen && window.EMAskMath && typeof window.EMAskMath.renderDisplay === "function") {
+      let body = mathLine.slice(mathOpen.open.length);
+      let suffix = "";
+      let closeAt = body.indexOf(mathOpen.close);
+      if (closeAt >= 0) {
+        suffix = body.slice(closeAt + mathOpen.close.length).trim();
+        body = body.slice(0, closeAt);
+      } else {
+        let closed = false;
+        while (i + 1 < lines.length) {
+          const next = lines[++i];
+          closeAt = next.indexOf(mathOpen.close);
+          if (closeAt >= 0) {
+            body += "\n" + next.slice(0, closeAt);
+            suffix = next.slice(closeAt + mathOpen.close.length).trim();
+            closed = true;
+            break;
+          }
+          body += "\n" + next;
+        }
+        if (!closed) body = "";
+      }
+      if (body.trim()) {
+        flushText();
+        out.push(window.EMAskMath.renderDisplay(body));
+        if (suffix) paragraph.push(normalize(suffix));
+        continue;
+      }
+    }
+
     if (i + 1 < lines.length && line.includes("|") && isTableRule(normalize(lines[i + 1]).trim())) {
       flushText();
       const heads = cells(line);
       i += 2;
       const rows = [];
-      while (i < lines.length && normalize(lines[i]).trim().includes("|")) rows.push(cells(normalize(lines[i++] )));
+      while (i < lines.length && normalize(lines[i]).trim().includes("|")) rows.push(cells(normalize(lines[i++])));
       i--;
       out.push('<div class="ask-table-wrap"><table><thead><tr>' + heads.map(c => "<th>" + renderAskInline(c) + "</th>").join("") + "</tr></thead><tbody>" + rows.map(row => "<tr>" + heads.map((_, j) => "<td>" + renderAskInline(row[j] || "") + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>");
       continue;
