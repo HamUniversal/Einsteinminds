@@ -91,5 +91,6 @@ export async function requestWithBoundedRecovery(request, options = {}) {
     }
   }
   if (lastError) throw lastError;
-  return lastResponse;
+  if (lastResponse) return lastResponse;
+  throw new Error("Provider recovery ended without a response.");
 }
