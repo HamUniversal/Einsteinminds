@@ -46,6 +46,12 @@ function isDateTime(value) {
 function add(errors, path, code, message) {
   errors.push({ path, code, message });
 }
+function checkAllowedKeys(value, path, allowed, errors) {
+  if (!isRecord(value)) return;
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) add(errors, path + "." + key, "unexpected_field", "This field is not part of the versioned contract.");
+  }
+}
 function requireString(value, path, errors, options = {}) {
   if (typeof value !== "string" || !value.trim()) {
     add(errors, path, "required_string", "A non-empty string is required.");
@@ -90,6 +96,7 @@ export function validateDomainPack(pack) {
   if (!isRecord(pack)) {
     return { valid: false, errors: [{ path: "$", code: "object_required", message: "A domain-pack object is required." }] };
   }
+  checkAllowedKeys(pack, "$", ["schemaVersion","packId","packVersion","title","description","lifecycle","domain","frameworks","competencies","contentRights","instructionalPolicy","safety","evaluation","governance"], errors);
   if (pack.schemaVersion !== "1.0.0") add(errors, "$.schemaVersion", "unsupported_schema", "Expected domain-pack schema version 1.0.0.");
   if (typeof pack.packId !== "string" || !SLUG.test(pack.packId)) add(errors, "$.packId", "invalid_pack_id", "packId must be a stable lowercase slug.");
   checkVersion(pack.packVersion, "$.packVersion", errors);
@@ -101,6 +108,7 @@ export function validateDomainPack(pack) {
   if (!isRecord(domain)) {
     add(errors, "$.domain", "object_required", "A domain descriptor is required.");
   } else {
+    checkAllowedKeys(domain, "$.domain", ["subjectArea","contexts","languages"], errors);
     if (!SUBJECT_AREAS.has(domain.subjectArea)) add(errors, "$.domain.subjectArea", "invalid_subject", "The subject area is not in the platform subject registry.");
     if (!Array.isArray(domain.contexts) || domain.contexts.length === 0 || domain.contexts.some(x => !CONTEXTS.has(x))) {
       add(errors, "$.domain.contexts", "invalid_contexts", "Provide one or more supported learning contexts.");
@@ -116,6 +124,7 @@ export function validateDomainPack(pack) {
   for (const [i, framework] of frameworks.entries()) {
     const path = "$.frameworks[" + i + "]";
     if (!isRecord(framework)) { add(errors, path, "object_required", "A framework descriptor is required."); continue; }
+    checkAllowedKeys(framework, path, ["frameworkId","title","version","authority","sourceUrl","licenseStatement"], errors);
     requireString(framework.frameworkId, path + ".frameworkId", errors, { max: 120 });
     requireString(framework.title, path + ".title", errors, { max: 160 });
     checkVersion(framework.version, path + ".version", errors);
@@ -141,6 +150,7 @@ export function validateDomainPack(pack) {
   for (const [i, competency] of competencies.entries()) {
     const path = "$.competencies[" + i + "]";
     if (!isRecord(competency)) { add(errors, path, "object_required", "A competency object is required."); continue; }
+    checkAllowedKeys(competency, path, ["competencyId","title","objective","prerequisiteIds","frameworkMappings","assessmentMethods","instructionalStrategies"], errors);
     if (typeof competency.competencyId !== "string" || !SLUG.test(competency.competencyId)) add(errors, path + ".competencyId", "invalid_competency_id", "Use a stable lowercase competency slug.");
     else if (competencyIds.has(competency.competencyId)) add(errors, path + ".competencyId", "duplicate_competency", "Competency IDs must be unique within the pack.");
     else competencyIds.add(competency.competencyId);
@@ -153,6 +163,7 @@ export function validateDomainPack(pack) {
     for (const [j, mapping] of (competency.frameworkMappings || []).entries()) {
       const mp = path + ".frameworkMappings[" + j + "]";
       if (!isRecord(mapping)) { add(errors, mp, "object_required", "A framework mapping is required."); continue; }
+      checkAllowedKeys(mapping, mp, ["frameworkId","frameworkVersion","competencyId","mappingConfidence"], errors);
       if (!frameworkKeys.has(mapping.frameworkId + "@" + mapping.frameworkVersion)) add(errors, mp, "unknown_framework", "Every mapping must reference a framework declared by this pack.");
       requireString(mapping.competencyId, mp + ".competencyId", errors, { max: 160 });
       if (!["high", "medium", "low", "unreviewed"].includes(mapping.mappingConfidence)) add(errors, mp + ".mappingConfidence", "invalid_mapping_confidence", "Mapping confidence must be explicit.");
@@ -193,6 +204,7 @@ export function validateDomainPack(pack) {
   for (const [i, source] of (rights?.sources || []).entries()) {
     const path = "$.contentRights.sources[" + i + "]";
     if (!isRecord(source)) { add(errors, path, "object_required", "A content-rights source is required."); continue; }
+    checkAllowedKeys(source, path, ["sourceRef","rightsType","reviewedAt"], errors);
     requireString(source.sourceRef, path + ".sourceRef", errors, { max: 200 });
     if (!["original", "public_domain", "open_license", "licensed", "permission_granted", "pending_review", "not_applicable"].includes(source.rightsType)) add(errors, path + ".rightsType", "invalid_rights_type", "An explicit rights type is required.");
     if (source.rightsType !== "pending_review" && source.reviewedAt && !isDateTime(source.reviewedAt)) add(errors, path + ".reviewedAt", "invalid_datetime", "reviewedAt must be an ISO date-time.");
@@ -258,6 +270,7 @@ export function validateDomainPack(pack) {
 export function validateLearningEvidenceEvent(event) {
   const errors = [];
   if (!isRecord(event)) return { valid: false, errors: [{ path: "$", code: "object_required", message: "An evidence-event object is required." }] };
+  checkAllowedKeys(event, "$", ["schemaVersion","eventId","eventType","learnerRef","tenantRef","occurredAt","sessionRef","domainPackRef","competencyRefs","activityRef","observation","assessment","inference","attestation","provenance","purposeScope"], errors);
   findForbiddenKeys(event, "$", errors);
   if (event.schemaVersion !== "1.0.0") add(errors, "$.schemaVersion", "unsupported_schema", "Expected evidence-event schema version 1.0.0.");
   if (!UUID.test(event.eventId || "")) add(errors, "$.eventId", "invalid_event_id", "eventId must be a UUID.");
@@ -269,12 +282,16 @@ export function validateLearningEvidenceEvent(event) {
 
   const packRef = event.domainPackRef;
   if (!isRecord(packRef) || !SLUG.test(packRef.packId || "")) add(errors, "$.domainPackRef", "invalid_domain_pack_ref", "A stable domain-pack ID is required.");
-  else checkVersion(packRef.packVersion, "$.domainPackRef.packVersion", errors);
+  else {
+    checkAllowedKeys(packRef, "$.domainPackRef", ["packId","packVersion"], errors);
+    checkVersion(packRef.packVersion, "$.domainPackRef.packVersion", errors);
+  }
 
   if (!Array.isArray(event.competencyRefs) || event.competencyRefs.length === 0) add(errors, "$.competencyRefs", "competency_refs_required", "At least one competency reference is required.");
   for (const [i, ref] of (event.competencyRefs || []).entries()) {
     const path = "$.competencyRefs[" + i + "]";
     if (!isRecord(ref)) { add(errors, path, "object_required", "A competency reference is required."); continue; }
+    checkAllowedKeys(ref, path, ["framework","frameworkVersion","competencyId"], errors);
     requireString(ref.framework, path + ".framework", errors, { max: 120 });
     requireString(ref.competencyId, path + ".competencyId", errors, { max: 160 });
     checkVersion(ref.frameworkVersion, path + ".frameworkVersion", errors);
@@ -283,8 +300,9 @@ export function validateLearningEvidenceEvent(event) {
   const purpose = event.purposeScope;
   if (!isRecord(purpose)) add(errors, "$.purposeScope", "purpose_scope_required", "A purpose/authority decision reference is required.");
   else {
+    checkAllowedKeys(purpose, "$.purposeScope", ["purposeId","decisionRef","policyVersion","authorityRef"], errors);
     requireString(purpose.purposeId, "$.purposeScope.purposeId", errors, { max: 120 });
-    requireString(purpose.decisionRef, "$.purposeScope.decisionRef", errors, { max: 160 });
+    checkRef(purpose.decisionRef, "$.purposeScope.decisionRef", errors);
     checkVersion(purpose.policyVersion, "$.purposeScope.policyVersion", errors);
     if (purpose.authorityRef != null) checkRef(purpose.authorityRef, "$.purposeScope.authorityRef", errors);
   }
@@ -292,6 +310,7 @@ export function validateLearningEvidenceEvent(event) {
   const provenance = event.provenance;
   if (!isRecord(provenance)) add(errors, "$.provenance", "provenance_required", "Versioned provenance is required.");
   else {
+    checkAllowedKeys(provenance, "$.provenance", ["source","policyVersion","domainPackVersion","correlationRef"], errors);
     if (!SOURCES.has(provenance.source)) add(errors, "$.provenance.source", "invalid_source", "Evidence source is not recognized.");
     requireString(provenance.policyVersion, "$.provenance.policyVersion", errors, { max: 80 });
     checkVersion(provenance.domainPackVersion, "$.provenance.domainPackVersion", errors);
@@ -305,6 +324,7 @@ export function validateLearningEvidenceEvent(event) {
   if (["observation", "assessment"].includes(event.eventType)) {
     if (!isRecord(observation)) add(errors, "$.observation", "observation_required", "Observation and its source context are required.");
     else {
+      checkAllowedKeys(observation, "$.observation", ["responseRef","outcome","supportLevel","independence","independenceBasis"], errors);
       if (!OUTCOMES.has(observation.outcome)) add(errors, "$.observation.outcome", "invalid_outcome", "Observation outcome is not recognized.");
       if (!SUPPORT_LEVELS.has(observation.supportLevel)) add(errors, "$.observation.supportLevel", "invalid_support_level", "Support level must be explicit.");
       if (!INDEPENDENCE.has(observation.independence)) add(errors, "$.observation.independence", "invalid_independence", "Independence must be explicit.");
@@ -325,6 +345,7 @@ export function validateLearningEvidenceEvent(event) {
     const assessment = event.assessment;
     if (!isRecord(assessment)) add(errors, "$.assessment", "assessment_required", "Assessment events require an assessment method.");
     else {
+      checkAllowedKeys(assessment, "$.assessment", ["methodId","methodVersion","assessorType","reviewStatus"], errors);
       requireString(assessment.methodId, "$.assessment.methodId", errors, { max: 120 });
       checkVersion(assessment.methodVersion, "$.assessment.methodVersion", errors);
       if (!["automated_rule", "tutor_assisted", "teacher", "external_assessor"].includes(assessment.assessorType)) add(errors, "$.assessment.assessorType", "invalid_assessor_type", "assessorType is not recognized.");
@@ -336,6 +357,7 @@ export function validateLearningEvidenceEvent(event) {
     const inference = event.inference;
     if (!isRecord(inference)) add(errors, "$.inference", "inference_required", "Inference events require an algorithm and source evidence.");
     else {
+      checkAllowedKeys(inference, "$.inference", ["algorithmId","algorithmVersion","estimatedState","confidence","evidenceEventRefs"], errors);
       requireString(inference.algorithmId, "$.inference.algorithmId", errors, { max: 120 });
       checkVersion(inference.algorithmVersion, "$.inference.algorithmVersion", errors);
       if (!["unassessed", "emerging", "developing", "secure", "unknown"].includes(inference.estimatedState)) add(errors, "$.inference.estimatedState", "invalid_estimated_state", "Estimated state must use a declared status.");
@@ -349,6 +371,7 @@ export function validateLearningEvidenceEvent(event) {
     const attestation = event.attestation;
     if (!isRecord(attestation)) add(errors, "$.attestation", "attestation_required", "Attestation events require issuer and criteria references.");
     else {
+      checkAllowedKeys(attestation, "$.attestation", ["issuerRef","credentialRef","criteriaRef","status"], errors);
       checkRef(attestation.issuerRef, "$.attestation.issuerRef", errors);
       requireString(attestation.criteriaRef, "$.attestation.criteriaRef", errors, { max: 160 });
       if (!["issued", "revoked", "pending_verification"].includes(attestation.status)) add(errors, "$.attestation.status", "invalid_attestation_status", "Attestation status is not recognized.");
