@@ -43,6 +43,8 @@ jobs:
           node-version: "22"
       - name: Test Ask request timeout guard
         run: node scripts/test-ask-send-reliability.cjs
+      - name: Test bounded Ask provider recovery and response validation
+        run: node scripts/test-ask-provider-recovery.cjs
       - name: Install and verify node-forge security dependency
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
