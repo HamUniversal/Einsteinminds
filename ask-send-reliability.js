@@ -11,6 +11,36 @@
   const wrappedClients = new WeakSet();
   const requestTimeoutMs = 45000;
 
+  // R2.1 intentionally omits a single-provider label so blind A/B identities
+  // stay hidden. Accept only the exact server-attested, administrator-only,
+  // synthetic, non-quota, non-persistent benchmark envelope.
+  window.__EM_IS_SAFE_GPU_BENCHMARK_RESPONSE__ = function (data) {
+    const benchmark = data && data.gpu_benchmark;
+    const safeguards = benchmark && benchmark.safeguards;
+    return Boolean(
+      benchmark &&
+      benchmark.version === "R2.1" &&
+      typeof benchmark.run_id === "string" &&
+      benchmark.run_id.length > 0 &&
+      benchmark.task_count === 30 &&
+      Array.isArray(benchmark.blind_review) &&
+      benchmark.blind_review.length === 30 &&
+      safeguards &&
+      safeguards.administrator_only === true &&
+      safeguards.synthetic_tasks_only === true &&
+      safeguards.learner_data_used === false &&
+      safeguards.learner_quota_consumed === false &&
+      safeguards.persistent_records_written === false &&
+      safeguards.general_gpu_routing_enabled === false &&
+      safeguards.benchmark_approval_changed === false &&
+      safeguards.provider_key_returned === false &&
+      safeguards.provider_key_logged_admin_only === true &&
+      data.demo === false &&
+      typeof data.reply === "string" &&
+      data.reply.length > 0
+    );
+  };
+
   window.emGetSupabase = async function () {
     const client = await originalGetSupabase.apply(this, arguments);
     const functions = client && client.functions;
