@@ -140,14 +140,12 @@
       while (cells.length < columns) cells.push("");
       return "<mtr>" + cells.map(cell => "<mtd><mrow>" + parseTex(cell) + "</mrow></mtd>").join("") + "</mtr>";
     }).join("");
-    return '<div class="ask-math-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="' +
-      esc(tex) + '"><mtable columnalign="' + align + '" columnspacing=".35em" rowspacing=".5em">' + body + "</mtable></math></div>";
+    return '<div class="ask-math-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mtable columnalign="' + align + '" columnspacing=".35em" rowspacing=".5em">' + body + "</mtable></math></div>";
   }
   function renderInline(tex) {
     const clean = String(tex || "").trim();
     if (!clean || clean.length > 4000) return esc(tex);
-    return '<math class="ask-math-inline" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="' +
-      esc(clean) + '">' + parseTex(clean) + "</math>";
+    return '<math class="ask-math-inline" xmlns="http://www.w3.org/1998/Math/MathML">' + parseTex(clean) + "</math>";
   }
   function renderDisplay(tex) {
     const clean = String(tex || "").trim().replace(/\\displaystyle\b/g, "").trim();
@@ -160,8 +158,7 @@
     }
     const lines = splitTopLevel(clean, "row").map(line => line.trim()).filter(Boolean);
     if (lines.length > 1) return renderMathTable(lines.map(line => [line]), clean);
-    return '<div class="ask-math-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="' +
-      esc(clean) + '">' + parseTex(clean) + "</math></div>";
+    return '<div class="ask-math-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML">' + parseTex(clean) + "</math></div>";
   }
   return { renderInline, renderDisplay, parseTex };
 });
