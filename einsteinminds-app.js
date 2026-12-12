@@ -3080,7 +3080,7 @@ async function emLoadLiveResourceStats() {
     DB.liveStats = { total: Number(data.total), categoryListings, categories: data.categories };
     DOMAINS.forEach(d => { DB.counts[d.id] = bySlug.get(EM_DOMAIN_CATEGORY[d.id]); });
     DB.mode = "live"; DB.syncedAt = new Date();
-    renderHomeStats(); renderHomeDomains(); renderDomainTiles($("#domainSearch") ? $("#domainSearch").value : "");
+     renderHomeDomains(); renderDomainTiles($("#domainSearch") ? $("#domainSearch").value : "");
     renderSyncPanel(); renderRail();
     return DB.liveStats;
   } catch (err) {
@@ -3164,7 +3164,7 @@ async function syncAll(force) {
       if (r && r.live) liveCount++;
       DB.progress++;
       if (state.route === "explore") { renderSyncPanel(); renderDomainTiles($("#domainSearch") ? $("#domainSearch").value : ""); }
-      renderHomeStats();
+      
     }
   }
   const workers = [];
@@ -3176,7 +3176,7 @@ async function syncAll(force) {
   DB.syncedAt = new Date();
   DB.inflight = false; DB.progress = DOMAINS.length;
   renderSyncPanel(); renderDomainTiles($("#domainSearch") ? $("#domainSearch").value : "");
-  renderHomeStats(); renderHomeDomains(); renderRail();
+   renderHomeDomains(); renderRail();
   if (state.route === "games") renderGames();
   if (DB.mode !== "snapshot") notify("sync", { n: nfFull(totalResources()) });
 }
@@ -4754,7 +4754,7 @@ function bookmarkBtn(id) {
     b.classList.add("pop"); setTimeout(() => b.classList.remove("pop"), 300);
     renderSidebar();
     if (state.route === "portfolio" && state.pfTab === "saved") renderPortfolio();
-    if (state.route === "home") renderHomeStats();
+    
   });
   return b;
 }
@@ -5032,7 +5032,7 @@ function renderDomainPage() {
   }, 220));
 
   if (!DB.loaded[d.id]) {
-    loadDomain(d).then(() => { if (!DB.liveMeta[d.id]?.active) paintDomainList(d); renderHomeStats(); if (state.route === "explore") renderExplore(); });
+    loadDomain(d).then(() => { if (!DB.liveMeta[d.id]?.active) paintDomainList(d);  if (state.route === "explore") renderExplore(); });
   }
   paintDomainList(d);
   if (!DB.liveMeta[d.id] || DB.liveMeta[d.id].q !== domView.q.trim()) emLoadLiveDomain(d, 1, domView.q, true);
@@ -6933,7 +6933,7 @@ async function sendAsk() {
   askUpdateSendControl();
   state.chat.push({ role: "user", text: q });
   inp.value = ""; inp.style.height = "auto";
-  save(); askRenderThreadControls(); renderQuota("#askQuota"); renderQuota("#homeQuota"); renderHomeStats(); paintChat();
+  save(); askRenderThreadControls(); renderQuota("#askQuota"); renderQuota("#homeQuota");  paintChat();
   const log = $("#askLog");
   const think = el("div", "msg");
   think.innerHTML = '<div class="m-av">' + svgIco("ask", 17) + '</div><div class="bubble" style="display:flex;align-items:center;gap:.5rem"><div class="typing"><i></i><i></i><i></i></div><span class="small dim">' + esc(t("ask.thinking")) + '</span></div>';
@@ -6984,7 +6984,7 @@ async function sendAsk() {
       state.prompts.day = data.account.quota.date || state.prompts.day;
       state.prompts.used = Number(data.account.quota.used) || state.prompts.used + 1;
     } else if (!unlimitedPrompts()) state.prompts.used++;
-    save(); paintChat(); renderQuota("#askQuota"); renderQuota("#homeQuota"); renderHomeStats();
+    save(); paintChat(); renderQuota("#askQuota"); renderQuota("#homeQuota"); 
     if (tutoring && emR42Consent.enabled) void emR42FetchSummary(true);
   } catch (err) {
     think.remove(); state.chat.pop(); save();
@@ -12757,7 +12757,7 @@ function mergeNow(rows, fileName) {
   DOMAINS.forEach(d => { DB.counts[d.id] = (DB.byDomain[d.id] || []).length; });
   pushAudit(t("set.merged") + " · " + (fileName || "") + " · +" + added, "merge");
   if (state.route === "explore") renderExplore();
-  renderHomeStats(); renderHomeDomains();
+   renderHomeDomains();
   if (state.route === "domain") renderDomainPage();
   return added;
 }
