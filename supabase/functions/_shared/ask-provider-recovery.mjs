@@ -36,7 +36,7 @@ export function validateChatCompletionPayload(payload) {
     return { valid: false, reason: "truncated_completion" };
   }
   const visible = content
-    .replace(/⟦EM_STATE⟧[\s\S]*?⟦\\/EM_STATE⟧/g, "")
+    .replace(/⟦EM_STATE⟧[\s\S]*?⟦\/EM_STATE⟧/g, "")
     .trim();
   if (!visible) return { valid: false, reason: "missing_learner_facing_content" };
   return { valid: true, reason: "usable_completion" };
