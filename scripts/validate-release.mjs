@@ -15,6 +15,9 @@ const required = [
   "schemas/learning-evidence-event-v1.schema.json",
   "supabase/functions/_shared/universal-learning-contracts.mjs",
   "scripts/test-universal-learning-contracts.mjs",
+  "domain-packs/english-reading-vocabulary/0.1.0.json",
+  "docs/DOMAIN_PACK_ENGLISH_READING_VOCABULARY_V0_1.md",
+  "scripts/test-english-domain-pack.mjs",
   "docs/UNIVERSAL_LEARNING_KERNEL_CONTRACT_V1.md",
   "docs/ADR_0001_CONTRACT_FIRST_MODULAR_LEARNING_KERNEL.md",
   "einsteinminds-resource-network.js",
@@ -88,7 +91,7 @@ for (const asset of ["/resource-network.css", "/resource-network-core.js", "/ein
 }
 if (htaccess && !/DirectoryIndex\s+index\.html/i.test(htaccess)) fail.push(".htaccess does not set index.html as DirectoryIndex");
 if (htaccess && !/RewriteRule\s+\^\(\?:assets/i.test(htaccess)) fail.push(".htaccess does not contain the expected duplicate-assets protection rule");
-if (htaccess && !/RewriteRule\s+\^\(\?:supabase\|scripts\|docs\|tests/i.test(htaccess)) fail.push(".htaccess does not block source-only deployment folders");
+if (htaccess && !/RewriteRule\s+\^\(\?:supabase\|scripts\|docs\|tests\|schemas\|domain-packs/i.test(htaccess)) fail.push(".htaccess does not block source-only deployment folders");
 if (htaccess) pass.push(".htaccess contains homepage directory index and duplicate-assets protection");
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "einstein-r34-"));
@@ -110,7 +113,7 @@ function checkInlineScripts(file, html) {
 }
 if (root) checkInlineScripts("index.html", root);
 if (classic) checkInlineScripts("classic/index.html", classic);
-for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs"]) {
+for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "scripts/test-english-domain-pack.mjs"]) {
   if (!fs.existsSync(file)) continue;
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) fail.push(`JavaScript syntax failure in ${file}: ${result.stderr || result.stdout}`);

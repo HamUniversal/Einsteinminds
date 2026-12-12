@@ -89,6 +89,8 @@ jobs:
         run: node scripts/test-ask-math-renderer.cjs
       - name: Test universal learning kernel contracts
         run: node scripts/test-universal-learning-contracts.mjs
+      - name: Validate English reading and vocabulary domain pack
+        run: node scripts/test-english-domain-pack.mjs
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Home, Ask, Settings, Focus and 14-language product upgrade
