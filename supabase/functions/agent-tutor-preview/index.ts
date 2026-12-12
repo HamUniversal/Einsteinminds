@@ -1110,7 +1110,7 @@ Deno.serve(async(req:Request)=>{
     }
     let payload=await response.json().catch(()=>null);
     let rawReply=text(payload?.choices?.[0]?.message?.content,18000);
-    if(!validateChatCompletionPayload(payload).valid && mode==="teach") {
+    if(!validateChatCompletionPayload(payload,{verifyMath:verifyMathIntegrity}).valid && (mode==="teach" || verifyMathIntegrity)) {
       const gpuWasActive=activeProvider==="cloudflare-workers-ai";
       const fallbackProvider:"groq"|"cloudflare-workers-ai"=gpuWasActive ? "groq" : activeProvider;
       const alternate=gpuWasActive ? model : (modelUsed===tutorModels.economical ? tutorModels.deep : tutorModels.economical);
