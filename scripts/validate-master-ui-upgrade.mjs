@@ -102,6 +102,7 @@ requireText('M12 19V5M5 12l7-7 7 7', "Home send control uses the upward arrow tr
 forbidText('id="syncLabel"', "Home live/offline status label is removed");
 forbidText('id="homeStats"', "Home statistics container beneath the former offline status is removed");
 forbidText('function renderHomeStats()', "Removed Home statistics renderer is not retained as dead UI code");
+forbidText("renderHomeStats(", "Removed Home statistics renderer has no remaining call sites");
 requireText('.home-intro-grid{display:flex;flex-direction:column;align-items:center', "Home title, mascot and composer use the centered vertical layout");
 requireText('.home-ask-wrap{width:100%;max-width:46rem', "Home composer is centered below the mascot with a responsive maximum width");
 requireText('.railwrap{width:100%;max-width:64rem;margin:', "Recommended section has a centered bounded width");
