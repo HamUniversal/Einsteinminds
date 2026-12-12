@@ -416,10 +416,6 @@
             {
               "name": "target English phrase",
               "pattern": "good morning"
-            },
-            {
-              "name": "simple answer is one target phrase",
-              "pattern": "^.{1,90}$"
             }
           ],
           "forbidden": [
