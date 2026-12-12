@@ -32,7 +32,7 @@ const OPAQUE_REF = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 const FORBIDDEN_EVENT_KEYS = new Set([
   "email", "phone", "full_name", "display_name", "date_of_birth", "dob",
-  "raw_text", "response_text", "answer_text", "message", "prompt",
+  "raw_text", "rawanswer", "response_text", "learnerresponse", "learner_answer", "learneranswer", "answer_text", "message", "prompt",
   "user_email", "guardian_email", "student_name",
 ]);
 
