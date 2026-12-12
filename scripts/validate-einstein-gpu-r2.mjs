@@ -83,8 +83,12 @@ assert.ok(agentSource.includes("isEinsteinGpuR2BenchmarkCommand(prompt)"), "R2 c
 assert.ok(agentSource.includes("GPU_R2_ADMIN_REQUIRED"), "R2 must enforce trusted administrator authorization.");
 assert.ok(agentSource.includes("GPU_R2_CONFIG_INVALID"), "R2 must enforce the Cloudflare Free-plan configuration guard.");
 assert.ok(agentSource.includes("GPU_R2_GROQ_ENDPOINT_INVALID"), "R2 must only label the verified Groq endpoint as Groq.");
+assert.ok(agentSource.includes("GPU_R2_MODEL_MISMATCH"), "R2 must reject unmatched model sizes before sending requests.");
 assert.ok(agentSource.includes("learner_quota_consumed:false"), "R2 must not consume learner quota.");
 assert.ok(agentSource.includes("persistent_records_written:false"), "R2 must not write persistent learner records.");
 assert.ok(agentSource.includes("general_gpu_routing_enabled:false"), "R2 must not enable general GPU routing.");
 assert.ok(agentSource.includes("benchmark_approval_changed:false"), "R2 must not modify the GPU approval state.");
+const r2HandlerPosition = agentSource.indexOf("if(isEinsteinGpuR2BenchmarkCommand(prompt))");
+const quotaPosition = agentSource.indexOf("consume_ask_quota");
+assert.ok(r2HandlerPosition > 0 && quotaPosition > r2HandlerPosition, "R2 must execute before learner quota consumption.");
 console.log("Einstein GPU Benchmark R2 Agent isolation and production/preview parity checks passed.");
