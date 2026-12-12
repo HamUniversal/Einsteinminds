@@ -1,0 +1,23 @@
+name: One-time Ask Einstein send-fix ZIP
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/one-time-ask-send-fix-zip.yml
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out exact merged main revision
+        uses: actions/checkout@v4
+      - name: Package only the two production files
+        run: zip -j EinsteinMinds-Ask-Send-Fix.zip index.html einsteinminds-app.js
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: einsteinminds-ask-send-fix
+          path: EinsteinMinds-Ask-Send-Fix.zip
+          retention-days: 1
