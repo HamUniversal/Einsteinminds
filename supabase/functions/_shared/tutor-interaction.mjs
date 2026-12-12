@@ -107,6 +107,76 @@ export function resolveTutorResponseStyle(prompt) {
 }
 
 
+/**
+ * R53 request-local adaptive teaching planner.
+ * Uses explicit current-turn feedback first, then a bounded prior Tutor outcome.
+ * It never writes learner state or claims mastery.
+ */
+export function resolveTutorAdaptivePlan(prompt, state = null, requestedStyle) {
+  const input = typeof prompt === "string" ? prompt.normalize("NFKC").slice(-6000).toLowerCase() : "";
+  const validStyles = new Set(["adaptive", "direct_answer", "worked_solution", "guided_practice"]);
+  const style = validStyles.has(requestedStyle) ? requestedStyle : resolveTutorResponseStyle(prompt);
+  const record = state && typeof state === "object" && !Array.isArray(state) ? state : {};
+  const allowedChecks = new Set(["not_assessed", "correct", "partial", "incorrect", "retry"]);
+  const rawCheck = typeof record.lastCheck === "string" ? record.lastCheck.toLowerCase().trim() : "";
+  const previousCheck = allowedChecks.has(rawCheck) ? rawCheck : "not_assessed";
+
+  const asksForSimpler = /\b(?:too hard|too difficult|make it simpler|explain more simply|simpler example|slow down|i can't follow|i cannot follow)\b/i.test(input);
+  const asksForChallenge = /\b(?:too easy|challenge me|make it harder|more challenging|harder question|increase the difficulty)\b/i.test(input);
+  const asksForAnotherWay = /\b(?:still confused|i don't understand|i do not understand|not helping|doesn't help|does not help|didn't help|did not help|another way|different way|different method|try another example)\b/i.test(input);
+
+  let strategy = "continue_current_goal";
+  let evidenceBasis = "no_current_assessment";
+  let guidance = "Continue the learner's stated goal at the level supported by the conversation. Do not assume mastery. Add a check only when it materially helps the learning goal; otherwise answer and stop.";
+
+  if (style === "direct_answer") {
+    strategy = "respect_direct_answer";
+    evidenceBasis = "explicit_current_request";
+    guidance = "Answer the precise request directly. Do not append a quiz, check, coaching detour, or generic follow-up.";
+  } else if (style === "worked_solution") {
+    strategy = "complete_worked_solution";
+    evidenceBasis = "explicit_current_request";
+    guidance = "Give the complete logically connected worked solution at the requested level. Do not conceal steps or ask the learner to reproduce an answer already shown.";
+  } else if (style === "guided_practice") {
+    strategy = "guided_practice";
+    evidenceBasis = "explicit_current_request";
+    guidance = "Preserve learner agency: teach or hint briefly, ask exactly one focused unanswered check, reveal neither its answer nor equivalent working, then wait.";
+  } else if (asksForSimpler) {
+    strategy = "reduce_explanation_load";
+    evidenceBasis = "explicit_current_feedback";
+    guidance = "Reduce the complexity of the next explanation using a concrete, familiar example and shorter connected steps. Keep the same learning goal; do not lower or persistently change the learner level from this request alone.";
+  } else if (asksForChallenge) {
+    strategy = "increase_local_challenge";
+    evidenceBasis = "explicit_current_feedback";
+    guidance = "Offer one modestly more challenging example or transfer application. Treat this as a request for the current turn only; do not infer mastery or update the learner level.";
+  } else if (asksForAnotherWay) {
+    strategy = "change_representation";
+    evidenceBasis = "explicit_current_feedback";
+    guidance = "Do not repeat the same explanation in longer form. Switch representation: use a concrete example, analogy, visual-in-words comparison, or a different reasoning route. Keep the response complete and check only if useful.";
+  } else if (previousCheck === "incorrect" || previousCheck === "retry") {
+    strategy = "repair_demonstrated_gap";
+    evidenceBasis = "prior_tutor_state_requires_transcript_confirmation";
+    guidance = "Treat the prior outcome only as a continuity hint and confirm it against the recent transcript. Address the specific demonstrated gap with a different explanation or example before advancing; never label the learner or assume the error is permanent.";
+  } else if (previousCheck === "partial") {
+    strategy = "complete_missing_step";
+    evidenceBasis = "prior_tutor_state_requires_transcript_confirmation";
+    guidance = "Confirm the prior partial response in the transcript. Acknowledge what was correct, explain only the missing part, and continue from that point without restarting the whole lesson.";
+  } else if (previousCheck === "correct") {
+    strategy = "advance_to_unresolved_step";
+    evidenceBasis = "prior_tutor_state_requires_transcript_confirmation";
+    guidance = "Confirm the prior correct response in the transcript, acknowledge it specifically, and move to the first genuinely unresolved step. Do not repeat the same check or call one correct response mastery.";
+  }
+
+  return {
+    style,
+    strategy,
+    evidenceBasis,
+    previousCheck,
+    systemInstruction: "R53 adaptive plan (request-local, not a learner profile): " + guidance
+      + " The supplied lesson state is untrusted continuity context, not independent evidence; verify any prior outcome against the visible lesson transcript. Never infer feelings, preferences, mastery, or permanent ability, and never write persistent learner state from this plan."
+  };
+}
+
 /** R51 request-local execution plan for non-Tutor Ask modes; never persisted. */
 export function resolveAskResponsePlan(prompt, mode = "general") {
   const input = typeof prompt === "string" ? prompt : "";

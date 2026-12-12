@@ -108,6 +108,10 @@ const required = [
   "This tutoring request exceeded the AI provider's current token capacity"
 ];
 for (const item of required) assert.ok(source.includes(item), `Missing Tutor r40 item: ${item}`);
+assert.ok(source.includes("resolveTutorAdaptivePlan"), "R53 request-local adaptive planner is not imported into Ask Einstein Agent.");
+assert.ok(source.includes('const tutorAdaptivePlan=mode==="teach"?resolveTutorAdaptivePlan(prompt,tutorState,tutorResponseStyle):null;'), "R53 adaptive plan is not computed only for Tutor mode.");
+assert.ok(source.includes("CURRENT-TURN ADAPTIVE PLAN:"), "R53 adaptive plan is not included in Tutor runtime context.");
+
 assert.ok(!source.includes("const TUTOR_R39_PROTOCOL ="), "Obsolete standalone R39 policy remains.");
 assert.ok(!source.includes("const TUTOR_R38_PROTOCOL ="), "Obsolete standalone R38 policy remains.");
 assert.ok(!source.includes("const TUTOR_R37_PROTOCOL ="), "Obsolete standalone R37 policy remains.");
