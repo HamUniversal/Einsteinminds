@@ -115,7 +115,7 @@ assert.ok(!source.includes("const TUTOR_R36_PROTOCOL ="), "Obsolete standalone R
 assert.ok(!source.includes("one completed exchange as one learner contribution followed by one corresponding in-character assistant response"), "Obsolete R40.1 role-play exchange definition remains.");
 assert.ok(source.includes('const complexProblemTask=mode==="teach" && isR40ComplexProblemTask(prompt);'), "R40 task detection is not restricted to teach mode.");
 assert.ok(source.includes('const tutorRuntime=mode==="teach"?TUTOR_R37_ADAPTIVE_RUNTIME+TUTOR_R41_UNIVERSAL_RUNTIME'), "R37 adaptive core and R41 universal runtime must be active in teach mode.");
-assert.ok(source.includes('content:SYSTEM+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:askRuntime)'), "Universal R43 human interaction layer must precede mode-specific tutor runtime.");
+assert.ok(source.includes('content:(mode==="teach"?TUTOR_SYSTEM:SYSTEM)+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:askRuntime)'), "Universal R43 human interaction layer must precede mode-specific tutor runtime.");
 assert.ok(!source.includes('content:SYSTEM+(mode==="teach"?(rolePlayTask?TUTOR_R39_ROLEPLAY_RUNTIME'), "Obsolete oversized master-prompt runtime injection remains.");
 assert.ok(source.includes("function isR38StructuredTask(prompt:string)"), "R38 structured-task classifier missing.");
 assert.ok(source.includes("function isR39ScenarioTask(prompt:string)"), "R39 scenario-task classifier missing.");
@@ -140,7 +140,7 @@ assert.ok(source.includes("const capacityLimited=failedStatus===429 || (failedSt
 const runtimePolicyMatch = source.match(/const TUTOR_R39_ROLEPLAY_RUNTIME = "([^"]*)";/);
 assert.ok(runtimePolicyMatch, "Compact R39 role-play runtime policy is missing.");
 assert.ok(runtimePolicyMatch[1].length < 4000, "Compact R39 role-play runtime policy exceeds its size budget.");
-assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600 : curriculumAssessmentTask ? 2600 : (pathRequest || diagnosticRequest) ? 2200 : scenarioTask ? 2600 : complexProblemTask ? 2800 : r41SelfRegulatedLearningTask ? 1500 : tutorResponseStyle==="worked_solution" ? 2400 : deepTutorTask ? 1550 : repairRequest ? 1250 : 1000;'), "R41 task budget precedence and R52 bounded worked-solution budget changed.");
+assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600 : curriculumAssessmentTask ? 2600 : (pathRequest || diagnosticRequest) ? 2200 : scenarioTask ? 2600 : complexProblemTask ? 2800 : r41SelfRegulatedLearningTask ? 1500 : tutorResponseStyle==="worked_solution" ? 2400 : deepTutorTask ? 1550 : repairRequest ? 1250 : 700;'), "R41 task budget precedence and R52 bounded worked-solution budget changed.");
 assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask || askResponsePlan?.reasoningEffort==="medium" ? "medium" : "low"'), "Existing structured-task reasoning effort selection missing.");
 assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt) || isR39ScenarioTask(prompt) || isR40ComplexProblemTask(prompt);"), "R40 tasks do not select deeper reasoning.");
 assert.ok(source.includes('(complexProblemTask?TUTOR_R40_SYSTEMS_RUNTIME:"")'), "R40 systems overlay is not routed to complex problem tasks.");
@@ -357,5 +357,17 @@ for(const phrase of ["one connected idea as a coherent learning unit","complete 
 assert.ok(source.includes('TUTOR_R42_STATE_OUTPUT_CONTRACT+"\\n\\n"+TUTOR_R50_REQUEST_STYLE_RUNTIME+"\\n\\n"+TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME+"\\n\\nCURRENT-TURN RESPONSE STYLE: "+tutorResponseStyle'),"R52 must be injected only in the Tutor-mode response contract.");
 assert.ok(source.includes('tutorResponseStyle==="worked_solution" ? 2400'),"Explicit worked solutions must receive an appropriately bounded output budget.");
 assert.ok(source.includes('const tutorResponseStyle=mode==="teach"?resolveTutorResponseStyle(prompt):"adaptive";'),"R50 request-style detection must remain Tutor-only.");
+
+const compactTutorSystem = readStringConstant("TUTOR_SYSTEM");
+assert.ok(compactTutorSystem.length < 2200, "Compact Tutor base system prompt exceeds its size budget.");
+const ordinaryTutorPolicyChars = [
+  "TUTOR_SYSTEM", "HUMAN_INTERACTION_ENGINE_R43", "TUTOR_R37_ADAPTIVE_RUNTIME",
+  "TUTOR_R41_UNIVERSAL_RUNTIME", "TUTOR_R48_UNANSWERED_CHECK_RUNTIME",
+  "TUTOR_R49_CONTEXTUAL_PROGRESSION_RUNTIME", "TUTOR_R47_ANSWER_OWNERSHIP_RUNTIME",
+  "TUTOR_R42_STATE_OUTPUT_CONTRACT", "TUTOR_R50_REQUEST_STYLE_RUNTIME",
+  "TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME"
+].reduce((total, name) => total + readStringConstant(name).length, 0);
+assert.ok(ordinaryTutorPolicyChars < 25000, `Ordinary Tutor policy payload is too large (${ordinaryTutorPolicyChars} chars); provider-capacity headroom is required.`);
+assert.ok(source.includes('content:(mode==="teach"?TUTOR_SYSTEM:SYSTEM)+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:askRuntime)'), "Teach mode must use the compact Tutor system while non-Tutor modes retain the full Agent system.");
 
 console.log("Ask Einstein R52 validation: adaptive Tutor cadence, request-led response styles, bounded worked-solution output, R37–R50 safeguards, byte parity and platform isolation checks passed.");
