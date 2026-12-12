@@ -27,6 +27,16 @@ assert.ok(classicSource.includes("'groq','cloudflare-workers-ai'"), "Existing As
 assert.ok(classicSource.includes("provider:result.provider"), "Provider telemetry must report the provider actually used.");
 assert.ok(classicSource.includes("apikey:SUPABASE_PUBLISHABLE_KEY"), "Raw Ask Einstein Edge Function requests must send the project publishable key in the apikey header.");
 assert.ok(rootAppSource.includes('!["groq", "cloudflare-workers-ai"].includes(data.provider)'), "The live root Ask Einstein client must accept both Groq and the administrator-only Cloudflare GPU pilot provider.");
+const sendAskStart = rootAppSource.indexOf("async function sendAsk() {");
+const sendAskEnd = rootAppSource.indexOf("function clearAskTimers()", sendAskStart);
+assert.ok(sendAskStart >= 0 && sendAskEnd > sendAskStart, "The live root Ask Einstein send handler must be present.");
+const sendAskSource = rootAppSource.slice(sendAskStart, sendAskEnd);
+assert.ok(sendAskSource.includes("\n  try {\n    askRequestBusy = true;"), "The request error boundary must begin before any Ask Einstein send-state changes.");
+assert.ok(sendAskSource.includes('runUi("conversation save", () => save())'), "Conversation persistence failures must not silently prevent the AI request.");
+assert.ok(sendAskSource.includes('await sb.functions.invoke(agentFunction'), "The guarded Ask Einstein send handler must invoke the selected AI Edge Function.");
+assert.ok(sendAskSource.includes("finally {") && sendAskSource.includes('runUi("send-control reset", () => askUpdateSendControl())'), "The send control must always be released after success or failure.");
+assert.ok(sendAskSource.includes('runUi("error-state render", () => paintChat())'), "Pre-request exceptions must be surfaced in the Ask Einstein conversation.");
+assert.ok(!sendAskSource.includes("state.chat.pop();"), "A failed request must not silently discard the learner's submitted message.");
 
 assert.equal(isEinsteinGpuPilotCommand("RUN EINSTEIN GPU PILOT BENCHMARK"), true);
 assert.equal(isEinsteinGpuPilotCommand("  run einstein gpu pilot benchmark  "), true);

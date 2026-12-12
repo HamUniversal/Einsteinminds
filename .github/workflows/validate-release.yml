@@ -10,6 +10,7 @@ on:
       - fix/ask-einstein-gpu-pilot-command-match-20261210
       - fix/ask-einstein-edge-apikey-header-20261210
       - fix/ask-einstein-root-gpu-provider-acceptance-20261210
+      - fix/ask-send-flow-guard-dec12
       - main
   workflow_dispatch:
 

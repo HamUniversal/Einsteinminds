@@ -6908,41 +6908,61 @@ async function sendAsk() {
     save(); paintChat();
     return;
   }
-  const supervised = !!(state.user && state.user.accountType === "parent_managed_child");
-  const prompt = (supervised
-    ? "This is a parent or guardian supervised learning session for a learner under 13. Use age-appropriate language, keep guidance educational and supportive, do not ask for or repeat personal identifying details, and remind the learner not to share private information. User request: " + emSanitizeSupervisedPrompt(q)
-    : q).slice(0, 6000);
   rollDay();
   if (!unlimitedPrompts() && dailyLeft() <= 0 && bonusLeft() <= 0) { notify("quota"); go("pricing"); return; }
-  if (ASK_TUTOR_START.test(q) && !(state.tutor && state.tutor.active)) setAskTutorActive(true, askTutorTopic(q));
-  const tutoring = !!(state.tutor && state.tutor.active);
-  if (tutoring) askWorkspaceView = "tutor";
-  askRenderWorkspaceView();
-  const pathRequest = tutoring && state.tutor.pathRequest === true;
-  const diagnosticRequest = tutoring && state.tutor.diagnosticRequest === true;
-  const repairRequest = tutoring && state.tutor.repairRequest === true;
-  const repairTarget = repairRequest ? askMisconceptionCopy(state.tutor.repairTarget ? [state.tutor.repairTarget] : [])[0] : null;
-  if (pathRequest) state.tutor.pathRequest = false;
-  if (diagnosticRequest) state.tutor.diagnosticRequest = false;
-  if (repairRequest) { state.tutor.repairRequest = false; state.tutor.repairTarget = null; }
-  if (tutoring && !state.tutor.topic) state.tutor.topic = askTutorTopic(q);
-  const previousTutorState = askTutorCopy(state.tutor);
-  const priorAssistant = state.chat.slice().reverse().find(m => m && m.role === "assistant");
-  const priorTutorQuestion = priorAssistant ? [priorAssistant.lead || "", ...(priorAssistant.steps || [])].join(" ").slice(0, 500) : "";
-  askRequestBusy = true;
-  askUpdateSendControl();
-  state.chat.push({ role: "user", text: q });
-  inp.value = ""; inp.style.height = "auto";
-  save(); askRenderThreadControls(); renderQuota("#askQuota"); renderQuota("#homeQuota"); renderHomeStats(); paintChat();
-  const log = $("#askLog");
-  const think = el("div", "msg");
-  think.innerHTML = '<div class="m-av">' + svgIco("ask", 17) + '</div><div class="bubble" style="display:flex;align-items:center;gap:.5rem"><div class="typing"><i></i><i></i><i></i></div><span class="small dim">' + esc(t("ask.thinking")) + '</span></div>';
-  log.appendChild(think); log.scrollTop = log.scrollHeight;
-  const history = state.chat.slice(-14, -1).map(m => ({
-    role: m.role === "user" ? "user" : "assistant",
-    content: m.role === "user" ? String(m.text || "").slice(0, 2500) : [m.lead || "", ...(m.steps || [])].join("\n").slice(0, 2500)
-  })).filter(m => m.content);
+
+  let think = null;
+  let pendingUserMessage = null;
+  const runUi = (label, action) => {
+    try { action(); }
+    catch (uiError) { console.error("Ask Einstein " + label + " failed; continuing the request.", uiError); }
+  };
+
   try {
+    askRequestBusy = true;
+    runUi("send-control update", () => askUpdateSendControl());
+
+    const supervised = !!(state.user && state.user.accountType === "parent_managed_child");
+    const prompt = (supervised
+      ? "This is a parent or guardian supervised learning session for a learner under 13. Use age-appropriate language, keep guidance educational and supportive, do not ask for or repeat personal identifying details, and remind the learner not to share private information. User request: " + emSanitizeSupervisedPrompt(q)
+      : q).slice(0, 6000);
+    if (ASK_TUTOR_START.test(q) && !(state.tutor && state.tutor.active)) setAskTutorActive(true, askTutorTopic(q));
+    const tutoring = !!(state.tutor && state.tutor.active);
+    if (tutoring) askWorkspaceView = "tutor";
+    runUi("workspace view update", () => askRenderWorkspaceView());
+
+    const pathRequest = tutoring && state.tutor.pathRequest === true;
+    const diagnosticRequest = tutoring && state.tutor.diagnosticRequest === true;
+    const repairRequest = tutoring && state.tutor.repairRequest === true;
+    const repairTarget = repairRequest ? askMisconceptionCopy(state.tutor.repairTarget ? [state.tutor.repairTarget] : [])[0] : null;
+    if (pathRequest) state.tutor.pathRequest = false;
+    if (diagnosticRequest) state.tutor.diagnosticRequest = false;
+    if (repairRequest) { state.tutor.repairRequest = false; state.tutor.repairTarget = null; }
+    if (tutoring && !state.tutor.topic) state.tutor.topic = askTutorTopic(q);
+    const previousTutorState = askTutorCopy(state.tutor);
+    const priorAssistant = state.chat.slice().reverse().find(m => m && m.role === "assistant");
+    const priorTutorQuestion = priorAssistant ? [priorAssistant.lead || "", ...(priorAssistant.steps || [])].join(" ").slice(0, 500) : "";
+
+    pendingUserMessage = { role: "user", text: q };
+    state.chat.push(pendingUserMessage);
+    inp.value = ""; inp.style.height = "auto";
+    runUi("conversation save", () => save());
+    runUi("thread controls update", () => askRenderThreadControls());
+    runUi("quota and home stats update", () => {
+      renderQuota("#askQuota"); renderQuota("#homeQuota"); renderHomeStats();
+    });
+    runUi("conversation render", () => paintChat());
+
+    const log = $("#askLog");
+    think = el("div", "msg");
+    think.innerHTML = '<div class="m-av">' + svgIco("ask", 17) + '</div><div class="bubble" style="display:flex;align-items:center;gap:.5rem"><div class="typing"><i></i><i></i><i></i></div><span class="small dim">' + esc(t("ask.thinking")) + '</span></div>';
+    if (log) runUi("thinking indicator", () => { log.appendChild(think); log.scrollTop = log.scrollHeight; });
+
+    const history = state.chat.slice(-14, -1).map(m => ({
+      role: m.role === "user" ? "user" : "assistant",
+      content: m.role === "user" ? String(m.text || "").slice(0, 2500) : [m.lead || "", ...(m.steps || [])].join("\n").slice(0, 2500)
+    })).filter(m => m.content);
+
     const sb = await emGetSupabase();
     const resourceIntent = /\b(recommend(?:ation)?s?|resources?|courses?|websites?|platforms?|learning tools?|providers?|where can i learn|find .* (course|resource|tool)|best .* (course|website|platform)|research)\b/i.test(q)
       || /\b(?:verify|investigate|tell me more about|details about|is .{1,80}(?:legit|reliable|trustworthy|safe))\b/i.test(q);
@@ -6951,25 +6971,33 @@ async function sendAsk() {
     const { data, error } = await sb.functions.invoke(agentFunction, {
       body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined }
     });
-    think.remove();
+    if (think && think.parentNode) think.remove();
     if (error || !data || !data.reply || data.demo === true || !["groq", "cloudflare-workers-ai"].includes(data.provider)) {
       const agentError = await emReadAgentErrorBody(data, error);
       const message = agentError?.error || data?.error || error?.message || "Ask Einstein did not receive a confirmed AI response. Please try again.";
       if (emIsDailyAskQuotaError(agentError)) {
-        state.chat.pop(); save(); askRequestBusy = false; askUpdateSendControl(); toast("You have reached today's AI prompt allowance. Upgrade to Pro for unlimited prompts.", "info"); go("pricing");
-        await emRefreshEntitlement(); return;
+        if (pendingUserMessage) {
+          const pendingIndex = state.chat.lastIndexOf(pendingUserMessage);
+          if (pendingIndex >= 0) state.chat.splice(pendingIndex, 1);
+        }
+        runUi("quota state save", () => save());
+        runUi("quota notice", () => toast("You have reached today's AI prompt allowance. Upgrade to Pro for unlimited prompts.", "info"));
+        go("pricing");
+        await emRefreshEntitlement();
+        return;
       }
-      state.chat.pop(); save();
       state.chat.push({ role: "assistant", lead: message, steps: [], why: "No scripted fallback was substituted.", sources: [] });
-      askRequestBusy = false; askUpdateSendControl();
-      paintChat(); toast(message, "info"); return;
+      runUi("failed response save", () => save());
+      runUi("failed response render", () => paintChat());
+      runUi("failed response notice", () => toast(message, "info"));
+      return;
     }
+
     const sources = Array.isArray(data.resources) ? data.resources.slice(0, 6).map((r, i) => ({
       id: "live-resource-" + i, name: r.title || r.name || "Learning resource", url: r.url || r.canonical_url || ""
     })).filter(r => /^https:\/\//i.test(r.url)) : [];
     state.chat.push({ role: "assistant", lead: data.reply, steps: [], why: data.resource_search_status ? "Einstein Minds directory: " + data.resource_search_status : "Generated by the connected Einstein AI service.", sources });
-    askRequestBusy = false; askUpdateSendControl();
-    if (tutoring) {
+    if (tutoring) runUi("Tutor learning-state update", () => {
       state.tutor.pathRequest = false;
       if (data.learning_state && typeof data.learning_state === "object") {
         const nextTutorState = askTutorCopy(Object.assign({}, state.tutor, data.learning_state));
@@ -6979,19 +7007,28 @@ async function sendAsk() {
       }
       state.tutor.completedTurns = Math.min(500, (Number(state.tutor.completedTurns) || 0) + 1);
       state.tutor.lastActivityAt = Date.now();
-    }
+    });
     if (data.account && data.account.quota) {
       state.prompts.day = data.account.quota.date || state.prompts.day;
       state.prompts.used = Number(data.account.quota.used) || state.prompts.used + 1;
     } else if (!unlimitedPrompts()) state.prompts.used++;
-    save(); paintChat(); renderQuota("#askQuota"); renderQuota("#homeQuota"); renderHomeStats();
-    if (tutoring && emR42Consent.enabled) void emR42FetchSummary(true);
+    runUi("successful response save", () => save());
+    runUi("successful response render", () => {
+      paintChat(); renderQuota("#askQuota"); renderQuota("#homeQuota"); renderHomeStats();
+    });
+    if (tutoring && emR42Consent.enabled) runUi("Tutor summary refresh", () => { void emR42FetchSummary(true); });
   } catch (err) {
-    think.remove(); state.chat.pop(); save();
-    askRequestBusy = false; askUpdateSendControl();
-    const message = err.message || "Ask Einstein could not reach the AI service.";
-    state.chat.push({ role: "assistant", lead: message, steps: [], why: "No scripted answer was substituted.", sources: [] });
-    paintChat(); toast(message, "info");
+    if (think && think.parentNode) think.remove();
+    if (pendingUserMessage && !state.chat.includes(pendingUserMessage)) state.chat.push(pendingUserMessage);
+    const message = err && err.message ? err.message : "Ask Einstein could not reach the AI service.";
+    console.error("Ask Einstein send failed:", err);
+    state.chat.push({ role: "assistant", lead: message, steps: [], why: "The request did not complete. No scripted answer was substituted.", sources: [] });
+    runUi("error-state save", () => save());
+    runUi("error-state render", () => paintChat());
+    runUi("error notice", () => toast(message, "info"));
+  } finally {
+    askRequestBusy = false;
+    runUi("send-control reset", () => askUpdateSendControl());
   }
 }
 
