@@ -27,7 +27,7 @@ function waitForRetry(ms, signal) {
 }
 
 function isClearlyPresentedAsAnError(sentence) {
-  return /\b(?:mistake|incorrect|wrong|false|not true|not correct|isn't correct|is not correct|rather than|instead of|do not write|don't write|avoid writing)\b/i.test(sentence);
+  return /\b(?:mistake|incorrect|incorrectly|wrong|wrongly|mistakenly|false|not true|not correct|isn't correct|is not correct|rather than|instead of|do not write|don't write|avoid writing)\b/i.test(sentence);
 }
 
 /**
