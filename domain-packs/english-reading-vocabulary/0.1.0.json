@@ -1,0 +1,2047 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "english-reading-vocabulary",
+  "packVersion": "0.1.0",
+  "title": "English Reading Comprehension and Academic Vocabulary",
+  "description": "Draft reference domain pack for the Einstein Minds first proof portfolio: 54 original Grades 3–5 literary/informational reading and academic-vocabulary competencies, plus a thin six-competency adult ESL A2 reading slice retained as conditional planning scope only. The adult slice is not a pilot commitment and must not be activated without a committed adult-cohort partner. This package is not a published curriculum, CEFR placement instrument, validated assessment, or evidence of mastery.",
+  "lifecycle": "draft",
+  "domain": {
+    "subjectArea": "reading-literacy",
+    "contexts": [
+      "primary",
+      "adult"
+    ],
+    "languages": [
+      "en"
+    ]
+  },
+  "frameworks": [
+    {
+      "frameworkId": "ccss-ela-k5",
+      "title": "Common Core State Standards for English Language Arts and Literacy K–5 (source edition recorded in the pack review dossier)",
+      "version": "1.0.0",
+      "authority": "official",
+      "sourceUrl": "https://www.corestandards.org/wp-content/uploads/2023/09/ADA-Compliant-ELA-Standards.pdf",
+      "licenseStatement": "Official standards source referenced by identifiers only. Reuse/derivative-text permissions and content-rights review remain pending; no standards prose is reproduced in this pack."
+    },
+    {
+      "frameworkId": "wida-eld-2020",
+      "title": "WIDA English Language Development Standards Framework, 2020 Edition, Kindergarten–Grade 12",
+      "version": "1.7.0",
+      "authority": "official",
+      "sourceUrl": "https://wida.wisc.edu/sites/default/files/resource/WIDA-ELD-Standards-Framework-2020.pdf",
+      "licenseStatement": "Official WIDA framework referenced by identifiers only. Reuse/derivative-text permissions and content-rights review remain pending; no framework prose is reproduced in this pack."
+    },
+    {
+      "frameworkId": "cefr-companion-volume-2020",
+      "title": "Council of Europe Common European Framework of Reference for Languages: Companion Volume",
+      "version": "2020.0.0",
+      "authority": "official",
+      "sourceUrl": "https://rm.coe.int/cefr-companion-volume-with-new-descriptors-2020/16809ea0d4",
+      "licenseStatement": "Council of Europe 2020 Companion Volume referenced by descriptor-scale identifiers only. Reuse/derivative-text permissions and content-rights review remain pending; no descriptor prose is reproduced in this pack."
+    }
+  ],
+  "competencies": [
+    {
+      "competencyId": "g3-literary-evidence",
+      "title": "Grade 3 · Literary text evidence",
+      "objective": "Answer questions about a literary text and point to the part of the text that supports each answer.",
+      "prerequisiteIds": [],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.3.1",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "text-evidence-response-v1"
+      ],
+      "instructionalStrategies": [
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval",
+        "text-evidence-reasoning"
+      ]
+    },
+    {
+      "competencyId": "g3-literary-central-message",
+      "title": "Grade 3 · Central message and lesson",
+      "objective": "Determine a story's central message, lesson, or moral and explain how key details communicate it.",
+      "prerequisiteIds": [
+        "g3-literary-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.3.2",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-as-leisure-activity",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "central-message-evidence-rubric-v1"
+      ],
+      "instructionalStrategies": [
+        "model-think-aloud",
+        "story-structure-mapping",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-literary-character-events",
+      "title": "Grade 3 · Character actions and events",
+      "objective": "Describe how characters' actions, motivations, and responses contribute to the sequence of events in a story.",
+      "prerequisiteIds": [
+        "g3-literary-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.3.3",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "character-event-evidence-v1"
+      ],
+      "instructionalStrategies": [
+        "character-action-map",
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-literary-word-meaning",
+      "title": "Grade 3 · Meaning in literary context",
+      "objective": "Determine the meaning of words and phrases as they are used in a literary text, including nonliteral uses.",
+      "prerequisiteIds": [
+        "g3-literary-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.3.4",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "literary-word-in-context-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-literary-structure",
+      "title": "Grade 3 · Story and poem structure",
+      "objective": "Describe how a story, drama, or poem is organized and how a part such as a chapter, scene, or stanza contributes to the whole.",
+      "prerequisiteIds": [
+        "g3-literary-central-message"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.3.5",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-as-leisure-activity",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "text-structure-identification-v1"
+      ],
+      "instructionalStrategies": [
+        "text-structure-mapping",
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-literary-viewpoint",
+      "title": "Grade 3 · Narrator and speaker viewpoint",
+      "objective": "Distinguish the learner's own perspective from the narrator's or speaker's perspective in a literary text.",
+      "prerequisiteIds": [
+        "g3-literary-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.3.6",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-as-leisure-activity",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "viewpoint-evidence-response-v1"
+      ],
+      "instructionalStrategies": [
+        "perspective-chart",
+        "text-evidence-reasoning",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-literary-visual-text",
+      "title": "Grade 3 · Illustrations and text meaning",
+      "objective": "Explain how an illustration contributes to meaning, tone, or information conveyed by the words in a story.",
+      "prerequisiteIds": [
+        "g3-literary-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.3.7",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "text-image-relationship-v1"
+      ],
+      "instructionalStrategies": [
+        "text-image-comparison",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-informational-evidence",
+      "title": "Grade 3 · Informational text evidence",
+      "objective": "Ask and answer questions about an informational text using explicit details from the text as support.",
+      "prerequisiteIds": [],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.3.1",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "text-evidence-response-v1"
+      ],
+      "instructionalStrategies": [
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval",
+        "text-evidence-reasoning"
+      ]
+    },
+    {
+      "competencyId": "g3-informational-main-idea",
+      "title": "Grade 3 · Main idea and key details",
+      "objective": "Determine the main idea of an informational text, recount key details, and explain how those details support the main idea.",
+      "prerequisiteIds": [
+        "g3-informational-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.3.2",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "main-idea-summary-rubric-v1"
+      ],
+      "instructionalStrategies": [
+        "main-idea-detail-organizer",
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-informational-sequence-cause-effect",
+      "title": "Grade 3 · Sequence and cause and effect",
+      "objective": "Describe relationships among events, ideas, or procedural steps using time, sequence, and cause-and-effect language grounded in the text.",
+      "prerequisiteIds": [
+        "g3-informational-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.3.3",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "sequence-cause-effect-map-v1"
+      ],
+      "instructionalStrategies": [
+        "sequence-mapping",
+        "cause-effect-organizer",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-informational-vocabulary",
+      "title": "Grade 3 · Academic and domain vocabulary",
+      "objective": "Determine the meaning of general academic and domain-specific words and phrases in an informational text on a grade-appropriate topic.",
+      "prerequisiteIds": [
+        "g3-informational-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.3.4",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "vocabulary-in-context-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-informational-structure",
+      "title": "Grade 3 · Informational text features",
+      "objective": "Use a text's structure and features, such as headings, captions, glossaries, and search tools, to locate relevant information.",
+      "prerequisiteIds": [
+        "g3-informational-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.3.5",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "text-feature-navigation-v1"
+      ],
+      "instructionalStrategies": [
+        "text-feature-scan",
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-informational-viewpoint",
+      "title": "Grade 3 · Author point of view",
+      "objective": "Identify the author's point of view in a text and distinguish it from information or perspectives presented by others.",
+      "prerequisiteIds": [
+        "g3-informational-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.3.6",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "author-viewpoint-evidence-v1"
+      ],
+      "instructionalStrategies": [
+        "point-of-view-sort",
+        "text-evidence-reasoning",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-informational-visuals",
+      "title": "Grade 3 · Diagrams and information",
+      "objective": "Use information from illustrations, diagrams, and other visual features to support understanding of an informational text.",
+      "prerequisiteIds": [
+        "g3-informational-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.3.7",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "text-visual-integration-v1"
+      ],
+      "instructionalStrategies": [
+        "text-image-comparison",
+        "information-integration",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-vocabulary-context",
+      "title": "Grade 3 · Context clues",
+      "objective": "Use sentence-level and nearby text context to propose and verify the meaning of an unfamiliar word or phrase.",
+      "prerequisiteIds": [],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.3.4a",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "vocabulary-context-choice-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-vocabulary-morphology",
+      "title": "Grade 3 · Affixes and word parts",
+      "objective": "Use familiar affixes and root words to explain how a word's parts contribute to its meaning.",
+      "prerequisiteIds": [
+        "g3-vocabulary-context"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.3.4b",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.3.4c",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "morphology-word-analysis-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-vocabulary-reference",
+      "title": "Grade 3 · Dictionaries and glossaries",
+      "objective": "Use print or digital dictionaries and glossaries to clarify the meaning of key words and phrases in context.",
+      "prerequisiteIds": [
+        "g3-vocabulary-context"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.3.4d",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "reference-tool-lookup-v1"
+      ],
+      "instructionalStrategies": [
+        "reference-tool-model",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g3-word-relationships",
+      "title": "Grade 3 · Word relationships and figurative language",
+      "objective": "Recognize common figurative expressions and explain basic relationships among words, including simple synonyms and antonyms.",
+      "prerequisiteIds": [
+        "g3-vocabulary-context"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.3.5",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.3.6",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "word-relationship-explanation-v1"
+      ],
+      "instructionalStrategies": [
+        "word-relationship-sort",
+        "context-clue-reasoning",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-literary-evidence",
+      "title": "Grade 4 · Literary evidence and inference",
+      "objective": "Use details and examples from a literary text to explain explicit meaning and support an inference.",
+      "prerequisiteIds": [
+        "g3-literary-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.4.1",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "text-evidence-inference-rubric-v1"
+      ],
+      "instructionalStrategies": [
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval",
+        "text-evidence-reasoning"
+      ]
+    },
+    {
+      "competencyId": "g4-literary-theme",
+      "title": "Grade 4 · Theme and summary",
+      "objective": "Determine a theme using details from the text and produce a concise summary that preserves key events.",
+      "prerequisiteIds": [
+        "g3-literary-central-message"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.4.2",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-as-leisure-activity",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "theme-summary-rubric-v1"
+      ],
+      "instructionalStrategies": [
+        "theme-detail-organizer",
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-literary-character-setting-events",
+      "title": "Grade 4 · Character, setting, and events",
+      "objective": "Describe a character, setting, or event in depth using specific details, including thoughts, words, or actions.",
+      "prerequisiteIds": [
+        "g3-literary-character-events"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.4.3",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "character-setting-evidence-v1"
+      ],
+      "instructionalStrategies": [
+        "character-action-map",
+        "text-evidence-reasoning",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-literary-word-meaning",
+      "title": "Grade 4 · Literary vocabulary and nuance",
+      "objective": "Determine the meaning of words and phrases in a literary text, including words that allude to significant characters or events.",
+      "prerequisiteIds": [
+        "g3-literary-word-meaning"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.4.4",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "literary-word-in-context-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-literary-structure",
+      "title": "Grade 4 · Literary structure and point of view",
+      "objective": "Explain major differences between prose, drama, and poetry and refer to structural elements when explaining a text.",
+      "prerequisiteIds": [
+        "g3-literary-structure"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.4.5",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-as-leisure-activity",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "genre-structure-analysis-v1"
+      ],
+      "instructionalStrategies": [
+        "genre-feature-sort",
+        "text-structure-mapping",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-literary-narrator-viewpoint",
+      "title": "Grade 4 · Narrator viewpoint",
+      "objective": "Compare the point of view from which different stories are narrated, using textual clues to support the comparison.",
+      "prerequisiteIds": [
+        "g3-literary-viewpoint"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.4.6",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-as-leisure-activity",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "narrator-viewpoint-comparison-v1"
+      ],
+      "instructionalStrategies": [
+        "perspective-chart",
+        "paired-text-comparison",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-literary-visual-text",
+      "title": "Grade 4 · Visual and oral interpretations",
+      "objective": "Explain how visual or oral presentation of a text differs from the written version and identify information added or emphasized.",
+      "prerequisiteIds": [
+        "g3-literary-visual-text"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.4.7",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "multimodal-text-comparison-v1"
+      ],
+      "instructionalStrategies": [
+        "text-image-comparison",
+        "information-integration",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-informational-evidence",
+      "title": "Grade 4 · Informational evidence and inference",
+      "objective": "Refer to details and examples in an informational text when explaining explicit meaning and drawing inferences.",
+      "prerequisiteIds": [
+        "g3-informational-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.4.1",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "wida-eld-2020",
+          "frameworkVersion": "1.7.0",
+          "competencyId": "ELD-LA.4-5.Inform.Interpretive",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "text-evidence-inference-rubric-v1"
+      ],
+      "instructionalStrategies": [
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval",
+        "text-evidence-reasoning"
+      ]
+    },
+    {
+      "competencyId": "g4-informational-main-idea",
+      "title": "Grade 4 · Main idea and summary",
+      "objective": "Determine the main idea, explain how key details support it, and summarize an informational text.",
+      "prerequisiteIds": [
+        "g3-informational-main-idea"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.4.2",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "wida-eld-2020",
+          "frameworkVersion": "1.7.0",
+          "competencyId": "ELD-LA.4-5.Inform.Interpretive",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "main-idea-summary-rubric-v1"
+      ],
+      "instructionalStrategies": [
+        "main-idea-detail-organizer",
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-informational-explain-relationships",
+      "title": "Grade 4 · Explain ideas and procedures",
+      "objective": "Explain events, procedures, ideas, or concepts in a historical, scientific, or technical text using specific information from the text.",
+      "prerequisiteIds": [
+        "g3-informational-sequence-cause-effect"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.4.3",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "wida-eld-2020",
+          "frameworkVersion": "1.7.0",
+          "competencyId": "ELD-LA.4-5.Inform.Interpretive",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "explanation-sequence-rubric-v1"
+      ],
+      "instructionalStrategies": [
+        "sequence-mapping",
+        "cause-effect-organizer",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-informational-vocabulary",
+      "title": "Grade 4 · Academic and domain vocabulary",
+      "objective": "Determine the meaning of general academic and domain-specific words and phrases in an informational text using contextual clues.",
+      "prerequisiteIds": [
+        "g3-informational-vocabulary"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.4.4",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "wida-eld-2020",
+          "frameworkVersion": "1.7.0",
+          "competencyId": "ELD-LA.4-5.Inform.Interpretive",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "vocabulary-in-context-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-informational-structure",
+      "title": "Grade 4 · Informational structure",
+      "objective": "Describe the overall structure of an informational text or section, such as chronology, comparison, cause/effect, or problem/solution.",
+      "prerequisiteIds": [
+        "g3-informational-structure"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.4.5",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "text-structure-identification-v1"
+      ],
+      "instructionalStrategies": [
+        "text-structure-mapping",
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-informational-accounts",
+      "title": "Grade 4 · Compare accounts of the same topic",
+      "objective": "Compare how two texts on the same event or topic present information, including differences in focus and details.",
+      "prerequisiteIds": [
+        "g3-informational-viewpoint"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.4.6",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.4.9",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "wida-eld-2020",
+          "frameworkVersion": "1.7.0",
+          "competencyId": "ELD-LA.4-5.Argue.Interpretive",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "paired-source-comparison-v1"
+      ],
+      "instructionalStrategies": [
+        "paired-text-comparison",
+        "point-of-view-sort",
+        "text-evidence-reasoning",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-informational-visuals",
+      "title": "Grade 4 · Integrate diagrams and text",
+      "objective": "Interpret information presented visually or quantitatively and explain how it contributes to understanding the text.",
+      "prerequisiteIds": [
+        "g3-informational-visuals"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.4.7",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "text-visual-integration-v1"
+      ],
+      "instructionalStrategies": [
+        "text-image-comparison",
+        "information-integration",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-vocabulary-context",
+      "title": "Grade 4 · Context and restatement clues",
+      "objective": "Use definitions, examples, restatements, and surrounding sentences to determine an unfamiliar word's meaning.",
+      "prerequisiteIds": [
+        "g3-vocabulary-context"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.4.4a",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "vocabulary-context-choice-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-vocabulary-morphology",
+      "title": "Grade 4 · Greek and Latin word parts",
+      "objective": "Use common grade-appropriate Greek and Latin affixes and roots as clues to the meaning of unfamiliar words.",
+      "prerequisiteIds": [
+        "g3-vocabulary-morphology"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.4.4b",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "morphology-word-analysis-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-vocabulary-reference",
+      "title": "Grade 4 · Precise word meaning in references",
+      "objective": "Consult dictionaries, glossaries, and thesauruses to identify pronunciation and clarify precise word meaning.",
+      "prerequisiteIds": [
+        "g3-vocabulary-reference"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.4.4c",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "reference-tool-lookup-v1"
+      ],
+      "instructionalStrategies": [
+        "reference-tool-model",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g4-word-relationships",
+      "title": "Grade 4 · Figurative meaning and word nuance",
+      "objective": "Explain common figurative language and distinguish related words with different shades of meaning in context.",
+      "prerequisiteIds": [
+        "g3-word-relationships"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.4.5",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.4.6",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "word-relationship-explanation-v1"
+      ],
+      "instructionalStrategies": [
+        "word-relationship-sort",
+        "context-clue-reasoning",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-literary-evidence",
+      "title": "Grade 5 · Accurate quotation and inference",
+      "objective": "Quote accurately from a literary text when explaining explicit meaning and supporting an inference.",
+      "prerequisiteIds": [
+        "g4-literary-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.5.1",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "accurate-quotation-evidence-v1"
+      ],
+      "instructionalStrategies": [
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval",
+        "text-evidence-reasoning"
+      ]
+    },
+    {
+      "competencyId": "g5-literary-theme",
+      "title": "Grade 5 · Theme and summary across a text",
+      "objective": "Determine a theme from details, including how characters respond to challenges, and summarize without personal opinion.",
+      "prerequisiteIds": [
+        "g4-literary-theme"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.5.2",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-as-leisure-activity",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "theme-summary-rubric-v1"
+      ],
+      "instructionalStrategies": [
+        "theme-detail-organizer",
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-literary-character-events",
+      "title": "Grade 5 · Compare characters and events",
+      "objective": "Compare and contrast two or more characters, settings, or events using specific details from a literary text.",
+      "prerequisiteIds": [
+        "g4-literary-character-setting-events"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.5.3",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "character-event-comparison-v1"
+      ],
+      "instructionalStrategies": [
+        "character-action-map",
+        "paired-text-comparison",
+        "text-evidence-reasoning",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-literary-word-meaning",
+      "title": "Grade 5 · Literary word meaning and figurative language",
+      "objective": "Determine the meaning of words and phrases in context, including figurative language and how word choice affects meaning.",
+      "prerequisiteIds": [
+        "g4-literary-word-meaning"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.5.4",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "literary-word-in-context-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-literary-structure",
+      "title": "Grade 5 · Overall literary structure",
+      "objective": "Explain how chapters, scenes, or stanzas fit together to provide the overall structure of a literary text.",
+      "prerequisiteIds": [
+        "g4-literary-structure"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.5.5",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-as-leisure-activity",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "text-structure-analysis-v1"
+      ],
+      "instructionalStrategies": [
+        "text-structure-mapping",
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-literary-narrator-viewpoint",
+      "title": "Grade 5 · Compare narrators and perspectives",
+      "objective": "Describe how a narrator's or speaker's perspective influences how events are described in a literary text.",
+      "prerequisiteIds": [
+        "g4-literary-narrator-viewpoint"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.5.6",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-as-leisure-activity",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "narrator-viewpoint-analysis-v1"
+      ],
+      "instructionalStrategies": [
+        "perspective-chart",
+        "text-evidence-reasoning",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-literary-visual-text",
+      "title": "Grade 5 · Analyze visual contributions",
+      "objective": "Analyze how visual and multimedia elements contribute to meaning, tone, or the development of a literary text.",
+      "prerequisiteIds": [
+        "g4-literary-visual-text"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RL.5.7",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "multimodal-text-analysis-v1"
+      ],
+      "instructionalStrategies": [
+        "text-image-comparison",
+        "information-integration",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-informational-evidence",
+      "title": "Grade 5 · Accurate quotation and inference",
+      "objective": "Quote accurately from an informational text when explaining explicit meaning and drawing inferences.",
+      "prerequisiteIds": [
+        "g4-informational-evidence"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.5.1",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "wida-eld-2020",
+          "frameworkVersion": "1.7.0",
+          "competencyId": "ELD-LA.4-5.Inform.Interpretive",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "accurate-quotation-evidence-v1"
+      ],
+      "instructionalStrategies": [
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval",
+        "text-evidence-reasoning"
+      ]
+    },
+    {
+      "competencyId": "g5-informational-main-ideas",
+      "title": "Grade 5 · Multiple main ideas and summary",
+      "objective": "Determine two or more main ideas, explain how key details support each, and summarize an informational text.",
+      "prerequisiteIds": [
+        "g4-informational-main-idea"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.5.2",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "wida-eld-2020",
+          "frameworkVersion": "1.7.0",
+          "competencyId": "ELD-LA.4-5.Inform.Interpretive",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "multi-idea-summary-rubric-v1"
+      ],
+      "instructionalStrategies": [
+        "main-idea-detail-organizer",
+        "model-think-aloud",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-informational-interactions",
+      "title": "Grade 5 · Interactions among ideas and events",
+      "objective": "Explain relationships or interactions among individuals, events, ideas, or concepts using specific information in a text.",
+      "prerequisiteIds": [
+        "g4-informational-explain-relationships"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.5.3",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "wida-eld-2020",
+          "frameworkVersion": "1.7.0",
+          "competencyId": "ELD-LA.4-5.Inform.Interpretive",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "relationship-evidence-map-v1"
+      ],
+      "instructionalStrategies": [
+        "relationship-mapping",
+        "cause-effect-organizer",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-informational-vocabulary",
+      "title": "Grade 5 · Academic and technical vocabulary",
+      "objective": "Determine the meaning of general academic and domain-specific words and phrases and explain how context supports the interpretation.",
+      "prerequisiteIds": [
+        "g4-informational-vocabulary"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.5.4",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "wida-eld-2020",
+          "frameworkVersion": "1.7.0",
+          "competencyId": "ELD-LA.4-5.Inform.Interpretive",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "vocabulary-in-context-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-informational-structure",
+      "title": "Grade 5 · Compare text structures",
+      "objective": "Compare and contrast the structures of two or more texts and explain how each structure supports the author's ideas.",
+      "prerequisiteIds": [
+        "g4-informational-structure"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.5.5",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "paired-text-structure-comparison-v1"
+      ],
+      "instructionalStrategies": [
+        "text-structure-mapping",
+        "paired-text-comparison",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-informational-accounts",
+      "title": "Grade 5 · Analyze multiple accounts",
+      "objective": "Analyze multiple accounts of the same event or topic, noting important similarities and differences in point of view.",
+      "prerequisiteIds": [
+        "g4-informational-accounts"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.5.6",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.5.9",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "wida-eld-2020",
+          "frameworkVersion": "1.7.0",
+          "competencyId": "ELD-LA.4-5.Argue.Interpretive",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "paired-source-comparison-v1"
+      ],
+      "instructionalStrategies": [
+        "paired-text-comparison",
+        "point-of-view-sort",
+        "text-evidence-reasoning",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-informational-visuals",
+      "title": "Grade 5 · Integrate information across sources",
+      "objective": "Draw on information from multiple print or digital sources to locate relevant information and answer a question efficiently.",
+      "prerequisiteIds": [
+        "g4-informational-visuals"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "RI.5.7",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "multi-source-information-task-v1"
+      ],
+      "instructionalStrategies": [
+        "source-scan",
+        "information-integration",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-vocabulary-context",
+      "title": "Grade 5 · Context and relationship clues",
+      "objective": "Use sentence, paragraph, cause/effect, and comparison context to determine the meaning of unfamiliar words and phrases.",
+      "prerequisiteIds": [
+        "g4-vocabulary-context"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.5.4a",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "vocabulary-context-choice-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-vocabulary-morphology",
+      "title": "Grade 5 · Greek and Latin roots and affixes",
+      "objective": "Use common grade-appropriate Greek and Latin roots and affixes to infer the meaning of unfamiliar academic and domain words.",
+      "prerequisiteIds": [
+        "g4-vocabulary-morphology"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.5.4b",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "morphology-word-analysis-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "morphology-decomposition",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-vocabulary-reference",
+      "title": "Grade 5 · Verify meanings with reference tools",
+      "objective": "Use dictionaries, glossaries, and thesauruses to verify word meaning, pronunciation, and usage in context.",
+      "prerequisiteIds": [
+        "g4-vocabulary-reference"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.5.4c",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "reference-tool-lookup-v1"
+      ],
+      "instructionalStrategies": [
+        "reference-tool-model",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "g5-word-relationships",
+      "title": "Grade 5 · Figurative language and shades of meaning",
+      "objective": "Interpret common idioms, adages, proverbs, similes, metaphors, synonyms, antonyms, and nuanced word relationships in context.",
+      "prerequisiteIds": [
+        "g4-word-relationships"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.5.5",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "ccss-ela-k5",
+          "frameworkVersion": "1.0.0",
+          "competencyId": "L.5.6",
+          "mappingConfidence": "unreviewed"
+        },
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "word-relationship-explanation-v1"
+      ],
+      "instructionalStrategies": [
+        "word-relationship-sort",
+        "context-clue-reasoning",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "adult-a2-short-familiar-texts",
+      "title": "Adult ESL A2 · Understand short familiar texts",
+      "objective": "Understand the main message in short, simple texts about familiar everyday or work-related topics that use frequent vocabulary.",
+      "prerequisiteIds": [],
+      "frameworkMappings": [
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "overall-reading-comprehension-a2",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "adult-short-text-comprehension-v1"
+      ],
+      "instructionalStrategies": [
+        "adult-authentic-task",
+        "supported-first-read",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "adult-a2-locate-specific-information",
+      "title": "Adult ESL A2 · Locate practical information",
+      "objective": "Find specific information in simple everyday materials such as notices, schedules, brochures, short messages, and brief news items.",
+      "prerequisiteIds": [
+        "adult-a2-short-familiar-texts"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-for-information-and-argument-a2",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "adult-information-extraction-v1"
+      ],
+      "instructionalStrategies": [
+        "functional-text-scan",
+        "information-location",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "adult-a2-follow-simple-instructions",
+      "title": "Adult ESL A2 · Follow short instructions",
+      "objective": "Follow short, clearly presented instructions for familiar routine tasks, especially when steps are supported by simple layout or illustrations.",
+      "prerequisiteIds": [
+        "adult-a2-short-familiar-texts"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-instructions-a2",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "adult-instruction-following-v1"
+      ],
+      "instructionalStrategies": [
+        "instruction-sequence-map",
+        "functional-task-rehearsal",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "adult-a2-read-routine-correspondence",
+      "title": "Adult ESL A2 · Understand routine correspondence",
+      "objective": "Identify the purpose and essential details in short, simple personal or routine workplace correspondence.",
+      "prerequisiteIds": [
+        "adult-a2-short-familiar-texts"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "reading-correspondence-a2",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "adult-correspondence-comprehension-v1"
+      ],
+      "instructionalStrategies": [
+        "message-purpose-scan",
+        "key-detail-extraction",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "adult-a2-use-format-and-text-cues",
+      "title": "Adult ESL A2 · Use format and text cues",
+      "objective": "Use headings, layout, text type, names, dates, numbers, and familiar words to anticipate the topic and locate relevant information.",
+      "prerequisiteIds": [
+        "adult-a2-short-familiar-texts"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring-a2",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "adult-text-cue-task-v1"
+      ],
+      "instructionalStrategies": [
+        "format-preview",
+        "text-feature-scan",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "adult-a2-infer-familiar-vocabulary",
+      "title": "Adult ESL A2 · Infer familiar-context vocabulary",
+      "objective": "Use the overall meaning of a short familiar text and known words to infer the probable meaning of an unfamiliar high-frequency word or expression.",
+      "prerequisiteIds": [
+        "adult-a2-use-format-and-text-cues"
+      ],
+      "frameworkMappings": [
+        {
+          "frameworkId": "cefr-companion-volume-2020",
+          "frameworkVersion": "2020.0.0",
+          "competencyId": "identifying-cues-and-inferring-a2",
+          "mappingConfidence": "unreviewed"
+        }
+      ],
+      "assessmentMethods": [
+        "adult-vocabulary-inference-v1"
+      ],
+      "instructionalStrategies": [
+        "context-clue-reasoning",
+        "adult-authentic-task",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    }
+  ],
+  "contentRights": {
+    "status": "pending_review",
+    "sources": [
+      {
+        "sourceRef": "CCSS ELA K-5 official ADA-compliant PDF; identifier crosswalk only; rights review pending",
+        "rightsType": "pending_review"
+      },
+      {
+        "sourceRef": "WIDA ELD Standards Framework 2020 official PDF; Grades 4-5 identifier crosswalk only; rights review pending",
+        "rightsType": "pending_review"
+      },
+      {
+        "sourceRef": "Council of Europe CEFR Companion Volume 2020 official PDF; scale identifier crosswalk only; rights review pending",
+        "rightsType": "pending_review"
+      },
+      {
+        "sourceRef": "Einstein Minds original competency wording, activities, item bank and rubrics; ownership/review record required before release",
+        "rightsType": "pending_review"
+      }
+    ]
+  },
+  "instructionalPolicy": {
+    "policyId": "english-reading-socratic",
+    "version": "0.1.0",
+    "allowedStrategies": [
+      "model-think-aloud",
+      "guided-practice",
+      "independent-retrieval",
+      "text-evidence-reasoning",
+      "story-structure-mapping",
+      "character-action-map",
+      "context-clue-reasoning",
+      "morphology-decomposition",
+      "reference-tool-model",
+      "text-structure-mapping",
+      "paired-text-comparison",
+      "main-idea-detail-organizer",
+      "cause-effect-organizer",
+      "text-feature-scan",
+      "point-of-view-sort",
+      "text-image-comparison",
+      "information-integration",
+      "adult-authentic-task",
+      "functional-text-scan",
+      "instruction-sequence-map",
+      "message-purpose-scan",
+      "format-preview",
+      "supported-first-read"
+    ],
+    "answerPolicy": "attempt_first"
+  },
+  "safety": {
+    "reviewStatus": "not_reviewed",
+    "externalResourcePolicy": "approved_only",
+    "ageAppropriate": false,
+    "prohibitedCapabilities": [
+      "unrestricted-web-access",
+      "unapproved-external-resource-retrieval",
+      "student-profiling",
+      "sensitive-trait-inference",
+      "high-stakes-automated-scoring",
+      "unreviewed-placement-or-diagnostic-claims",
+      "behavioural-advertising"
+    ]
+  },
+  "evaluation": {
+    "status": "not_run",
+    "testSuiteId": "english-reading-vocabulary-evaluation",
+    "testSuiteVersion": "0.1.0",
+    "caseCount": 0,
+    "lastRunAt": null
+  },
+  "governance": {
+    "approvals": []
+  }
+}
