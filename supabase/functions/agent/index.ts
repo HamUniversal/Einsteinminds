@@ -537,6 +537,8 @@ Deno.serve(async(req:Request)=>{
         gpu_benchmark:{ready:false,reason:benchmarkConfig.reason}
       },409,requestId);
 
+      if(benchmarkConfig.model!=="@cf/openai/gpt-oss-20b")return respond({error:"R2 is locked to matching 20B models. Set EINSTEIN_GPU_MODEL to @cf/openai/gpt-oss-20b before running; no provider requests were sent.",code:"GPU_R2_MODEL_MISMATCH"},409,requestId);
+
       const groqKey=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY")||"";
       if(!groqKey)return respond({error:"The Groq baseline key is not configured; no benchmark requests were sent.",code:"GPU_R2_GROQ_KEY_MISSING"},503,requestId);
       let groqBase=(Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1").replace(/\/+$/,"");
@@ -610,7 +612,7 @@ Deno.serve(async(req:Request)=>{
 
       const groqStats=summarizeEinsteinGpuR2Provider(pairedResults,"groq");
       const cloudflareStats={...summarizeEinsteinGpuR2Provider(pairedResults,"cloudflare"),model:benchmarkConfig.model};
-      let groqWins=0,cloudflareWins=0,objectiveTies=0;
+      let groqWins=0,cloudflareWins=0,bothPassed=0,bothFailed=0;
       const providerMapping:Array<Record<string,string>>=[];
       const blindReview=pairedResults.map((result:any)=>{
         const cloudflareIsA=crypto.getRandomValues(new Uint8Array(1))[0]<128;
@@ -620,7 +622,8 @@ Deno.serve(async(req:Request)=>{
         const b=result[providerB];
         if(result.groq.objective_pass===true&&result.cloudflare.objective_pass!==true)groqWins++;
         else if(result.cloudflare.objective_pass===true&&result.groq.objective_pass!==true)cloudflareWins++;
-        else objectiveTies++;
+        else if(result.groq.objective_pass===true&&result.cloudflare.objective_pass===true)bothPassed++;
+        else bothFailed++;
         providerMapping.push({task_id:result.id,candidate_a:providerA,candidate_b:providerB});
         const candidate=(item:any)=>({answer:item.answer||"",explanation:item.explanation||"",steps:item.steps||[],support_note:item.support_note||"",check_question:item.check_question||"",objective_pass:item.objective_pass===true,automated_indicators:item.rubric||null,completed:item.completed===true});
         return {task_id:result.id,area:result.area,candidate_a:candidate(a),candidate_b:candidate(b),human_review_scores:{candidate_a:{accuracy:null,teaching_clarity:null,adaptivity:null,age_appropriateness:null,actionable_next_step:null},candidate_b:{accuracy:null,teaching_clarity:null,adaptivity:null,age_appropriateness:null,actionable_next_step:null}}};
@@ -634,7 +637,7 @@ Deno.serve(async(req:Request)=>{
         return pair.task_id+" ("+pair.area+")\nA [objective "+(pair.candidate_a.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_a)+"\nB [objective "+(pair.candidate_b.objective_pass?"PASS":"CHECK")+"]: "+preview(pair.candidate_b)+"\nHuman scores (1–5): accuracy | clarity | adaptivity | age fit | next step.";
       }).join("\n\n");
       const providerKeyLines=providerMapping.map((entry:any)=>entry.task_id+": A="+entry.candidate_a+", B="+entry.candidate_b).join("; ");
-      const reply="Einstein GPU Benchmark R2 completed: "+pairedResults.length+" paired synthetic tasks ("+(pairedResults.length*2)+" provider requests). Groq "+elapsedSummary(groqStats)+". Cloudflare "+elapsedSummary(cloudflareStats)+". Objective-only wins: Groq "+groqWins+", Cloudflare "+cloudflareWins+", ties "+objectiveTies+". Automated teaching-structure indicators average "+(groqStats.average_teaching_structure_score??"n/a")+"/5 for Groq and "+(cloudflareStats.average_teaching_structure_score??"n/a")+"/5 for Cloudflare. These automated indicators do not establish teaching quality. Review and score the blinded A/B pairs below before consulting the provider key.\n\nBLINDED HUMAN REVIEW\n"+blindDetailLines+"\n\nPROVIDER KEY (consult only after scoring): "+providerKeyLines+"\n\nThis benchmark does not approve general learner traffic or change routing flags.";
+      const reply="Einstein GPU Benchmark R2 completed: "+pairedResults.length+" paired synthetic tasks ("+(pairedResults.length*2)+" provider requests). Groq "+elapsedSummary(groqStats)+". Cloudflare "+elapsedSummary(cloudflareStats)+". Objective-only outcomes: Groq-only pass "+groqWins+", Cloudflare-only pass "+cloudflareWins+", both pass "+bothPassed+", both fail "+bothFailed+". Automated teaching-structure indicators average "+(groqStats.average_teaching_structure_score??"n/a")+"/5 for Groq and "+(cloudflareStats.average_teaching_structure_score??"n/a")+"/5 for Cloudflare. These automated indicators do not establish teaching quality. Review and score the blinded A/B pairs below before consulting the provider key.\n\nBLINDED HUMAN REVIEW\n"+blindDetailLines+"\n\nPROVIDER KEY (consult only after scoring): "+providerKeyLines+"\n\nThis benchmark does not approve general learner traffic or change routing flags.";
       console.log("Einstein GPU comparative benchmark R2 completed",{requestId,total:pairedResults.length,groqPassed:groqStats.objective_passed,cloudflarePassed:cloudflareStats.objective_passed,learnerDataUsed:false});
       return respond({
         demo:false,
@@ -649,7 +652,7 @@ Deno.serve(async(req:Request)=>{
           provider_request_count:pairedResults.length*2,
           groq:{...groqStats,model:groqModel},
           cloudflare:cloudflareStats,
-          objective_only_head_to_head:{groq_wins:groqWins,cloudflare_wins:cloudflareWins,ties:objectiveTies},
+          objective_only_head_to_head:{groq_wins:groqWins,cloudflare_wins:cloudflareWins,both_passed:bothPassed,both_failed:bothFailed},
           results:pairedResults,
           blind_review:blindReview,
           provider_mapping:providerMapping,
