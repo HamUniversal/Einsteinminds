@@ -133,6 +133,17 @@ function evidenceEvent(overrides = {}) {
 }
 
 const draftResult = validateDomainPack(domainPack());
+const unexpectedDomainField = domainPack();
+unexpectedDomainField.domain.internalDebugFlag = true;
+assert.ok(validateDomainPack(unexpectedDomainField).errors.some(e => e.code === "unexpected_field"));
+
+const malformedMappingArray = domainPack();
+malformedMappingArray.competencies[0].frameworkMappings = "not-an-array";
+assert.equal(validateDomainPack(malformedMappingArray).valid, false, "Malformed arrays must fail closed without throwing.");
+
+const malformedApprovalArray = domainPack();
+malformedApprovalArray.governance.approvals = { role: "domain_expert" };
+assert.equal(validateDomainPack(malformedApprovalArray).valid, false, "Malformed approval collections must fail closed.");
 assert.equal(draftResult.valid, true, JSON.stringify(draftResult.errors));
 assert.equal(validateDomainPack(null).valid, false);
 
@@ -182,8 +193,23 @@ const eventResult = validateLearningEvidenceEvent(evidenceEvent());
 assert.equal(eventResult.valid, true, JSON.stringify(eventResult.errors));
 assert.equal(validateLearningEvidenceEvent(null).valid, false);
 
+const unexpectedEventField = evidenceEvent();
+unexpectedEventField.observation.answer_text = "raw learner text";
+assert.ok(validateLearningEvidenceEvent(unexpectedEventField).errors.some(e => e.code === "unexpected_field"));
+assert.ok(validateLearningEvidenceEvent(unexpectedEventField).errors.some(e => e.code === "prohibited_personal_field"));
+
+const directIdentifierRef = evidenceEvent({
+  purposeScope: { ...evidenceEvent().purposeScope, decisionRef: "learner@example.com" }
+});
+assert.ok(validateLearningEvidenceEvent(directIdentifierRef).errors.some(e => e.code === "invalid_opaque_reference"));
+
 const rawAnswer = evidenceEvent({ learnerAnswer: "private learner text" });
 assert.ok(validateLearningEvidenceEvent(rawAnswer).errors.some(e => e.code === "prohibited_personal_field"));
+
+const modelOnlyIndependence = evidenceEvent({
+  observation: { ...evidenceEvent().observation, independenceBasis: "unknown" }
+});
+assert.ok(validateLearningEvidenceEvent(modelOnlyIndependence).errors.some(e => e.code === "unproven_independence"));
 
 const unsupportedIndependent = evidenceEvent({
   observation: { ...evidenceEvent().observation, independence: "independent", independenceBasis: "unknown" }
