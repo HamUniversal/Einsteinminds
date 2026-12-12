@@ -170,9 +170,12 @@ assert.ok(agentSource.includes("learner_quota_consumed:false"), "R2 must not con
 assert.ok(agentSource.includes("persistent_records_written:false"), "R2 must not write persistent learner records.");
 assert.ok(agentSource.includes("general_gpu_routing_enabled:false"), "R2 must not enable general GPU routing.");
 assert.ok(agentSource.includes("benchmark_approval_changed:false"), "R2 must not modify the GPU approval state.");
-assert.ok(agentSource.includes("R2.1 provider key (admin log only)"), "The provider key must be retained only in administrator logs.");
+assert.ok(agentSource.includes("R2.1 provider key and metrics (admin log only)"), "The provider key and aggregate metrics must be retained only in administrator logs.");
 assert.ok(!agentSource.includes("PROVIDER KEY (consult only after scoring)"), "The blind-review reply must not print the provider key.");
 assert.ok(!agentSource.includes("provider_mapping:providerMapping"), "The provider key must not be included in the returned benchmark payload.");
+assert.ok(!agentSource.includes('provider:"cloudflare-workers-ai"'), "The response payload must not reveal the Cloudflare provider identity.");
+assert.ok(!agentSource.includes("results:pairedResults"), "The response payload must not expose provider-labelled raw results.");
+assert.ok(!agentSource.includes("groq:{...groqStats") && !agentSource.includes("cloudflare:cloudflareStats"), "Provider-level metrics must remain hidden during blind review.");
 const r2HandlerPosition = agentSource.indexOf("if(isEinsteinGpuR2BenchmarkCommand(prompt))");
 const quotaPosition = agentSource.indexOf("consume_ask_quota");
 assert.ok(r2HandlerPosition > 0 && quotaPosition > r2HandlerPosition, "R2 must execute before learner quota consumption.");
