@@ -11,6 +11,7 @@ on:
       - fix/ask-einstein-edge-apikey-header-20261210
       - fix/ask-einstein-root-gpu-provider-acceptance-20261210
       - main
+      - hardening/ask-einstein-r4-1-evaluation-20261212
   workflow_dispatch:
 
 permissions:
