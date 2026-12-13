@@ -79,6 +79,24 @@ create unique index if not exists learning_evidence_identity_refs_one_active_per
   on private.learning_evidence_identity_refs(auth_user_id, tenant_ref, purpose_id)
   where status = 'active';
 
+-- Stable event references are pseudonymous per institution. The raw source UUID
+-- remains private and the same source event receives a different UUID in each tenant.
+create table if not exists private.learning_evidence_tenant_event_refs (
+  projection_event_id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tenant_ref text not null references private.tenant_registry(tenant_ref) on delete cascade,
+  source_event_id uuid not null,
+  created_at timestamptz not null default clock_timestamp(),
+  constraint learning_evidence_tenant_event_source_fkey
+    foreign key (source_event_id, user_id)
+    references public.learning_evidence_events(id, user_id)
+    on delete cascade,
+  constraint learning_evidence_tenant_event_unique
+    unique (tenant_ref, source_event_id)
+);
+create index if not exists learning_evidence_tenant_event_refs_user_idx
+  on private.learning_evidence_tenant_event_refs(tenant_ref, user_id, created_at desc);
+
 -- Collection consent and tenant disclosure are separate, append-only ledgers.
 create table if not exists private.learning_evidence_disclosure_events (
   event_id uuid primary key default gen_random_uuid(),
@@ -456,7 +474,8 @@ grant select, insert, update on private.learning_evidence_competency_crosswalks 
 grant select, insert, update on private.learning_evidence_purpose_policy_mappings to service_role;
 grant select, insert on private.learning_evidence_tutor_policy_provenance to service_role;
 
-revoke update, delete, truncate, references, trigger on private.learning_evidence_disclosure_events from service_role;
+revoke update, delete, truncate, references, trigger on private.learning_evidence_tenant_event_refs from service_role;
+ revoke update, delete, truncate, references, trigger on private.learning_evidence_disclosure_events from service_role;
 revoke update, delete, truncate, references, trigger on private.learning_evidence_tutor_policy_provenance from service_role;
 grant usage, select on sequence private.learning_evidence_disclosure_events_event_sequence_seq to service_role;
 
@@ -707,6 +726,7 @@ declare
   v_policy jsonb;
   v_tutor jsonb;
   v_authority jsonb;
+  v_projection_event_id uuid;
   v_crosswalk_count integer;
 begin
   if p_user_id is null or p_event_id is null
@@ -896,9 +916,37 @@ begin
   from private.learning_evidence_tutor_policy_provenance t
   where t.event_id = v_event.id and t.user_id = p_user_id;
 
+  -- Generate/read a stable random event reference only when every independent
+  -- sharing, authority, curriculum and Tutor-provenance proof is present.
+  if coalesce((v_consent->>'isLatest')::boolean, false)
+    and v_consent->>'decision' = 'granted'
+    and coalesce((v_disclosure->>'isLatest')::boolean, false)
+    and v_disclosure->>'decision' = 'granted'
+    and coalesce((v_authority->>'allowed')::boolean, false)
+    and v_identity is not null
+    and v_pack is not null
+    and v_crosswalk is not null
+    and v_policy is not null
+    and v_tutor is not null then
+    insert into private.learning_evidence_tenant_event_refs(
+      user_id, tenant_ref, source_event_id
+    ) values (
+      p_user_id, p_tenant_ref, p_event_id
+    )
+    on conflict (tenant_ref, source_event_id) do nothing;
+
+    select r.projection_event_id
+      into v_projection_event_id
+    from private.learning_evidence_tenant_event_refs r
+    where r.user_id = p_user_id
+      and r.tenant_ref = p_tenant_ref
+      and r.source_event_id = p_event_id;
+  end if;
+
   return jsonb_build_object(
     'ok', true, 'found', true,
     'sourceEvent', to_jsonb(v_event),
+    'projectionEventId', v_projection_event_id,
     'consentDecision', v_consent,
     'identityMapping', v_identity,
     'tenantDisclosure', v_disclosure,
