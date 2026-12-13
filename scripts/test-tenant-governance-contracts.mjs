@@ -23,6 +23,13 @@ schemaEnvelope(grantSchema, ["principalRef","tenantRef","roleKey","scope","capab
 schemaEnvelope(relationshipSchema, ["principalRef","learnerRef","relationshipType","status","verification","expiresAt"]);
 schemaEnvelope(flowSchema, ["registryVersion","asOf","inventoryStatus","flows"]);
 
+assert.ok(grantSchema.properties.scope.properties.includeDescendants.const===false);
+assert.equal(grantSchema.properties.roleKey.enum.includes("platform_operator"),false,"Platform operators are not tenant roles.");
+assert.ok(grantSchema.properties.verification.allOf?.[0]?.then?.properties?.verifiedAt?.type==="string");
+assert.ok(registrySchema.properties.verification.allOf?.[0]?.then?.properties?.verifiedByRef);
+assert.ok(relationshipSchema.properties.verification.allOf?.[0]?.then?.properties?.verificationRef);
+assert.equal(flowSchema.$defs.flow.allOf.length,2,"Flow schema must enforce current-flow and approved-retention gates.");
+
 const opaque = value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$/.test(value);
 const allowedRoles = new Set(["learner","educator","tenant_admin","integration_admin","records_steward"]);
 const allowedCapabilities = new Set(grantSchema.properties.capabilities.items.enum);
@@ -46,11 +53,30 @@ function validateGrant(grant) {
     assert.ok(roleCapabilities[grant.roleKey].has(capability),"Role "+grant.roleKey+" may not hold "+capability);
   }
   assert.ok(["pending_verification","active","suspended","revoked","expired"].includes(grant.status));
-  if (grant.status === "active") assert.equal(grant.verification.status,"verified");
+  if (grant.status === "active") {
+    assert.equal(grant.verification.status,"verified");
+    assert.ok(typeof grant.verification.method === "string" && opaque(grant.verification.verificationRef) && opaque(grant.verification.verifiedByRef));
+    assert.ok(Number.isFinite(Date.parse(grant.verification.verifiedAt)));
+  }
   if (grant.status === "revoked") assert.ok(grant.revokedAt);
   assert.ok(Date.parse(grant.issuedAt) <= Date.parse(grant.validFrom));
   assert.ok(Date.parse(grant.validFrom) < Date.parse(grant.expiresAt),"Every role grant must expire.");
 }
+
+function validateTenantEntry(tenant) {
+  assert.equal(tenant.schemaVersion,"1.0.0");
+  assert.ok(opaque(tenant.tenantRef));
+  assert.ok(registrySchema.properties.tenantType.enum.includes(tenant.tenantType));
+  assert.ok(["pending_verification","active","suspended","closed"].includes(tenant.status));
+  assert.ok(tenant.parentTenantRefs.every(opaque));
+  assert.ok(!tenant.parentTenantRefs.includes(tenant.tenantRef));
+  if (tenant.status==="active") {
+    assert.equal(tenant.verification.status,"verified");
+    assert.ok(typeof tenant.verification.method==="string" && opaque(tenant.verification.verificationRef) && opaque(tenant.verification.verifiedByRef));
+    assert.ok(Number.isFinite(Date.parse(tenant.verification.verifiedAt)));
+  }
+}
+
 const grantFixture={
   schemaVersion:"1.0.0",grantId:"11111111-1111-4111-8111-111111111111",principalRef:"principal:learner-1",tenantRef:"tenant:school-1",
   roleKey:"educator",scope:{scopeType:"class",resourceRefs:["class:grade-5-a"],includeDescendants:false},
@@ -73,6 +99,7 @@ const tenantFixture={
   verification:{status:"verified",method:"institutional_idp",verificationRef:"verification:school-1",verifiedByRef:"issuer:trusted-idp",verifiedAt:"2026-12-13T00:00:00.000Z"},
   schemaVersion:"1.0.0",policyVersion:"1.0.0",createdAt:"2026-12-13T00:00:00.000Z",updatedAt:"2026-12-13T00:00:00.000Z"
 };
+validateTenantEntry({...tenantFixture,schemaVersion:"1.0.0"});
 assert.equal(tenantFixture.status,"active");
 assert.ok(tenantFixture.parentTenantRefs.every(opaque));
 assert.ok(!tenantFixture.parentTenantRefs.includes(tenantFixture.tenantRef),"A tenant cannot be its own parent.");
@@ -102,6 +129,10 @@ const relationshipFixture={
   policyVersion:"1.0.0",validFrom:"2026-12-13T00:00:00.000Z",expiresAt:"2027-01-13T00:00:00.000Z",revokedAt:null
 };
 assert.equal(relationshipFixture.status,"verified");
+assert.equal(relationshipFixture.verification.status,"verified");
+assert.ok(typeof relationshipFixture.verification.method==="string" && opaque(relationshipFixture.verification.verificationRef) && opaque(relationshipFixture.verification.verifiedByRef));
+assert.ok(Number.isFinite(Date.parse(relationshipFixture.verification.verifiedAt)));
+assert.ok(Date.parse(relationshipFixture.validFrom)<Date.parse(relationshipFixture.expiresAt));
 assert.ok(!("capabilities" in relationshipFixture) && !("consent" in relationshipFixture),"A relationship edge cannot confer data permissions or consent.");
 assert.ok(relationshipFixture.principalRef!==relationshipFixture.learnerRef);
 
@@ -111,9 +142,16 @@ assert.equal(register.inventoryStatus,"partial");
 assert.ok(register.flows.length>=10);
 const states=new Set(["production_current","staging_only","source_only","not_implemented"]);
 const ids=new Set();
+const flowContract=flowSchema.$defs.flow;
+const flowRequired=flowContract.required;
 for(const item of register.flows) {
+  for(const key of flowRequired) assert.ok(Object.prototype.hasOwnProperty.call(item,key),"Flow is missing required field: "+key);
   assert.ok(!ids.has(item.flowId),"Duplicate data-flow ID: "+item.flowId); ids.add(item.flowId);
   assert.ok(states.has(item.state));
+  assert.ok(flowContract.properties.dataCategory.enum.includes(item.dataCategory));
+  assert.ok(item.dataSubjects.length>0 && item.dataClasses.length>0);
+  assert.ok(flowContract.properties.tenantBoundary.enum.includes(item.tenantBoundary));
+  assert.ok(flowContract.properties.thirdPartyProcessing.enum.includes(item.thirdPartyProcessing));
   assert.ok(item.retention && ["not_verified","not_approved","future_design","not_applicable","approved"].includes(item.retention.status));
   if(item.state==="production_current" || item.state==="staging_only") {
     assert.ok(["not_verified","not_approved"].includes(item.retention.status),"Current flows cannot claim an approved schedule without evidence.");
@@ -125,7 +163,8 @@ for(const item of register.flows) {
   } else {
     assert.ok(item.retention.policyRef && item.retention.duration && item.retention.trigger);
   }
-  assert.ok(item.deletionCoverage && Object.values(item.deletionCoverage).every(v=>["verified","not_verified","not_assessed","not_applicable"].includes(v)));
+  const deletionKeys=["primaryStore","derivedData","objectStorage","caches","exports","operationalLogs","backups","processors"];
+  for(const key of deletionKeys) assert.ok(["verified","not_verified","not_assessed","not_applicable"].includes(item.deletionCoverage[key]));
 }
 const byFlow=new Map(register.flows.map(x=>[x.flowId,x]));
 assert.equal(byFlow.get("r42-staging-learning-evidence").state,"staging_only");
