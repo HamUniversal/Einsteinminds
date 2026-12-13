@@ -193,6 +193,9 @@ const askUsageStatus = result.archive.manifest.perSourceStatus.find(item => item
 assert.equal(askUsageStatus.status, "completed");
 assert.equal(result.archive.payload.askUsage.length, 2);
 assert.deepEqual(result.archive.payload.askUsage.map(row => row.count), [3, 7]);
+assert.deepEqual(result.archive.payload.askUsage.map(row => row.id), [
+  owner + ":2026-12-12", owner + ":2026-12-13",
+]);
 assert.equal(result.archive.payload.askUsage.some(row => row.userId === foreign), false);
 const askUsageRpc = calls.find(call => call.type === "rpc" && call.name === "account_export_ask_usage_page_v1");
 assert.deepEqual(askUsageRpc.args, { p_user_id: owner, p_offset: 0, p_limit: 250 });
