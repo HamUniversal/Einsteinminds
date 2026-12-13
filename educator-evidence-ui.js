@@ -32,7 +32,7 @@
       results.replaceChildren();
       status.textContent = "";
       submit.disabled = false;
-      submit.textContent = "View shared evidence";
+      submit.textContent = t("edu.view");
     }
   }
 
@@ -58,9 +58,9 @@
     const fact = document.createElement("div");
     fact.className = "edu-evidence-fact";
     const name = document.createElement("span");
-    name.textContent = label;
+    name.textContent = t(label);
     const content = document.createElement("strong");
-    content.textContent = value || "Not provided";
+    content.textContent = value || t("edu.notProvided");
     fact.append(name, content);
     parent.appendChild(fact);
   }
@@ -96,13 +96,15 @@
     title.textContent = packId + " · " + packVersion;
     const date = document.createElement("div");
     date.className = "edu-evidence-date";
-    date.textContent = "Recorded " + new Date(item.occurredAt).toLocaleString();
+    const dateLocale = LOCALES[LANG_IDX[LANG]].bcp;
+    const recorded = new Intl.DateTimeFormat(dateLocale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.occurredAt));
+    date.textContent = t("edu.recorded", { date: recorded });
     const facts = document.createElement("div");
     facts.className = "edu-evidence-facts";
-    addFact(facts, "Competency", competency.competencyId);
-    addFact(facts, "Outcome", outcome);
-    addFact(facts, "Support", support);
-    addFact(facts, "Independence", independence);
+    addFact(facts, "edu.competency", competency.competencyId);
+    addFact(facts, "edu.outcome", outcome);
+    addFact(facts, "edu.support", support);
+    addFact(facts, "edu.independence", independence);
     article.append(title, date, facts);
     results.appendChild(article);
     return true;
@@ -111,7 +113,7 @@
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (!educatorUser()) {
-      setStatus("Sign in with an educator account to continue.", "warning");
+      setStatus(t("edu.signIn"), "warning");
       return;
     }
 
@@ -119,16 +121,16 @@
     const learnerRef = learnerInput.value.trim();
     if (!OPAQUE_REF.test(tenantRef) || !OPAQUE_REF.test(learnerRef)) {
       results.replaceChildren();
-      setStatus("Enter both institution-provided opaque references (3–160 characters).", "warning");
+      setStatus(t("edu.invalidRefs"), "warning");
       return;
     }
     if (typeof emGetSupabase !== "function") {
-      setStatus("The secure account service is unavailable. Refresh and try again.", "error");
+      setStatus(t("edu.serviceUnavailable"), "error");
       return;
     }
 
     results.replaceChildren();
-    setStatus("Checking this exact assignment and current sharing permissions…", "neutral");
+    setStatus(t("edu.checking"), "neutral");
     submit.disabled = true;
     submit.textContent = "Checking…";
     try {
@@ -149,13 +151,13 @@
       const displayed = data.items.reduce((count, item) =>
         renderRecord(item, tenantRef, learnerRef) ? count + 1 : count, 0);
       if (displayed === 0) {
-        setStatus("No eligible evidence is currently shared for this learner.", "neutral");
+        setStatus(t("edu.noEvidence"), "neutral");
       } else {
-        setStatus(displayed + " shared evidence record" + (displayed === 1 ? "" : "s") + " shown (maximum 25 per request).", "success");
+        setStatus(t(displayed === 1 ? "edu.oneRecord" : "edu.manyRecords", { count: displayed }), "success");
       }
     } catch (_error) {
       results.replaceChildren();
-      setStatus("The learner assignment or current sharing permission could not be verified. Check the two references or contact your institution administrator.", "error");
+      setStatus(t("edu.accessError"), "error");
     } finally {
       submit.disabled = false;
       submit.textContent = "View shared evidence";
