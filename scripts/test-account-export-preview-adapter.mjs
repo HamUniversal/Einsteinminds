@@ -193,6 +193,34 @@ assert.equal(adminClientCreations, 0);
 const invalidBody = await makeHandler()(request({ body: JSON.stringify({ userId: foreign }) }));
 assert.equal(invalidBody.status, 400);
 assert.equal(authClientCreations, 0);
+const forgedDeviceIdentity = await makeHandler()(request({
+  body: JSON.stringify({
+    deviceSnapshot: {
+      workspaceState: { notes: [] },
+      preferences: { theme: "dark" },
+      ownerSubject: foreign,
+    },
+  }),
+}));
+assert.equal(forgedDeviceIdentity.status, 400);
+const unsupportedDevicePreference = await makeHandler()(request({
+  body: JSON.stringify({
+    deviceSnapshot: {
+      workspaceState: { notes: [] },
+      preferences: { theme: "dark", accountId: foreign },
+    },
+  }),
+}));
+assert.equal(unsupportedDevicePreference.status, 400);
+const oversizedDeviceSnapshot = await makeHandler()(request({
+  body: JSON.stringify({
+    deviceSnapshot: {
+      workspaceState: { notes: [{ body: "x".repeat(430001) }] },
+      preferences: { theme: "dark" },
+    },
+  }),
+}));
+assert.equal(oversizedDeviceSnapshot.status, 400);
 
 const missingToken = await makeHandler()(request({ token: "" }));
 assert.equal(missingToken.status, 401);
@@ -244,8 +272,52 @@ const parentManaged = await parentManagedResponse.json();
 assert.equal(parentManaged.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "pending");
 assert.equal(parentManaged.archive.manifest.status, "incomplete");
 
+const standardDeviceResponse = await makeHandler()(request({
+  body: JSON.stringify({
+    deviceSnapshot: {
+      workspaceState: {
+        notes: [{ id: "device-note-standard", body: "Current in-memory note" }],
+        user: { email: "remove@example.invalid", userId: foreign, isAdmin: true },
+        accounts: { foreign: { token: "DO_NOT_EXPORT" } },
+        provider: { name: "none", key: "DO_NOT_EXPORT" },
+      },
+      preferences: {
+        lang: "en", theme: "dark", tsize: "M", sbMin: true,
+        uiDefaultsVersion: 1, sound: false, notificationsEnabled: true,
+        notificationSound: false, tsMig: true,
+      },
+      revision: "device-rev-standard",
+    },
+  }),
+}));
+assert.equal(standardDeviceResponse.status, 200);
+const standardDevice = await standardDeviceResponse.json();
+assert.equal(standardDevice.archive.manifest.status, "incomplete");
+assert.equal(standardDevice.executionReceipt.deviceSnapshotHandoff, "client_supplied_under_verified_auth_session");
+assert.equal(standardDevice.executionReceipt.deviceSnapshotAttestation, "not_cryptographically_attested");
+assert.equal(standardDevice.archive.payload.workspace.device.currentWorkspaceState.notes[0].body, "Current in-memory note");
+const standardDeviceText = JSON.stringify(standardDevice.archive.payload.workspace.device);
+for (const forbidden of ["remove@example.invalid", foreign, "DO_NOT_EXPORT"]) {
+  assert.equal(standardDeviceText.includes(forbidden), false, "Device snapshot must redact account identity and secrets: " + forbidden);
+}
+
+const parentDeviceResponse = await makeHandler({ accountType: "parent_managed_learner" })(request({
+  body: JSON.stringify({
+    deviceSnapshot: {
+      workspaceState: { learnerNotes: [{ id: "parent-device-note", body: "Current supervised learner state" }] },
+      preferences: { lang: "en", theme: "dark", tsize: "M", sbMin: true, uiDefaultsVersion: 1 },
+      revision: "device-rev-parent",
+    },
+  }),
+}));
+assert.equal(parentDeviceResponse.status, 200);
+const parentDevice = await parentDeviceResponse.json();
+assert.equal(parentDevice.archive.manifest.status, "incomplete");
+assert.equal(parentDevice.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "completed");
+assert.equal(parentDevice.archive.payload.workspace.device.parentLocalState.learnerNotes[0].body, "Current supervised learner state");
+
 const unknownAccount = await makeHandler({ accountType: "unknown" })(request());
 assert.equal(unknownAccount.status, 422);
 assert.equal(adminClientCreations, 2, "Unknown account types must be rejected before a privileged database client is created.");
 
-console.log("Account-export preview handler passed: default-off and staging-only gates, server-side Auth verification, request identity rejection, one cached owner-bound snapshot for all sources and pages, owner/parent-scoped data, third-party exclusion and an incomplete receipt until current-device handoff.");
+console.log("Account-export preview handler passed: default-off/staging-only gates, Auth-derived owner, one cached database snapshot, strict optional device handoff, server-attached identity, device identity/secret redaction, owner/parent-scoped sources and always-incomplete preview receipts.");
