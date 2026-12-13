@@ -519,7 +519,7 @@ assert.equal(secondTenantPrepare.data.event.learnerRef, secondLearnerRef);
 assert.notEqual(secondTenantPrepare.data.event.eventId, eventId, "Second tenant event ID must not expose the original source UUID.");
 assert.notEqual(secondTenantPrepare.data.event.eventId, prepared.data.event.eventId, "Same source event must have a different canonical UUID in each tenant.");
 const secondProjectionRef = runSql(
-  "select projection_event_id::text from private.learning_evidence_tenant_event_refs where user_id = :'user_id'::uuid and tenant_ref = :'tenant_ref' and source_event_id = :'source_event_id'::uuid",
+  "select projection_event_id::text || '|' || projection_execution_ref::text from private.learning_evidence_tenant_event_refs where user_id = :'user_id'::uuid and tenant_ref = :'tenant_ref' and source_event_id = :'source_event_id'::uuid",
   { user_id: learner.id, tenant_ref: secondTenantRef, source_event_id: eventId },
 );
 assert.equal(secondProjectionRef, secondTenantPrepare.data.event.eventId + "|" + secondTenantPrepare.data.event.provenance.correlationRef, "Second tenant event and Tutor execution references are stable within this tenant.");
@@ -555,7 +555,7 @@ assertHttp(blockedAfterWithdrawal, 200, "Disclosure withdrawal blocks later proj
 assert.equal(blockedAfterWithdrawal.data.status, "held");
 assert.equal(blockedAfterWithdrawal.data.event, null);
 const blockedResponse = JSON.stringify(blockedAfterWithdrawal.data);
-for (const privateValue of [learner.id, eventId, threadId, "Equivalent fractions"]) {
+for (const privateValue of [learner.id, eventId, executionRef, threadId, "Equivalent fractions"]) {
   assert.equal(blockedResponse.includes(privateValue), false, "Withdrawn disclosure must not expose event details.");
 }
 
