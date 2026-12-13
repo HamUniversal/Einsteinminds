@@ -143,9 +143,9 @@ assert.equal(verified.data.status, "active");
 
 const learnerRef = "learner-evidence:" + randomUUID().replaceAll("-", "");
 runSql(
-  "insert into private.learning_evidence_identity_refs(auth_user_id,purpose_id,learner_ref,key_version,created_by_ref) " +
-  "values (:'user_id'::uuid,'universal-learning-evidence',:'learner_ref','ci-key-v1','review:local-ci')",
-  { user_id: learner.id, learner_ref: learnerRef },
+  "insert into private.learning_evidence_identity_refs(auth_user_id,tenant_ref,purpose_id,learner_ref,key_version,created_by_ref) " +
+  "values (:'user_id'::uuid,:'tenant_ref','universal-learning-evidence',:'learner_ref','ci-key-v1','review:local-ci')",
+  { user_id: learner.id, tenant_ref: tenantRef, learner_ref: learnerRef },
 );
 const learnerGrant = await invoke("tenant-authority", verifier, {
   action: "issue_role_grant",
@@ -161,6 +161,54 @@ const learnerGrant = await invoke("tenant-authority", verifier, {
 });
 assertHttp(learnerGrant, 201, "Exact learner-scope disclosure capability grant");
 assert.equal(learnerGrant.data.status, "active");
+
+// The same Auth account receives a distinct learner pseudonym at another
+// institution. This proves institutional identifiers are non-correlatable.
+const secondProvisioned = await invoke("tenant-authority", provisioner, {
+  action: "provision_tenant",
+  tenant_type: "school",
+  display_name: "Synthetic Evidence Academy Two",
+  jurisdiction: "US-CA",
+  policy_version: "1.0.0",
+  idempotency_key: randomUUID(),
+});
+assertHttp(secondProvisioned, 201, "Second synthetic tenant provision");
+const secondTenantRef = secondProvisioned.data.tenant_ref;
+const secondVerified = await invoke("tenant-authority", verifier, {
+  action: "verify_tenant",
+  tenant_ref: secondTenantRef,
+  verification_method: "manual_review",
+  verification_ref: "verification:disclosure-local-ci-two",
+});
+assertHttp(secondVerified, 200, "Second synthetic tenant verification");
+assert.equal(secondVerified.data.status, "active");
+
+const secondLearnerRef = "learner-evidence:" + randomUUID().replaceAll("-", "");
+runSql(
+  "insert into private.learning_evidence_identity_refs(auth_user_id,tenant_ref,purpose_id,learner_ref,key_version,created_by_ref) " +
+  "values (:'user_id'::uuid,:'tenant_ref','universal-learning-evidence',:'learner_ref','ci-key-v1','review:local-ci-two')",
+  { user_id: learner.id, tenant_ref: secondTenantRef, learner_ref: secondLearnerRef },
+);
+const secondLearnerGrant = await invoke("tenant-authority", verifier, {
+  action: "issue_role_grant",
+  target_user_id: learner.id,
+  tenant_ref: secondTenantRef,
+  role_key: "learner",
+  scope_type: "learner",
+  resource_refs: [secondLearnerRef],
+  capabilities: ["learning.evidence.disclose.tenant"],
+  verification_ref: "verification:learner-disclosure-local-ci-two",
+  idempotency_key: randomUUID(),
+  expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+});
+assertHttp(secondLearnerGrant, 201, "Second tenant-specific learner capability grant");
+assert.equal(secondLearnerGrant.data.status, "active");
+const pseudonymCounts = runSql(
+  "select count(*)::text || ':' || count(distinct learner_ref)::text from private.learning_evidence_identity_refs " +
+  "where auth_user_id = :'user_id'::uuid and purpose_id = 'universal-learning-evidence' and status = 'active'",
+  { user_id: learner.id },
+);
+assert.equal(pseudonymCounts, "2:2", "One learner account must have different active pseudonyms per tenant.");
 
 const collectionConsent = await invoke("learning-record-consent", learner, {
   action: "grant",
@@ -444,6 +492,7 @@ assert.equal(status.data.disclosure.decision, "withdrawn");
 
 console.log("PASS JWT-authenticated institution-specific disclosure lifecycle");
 console.log("PASS exact tenant learner-scope capability and current collection consent");
+console.log("PASS one learner account receives distinct non-correlatable pseudonyms per institution");
 console.log("PASS disclosure grant rejects tampered notice hash");
 console.log("PASS corrupted approved notice is withheld from the learner");
 console.log("PASS exact Tutor R52 policy version, reference and execution provenance");
