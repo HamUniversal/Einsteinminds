@@ -20,6 +20,7 @@ The handler is intentionally named and returned as a preview. It is default-off 
 6. Every direct-owner source uses the exact physical owner column and a filter equal to verifiedUser.id. The projection checks the owner again after query results return.
 7. Contribution items and audit rows are queried only through submission_id IN (IDs returned by the authenticated user's owner-filtered submission query). Their physical rows do not have contributor_id.
 8. Query columns are selected from the allowlist. Extra database columns are not forwarded. Reviewer, administrator, and audit-actor identifiers are not selected.
+   The internal free-form `user_entitlements.note` field is also excluded; the export includes only plan, billing-cycle, status, effective dates, source category and update time.
 9. The snapshot RPC returns rows in stable primary-key order, with a 5,000-row cap per collection. More than 5,000 rows in any collection causes the whole snapshot call to fail closed. The handler pages returned arrays in 250-row chunks without another database call.
 10. The RPC is STABLE and contains only SELECT statements. PostgreSQL executes all reads inside a STABLE function using the calling command's MVCC snapshot, producing one fixed server-data view.
 11. No user data is written, no file is persisted, and no subscription or account state is changed.
