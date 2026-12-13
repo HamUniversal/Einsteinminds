@@ -2144,6 +2144,7 @@ async function emR42LoadTenantDisclosure(rawTenantRef) {
   const userId = String(state.user.userId || "");
   emR42Disclosure = { tenantRef, notice: null, decision: "none", loading: true, unavailable: false, noApprovedNotice: false };
   emR42RenderTenantDisclosureSettings();
+  let verifiedDecision = "none";
   try {
     // Notice and status are independent: a missing/expired notice must never
     // prevent the learner from withdrawing an already-active institution grant.
@@ -2162,6 +2163,7 @@ async function emR42LoadTenantDisclosure(rawTenantRef) {
       throw new Error("Institution disclosure status failed validation.");
     }
     const decision = String(disclosure.decision || "none");
+    verifiedDecision = decision;
 
     if (noticeResult.status !== "fulfilled") {
       const noticeError = noticeResult.reason;
@@ -2206,7 +2208,7 @@ async function emR42LoadTenantDisclosure(rawTenantRef) {
       || !state.user || String(state.user.userId || "") !== userId
       || state.route !== "settings" || state.settingsTab !== "data") return;
     emR42Disclosure = {
-      tenantRef, notice: null, decision: "none", loading: false, unavailable: true,
+      tenantRef, notice: null, decision: verifiedDecision, loading: false, unavailable: true,
       noApprovedNotice: false
     };
   }
