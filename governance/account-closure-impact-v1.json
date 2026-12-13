@@ -487,7 +487,8 @@
         "format": "JSON",
         "scope": "The CV document only."
       }
-    ]
+    ],
+    "agentProductionSourceParity": "Production agent v86 and agent-tutor-preview v74 deployed index.ts files are exact content matches to tracked supabase/functions/agent/index.ts; both deployed function SHA-256 values are identical."
   },
   "unverifiedDispositions": [
     "Supabase Auth internal records, recovery artifacts and platform-managed backups beyond the inspected foreign keys.",
@@ -530,12 +531,12 @@
       "endpointOrRoute": "LLM_BASE_URL + /chat/completions; code default is https://api.groq.com/openai/v1.",
       "dataSent": "Agent-built messages including the system instructions, current learner prompt and bounded conversation/tutor context; actual per-request content is not inspected here.",
       "activationOrGate": "GROQ_API_KEY or LLM_API_KEY plus LLM_BASE_URL; actual deployed secret values and actual provider endpoint were not read, so the active endpoint is not asserted.",
-      "sourceEvidence": "supabase/functions/agent/index.ts; tracked in repository.",
+      "sourceEvidence": "supabase/functions/agent/index.ts; deployed production Agent v86 and agent-tutor-preview v74 source files exactly match the tracked Git file; Git blob SHA 2a022642ff8537897392752165eb87ce9a8683ea.",
       "sourceTrackedInRepository": true,
       "deployedFunctionSlug": "agent",
       "deployedFunctionVersion": 86,
       "deployedFunctionVerifyJwt": true,
-      "sourceSha256": null,
+      "sourceSha256": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c",
       "externalEgress": "HTTPS chat-completions request. The code does not intentionally add account identifiers as a separate provider field; the actual message contents depend on the learner turn and supplied context.",
       "loggingEvidence": "Agent code emits request-ID and bounded error/operational console logs. This inventory did not inspect the provider console or Supabase log retention.",
       "retentionStatus": "not_verified"
@@ -549,12 +550,12 @@
       "endpointOrRoute": "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions",
       "dataSent": "Agent-built messages including the system instructions, current learner prompt and bounded conversation/tutor context; same prompt material may be routed here when enabled.",
       "activationOrGate": "Requires the server-side EINSTEIN_GPU_ENABLED, free-plan confirmation, Cloudflare credentials and model allowlist; pilot/benchmark paths have additional administrator/approval gates. Secret values were not read and active routing is not asserted.",
-      "sourceEvidence": "supabase/functions/agent/index.ts and supabase/functions/_shared/einstein-gpu.mjs; both tracked in repository.",
+      "sourceEvidence": "supabase/functions/agent/index.ts; deployed production Agent v86 and agent-tutor-preview v74 source files exactly match the tracked Git file; Git blob SHA 2a022642ff8537897392752165eb87ce9a8683ea.",
       "sourceTrackedInRepository": true,
       "deployedFunctionSlug": "agent",
       "deployedFunctionVersion": 86,
       "deployedFunctionVerifyJwt": true,
-      "sourceSha256": null,
+      "sourceSha256": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c",
       "externalEgress": "HTTPS Workers AI chat-completions request using a server-side Bearer token; the browser does not receive the token.",
       "loggingEvidence": "Admin-only synthetic R2 benchmark logs provider mapping and aggregate metrics with learnerDataUsed=false. Normal production log sinks/retention were not inspected.",
       "retentionStatus": "not_verified"
