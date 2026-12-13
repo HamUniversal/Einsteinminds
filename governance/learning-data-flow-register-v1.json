@@ -247,7 +247,7 @@
         "Production EM_R42_LEARNING_RECORDS_ENABLED remains false; do not describe R42 learner evidence as enabled in production.",
         "Do not export raw auth.users UUID as a portable learner identifier; use a purpose-specific pseudonymous mapping.",
         "The canonical Universal Learning Evidence envelope still needs a reviewed mapping from consent_event_id to purposeScope.decisionRef; no canonical adapter is implemented.",
-        "The R42 event row still has no verified institutional tenant reference; it remains self-consent and user scoped."
+        "The R42 event row still has no tenant reference or verified institutional tenant authority; it remains self-consent and user scoped."
       ]
     },
     {
