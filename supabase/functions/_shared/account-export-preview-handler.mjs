@@ -1,4 +1,7 @@
-import { buildAccountExportFromGateways } from "./account-export-orchestrator.mjs";
+import {
+  buildAccountExportFromGateways,
+  resolveAccountExportAccountType,
+} from "./account-export-orchestrator.mjs";
 import {
   getPostgresAccountExportReadSpec,
   projectPostgresAccountExportRows,
@@ -336,10 +339,7 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
       return reply({ error: "Sign-in could not be verified." }, 401, origin);
     }
 
-    const accountType = isRecord(verifiedUser.app_metadata) ? verifiedUser.app_metadata.account_type : null;
-    if (accountType !== "standard" && accountType !== "parent_managed_learner") {
-      return reply({ error: "This account type is not eligible for preview export." }, 422, origin);
-    }
+    const accountType = resolveAccountExportAccountType(verifiedUser);
 
     try {
       // The service-role client is created only after Auth and server-controlled
