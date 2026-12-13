@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://einsteinminds.com/schemas/account-closure-lifecycle-decisions-v1.schema.json",
+  "title": "Einstein Minds Account Closure Lifecycle Decision Contract v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "contractId",
+    "contractDate",
+    "status",
+    "evidenceBaseline",
+    "approvalState",
+    "policyDecisions",
+    "lifecycleStates",
+    "requiredOrchestration",
+    "receiptCategoryStates",
+    "engineeringInvariants",
+    "releaseGates",
+    "prohibitedClaims",
+    "explicitNonActions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "contractId": {
+      "const": "account-closure-lifecycle-decisions"
+    },
+    "contractDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "enum": [
+        "proposal",
+        "approved",
+        "implemented"
+      ]
+    },
+    "evidenceBaseline": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approvalState": {
+      "enum": [
+        "pending_owner_approval",
+        "approved"
+      ]
+    },
+    "policyDecisions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/policyDecision"
+      }
+    },
+    "lifecycleStates": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "requiredOrchestration": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "receiptCategoryStates": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "completed",
+          "pending",
+          "retained",
+          "not_applicable",
+          "unverified",
+          "failed"
+        ]
+      }
+    },
+    "engineeringInvariants": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "releaseGates": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "prohibitedClaims": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "explicitNonActions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "policyDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "area",
+        "priority",
+        "state",
+        "evidence",
+        "recommendedDirection",
+        "approvalRequired",
+        "decisionOwner",
+        "retentionDurationDays",
+        "retentionDurationState",
+        "acceptanceCriteria"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1
+        },
+        "priority": {
+          "enum": [
+            "critical",
+            "high",
+            "medium"
+          ]
+        },
+        "state": {
+          "enum": [
+            "pending_owner_approval",
+            "needs_evidence_and_owner_approval",
+            "needs_route_and_contract_evidence",
+            "needs_inventory_and_owner_approval",
+            "pending_owner_approval_and_provider_evidence"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recommendedDirection": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvalRequired": {
+          "const": true
+        },
+        "decisionOwner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retentionDurationDays": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "retentionDurationState": {
+          "enum": [
+            "not_set",
+            "not_applicable"
+          ]
+        },
+        "acceptanceCriteria": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
