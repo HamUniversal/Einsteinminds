@@ -12435,6 +12435,10 @@ function openDbPicker(onAdd) {
 /* --------------------------------------------------------- 23. Settings */
 const SET_TABS = ["account", "appearance", "notifications", "language", "data"];
 function renderSettings() {
+  if (state.settingsTab !== "data" && (emR42Disclosure.tenantRef || emR42Disclosure.notice || emR42Disclosure.loading)) {
+    emR42DisclosureRequestSeq++;
+    emR42Disclosure = { tenantRef: "", notice: null, decision: "none", loading: false, unavailable: false, noApprovedNotice: false };
+  }
   const nav = $("#setNav"); if (!nav) return;
   nav.innerHTML = "";
   const addTab = (key, label) => {
