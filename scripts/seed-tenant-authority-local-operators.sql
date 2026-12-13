@@ -4,7 +4,7 @@ insert into private.tenant_authority_operators(
   verification_ref, verified_by_ref, verified_at, expires_at
 ) values
   ('operator:ci-provisioner', :'provisioner_id'::uuid, 'active',
-   array['tenant.provision']::text[],
+   array['tenant.provision','tenant.verify']::text[],
    'verification:ci-provisioner', 'issuer:ci-fixture', clock_timestamp(),
    clock_timestamp() + interval '1 day'),
   ('operator:ci-verifier', :'verifier_id'::uuid, 'active',
