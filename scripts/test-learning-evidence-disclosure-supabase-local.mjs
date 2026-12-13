@@ -220,7 +220,7 @@ assertHttp(collectionConsent, 200, "Learner-controlled collection consent");
 assert.equal(collectionConsent.data.enabled, true);
 
 const localDisclosurePolicyRef = "r42-institution-disclosure-v1";
-const localDisclosureNoticeText = "Synthetic local CI notice only. It is not an approved production or staging disclosure notice.";
+const localDisclosureNoticeText = "  Synthetic local CI notice only. It is not an approved production or staging disclosure notice.  ";
 const localDisclosureNoticeHash = createHash("sha256").update(localDisclosureNoticeText).digest("hex");
 const policyRef = localDisclosurePolicyRef;
 const pack = {
