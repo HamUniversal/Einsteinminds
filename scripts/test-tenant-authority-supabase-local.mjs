@@ -153,6 +153,21 @@ assert.equal(verified.data.status, "active");
 
 const classRef = "class:ci-grade-5-a";
 const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+const selfGrant = await invoke(verifier, {
+  action: "issue_role_grant",
+  target_user_id: verifier.id,
+  tenant_ref: tenantRef,
+  role_key: "tenant_admin",
+  scope_type: "tenant",
+  resource_refs: [tenantRef],
+  capabilities: ["tenant.membership.read"],
+  verification_ref: "verification:ci-self-grant",
+  idempotency_key: randomUUID(),
+  expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+});
+assertHttp(selfGrant, 403, "Operator cannot issue a role grant to self");
+assert.equal(selfGrant.data.reason_code, "self_grant_prohibited");
+
 const grantBody = {
   action: "issue_role_grant",
   target_user_id: learner.id,
