@@ -1,6 +1,6 @@
 # Universal Learning Kernel Contract v1.0
 
-**Status:** Implemented as versioned schemas and deterministic validation utilities; not yet connected to production runtime or database writes.  
+**Status:** Versioned schemas and deterministic validators exist; R42 consent and tenant-authority primitives are isolated-staging only. The next source-only branch adds tenant-specific disclosure, Tutor policy provenance and Universal preflight, but it is not deployed or wired to protected learner-data routes.  
 **Date:** 13 December 2026  
 **Architecture reference:** *Einstein Minds Universal Learning Infrastructure Blueprint v3.0*  
 **Product baseline:** *Einstein Minds MVP Specification Book v2.0*
@@ -137,18 +137,16 @@ The current R42 SQL, consent proposal and evidence-provenance work remain separa
 
 3. Institutional tenancy and authority: versioned tenant-registry, role-grant and learner-relationship contracts plus a least-privilege authority model. They are source-only and are not deployed or enforced by the application.
 4. Data governance: a machine-readable 11-flow inventory distinguishes production-current, R42 staging-only, repository source-only and not-implemented flows. Retention durations remain unapproved/unverified where no authoritative schedule was found.
-5. R42 interoperability: the field-level mapping is documented. Staging now has immutable per-event consent provenance and a service-only tenant-authority decision primitive. A source-only fail-closed adapter preflight is implemented, but no record currently qualifies for projection until tenant membership, purpose-specific learner pseudonyms, released domain-pack/crosswalks and exact Tutor policy provenance are supplied.
+5. R42 interoperability: the field-level mapping is documented. Isolated staging has immutable per-event collection-consent provenance and a service-only tenant-authority primitive. A new source-only branch adds a separate tenant-specific disclosure ledger, approved-notice retrieval, purpose-specific learner pseudonyms, reviewed pack/crosswalk registries, exact Tutor policy provenance at assessment issuance, a JWT-verified disclosure/preflight Edge Function and negative-path CI. None of this new disclosure/resolver layer is deployed to hosted staging. All 18 current staging evidence rows remain held for universal projection.
 
 **Next execution gates:**
 
 6. Define and approve policy ownership, identity verification, tenant closure, guardian authority, jurisdiction and the retention schedule with the responsible stakeholders.
 7. Implement tenant registry, verified grant provisioning and RLS boundaries only in an isolated environment; prove negative tenant-isolation, expiry/revocation, multiple-membership and service-principal tests with synthetic identities.
-8. A source-only R42-to-Universal adapter preflight and canonical evidence schema v1.1.0 now exist. Complete the reviewed server-side mapping registry and route integration only after tenant membership, pseudonymous learner identity, released domain pack/crosswalk, exact Tutor policy provenance and consent/authority checks are available. Preserve v1.0.0 compatibility and do not silently discard tenant, pack, competency, provenance, purpose or assessment fields.
+8. Canonical evidence schema v1.1.0 and the source-only R42 adapter preflight exist. The next source-only branch now separates collection consent from exact-tenant disclosure, requires a current learner-scope disclosure capability, presents the approved notice before grant, captures Tutor policy version/reference/execution provenance at assessment issuance, and resolves only a unique reviewed competency crosswalk in an effective published pack. Complete full request-time authorization on learning-record, Tutor, workspace, review and export routes only after local CI, policy/privacy review and an isolated-staging release decision. Preserve v1.0.0 compatibility and never infer missing mappings or silently discard tenant, pack, competency, provenance, purpose or assessment fields.
 9. Run the consent and evidence pipeline in isolated staging with withdrawal, export, correction, deletion and backup-expiry drills.
 10. Only then propose a separately reviewed, opt-in production release. Production R42 collection remains disabled until that release is independently authorized and all required gates pass.
 
 Both domain packs, the tenant/role/relationship contracts and the data-flow register are engineering artifacts, not proof of curriculum approval, legal compliance, institutional authorization, retention approval, assessment validity, safety approval, learner efficacy or production readiness.
-
-**North-star rule:** one shared kernel, many reviewed domain packs; evidence before inference; policy before prompt; interoperability instead of replacement.
 
 **North-star rule:** one shared kernel, many reviewed domain packs; evidence before inference; policy before prompt; interoperability instead of replacement.
