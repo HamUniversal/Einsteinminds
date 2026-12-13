@@ -21,3 +21,15 @@ $function$;
 -- by the R42 schema migration itself; test those real definitions rather than
 -- creating duplicate stubs here.
 
+
+-- CI-only mirror of the observed private Ask-usage table shape.
+-- The hosted staging catalog confirms these column types, PK and Auth FK.
+CREATE TABLE IF NOT EXISTS private.ask_usage_daily (
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  usage_date date NOT NULL,
+  prompts_used integer NOT NULL DEFAULT 0
+    CHECK (prompts_used >= 0 AND prompts_used <= 100000),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, usage_date)
+);
+ALTER TABLE private.ask_usage_daily ENABLE ROW LEVEL SECURITY;
