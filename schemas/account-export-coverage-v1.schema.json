@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://einsteinminds.com/schemas/account-export-coverage-v1.schema.json",
+  "title": "Einstein Minds Account Export Coverage Matrix v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "matrixId",
+    "observedAt",
+    "status",
+    "evidenceScope",
+    "deployedApiEvidence",
+    "workspacePersistence",
+    "existingFeatureExports",
+    "sources",
+    "crossCuttingRisks",
+    "archiveContract",
+    "prohibitedExportFields",
+    "releaseGates",
+    "explicitNonActions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "matrixId": {
+      "const": "account-export-coverage"
+    },
+    "observedAt": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "enum": [
+        "incomplete",
+        "complete"
+      ]
+    },
+    "evidenceScope": {
+      "type": "object"
+    },
+    "deployedApiEvidence": {
+      "type": "object"
+    },
+    "workspacePersistence": {
+      "type": "object"
+    },
+    "existingFeatureExports": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "feature",
+          "format",
+          "scope",
+          "completeness",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "feature": {
+            "type": "string"
+          },
+          "format": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scope": {
+            "type": "string"
+          },
+          "completeness": {
+            "enum": [
+              "partial",
+              "aggregate_only",
+              "complete"
+            ]
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "crossCuttingRisks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "severity",
+          "description",
+          "requiredControl"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "requiredControl": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "archiveContract": {
+      "type": "object"
+    },
+    "prohibitedExportFields": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "releaseGates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "explicitNonActions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "category",
+        "sourceObjects",
+        "environment",
+        "ownerScope",
+        "coverageStatus",
+        "currentExportIds",
+        "existingCoverage",
+        "requiredTreatment"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceObjects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "environment": {
+          "enum": [
+            "production",
+            "staging_only",
+            "device",
+            "external"
+          ]
+        },
+        "ownerScope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "coverageStatus": {
+          "enum": [
+            "partial",
+            "not_exported",
+            "device_only",
+            "staging_only",
+            "shared_not_personal",
+            "unattributable",
+            "credential_excluded",
+            "not_verified",
+            "external_unavailable"
+          ]
+        },
+        "currentExportIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "existingCoverage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requiredTreatment": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
