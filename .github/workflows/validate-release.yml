@@ -15,6 +15,7 @@ on:
       - architecture/r42-learning-evidence-disclosure-resolver-20261213
       - architecture/r42-educator-assigned-evidence-ui-20261213
       - architecture/r42-tenant-assigned-evidence-read-20261213
+      - architecture/r42-learner-tenant-disclosure-ui-20261213
   workflow_dispatch:
 
 permissions:
