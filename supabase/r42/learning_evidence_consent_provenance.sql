@@ -282,8 +282,3 @@ revoke all on function public.complete_learning_assessment(uuid,text,uuid,uuid,t
   from public, anon, authenticated;
 grant execute on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
   to service_role;
-
-revoke all on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
-  from public, anon, authenticated;
-grant execute on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
-  to service_role;
