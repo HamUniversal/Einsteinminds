@@ -353,15 +353,17 @@ export async function buildAccountExportFromGateways(input = {}) {
   const device = buildDeviceSourceResults(input.deviceGateway, ownerSubject);
   if (device.read) await device.read();
   Object.assign(sourceResults, device.results);
+  const parentManaged = identity.accountType === "parent_managed_learner";
   sourceReads.push({
     sourceId: "parent_managed_device_state",
     collection: "current_device_snapshot",
-    status: device.receipt.parentManagedState === "completed" ? "completed"
-      : device.receipt.parentManagedState === "not_supplied" ? "unverified" : "failed",
+    status: !parentManaged ? "not_applicable"
+      : device.receipt.parentManagedState === "completed" ? "completed"
+        : device.receipt.parentManagedState === "not_supplied" ? "unverified" : "failed",
     pagesRead: 1,
     itemCount: sourceResults.parent_managed_device_state.records.length,
     partialDataDiscarded: false,
-    errorCode: device.receipt.parentManagedState.includes("error") ? "device_adapter_error" : undefined,
+    ...(device.receipt.parentManagedState.includes("error") ? { errorCode: "device_adapter_error" } : {}),
   });
   sourceReads.push({
     sourceId: "ordinary_device_preferences",
@@ -371,7 +373,7 @@ export async function buildAccountExportFromGateways(input = {}) {
     pagesRead: 1,
     itemCount: sourceResults.ordinary_device_preferences.records.length,
     partialDataDiscarded: false,
-    errorCode: device.receipt.ordinaryPreferences.includes("error") ? "device_adapter_error" : undefined,
+    ...(device.receipt.ordinaryPreferences.includes("error") ? { errorCode: "device_adapter_error" } : {}),
   });
 
   const archive = await buildAccountExportArchive({
