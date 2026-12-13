@@ -502,7 +502,7 @@
         "Hosted staging tenancy foundation remains empty; no real tenant, operator, membership, relationship or authority record has been provisioned.",
         "The tenant-authority service and Edge Function are draft source only; they have not been applied or deployed to hosted staging.",
         "No external identity-provider, signed-roster, SSO, LTI, OneRoster, CASE or Caliper integration exists.",
-        "The authorization decision endpoint is not yet called by existing learner-record, Tutor, workspace or export routes, and tenant-scoped RLS predicates are not applied to those existing learner-data paths.",
+        "The authorization decision endpoint is not yet wired into existing learner-record, Tutor, workspace or export routes, and tenant-scoped RLS predicates are not applied to those existing learner-data paths.",
         "The service does not yet provide operator-management UI or a controlled hosted operator-bootstrap workflow.",
         "Guardian relationships do not confer learner-record access or consent; parent-managed child records remain disabled.",
         "Retention, deletion, backup expiry, processor and jurisdictional requirements have not been approved."
