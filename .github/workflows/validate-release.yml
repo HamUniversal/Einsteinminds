@@ -73,6 +73,8 @@ jobs:
         run: deno check --no-config supabase/functions/tenant-learning-evidence/index.ts
       - name: Test educator assigned-evidence UI privacy contract
         run: node scripts/test-educator-evidence-ui.mjs
+      - name: Test R42 tenant disclosure UI privacy contract
+        run: node scripts/test-r42-tenant-disclosure-ui.mjs
       - name: Check trusted Agent admin authorization helper
         run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
       - name: Type-check explicit-emotion Tutor response guard
