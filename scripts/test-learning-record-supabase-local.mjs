@@ -159,6 +159,20 @@ function assertHttp(result, expected, label) {
     label + " expected HTTP " + expected + " but received " + result.response.status + ": " + JSON.stringify(result.data));
 }
 
+const deletionPreflight = await jsonRequest("/functions/v1/learning-record", {
+  method: "OPTIONS",
+  headers: {
+    Origin: "http://localhost:8888",
+    "Access-Control-Request-Method": "POST",
+    "Access-Control-Request-Headers": "authorization,content-type,idempotency-key",
+  },
+});
+assertHttp(deletionPreflight, 200, "Learning-record deletion CORS preflight");
+const allowedHeaders = (deletionPreflight.response.headers.get("Access-Control-Allow-Headers") || "")
+  .toLowerCase().split(",").map(value => value.trim());
+assert.ok(allowedHeaders.includes("idempotency-key"),
+  "Browser preflight must permit the deletion Idempotency-Key header.");
+
 const owner = await createTestUser("owner");
 const other = await createTestUser("other");
 const forgedMetadata = await createTestUser("forged-user-metadata", {
@@ -716,4 +730,143 @@ assert.equal(concurrentEvidence.length, 1, "Concurrent replay must append at mos
 assert.equal(concurrentEvidence[0].independence, "independent");
 assert.equal(concurrentEvidence[0].independence_basis, "server_assessment_lifecycle");
 
-console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, consent withdrawal during model generation, RLS, append-only evidence, atomic RPCs, actual production and preview Agent HTTP integration, first-turn support, exact-question support carry-forward, new-question independence, forged AI independence claims and concurrent request leasing.");
+
+// Deletion is intentionally limited to the requesting owner's R42 evidence and sessions.
+const deletionUser = await createTestUser("deletion-scope");
+const deletionNeighbor = await createTestUser("deletion-neighbor");
+const deletionGrant = await consent(deletionUser, "grant", randomUUID());
+const neighborGrant = await consent(deletionNeighbor, "grant", randomUUID());
+assertHttp(deletionGrant, 200, "Deletion-scope consent grant");
+assertHttp(neighborGrant, 200, "Deletion-neighbor consent grant");
+await insertEvidence(deletionUser.id, {
+  consentEventId: await latestConsentEventId(deletionUser.id),
+  concept: "Deletion scope owner event",
+  question: "Deletion-scope owner test question",
+});
+await insertEvidence(deletionNeighbor.id, {
+  consentEventId: await latestConsentEventId(deletionNeighbor.id),
+  concept: "Deletion scope neighbor event",
+  question: "Deletion-scope neighbor test question",
+});
+
+const deletionConsent = await jsonRequest(
+  "/rest/v1/learning_record_consent_events?select=id,decision,event_sequence&user_id=eq."
+    + encodeURIComponent(deletionUser.id) + "&order=event_sequence.asc",
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assertHttp(deletionConsent, 200, "Read deletion test consent grant");
+assert.equal(deletionConsent.data.length, 1);
+assert.equal(deletionConsent.data[0].decision, "granted");
+const deletionConsentId = deletionConsent.data[0].id;
+const deletionFingerprint = createHash("sha256").update("R42 deletion fixture").digest("hex");
+const deletionSession = await jsonRequest("/rest/v1/learning_assessment_sessions", {
+  method: "POST",
+  headers: {
+    apikey: serviceKey,
+    Authorization: "Bearer " + serviceKey,
+    "Content-Type": "application/json",
+    Prefer: "return=minimal",
+  },
+  body: JSON.stringify({
+    user_id: deletionUser.id,
+    thread_id: "ci-delete-" + randomUUID(),
+    assessment_id: randomUUID(),
+    consent_event_id: deletionConsentId,
+    subject_area: "mathematics",
+    concept_key: "mathematics:r42-deletion-fixture",
+    concept: "R42 deletion fixture",
+    question_sha256: deletionFingerprint,
+    assessment_key: deletionFingerprint,
+    context_key: deletionFingerprint,
+  }),
+});
+assert.ok(deletionSession.response.status === 201 || deletionSession.response.status === 204,
+  "Service role should create a deletion fixture session: " + JSON.stringify(deletionSession.data));
+
+// Even the service role cannot invoke the SECURITY DEFINER routine before the trusted
+// account-level deletion block is set. This is a database-side second line of defence.
+const prematureDeletion = await jsonRequest("/rest/v1/rpc/delete_learning_record", {
+  method: "POST",
+  headers: {
+    apikey: serviceKey,
+    Authorization: "Bearer " + serviceKey,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    p_user_id: deletionUser.id,
+    p_idempotency_key: randomUUID(),
+  }),
+});
+assert.ok(!prematureDeletion.response.ok,
+  "The deletion RPC must reject calls before the trusted deletion block is set.");
+
+// An incorrect confirmation must fail before the Edge Function blocks future collection.
+const invalidDeletion = await invoke("learning-record", deletionUser, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE THE WRONG THING",
+}, randomUUID());
+assertHttp(invalidDeletion, 400, "Invalid deletion confirmation");
+
+const deletionKey = randomUUID();
+const deleted = await invoke("learning-record", deletionUser, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE MY LEARNING RECORD",
+}, deletionKey);
+assertHttp(deleted, 200, "Owner-requested R42 deletion");
+assert.equal(deleted.data.scope, "learning_evidence_and_assessment_sessions");
+assert.equal(deleted.data.deleted_evidence_events, 1);
+assert.equal(deleted.data.deleted_assessment_sessions, 1);
+assert.equal(deleted.data.consent_audit_retained, true);
+assert.equal(deleted.data.future_collection_disabled, true);
+
+async function serviceRows(tableAndQuery) {
+  return jsonRequest("/rest/v1/" + tableAndQuery, {
+    headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+  });
+}
+const deletedEvents = await serviceRows(
+  "learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(deletionUser.id),
+);
+const deletedSessions = await serviceRows(
+  "learning_assessment_sessions?select=id&user_id=eq." + encodeURIComponent(deletionUser.id),
+);
+const neighborEvents = await serviceRows(
+  "learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(deletionNeighbor.id),
+);
+const retainedConsent = await serviceRows(
+  "learning_record_consent_events?select=id,decision,event_sequence&user_id=eq."
+    + encodeURIComponent(deletionUser.id) + "&order=event_sequence.asc",
+);
+for (const [result, label] of [
+  [deletedEvents, "Deleted owner evidence lookup"],
+  [deletedSessions, "Deleted owner assessment-session lookup"],
+  [neighborEvents, "Neighbor evidence lookup"],
+  [retainedConsent, "Retained owner consent audit lookup"],
+]) assertHttp(result, 200, label);
+assert.deepEqual(deletedEvents.data, [], "Only the owner's evidence rows should be deleted.");
+assert.deepEqual(deletedSessions.data, [], "Only the owner's assessment sessions should be deleted.");
+assert.equal(neighborEvents.data.length, 1, "Another learner's evidence must remain untouched.");
+assert.equal(retainedConsent.data.length, 2, "The grant and appended withdrawal audit must remain.");
+assert.equal(retainedConsent.data[0].decision, "granted");
+assert.equal(retainedConsent.data[1].decision, "withdrawn");
+
+// Retrying the same operation is safe: no duplicate audit event and no cross-owner effect.
+const replayedDeletion = await invoke("learning-record", deletionUser, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE MY LEARNING RECORD",
+}, deletionKey);
+assertHttp(replayedDeletion, 200, "Idempotent deletion replay");
+assert.equal(replayedDeletion.data.deleted_evidence_events, 0);
+assert.equal(replayedDeletion.data.deleted_assessment_sessions, 0);
+const consentAfterReplay = await serviceRows(
+  "learning_record_consent_events?select=id,decision&user_id=eq."
+    + encodeURIComponent(deletionUser.id),
+);
+assertHttp(consentAfterReplay, 200, "Consent audit after deletion replay");
+assert.equal(consentAfterReplay.data.length, 2, "A replay must not append a duplicate withdrawal.");
+assert.equal(neighborEvents.data.length, 1, "A deletion replay must not affect another learner.");
+
+console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, consent withdrawal during model generation, RLS, append-only evidence, atomic RPCs, actual production and preview Agent HTTP integration, first-turn support, exact-question support carry-forward, new-question independence, forged AI independence claims and concurrent request leasing, service-only R42 deletion ACL, owner-scoped evidence/session deletion, withdrawal audit retention and idempotent deletion replay.");
