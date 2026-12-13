@@ -207,13 +207,15 @@ BEGIN
   IF (v_sources->'resource_contribution_submission'->'audit'->0) ? 'actor_id'
     OR (v_sources->'resource_contribution_submission'->'audit'->0) ? 'note'
     OR (v_sources->'provider_directory_submission'->'records'->0) ? 'reviewed_by'
-    OR (v_sources->'entitlements'->'records'->0) ? 'created_by'\n    OR (v_sources->'entitlements'->'records'->0) ? 'note' THEN
+    OR (v_sources->'entitlements'->'records'->0) ? 'created_by'
+    OR (v_sources->'entitlements'->'records'->0) ? 'note' THEN
     RAISE EXCEPTION 'Third-party identity or free-form audit notes were returned';
   END IF;
 
   v_text := v_snapshot::text;
   IF v_text LIKE '%FOREIGN_%_SENTINEL%'
-    OR v_text LIKE '%REVIEWER_NOTE_SENTINEL%'\n    OR v_text LIKE '%ADMIN_PRIVATE_ENTITLEMENT_NOTE_SENTINEL%' THEN
+    OR v_text LIKE '%REVIEWER_NOTE_SENTINEL%'
+    OR v_text LIKE '%ADMIN_PRIVATE_ENTITLEMENT_NOTE_SENTINEL%' THEN
     RAISE EXCEPTION 'Foreign or reviewer content leaked into the snapshot';
   END IF;
 END
