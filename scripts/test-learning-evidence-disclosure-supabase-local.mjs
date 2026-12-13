@@ -237,6 +237,21 @@ runSql(
   { pack_json: JSON.stringify(pack), pack_hash: nowHash, policy_ref: policyRef, notice_hash: localDisclosureNoticeHash, notice_text: localDisclosureNoticeText },
 );
 
+runSql(
+  "update private.learning_evidence_purpose_policy_mappings set notice_sha256 = :'tampered_hash' where source_policy_ref = :'policy_ref'",
+  { tampered_hash: "e".repeat(64), policy_ref: policyRef },
+);
+const tamperedStoredNotice = await invoke("learning-evidence-disclosure", learner, {
+  action: "notice",
+  tenant_ref: tenantRef,
+});
+assertHttp(tamperedStoredNotice, 503, "Disclosure notice hash mismatch must prevent displaying the notice");
+assert.equal(tamperedStoredNotice.data.code, "DISCLOSURE_NOTICE_INTEGRITY_FAILED");
+runSql(
+  "update private.learning_evidence_purpose_policy_mappings set notice_sha256 = :'notice_hash' where source_policy_ref = :'policy_ref'",
+  { notice_hash: localDisclosureNoticeHash, policy_ref: policyRef },
+);
+
 const displayedNotice = await invoke("learning-evidence-disclosure", learner, {
   action: "notice",
   tenant_ref: tenantRef,
@@ -406,6 +421,7 @@ assert.equal(status.data.disclosure.decision, "withdrawn");
 console.log("PASS JWT-authenticated institution-specific disclosure lifecycle");
 console.log("PASS exact tenant learner-scope capability and current collection consent");
 console.log("PASS disclosure grant rejects tampered notice hash");
+console.log("PASS corrupted approved notice is withheld from the learner");
 console.log("PASS exact Tutor R52 policy version, reference and execution provenance");
 console.log("PASS reviewed pack/crosswalk/purpose map resolve to a validated Universal event");
 console.log("PASS no raw learner ID, private thread ID or concept text in canonical projection");
