@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://einsteinminds.com/schemas/account-closure-impact-v1.schema.json",
+  "title": "Einstein Minds Account Closure Impact Register v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "inventoryId",
+    "observedAt",
+    "inventoryStatus",
+    "evidenceScope",
+    "authUserDeleteDependencies",
+    "indirectDependencies",
+    "observedControls",
+    "applicationPathFindings",
+    "unverifiedDispositions",
+    "requiredAccountClosureSequence",
+    "releaseGates"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "inventoryId": {
+      "const": "account-closure-impact"
+    },
+    "observedAt": {
+      "type": "string",
+      "format": "date"
+    },
+    "inventoryStatus": {
+      "enum": [
+        "partial",
+        "complete"
+      ]
+    },
+    "evidenceScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "production",
+        "staging"
+      ],
+      "properties": {
+        "production": {
+          "$ref": "#/$defs/environment"
+        },
+        "staging": {
+          "$ref": "#/$defs/environment"
+        }
+      }
+    },
+    "authUserDeleteDependencies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/directDependency"
+      }
+    },
+    "indirectDependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/indirectDependency"
+      }
+    },
+    "observedControls": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "boolean",
+          "integer"
+        ]
+      }
+    },
+    "applicationPathFindings": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "unverifiedDispositions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "requiredAccountClosureSequence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "releaseGates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projectLabel",
+        "applicationTables",
+        "rlsEnabledTables",
+        "customAuthUserDeleteTriggers",
+        "storageBuckets",
+        "r42EvidenceTablesPresent"
+      ],
+      "properties": {
+        "projectLabel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "applicationTables": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rlsEnabledTables": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "customAuthUserDeleteTriggers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "storageBuckets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "public",
+              "fileSizeLimitBytes"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "public": {
+                "type": "boolean"
+              },
+              "fileSizeLimitBytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "r42EvidenceTablesPresent": {
+          "type": "boolean"
+        }
+      }
+    },
+    "directDependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "environment",
+        "schema",
+        "table",
+        "column",
+        "onDelete",
+        "impact"
+      ],
+      "properties": {
+        "environment": {
+          "enum": [
+            "production",
+            "staging"
+          ]
+        },
+        "schema": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "column": {
+          "type": "string"
+        },
+        "onDelete": {
+          "enum": [
+            "CASCADE",
+            "SET NULL",
+            "NO ACTION",
+            "RESTRICT",
+            "SET DEFAULT"
+          ]
+        },
+        "impact": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "indirectDependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "environment",
+        "parentObject",
+        "childObject",
+        "childColumn",
+        "onParentDelete",
+        "impact"
+      ],
+      "properties": {
+        "environment": {
+          "enum": [
+            "production",
+            "staging"
+          ]
+        },
+        "parentObject": {
+          "type": "string"
+        },
+        "childObject": {
+          "type": "string"
+        },
+        "childColumn": {
+          "type": "string"
+        },
+        "onParentDelete": {
+          "enum": [
+            "CASCADE",
+            "SET NULL",
+            "NO ACTION",
+            "RESTRICT",
+            "SET DEFAULT"
+          ]
+        },
+        "impact": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
