@@ -84,7 +84,10 @@ function assertManifestShape(manifest) {
 
 const archive = await buildAccountExportArchive(makeInput());
 assertManifestShape(archive.manifest);
-assert.equal(archive.manifest.status, "complete", "A fully reconciled synthetic archive should complete within its declared scope.");
+assert.equal(archive.manifest.status, "incomplete", "Unversioned workspace JSON must block a complete receipt even when all fixtures are present.");
+assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "cloud_workspace").status, "unverified");
+assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "unverified");
+assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "ordinary_device_preferences").status, "unverified");
 assert.equal(archive.manifest.accountScope.subjectRef, fixture.authenticatedContext.subject);
 assert.equal(archive.manifest.perSourceStatus.length, 21);
 assert.deepEqual(
