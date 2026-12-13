@@ -1,0 +1,520 @@
+/**
+ * Account export core v1 — isolated, deterministic and I/O-free.
+ *
+ * This module does not authenticate requests, query Supabase, read device
+ * storage, call providers, write files or create HTTP responses. A future
+ * server handler must obtain authContext from verified server-side Auth,
+ * fetch each source with owner-scoped queries, and pass those results here.
+ *
+ * This core is not connected to an Edge Function or production route. Do not
+ * wire it into a live export until the outstanding privacy, retention,
+ * processor, logging, backup and billing policy gates are approved.
+ */
+
+const SOURCE_IDS = Object.freeze([
+  "auth_identity",
+  "profile",
+  "cloud_workspace",
+  "parent_managed_device_state",
+  "ordinary_device_preferences",
+  "ask_usage",
+  "entitlements",
+  "paypal_subscription_metadata",
+  "institutional_access_request",
+  "provider_directory_submission",
+  "resource_contribution_submission",
+  "tenant_relationships",
+  "learning_evidence_and_consent",
+  "age_assurance_records",
+  "shared_catalogue",
+  "outbound_events",
+  "paypal_webhook_ledger",
+  "managed_auth_security_artifacts",
+  "runtime_logs",
+  "external_ai_processors",
+  "storage_and_backups",
+]);
+
+const REQUIRED_OWNER_SOURCES = Object.freeze({
+  auth_identity: "subject",
+  profile: "userId",
+  cloud_workspace: "userId",
+  ask_usage: "userId",
+  entitlements: "userId",
+  paypal_subscription_metadata: "userId",
+  institutional_access_request: "userId",
+  provider_directory_submission: "ownerId",
+});
+
+const CONDITIONAL_DEVICE_SOURCES = new Set([
+  "parent_managed_device_state",
+  "ordinary_device_preferences",
+]);
+
+const STATIC_SOURCE_SCOPES = Object.freeze({
+  tenant_relationships: "staging_only",
+  learning_evidence_and_consent: "staging_only",
+  age_assurance_records: "staging_only",
+  shared_catalogue: "shared_nonpersonal",
+  outbound_events: "shared_nonpersonal",
+  paypal_webhook_ledger: "shared_nonpersonal",
+  managed_auth_security_artifacts: "credential_exclusion",
+  runtime_logs: "disclosed_exclusion",
+  external_ai_processors: "disclosed_exclusion",
+  storage_and_backups: "disclosed_exclusion",
+});
+
+const FORBIDDEN_KEYS = new Set([
+  "password",
+  "passwordhash",
+  "passwd",
+  "passphrase",
+  "accesstoken",
+  "refreshtoken",
+  "idtoken",
+  "sessionsecret",
+  "secret",
+  "onetimetoken",
+  "mfaseed",
+  "mfarecoverycodes",
+  "oauthbearertoken",
+  "privatewebauthnmaterial",
+  "apikey",
+  "providerkey",
+  "servicerolecredentials",
+  "internalenvironmentsecrets",
+  "authorization",
+  "cookie",
+  "setcookie",
+]);
+
+const THIRD_PARTY_IDENTITY_KEYS = new Set([
+  "reviewer",
+  "reviewername",
+  "revieweremail",
+  "reviewerphone",
+  "revieweruserid",
+  "otheruser",
+  "otherusers",
+  "otheruserspersonaldata",
+  "thirdparty",
+  "thirdpartyname",
+  "thirdpartyemail",
+  "thirdpartyphone",
+  "thirdpartyuserid",
+  "tenantmemberidentity",
+]);
+
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizeKey(value) {
+  return String(value).toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function isForbiddenKey(key, parentPath) {
+  const normalized = normalizeKey(key);
+  if (FORBIDDEN_KEYS.has(normalized)) return true;
+  if (/^(access|refresh|id)?token$/.test(normalized)) return true;
+  if (/^(api|provider|service|supabase)?key$/.test(normalized)) return true;
+  if (normalized === "key" && parentPath.some(parent =>
+    ["provider", "api", "auth", "service", "supabase", "credentials"].includes(normalizeKey(parent))
+  )) return true;
+  if (THIRD_PARTY_IDENTITY_KEYS.has(normalized)) return true;
+  if (/^(reviewer|thirdparty|otheruser)(name|email|phone|userid|identity)$/.test(normalized)) return true;
+  return false;
+}
+
+function sanitize(value, parentPath = []) {
+  if (Array.isArray(value)) {
+    return value.map(item => sanitize(item, parentPath));
+  }
+  if (!isRecord(value)) return value;
+
+  const clean = {};
+  for (const [key, child] of Object.entries(value)) {
+    const normalized = normalizeKey(key);
+    if (normalized === "proto" || normalized === "prototype" || normalized === "constructor") continue;
+    if (isForbiddenKey(key, parentPath)) continue;
+    clean[key] = sanitize(child, [...parentPath, key]);
+  }
+  return clean;
+}
+
+function canonicalize(value) {
+  if (Array.isArray(value)) return value.map(canonicalize);
+  if (!isRecord(value)) return value;
+  return Object.fromEntries(
+    Object.keys(value).sort().map(key => [key, canonicalize(value[key])])
+  );
+}
+
+async function sha256(value) {
+  const cryptoApi = globalThis.crypto;
+  if (!cryptoApi?.subtle || typeof TextEncoder !== "function") {
+    throw new Error("Web Crypto SHA-256 is unavailable in this runtime.");
+  }
+  const serialized = JSON.stringify(canonicalize(value));
+  const digest = await cryptoApi.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function requireText(value, label, maximumLength = 180) {
+  if (typeof value !== "string" || !value.trim() || value.length > maximumLength) {
+    throw new Error(label + " must be a non-empty string within the length limit.");
+  }
+  return value.trim();
+}
+
+function validateRequest(request) {
+  if (!isRecord(request)) throw new Error("An export request metadata object is required.");
+  const allowed = new Set(["exportRequestId", "generatedAt"]);
+  for (const key of Object.keys(request)) {
+    if (!allowed.has(key)) {
+      throw new Error("Unexpected export request field: " + key + ". Account identity is never request-supplied.");
+    }
+  }
+  const exportRequestId = requireText(request.exportRequestId, "exportRequestId");
+  const generatedAt = requireText(request.generatedAt, "generatedAt", 64);
+  if (!Number.isFinite(Date.parse(generatedAt)) || !/^\d{4}-\d{2}-\d{2}T/.test(generatedAt)) {
+    throw new Error("generatedAt must be an ISO 8601 date-time.");
+  }
+  return { exportRequestId, generatedAt };
+}
+
+function readRows(sourceResults, sourceId, required = true) {
+  const result = sourceResults[sourceId];
+  if (!isRecord(result)) {
+    return { ok: false, state: "missing", rows: [] };
+  }
+  if (result.state !== "loaded") {
+    return { ok: false, state: result.state || "unavailable", rows: [] };
+  }
+  if (!Array.isArray(result.records)) {
+    return { ok: false, state: "invalid", rows: [] };
+  }
+  return { ok: true, state: "loaded", rows: result.records };
+}
+
+function ownedRows(rows, ownerField, subject) {
+  return rows.filter(row => isRecord(row) && row[ownerField] === subject).map(row => sanitize(row));
+}
+
+function sourceStatus(sourceId, scope, status, itemCount, disclosure = "") {
+  return { sourceId, scope, status, itemCount, disclosure };
+}
+
+function resultStateToStatus(state) {
+  if (state === "failed" || state === "invalid") return "failed";
+  return "unverified";
+}
+
+function classifyStaticSource(sourceId) {
+  return STATIC_SOURCE_SCOPES[sourceId] || "disclosed_exclusion";
+}
+
+function staticSourceStatus(sourceId) {
+  const scope = classifyStaticSource(sourceId);
+  if (scope === "credential_exclusion") {
+    return sourceStatus(sourceId, scope, "retained", 0,
+      "Managed authentication and security credentials are deliberately excluded.");
+  }
+  if (scope === "staging_only") {
+    return sourceStatus(sourceId, scope, "not_applicable", 0,
+      "This source was staging-only in the observed baseline and is not represented as production account data.");
+  }
+  if (scope === "shared_nonpersonal") {
+    return sourceStatus(sourceId, scope, "not_applicable", 0,
+      "Shared, unattributable or global records are outside the personal archive.");
+  }
+  return sourceStatus(sourceId, scope, "unverified", 0,
+    "External processor, operational-log or backup coverage is not verified and is disclosed outside this archive.");
+}
+
+/**
+ * Build a manifest-backed application-data archive from injected source results.
+ *
+ * @param {{
+ *   authContext: { verified: boolean, subject: string },
+ *   request: { exportRequestId: string, generatedAt: string },
+ *   sourceResults: Record<string, any>,
+ *   clientWorkspaceStringLengthLimit?: number
+ * }} input
+ */
+export async function buildAccountExportArchive(input = {}) {
+  if (!isRecord(input)) throw new Error("An export input object is required.");
+  const authContext = input.authContext;
+  if (!isRecord(authContext) || authContext.verified !== true) {
+    throw new Error("A verified server-side Auth context is required.");
+  }
+  const subject = requireText(authContext.subject, "authenticated subject", 256);
+  const request = validateRequest(input.request);
+  const sourceResults = input.sourceResults;
+  if (!isRecord(sourceResults)) throw new Error("Injected source results are required.");
+
+  const workspaceLimit = Number.isInteger(input.clientWorkspaceStringLengthLimit)
+    ? input.clientWorkspaceStringLengthLimit
+    : 430000;
+  if (workspaceLimit < 1 || workspaceLimit > 2000000) {
+    throw new Error("clientWorkspaceStringLengthLimit is outside the supported safety range.");
+  }
+
+  const principalRead = readRows(sourceResults, "auth_identity");
+  const principals = principalRead.ok
+    ? principalRead.rows.filter(row => isRecord(row) && row.subject === subject)
+    : [];
+  const principal = principals.length === 1 ? principals[0] : null;
+  const parentManaged = principal?.accountType === "parent_managed_learner";
+
+  const payload = {};
+  const statuses = new Map();
+
+  // Identity is projected from the verified principal row. Credential and
+  // request-controlled identity fields are never accepted into this object.
+  if (!principalRead.ok || principals.length !== 1) {
+    statuses.set("auth_identity", sourceStatus(
+      "auth_identity", "required_owner_data", resultStateToStatus(principalRead.state), 0,
+      "Exactly one authenticated principal record is required."
+    ));
+    payload.authIdentity = null;
+  } else {
+    payload.authIdentity = sanitize({
+      subject: principal.subject,
+      email: principal.email,
+      linkedProviders: principal.linkedProviders,
+    });
+    statuses.set("auth_identity", sourceStatus("auth_identity", "required_owner_data", "completed", 1));
+  }
+
+  const profileRead = readRows(sourceResults, "profile");
+  const profiles = profileRead.ok ? ownedRows(profileRead.rows, "userId", subject) : [];
+  payload.profile = profiles.length === 1 ? profiles[0] : profiles;
+  statuses.set("profile", profileRead.ok
+    ? sourceStatus("profile", "required_owner_data", "completed", profiles.length)
+    : sourceStatus("profile", "required_owner_data", resultStateToStatus(profileRead.state), 0,
+      "The authenticated profile source was not completely read."));
+
+  const workspaceRead = readRows(sourceResults, "cloud_workspace");
+  const workspaces = workspaceRead.ok ? workspaceRead.rows.filter(row => isRecord(row) && row.userId === subject) : [];
+  let workspaceLength = 0;
+  let workspaceStatus = "completed";
+  let workspaceDisclosure = "";
+  let cloudWorkspace = null;
+  if (!workspaceRead.ok) {
+    workspaceStatus = resultStateToStatus(workspaceRead.state);
+    workspaceDisclosure = "The authenticated cloud workspace source was not completely read.";
+  } else if (workspaces.length !== 1) {
+    workspaceStatus = "failed";
+    workspaceDisclosure = "Exactly one owner-scoped cloud workspace row is required.";
+  } else {
+    const row = workspaces[0];
+    try {
+      workspaceLength = JSON.stringify(row.state ?? null).length;
+    } catch {
+      workspaceStatus = "failed";
+      workspaceDisclosure = "The cloud workspace is not JSON serializable.";
+    }
+    if (workspaceStatus === "completed" && workspaceLength > workspaceLimit) {
+      workspaceStatus = "failed";
+      workspaceDisclosure = "Cloud workspace exceeds the client sync size limit; a complete receipt is blocked.";
+    }
+    cloudWorkspace = { revision: row.revision ?? null, state: sanitize(row.state ?? null) };
+  }
+  payload.workspace = { cloud: cloudWorkspace, device: null, reconciliation: "device_snapshot_not_supplied" };
+  statuses.set("cloud_workspace", sourceStatus(
+    "cloud_workspace", "required_owner_data", workspaceStatus,
+    cloudWorkspace ? 1 : 0, workspaceDisclosure
+  ));
+
+  const askUsageRead = readRows(sourceResults, "ask_usage");
+  const askUsage = askUsageRead.ok ? ownedRows(askUsageRead.rows, "userId", subject) : [];
+  payload.askUsage = askUsage;
+  statuses.set("ask_usage", askUsageRead.ok
+    ? sourceStatus("ask_usage", "required_owner_data", "completed", askUsage.length)
+    : sourceStatus("ask_usage", "required_owner_data", resultStateToStatus(askUsageRead.state), 0,
+      "Daily Ask usage was not completely read."));
+
+  const entitlementsRead = readRows(sourceResults, "entitlements");
+  const entitlements = entitlementsRead.ok ? ownedRows(entitlementsRead.rows, "userId", subject) : [];
+  payload.entitlements = entitlements;
+  statuses.set("entitlements", entitlementsRead.ok
+    ? sourceStatus("entitlements", "required_owner_data", "completed", entitlements.length)
+    : sourceStatus("entitlements", "required_owner_data", resultStateToStatus(entitlementsRead.state), 0,
+      "Owner-scoped entitlement records were not completely read."));
+
+  const subscriptionRead = readRows(sourceResults, "paypal_subscription_metadata");
+  const subscriptions = subscriptionRead.ok ? ownedRows(subscriptionRead.rows, "userId", subject) : [];
+  payload.subscriptionMetadata = subscriptions;
+  statuses.set("paypal_subscription_metadata", subscriptionRead.ok
+    ? sourceStatus("paypal_subscription_metadata", "required_owner_data", "completed", subscriptions.length)
+    : sourceStatus("paypal_subscription_metadata", "required_owner_data", resultStateToStatus(subscriptionRead.state), 0,
+      "Owner-scoped local subscription metadata was not completely read."));
+
+  const institutionalRead = readRows(sourceResults, "institutional_access_request");
+  const institutionalRequests = institutionalRead.ok ? ownedRows(institutionalRead.rows, "userId", subject) : [];
+  payload.institutionalRequests = institutionalRequests;
+  statuses.set("institutional_access_request", institutionalRead.ok
+    ? sourceStatus("institutional_access_request", "required_owner_data", "completed", institutionalRequests.length)
+    : sourceStatus("institutional_access_request", "required_owner_data", resultStateToStatus(institutionalRead.state), 0,
+      "Owner-scoped institutional access requests were not completely read."));
+
+  const providerRead = readRows(sourceResults, "provider_directory_submission");
+  const providers = providerRead.ok ? ownedRows(providerRead.rows, "ownerId", subject) : [];
+  payload.providerSubmissions = providers;
+  statuses.set("provider_directory_submission", providerRead.ok
+    ? sourceStatus("provider_directory_submission", "required_owner_data", "completed", providers.length)
+    : sourceStatus("provider_directory_submission", "required_owner_data", resultStateToStatus(providerRead.state), 0,
+      "Complete owner-scoped provider submissions were not available."));
+
+  const contributionResult = sourceResults.resource_contribution_submission;
+  const contributionLoaded = isRecord(contributionResult)
+    && contributionResult.state === "loaded"
+    && Array.isArray(contributionResult.submissions)
+    && Array.isArray(contributionResult.items)
+    && Array.isArray(contributionResult.audit);
+  const contributions = contributionLoaded ? {
+    submissions: ownedRows(contributionResult.submissions, "contributorId", subject),
+    items: ownedRows(contributionResult.items, "contributorId", subject),
+    audit: ownedRows(contributionResult.audit, "contributorId", subject),
+  } : { submissions: [], items: [], audit: [] };
+  payload.resourceContributions = contributions;
+  const contributionCount = contributions.submissions.length + contributions.items.length + contributions.audit.length;
+  statuses.set("resource_contribution_submission", contributionLoaded
+    ? sourceStatus("resource_contribution_submission", "required_owner_data", "completed", contributionCount)
+    : sourceStatus("resource_contribution_submission", "required_owner_data",
+      resultStateToStatus(contributionResult?.state), 0,
+      "Complete owner-scoped contribution submissions, items and audit records were not all available."));
+
+  const deviceResult = sourceResults.parent_managed_device_state;
+  const deviceRead = readRows(sourceResults, "parent_managed_device_state", false);
+  const deviceRecords = deviceRead.ok
+    ? deviceRead.rows.filter(row => isRecord(row) && row.ownerSubject === subject)
+    : [];
+  const deviceSnapshot = deviceRecords.length === 1 ? deviceRecords[0] : null;
+  let deviceStatus;
+  if (!parentManaged) {
+    deviceStatus = sourceStatus("parent_managed_device_state", "conditional_device", "not_applicable", 0);
+  } else if (deviceSnapshot && isRecord(deviceSnapshot.parentLocalState)) {
+    payload.workspace.device = {
+      revision: deviceSnapshot.revision ?? null,
+      parentLocalState: sanitize(deviceSnapshot.parentLocalState),
+    };
+    payload.workspace.reconciliation = "cloud_and_current_device_snapshots_preserved_without_last_write_wins";
+    deviceStatus = sourceStatus("parent_managed_device_state", "conditional_device", "completed", 1);
+  } else {
+    deviceStatus = sourceStatus("parent_managed_device_state", "conditional_device", "pending", 0,
+      "Parent-managed device state was not contributed by the authenticated account device.");
+  }
+  statuses.set("parent_managed_device_state", deviceStatus);
+
+  const preferencesRead = readRows(sourceResults, "ordinary_device_preferences", false);
+  const preferences = preferencesRead.ok
+    ? preferencesRead.rows.filter(row => isRecord(row) && row.ownerSubject === subject)
+    : [];
+  payload.devicePreferences = preferences.length === 1 ? sanitize(preferences[0].preferences ?? null) : null;
+  if (preferencesRead.ok) {
+    statuses.set("ordinary_device_preferences", sourceStatus(
+      "ordinary_device_preferences", "conditional_device",
+      preferences.length === 1 ? "completed" : "not_applicable", preferences.length
+    ));
+  } else {
+    statuses.set("ordinary_device_preferences", sourceStatus(
+      "ordinary_device_preferences", "conditional_device", "unverified", 0,
+      "Device preference availability was not verified."
+    ));
+  }
+
+  for (const sourceId of SOURCE_IDS) {
+    if (statuses.has(sourceId)) continue;
+    statuses.set(sourceId, staticSourceStatus(sourceId));
+  }
+
+  const perSourceStatus = SOURCE_IDS.map(sourceId => statuses.get(sourceId));
+  const requiredComplete = perSourceStatus
+    .filter(item => item.scope === "required_owner_data")
+    .every(item => item.status === "completed");
+  const deviceComplete = !parentManaged || deviceStatus.status === "completed";
+  const workspaceWithinLimit = workspaceStatus === "completed";
+  const status = requiredComplete && deviceComplete && workspaceWithinLimit ? "complete" : "incomplete";
+
+  const itemCounts = {
+    authIdentity: payload.authIdentity ? 1 : 0,
+    profile: Array.isArray(payload.profile) ? payload.profile.length : payload.profile ? 1 : 0,
+    workspace: payload.workspace.cloud ? 1 : 0,
+    parentManagedDeviceState: payload.workspace.device ? 1 : 0,
+    devicePreferences: payload.devicePreferences ? 1 : 0,
+    askUsage: payload.askUsage.length,
+    entitlements: payload.entitlements.length,
+    subscriptionMetadata: payload.subscriptionMetadata.length,
+    institutionalRequests: payload.institutionalRequests.length,
+    providerSubmissions: payload.providerSubmissions.length,
+    resourceContributions: contributionCount,
+  };
+
+  const sha256Checksums = {};
+  for (const [key, value] of Object.entries(payload)) {
+    sha256Checksums[key] = await sha256(value);
+  }
+
+  const excludedCategories = perSourceStatus
+    .filter(item => item.scope !== "required_owner_data" && item.scope !== "conditional_device")
+    .map(item => item.sourceId);
+  const disclosures = perSourceStatus
+    .filter(item => item.disclosure)
+    .map(item => item.sourceId + ": " + item.disclosure);
+
+  const manifest = {
+    schemaVersion: "1.0.0",
+    exportRequestId: request.exportRequestId,
+    generatedAt: request.generatedAt,
+    accountScope: {
+      identitySource: "verified_auth_context_only",
+      subjectRef: subject,
+      completenessScope: "application_controlled_account_data",
+    },
+    status,
+    includedCategories: Object.keys(payload),
+    excludedCategories,
+    perSourceStatus,
+    itemCounts,
+    sha256Checksums,
+    disclosures,
+  };
+
+  return { manifest, payload };
+}
+
+/**
+ * Recompute every payload checksum and verify exact, unique source coverage.
+ * This detects accidental or post-generation modification; it is not a
+ * digital signature and does not establish authenticity of the source reads.
+ */
+export async function verifyAccountExportArchive(archive) {
+  if (!isRecord(archive) || !isRecord(archive.manifest) || !isRecord(archive.payload)) return false;
+  const manifest = archive.manifest;
+  if (manifest.schemaVersion !== "1.0.0"
+    || manifest.accountScope?.identitySource !== "verified_auth_context_only"
+    || manifest.accountScope?.completenessScope !== "application_controlled_account_data"
+    || !Array.isArray(manifest.perSourceStatus)
+    || !isRecord(manifest.sha256Checksums)) return false;
+
+  const sourceIds = manifest.perSourceStatus.map(item => item?.sourceId);
+  if (sourceIds.length !== SOURCE_IDS.length
+    || new Set(sourceIds).size !== SOURCE_IDS.length
+    || SOURCE_IDS.some(sourceId => !sourceIds.includes(sourceId))) return false;
+
+  const payloadKeys = Object.keys(archive.payload).sort();
+  const checksumKeys = Object.keys(manifest.sha256Checksums).sort();
+  if (payloadKeys.length !== checksumKeys.length
+    || payloadKeys.some((key, index) => key !== checksumKeys[index])) return false;
+
+  for (const key of payloadKeys) {
+    const expected = manifest.sha256Checksums[key];
+    if (typeof expected !== "string" || !/^[a-f0-9]{64}$/.test(expected)) return false;
+    if (await sha256(archive.payload[key]) !== expected) return false;
+  }
+  return true;
+}
+
+export const ACCOUNT_EXPORT_SOURCE_IDS = SOURCE_IDS;
