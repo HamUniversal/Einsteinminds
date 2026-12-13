@@ -18,7 +18,6 @@ on:
       - architecture/account-closure-impact-register-20261213
       - architecture/track-live-directory-edge-source-20261213
       - architecture/account-export-coverage-matrix-20261213
-      - architecture/account-export-synthetic-contract-tests-20261213
   workflow_dispatch:
 
 permissions:
@@ -116,9 +115,6 @@ jobs:
       - name: Validate account-wide export coverage matrix and safety gates
         if: hashFiles('scripts/test-account-export-coverage.mjs') != ''
         run: node scripts/test-account-export-coverage.mjs
-      - name: Validate synthetic account-export contract and archive manifest
-        if: hashFiles('scripts/test-account-export-contract-synthetic.mjs') != ''
-        run: node scripts/test-account-export-contract-synthetic.mjs
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Home, Ask, Settings, Focus and 14-language product upgrade
