@@ -25,7 +25,7 @@ This gateway is a trust boundary, not a cryptographic verifier implemented by th
 
 The source gateway method readPage(query) receives a server-derived ownerSubject, an explicit ownerField, a fixed page size, and an opaque cursor. A production adapter must enforce the supplied owner predicate in its database query and retain RLS as defense in depth. Merely receiving an owner filter does not prove that an adapter applied it.
 
-| Source | Owner field | Collection |
+| Source | Normalized owner field | Collection |
 |---|---|---|
 | profile | userId | records |
 | cloud_workspace | userId | records |
@@ -34,9 +34,10 @@ The source gateway method readPage(query) receives a server-derived ownerSubject
 | paypal_subscription_metadata | userId | records |
 | institutional_access_request | userId | records |
 | provider_directory_submission | ownerId | records |
-| resource_contribution_submission | contributorId | submissions, items, audit |
+| resource_contribution_submission | contributorId | submissions |
+| resource_contribution_submission | none; parent relationship only | items, audit |
 
-For contribution items and audit, the adapter also receives the IDs of the authenticated user's own submissions. The production query must constrain both contributor ownership and the related submission IDs. The orchestration layer rejects returned rows whose contributor or submission relationship does not match.
+The physical table and column mappings are pinned in docs/ACCOUNT_EXPORT_POSTGRES_SOURCE_MAP_V1.md. Production contribution items and audit rows have no contributor_id; the adapter must constrain them only through submission_id IN (...) using IDs returned by the completed owner-filtered submission read. The orchestration layer rejects rows outside that parent-ID set. It does not send a nonexistent contributor field to the adapter.
 
 ### Pagination and fail-closed rules
 
@@ -73,7 +74,7 @@ The script scripts/test-account-export-orchestrator-synthetic.mjs exercises the 
 - No source query runs when Auth verification fails.
 - Every source page receives the same server-derived owner subject and a fixed page size.
 - Multi-page reads complete only at a null cursor.
-- Contribution items and audit pages are bound to the authenticated user's own submission IDs.
+- Contribution items and audit pages have no direct owner field and are bound only to authenticated-owner submission IDs.
 - Foreign-owner rows, repeated cursors, empty continuation pages and mid-stream adapter failures fail closed.
 - Partial records are discarded and represented by an incomplete archive status plus a read receipt.
 - A partial contribution read cannot produce a partial contribution payload.
