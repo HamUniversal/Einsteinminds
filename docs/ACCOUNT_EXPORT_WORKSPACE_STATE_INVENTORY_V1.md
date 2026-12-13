@@ -97,25 +97,53 @@ A literal static scan of direct `state.<property>` references in the same SPA fi
 
 | State property | Direct source references |
 |---|---:|
-| `user` | 144 |
-| `tutor` | 94 |
-| `askThreads` | 31 |
-| `route` | 30 |
-| `chat` | 28 |
-| `wellbeing` | 25 |
-| `pfTab` | 22 |
-| `prompts` | 21 |
-| `settingsTab` | 21 |
-| `theme` | 18 |
+| `accounts` | 8 |
 | `activeAskThreadId` | 17 |
+| `arcade` | 10 |
+| `askThreads` | 31 |
+| `assess` | 10 |
+| `audit` | 7 |
+| `billing` | 5 |
+| `bookings` | 3 |
+| `bonus` | 3 |
+| `chat` | 28 |
+| `chatAuto` | 4 |
+| `chats` | 3 |
+| `cloudSavedAt` | 3 |
+| `connections` | 4 |
+| `discoverGroup` | 9 |
+| `domains` | 12 |
+| `focus` | 12 |
+| `guestSaved` | 7 |
+| `lang` | 9 |
+| `lastDomain` | 10 |
 | `mastery` | 14 |
+| `notifications` | 10 |
+| `notificationsEnabled` | 10 |
+| `notificationSound` | 10 |
+| `onboarded` | 1 |
+| `pfTab` | 22 |
+| `preview` | 12 |
+| `prompts` | 21 |
+| `provider` | 7 |
+| `queue` | 14 |
+| `referral` | 6 |
+| `route` | 30 |
+| `routeParam` | 1 |
+| `sbMin` | 12 |
+| `session` | 4 |
+| `settingsTab` | 21 |
 | `sound` | 13 |
-| `domains`, `focus`, `notificationsEnabled`, `lastDomain` | 12, 12, 10, 10 |
-| `arcade`, `notifications`, `provider`, `sbMin`, `spell` | 10, 10, 7, 12, 21 |
-| `assess`, `discoverGroup`, `notificationSound`, `preview`, `queue` | 10, 9, 10, 12, 14 |
-| `accounts`, `audit`, `billing`, `bookings`, `bonus`, `chats`, `connections`, `guestSaved`, `lang`, `notificationsEnabled`, `referral`, `session`, `space`, `tsize`, `uiDefaultsVersion`, `wellbeing` | 8, 7, 5, 3, 3, 3, 4, 7, 9, 10, 6, 4, 11, 10, 6, 25 |
+| `space` | 11 |
+| `spell` | 21 |
+| `theme` | 18 |
+| `tsize` | 10 |
+| `tsMig` | 1 |
+| `tutor` | 94 |
+| `uiDefaultsVersion` | 6 |
+| `user` | 144 |
+| `wellbeing` | 25 |
 
-The static scan also found 47 direct property names, including runtime-only `chatAuto` and `cloudSavedAt`. One match for `Legacy` was a comment token and is not a state property. Some count rows above are grouped for compactness; the earlier fixed-default list remains the authoritative extracted default-key inventory.
 
 ### Observed explicit nested mutations
 
