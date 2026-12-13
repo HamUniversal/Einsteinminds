@@ -47,7 +47,7 @@ The machine-readable register records each observed table, column and delete act
 
 ## 5. Current account deletion path
 
-The classic workspace has a disabled Delete My Account affordance; its handler reports that Auth deletion is not configured. Repository code search did not locate an application Auth-admin deletion handler. The current root SPA's end-to-end account-deletion path has not been certified by this inventory. Manual dashboard administration is outside this source search. The root Ask interface does provide owner-only export of one selected conversation as JSON (sanitized messages, tutor state, title and timestamps), and imports it as a new conversation. This is not a full workspace/account export.
+The classic workspace has a disabled Delete My Account affordance; its handler reports that Auth deletion is not configured. Repository code search did not locate an application Auth-admin deletion handler. The current root SPA's end-to-end account-deletion path has not been certified by this inventory. Manual dashboard administration is outside this source search. The root Ask interface does provide owner-only export of one selected conversation as JSON (sanitized messages, tutor state, title and timestamps), and imports it as a new conversation. This is not a full workspace/account export. The reviewed root source also contains feature-scoped exports for one note (TXT/Markdown/HTML), saved resources (CSV), analytics (CSV) and the CV document (JSON). No consolidated account-wide export was located in the reviewed root SPA source.
 
 No custom auth.users delete trigger was found in either database. Therefore, no platform-owned trigger currently coordinates billing, tenant roles, learner data, exports, downstream providers or backup expiry as part of Auth deletion.
 
@@ -69,7 +69,7 @@ Before a future account deletion can be considered complete, the system must:
 - Resolve the staging eligibility-reviewer NO ACTION reference with a tested, approved disposition.
 - Decide whether consent and eligibility audit must survive full account closure; the current staging foreign keys cascade them.
 - Verify provider-side subscription cancellation before local Auth deletion.
-- Reconcile the selected-conversation export with all other workspace/account data; it is not a full export. Also verify logs, storage objects, backups and downstream processors.
+- Reconcile each feature-scoped export with all other workspace/account data; none is a full export. Also verify logs, storage objects, backups and downstream processors.
 - Assign no retention duration or legal exception until the applicable policy and owner are approved.
 - Keep account deletion unavailable as a self-service operation until the complete authenticated, idempotent, cross-system workflow and rollback/receipt semantics pass tests.
 
