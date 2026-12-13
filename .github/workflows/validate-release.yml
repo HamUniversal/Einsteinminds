@@ -5,7 +5,7 @@ concurrency:
   cancel-in-progress: true
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-learning-record-deletion-source-20261213, architecture/track-live-directory-edge-source-20261213, architecture/account-closure-lifecycle-decisions-20261213]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-learning-record-deletion-source-20261213, architecture/track-live-directory-edge-source-20261213, architecture/account-closure-lifecycle-decisions-20261213, architecture/account-export-synthetic-contract-tests-20261213]
   push:
     branches:
       - hardening/r42-function-execute-defaults
@@ -18,6 +18,7 @@ on:
       - architecture/account-closure-impact-register-20261213
       - architecture/track-live-directory-edge-source-20261213
       - architecture/account-export-coverage-matrix-20261213
+      - architecture/account-export-synthetic-contract-tests-20261213
   workflow_dispatch:
 
 permissions:
@@ -114,6 +115,9 @@ jobs:
         run: node scripts/test-account-closure-lifecycle.mjs
       - name: Validate account-wide export coverage matrix and safety gates
         run: node scripts/test-account-export-coverage.mjs
+      - name: Validate synthetic account-export contract and archive manifest
+        if: hashFiles('scripts/test-account-export-contract-synthetic.mjs') != ''
+        run: node scripts/test-account-export-contract-synthetic.mjs
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Home, Ask, Settings, Focus and 14-language product upgrade
