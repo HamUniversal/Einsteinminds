@@ -104,13 +104,25 @@ const verifier = await createTrustedUser("verifier");
 const learner = await createTrustedUser("learner");
 const outsider = await createTrustedUser("outsider");
 
-const seeded = spawnSync("psql", [
-  databaseUrl, "--no-psqlrc", "--set=ON_ERROR_STOP=1",
-  "--set=provisioner_id=" + provisioner.id,
-  "--set=verifier_id=" + verifier.id,
-  "--file", path.join(root, "scripts/seed-tenant-authority-local-operators.sql"),
-], { encoding: "utf8" });
-assert.equal(seeded.status, 0, "Local-only operator seed failed: " + seeded.stderr);
+// This test runs after the tenant-authority integration in the same local
+// Supabase instance. Seed fresh, uniquely named disposable operators instead
+// of replaying the fixed operator fixture from the preceding test.
+const provisionerRef = "operator:disclosure-provisioner-" + randomUUID().replaceAll("-", "");
+const verifierRef = "operator:disclosure-verifier-" + randomUUID().replaceAll("-", "");
+runSql(
+  "insert into private.tenant_authority_operators(" +
+  "operator_ref,auth_user_id,status,allowed_actions,verification_ref,verified_by_ref,verified_at,expires_at) values " +
+  "(:'provisioner_ref',:'provisioner_id'::uuid,'active',array['tenant.provision','tenant.verify']::text[]," +
+  "'verification:disclosure-ci-provisioner','issuer:disclosure-ci-fixture',clock_timestamp(),clock_timestamp()+interval '1 day')," +
+  "(:'verifier_ref',:'verifier_id'::uuid,'active',array['tenant.verify','tenant.role_grant.issue','tenant.role_grant.revoke']::text[]," +
+  "'verification:disclosure-ci-verifier','issuer:disclosure-ci-fixture',clock_timestamp(),clock_timestamp()+interval '1 day')",
+  {
+    provisioner_ref: provisionerRef,
+    provisioner_id: provisioner.id,
+    verifier_ref: verifierRef,
+    verifier_id: verifier.id,
+  },
+);
 
 const noAuth = await jsonRequest("/functions/v1/learning-evidence-disclosure", {
   method: "POST",
