@@ -129,6 +129,17 @@ begin
   ) then
     raise exception 'Backfilled evidence must reference the same learner''s prior consent event';
   end if;
+  if not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'complete_learning_assessment'
+      and p.prosrc like '%v_session.consent_event_id%'
+      and p.prosrc like '%v_existing_event.consent_event_id%'
+  ) then
+    raise exception 'Deployed Agent completion RPC is not consent-provenance aware';
+  end if;
 end
 $backfill$;
 
