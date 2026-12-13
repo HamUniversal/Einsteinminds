@@ -200,6 +200,7 @@
     ],
     "contributionAudit": [
       {
+        "contributorId": "synthetic-user-a",
         "submissionId": "synthetic-contribution-a",
         "eventId": "synthetic-audit-a",
         "event": "submitted",
@@ -209,6 +210,7 @@
         "reviewerUserId": "synthetic-reviewer"
       },
       {
+        "contributorId": "synthetic-user-b",
         "submissionId": "synthetic-contribution-b",
         "eventId": "synthetic-audit-b",
         "event": "approved",
@@ -235,12 +237,14 @@
     ],
     "contributionItems": [
       {
+        "contributorId": "synthetic-user-a",
         "submissionId": "synthetic-contribution-a",
         "itemId": "synthetic-item-a",
         "title": "Synthetic contribution item A",
         "description": "Owner item A"
       },
       {
+        "contributorId": "synthetic-user-b",
         "submissionId": "synthetic-contribution-b",
         "itemId": "synthetic-item-b",
         "title": "Private contribution item B",
