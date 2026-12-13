@@ -461,7 +461,7 @@
       "flowId": "r42-staging-tenant-authority",
       "state": "staging_only",
       "dataCategory": "institutional_authority",
-      "source": "Isolated R42 staging database plus draft tenant-authority Edge Function and service-only RPC source in PR #107; the new services are not deployed to hosted staging.",
+      "source": "Isolated Einsteinminds-R42-Staging database and tenant-authority Edge Function v1 deployed with verify_jwt=true; application routes do not yet consume the authority decisions.",
       "destination": "Private schema: opaque principal references, tenant registry, hierarchy links, role grants, learner relationships, append-only authority journal, and the proposed empty operator registry.",
       "purpose": "Prepare server-only institutional identity, dual-control tenant verification, explicit scoped role grants and transactional request-time authority decisions. The service is a decision primitive and is not yet wired into existing learner-data routes.",
       "dataSubjects": [
@@ -478,7 +478,7 @@
         "Verified guardian/legal/support relationship metadata kept separate from permissions",
         "Minimal transactional authority decision metadata"
       ],
-      "authorizationBoundary": "RLS enabled on each private table; no anon/authenticated table privileges; service-role access only. The tenant-authority Edge Function and service RPCs remain draft source with local CI validation pending; they are not deployed to hosted staging. Operator registry is not seeded, no real tenant or relationship records exist, and no existing learning-record/Tutor route calls the proposed authorization decision.",
+      "authorizationBoundary": "RLS enabled on all six private tables; anon/authenticated have no private schema usage, table access or authority RPC execution; service_role alone may execute the invoker-rights authority functions. The hosted operator registry, tenant registry, grants, principal refs, learner relationships and authority journal are empty. No existing learning-record/Tutor route calls the authority decision endpoint.",
       "tenantBoundary": "staging_system_scoped",
       "thirdPartyProcessing": "supabase_service",
       "retention": {
@@ -500,12 +500,13 @@
       },
       "knownGaps": [
         "Hosted staging tenancy foundation remains empty; no real tenant, operator, membership, relationship or authority record has been provisioned.",
-        "The tenant-authority service and Edge Function are draft source only; they have not been applied or deployed to hosted staging.",
         "No external identity-provider, signed-roster, SSO, LTI, OneRoster, CASE or Caliper integration exists.",
         "The authorization decision endpoint is not yet wired into existing learner-record, Tutor, workspace or export routes, and tenant-scoped RLS predicates are not applied to those existing learner-data paths.",
         "The service does not yet provide operator-management UI or a controlled hosted operator-bootstrap workflow.",
         "Guardian relationships do not confer learner-record access or consent; parent-managed child records remain disabled.",
-        "Retention, deletion, backup expiry, processor and jurisdictional requirements have not been approved."
+        "Retention, deletion, backup expiry, processor and jurisdictional requirements have not been approved.",
+        "The tenant-authority service is deployed in staging but no controlled operator bootstrap process is approved; the operator registry remains empty.",
+        "The Edge Function is not integrated into existing learner-record, Tutor, workspace or export routes, and tenant-scoped database predicates are not applied to those learner-data paths."
       ]
     }
   ]
