@@ -84,13 +84,6 @@ function createPostgresSourceGateway(adminClient) {
       const spec = getPostgresAccountExportReadSpec(query.sourceId, query.collection);
       if (query.pageSize !== 250) throw new Error("invalid_page_size");
 
-      // private.ask_usage_daily is intentionally not accessed via the Data API.
-      // It needs a separately approved, narrowly scoped service-only RPC or a
-      // direct-database adapter. Never expose the private schema for export.
-      if (spec.schema !== "public") {
-        throw new Error("private_source_requires_approved_rpc");
-      }
-
       if (typeof query.ownerSubject !== "string" || !query.ownerSubject.trim()) {
         throw new Error("invalid_owner_subject");
       }
@@ -102,7 +95,40 @@ function createPostgresSourceGateway(adminClient) {
         }
         offset = Number(query.cursor);
       }
-      if (!Number.isSafeInteger(offset) || offset < 0) throw new Error("invalid_cursor");
+      if (!Number.isSafeInteger(offset) || offset < 0 || offset > 2147483647) {
+        throw new Error("invalid_cursor");
+      }
+
+      if (spec.schema === "private") {
+        if (spec.sourceId !== "ask_usage"
+          || spec.collection !== "records"
+          || spec.table !== "ask_usage_daily"
+          || spec.accessMode !== "service_only_rpc"
+          || spec.rpcName !== "account_export_ask_usage_page_v1"
+          || query.ownerField !== spec.ownerField) {
+          throw new Error("unsupported_private_source");
+        }
+        const { data, error } = await adminClient.rpc(spec.rpcName, {
+          p_user_id: query.ownerSubject,
+          p_offset: offset,
+          p_limit: query.pageSize,
+        });
+        if (error || !Array.isArray(data)) throw new Error("source_query_failed");
+        const records = projectPostgresAccountExportRows({
+          sourceId: query.sourceId,
+          collection: query.collection,
+          rows: data,
+          ownerSubject: query.ownerSubject,
+        });
+        return {
+          records,
+          nextCursor: data.length === query.pageSize
+            ? String(offset + data.length)
+            : null,
+        };
+      }
+
+      if (spec.schema !== "public") throw new Error("unsupported_source_schema");
 
       let builder = adminClient
         .from(spec.table)
@@ -251,12 +277,23 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
         },
       });
 
+      // Independent PostgREST/RPC page calls do not share one database snapshot.
+      // Never issue a complete archive receipt until snapshot consistency and
+      // current-device reconciliation are implemented and verified.
+      const snapshotConsistency = "not_established_independent_database_reads";
+      const snapshotDisclosure = "Snapshot consistency is not established: sources are read in independent database requests. This preview is therefore always incomplete.";
+      result.archive.manifest.status = "incomplete";
+      result.archive.manifest.disclosures = [
+        ...new Set([...(result.archive.manifest.disclosures || []), snapshotDisclosure]),
+      ];
+      result.executionReceipt.snapshotConsistency = snapshotConsistency;
+
       return reply({
         preview: true,
         deployable: false,
         archive: result.archive,
         executionReceipt: result.executionReceipt,
-        notice: "Preview only. The archive may be incomplete. Private Ask usage and the current-device snapshot are not included. No data was written or deleted.",
+        notice: "Preview only. The archive is always marked incomplete because independent reads do not establish one point-in-time snapshot. Parent-managed current-device state is not supplied. No data was written or deleted.",
       }, 200, origin);
     } catch {
       return reply({ error: "The preview could not be generated." }, 500, origin);
