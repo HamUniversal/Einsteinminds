@@ -140,7 +140,7 @@ returns table(event_id uuid, completed boolean)
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_session public.learning_assessment_sessions%rowtype;
   v_event_id uuid;
@@ -279,7 +279,7 @@ begin
 
   return query select v_event_id, true;
 end;
-$;
+$$;
 
 revoke all on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
   from public, anon, authenticated;
