@@ -1,6 +1,6 @@
 # R42 to Universal Learning Evidence Mapping v1
 
-**Status:** Read-only field mapping and gap assessment; no adapter or migration is implemented.  
+**Status:** Read-only field mapping and gap assessment; the separate R42 consent-link migration is staging-only, and no universal adapter is implemented.  
 **Version:** 1.0.0  
 **Date:** 13 December 2026  
 **Sources:** `schemas/learning-evidence-event-v1.schema.json`, `supabase/r42/learning_evidence_events.sql`, R42 shared evidence helper and assessment RPCs.
@@ -9,7 +9,7 @@
 
 The canonical Universal Learning Evidence v1 envelope and the current R42 event row are **not losslessly interchangeable**. Do not serialize an R42 row as a canonical event by guessing a tenant, curriculum pack, competency, assessment method, consent reference or policy version.
 
-Keep the R42 event row as its own versioned source record. A future adapter may emit a canonical projection only when every required canonical field has an authoritative source and the mapping is reviewed. Unmappable events must be held/quarantined or represented through an explicitly approved canonical extension—not silently dropped or falsely completed.
+Keep the R42 event row as its own versioned source record. A future adapter may emit a canonical projection only when every required canonical field has an authoritative source and the mapping is reviewed. The R42 consent-link change is limited to isolated staging and does not authorize production collection. Unmappable events must be held/quarantined or represented through an explicitly approved canonical extension—not silently dropped or falsely completed.
 
 ## 2. Field mapping
 
@@ -35,13 +35,13 @@ Keep the R42 event row as its own versioned source record. A future adapter may 
 | `provenance.domainPackVersion` | No direct field | **Missing blocker.** Never substitute R42 integer `schema_version` |
 | `provenance.correlationRef` | `attempt_key` | Possible only after semantics are specified. It is a per-user idempotency key, not automatically a correlation ID |
 | `purposeScope.purposeId` | Consent purpose | Candidate direct value: `longitudinal_learning_evidence` |
-| `purposeScope.decisionRef` | `learning_record_consent_events.id` / assessment session `consent_event_id` | **Historical-link blocker.** Consent is checked on the assessment session, but the immutable evidence row does not store the consent event ID. The session is a mutable current row with a unique `(user_id, thread_id)`; a new assessment replaces that row. A later join cannot reliably prove which consent decision authorized every historical event |
+| `purposeScope.decisionRef` | `learning_evidence_events.consent_event_id` (immutable event-level FK); originally `learning_assessment_sessions.consent_event_id` | **R42 staging gap addressed.** New staging evidence events persist the exact consent decision ID captured by their assessment, enforced by a composite FK to `(consent_event_id, user_id)`. This removes dependence on a later join to the mutable current session. The universal envelope still needs an approved mapping to its canonical purpose-decision field; no adapter is implemented |
 | `purposeScope.policyVersion` | Consent policy | Candidate value `r42-learning-record-v1`, but persist the actual decision reference with each evidence event |
 | Direct learner answer / raw content | No canonical field | Keep out of the general event envelope. Use a separately protected artifact reference only if separately approved |
 
 ## 3. Required changes before a lossless adapter
 
-1. **Consent provenance:** add an immutable consent-decision reference to each appended evidence event (or a separately immutable event-to-consent link). The assessment session alone is not durable event provenance because it is replaced for the same user/thread.
+1. **Consent provenance:** R42 staging adds `learning_evidence_events.consent_event_id`, linked to the consent ledger with a same-user composite foreign key and checked during idempotent completion. The incremental migration backfills a legacy event only when the append-only ledger contains exactly one prior decision for that same learner and that decision is a qualifying self-grant for the required purpose and policies. Multiple, missing, cross-user, later or non-qualifying decisions cause a rollback; the mutable assessment session is never used to infer history. The canonical adapter must still map this field to `purposeScope.decisionRef` under a reviewed contract version.
 2. **Tenant authority:** do not backfill a tenant from email domain, institutional request, workspace or thread. Add an explicit verified learner-to-tenant relationship and tenant scope only when institutional membership is actually established.
 3. **Learner pseudonyms:** define a purpose-specific opaque learner reference. Keep the Auth UUID inside the protected identity map; use a keyed transform with key version, scope and rotation plan for exports/integrations.
 4. **Competency mapping:** establish a reviewed crosswalk from R42 subject/concept keys to a precise domain-pack version and competency ID. Current English and mathematics artifacts are drafts and cannot serve as production mappings.
