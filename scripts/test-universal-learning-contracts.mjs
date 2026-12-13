@@ -13,8 +13,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = name => JSON.parse(fs.readFileSync(path.join(root, "schemas", name), "utf8"));
 const domainSchema = readJson("learning-domain-pack-v1.schema.json");
 const evidenceSchema = readJson("learning-evidence-event-v1.schema.json");
+const evidenceSchemaV11 = readJson("learning-evidence-event-v1.1.schema.json");
 assert.equal(domainSchema.$id, "https://einsteinminds.com/schemas/learning-domain-pack-v1.schema.json");
 assert.equal(evidenceSchema.$id, "https://einsteinminds.com/schemas/learning-evidence-event-v1.schema.json");
+assert.equal(evidenceSchemaV11.$id, "https://einsteinminds.com/schemas/learning-evidence-event-v1.1.schema.json");
+assert.equal(evidenceSchemaV11.properties.schemaVersion.const, "1.1.0");
 assert.equal(LEARNING_DOMAIN_SCHEMA_VERSION, "1.0.0");
 assert.equal(LEARNING_EVIDENCE_SCHEMA_VERSION, "1.1.0");
 
