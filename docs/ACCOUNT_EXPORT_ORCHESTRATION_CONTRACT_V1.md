@@ -17,7 +17,7 @@ The module is deliberately adapter-injected. Its tests use in-memory synthetic f
 
 The auth gateway method getVerifiedUser() must return a user object only after server-side Supabase Auth getUser() has verified the bearer token presented on the incoming request. A future Edge Function must not derive identity from a request body, query parameter, client-supplied user ID, user-editable metadata, or an unverified local session.
 
-The orchestration layer derives the owner subject from the returned user.id. It rejects a missing/empty subject and does not begin source reads until Auth verification succeeds. The exported account type is taken only from the server-controlled app_metadata.account_type value; user_metadata is ignored for identity and account-type decisions.
+The orchestration layer derives the owner subject from the returned user.id. It rejects a missing/empty subject and does not begin source reads until Auth verification succeeds. The account type must be explicitly set to either standard or parent_managed_learner in the server-controlled app_metadata.account_type field; a missing or unknown value is rejected before any source read. The user_metadata field is ignored for identity and account-type decisions.
 
 This gateway is a trust boundary, not a cryptographic verifier implemented by this module. A future handler must implement it correctly and test invalid, expired, missing and cross-user bearer tokens.
 
