@@ -923,12 +923,16 @@ begin
   -- Generate/read a stable random event reference only when every independent
   -- sharing, authority, curriculum and Tutor-provenance proof is present.
   if coalesce((v_consent->>'isLatest')::boolean, false)
+    and v_consent->>'actor_type' = 'self'
     and v_consent->>'decision' = 'granted'
+    and v_consent->>'purpose' = 'longitudinal_learning_evidence'
+    and v_consent->>'consent_policy_version' = 'r42-learning-record-v1'
+    and (v_consent->>'created_at')::timestamptz <= v_event.occurred_at
     and coalesce((v_disclosure->>'isLatest')::boolean, false)
     and v_disclosure->>'decision' = 'granted'
     and v_authority->>'decision' = 'allowed'
     and coalesce((v_authority->>'current')::boolean, false)
-    and v_identity is not null
+    and v_identity->>'status' = 'active'
     and v_pack is not null
     and v_crosswalk is not null
     and v_policy is not null
