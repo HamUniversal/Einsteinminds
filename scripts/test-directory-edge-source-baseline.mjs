@@ -18,6 +18,11 @@ for (const [name, source] of [["resource-search", search], ["provider-introducti
 assert.match(search, /resource_category_counts/);
 assert.match(search, /textSearch\("search_document"/);
 assert.match(search, /slice\(0,180\)/);
+assert.match(search, /resourceIds\.some\(\(id:string\)/);
+assert.match(search, /resourceUrls\.some\(\(value:string\)/);
+assert.match(search, /if\(!base\)return reply\(\{error:"Invalid catalogue search request"\},400,origin\)/);
+assert.match(search, /if\(!baseSearch\)return reply\(\{error:"Invalid catalogue search request"\},400,origin\)/);
+assert.match(search, /if\(!relatedBase\)return reply\(\{error:"Invalid catalogue search request"\},400,origin\)/);
 assert.match(search, /resource_category_links/);
 assert.match(search, /Cache-Control/);
 assert.doesNotMatch(search, /\bfetch\s*\(/,
