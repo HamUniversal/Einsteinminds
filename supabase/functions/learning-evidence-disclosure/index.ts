@@ -276,6 +276,25 @@ Deno.serve(async (req: Request) => {
       return response({ ok: true, status: "held", reasonCodes: ["source_event_not_found"], event: null }, 200, origin, requestId);
     }
 
+    const resolvedPolicy = data.purposePolicyMapping && typeof data.purposePolicyMapping === "object"
+      ? data.purposePolicyMapping as Record<string, unknown>
+      : {};
+    const resolvedDisclosure = data.tenantDisclosure && typeof data.tenantDisclosure === "object"
+      ? data.tenantDisclosure as Record<string, unknown>
+      : {};
+    const resolvedNoticeText = safeText(resolvedPolicy.noticeText, 20000);
+    const resolvedNoticeHash = safeText(resolvedPolicy.noticeSha256, 64).toLowerCase();
+    if (!resolvedNoticeText || !SHA256_PATTERN.test(resolvedNoticeHash)
+      || resolvedNoticeHash !== safeText(resolvedDisclosure.notice_sha256, 64).toLowerCase()
+      || await sha256Hex(resolvedNoticeText) !== resolvedNoticeHash) {
+      return response({
+        ok: true,
+        status: "held",
+        reasonCodes: ["disclosure_notice_integrity_invalid"],
+        event: null,
+      }, 200, origin, requestId);
+    }
+
     const prepared = prepareR42UniversalEvidenceEvent({
       sourceEvent: data.sourceEvent,
       consentDecision: {
