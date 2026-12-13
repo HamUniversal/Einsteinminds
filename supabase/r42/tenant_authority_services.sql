@@ -94,13 +94,13 @@ language sql
 security definer
 set search_path = ''
 as $function$
-  select operator.operator_ref
-  from private.tenant_authority_operators operator
-  where operator.auth_user_id = p_actor_user_id
-    and operator.status = 'active'
-    and operator.allowed_actions @> array[p_required_action]::text[]
-    and operator.verified_at <= clock_timestamp()
-    and operator.expires_at > clock_timestamp()
+  select authority.operator_ref
+  from private.tenant_authority_operators authority
+  where authority.auth_user_id = p_actor_user_id
+    and authority.status = 'active'
+    and authority.allowed_actions @> array[p_required_action]::text[]
+    and authority.verified_at <= clock_timestamp()
+    and authority.expires_at > clock_timestamp()
   limit 1
 $function$;
 
