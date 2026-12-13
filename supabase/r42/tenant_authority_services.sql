@@ -357,6 +357,16 @@ declare
 begin
   v_operator_ref := private.active_tenant_authority_operator(p_actor_user_id, 'tenant.role_grant.issue');
 
+  if p_actor_user_id = p_target_user_id then
+    insert into private.tenant_authority_events(
+      tenant_ref, action, decision, reason_code, correlation_ref
+    ) values (
+      p_tenant_ref, 'role_grant.issue_denied', 'denied',
+      'self_grant_prohibited', p_correlation_ref
+    );
+    return jsonb_build_object('ok', false, 'reason_code', 'self_grant_prohibited');
+  end if;
+
   if v_operator_ref is null then
     insert into private.tenant_authority_events(
       tenant_ref, action, decision, reason_code, correlation_ref
