@@ -26,7 +26,8 @@
         }
       ],
       "r42EvidenceTablesPresent": true
-    }
+    },
+    "applicationSchemaScope": "Application table counts cover public/private schemas only; Supabase-managed auth/storage schemas are inventoried separately."
   },
   "authUserDeleteDependencies": [
     {
@@ -244,6 +245,166 @@
       "column": "created_by",
       "onDelete": "SET NULL",
       "impact": "The creator attribution becomes null while the entitlement row remains if the creator account is deleted."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "identities",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth identity records are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "mfa_factors",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth multi-factor records are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "mfa_recovery_code_sets",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth recovery-code sets are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "oauth_authorizations",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase OAuth authorization records are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "oauth_consents",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase OAuth consent records are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "one_time_tokens",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth one-time tokens are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "scim_users",
+      "column": "user_id",
+      "onDelete": "SET NULL",
+      "impact": "The Auth user reference is nulled; the SCIM record remains."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "sessions",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth sessions are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "webauthn_challenges",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase WebAuthn challenges are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "webauthn_credentials",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase WebAuthn credentials are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "identities",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth identity records are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "mfa_factors",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth multi-factor records are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "mfa_recovery_code_sets",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth recovery-code sets are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "oauth_authorizations",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase OAuth authorization records are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "oauth_consents",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase OAuth consent records are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "one_time_tokens",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth one-time tokens are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "scim_users",
+      "column": "user_id",
+      "onDelete": "SET NULL",
+      "impact": "The Auth user reference is nulled; the SCIM record remains."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "sessions",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth sessions are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "webauthn_challenges",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase WebAuthn challenges are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "webauthn_credentials",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase WebAuthn credentials are removed."
     }
   ],
   "indirectDependencies": [
