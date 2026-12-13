@@ -152,7 +152,7 @@
     results.replaceChildren();
     setStatus(t("edu.checking"), "neutral");
     submit.disabled = true;
-    submit.textContent = "Checking…";
+    submit.textContent = t("edu.loading");
     try {
       const supabase = await emGetSupabase();
       const { data, error } = await supabase.functions.invoke("tenant-learning-evidence", {
@@ -180,7 +180,7 @@
       setStatus(t("edu.accessError"), "error");
     } finally {
       submit.disabled = false;
-      submit.textContent = "View shared evidence";
+      submit.textContent = t("edu.view");
     }
   });
 })();
