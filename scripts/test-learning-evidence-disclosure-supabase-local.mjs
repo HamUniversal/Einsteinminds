@@ -608,7 +608,11 @@ const blockedAfterWithdrawal = await invoke("learning-evidence-disclosure", lear
 });
 assertHttp(blockedAfterWithdrawal, 200, "Disclosure withdrawal blocks later projection");
 assert.equal(blockedAfterWithdrawal.data.status, "held");
-assert.ok(blockedAfterWithdrawal.data.reasonCodes.includes("tenant_disclosure_decision_missing"));
+assert.equal(blockedAfterWithdrawal.data.event, null);
+const blockedResponse = JSON.stringify(blockedAfterWithdrawal.data);
+for (const privateValue of [learner.id, eventId, threadId, "Equivalent fractions"]) {
+  assert.equal(blockedResponse.includes(privateValue), false, "Withdrawn disclosure must not expose event details.");
+}
 
 const status = await invoke("learning-evidence-disclosure", learner, {
   action: "status",
