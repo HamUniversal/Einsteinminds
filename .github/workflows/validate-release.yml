@@ -207,6 +207,11 @@ jobs:
           acl_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_execute_hardening.sql' -print -quit)"
           test -n "$acl_migration_file"
           cat supabase/r42/privileged_function_execute_hardening.sql > "$acl_migration_file"
+          sleep 1
+          supabase migration new r42_account_export_private_ask_usage_rpc
+          ask_usage_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_export_private_ask_usage_rpc.sql' -print -quit)"
+          test -n "$ask_usage_migration_file"
+          cat supabase/r42/account_export_private_ask_usage_rpc.sql > "$ask_usage_migration_file"
           supabase start
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
@@ -279,6 +284,12 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
+      - name: Validate service-only Ask-usage RPC isolation, grants and pagination
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-export-private-ask-usage-rpc.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
         run: |
           set -euo pipefail
