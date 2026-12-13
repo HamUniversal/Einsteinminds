@@ -23,9 +23,13 @@ This change stores an immutable consent_event_id on every learning_evidence_even
 
 ## 3. Fail-closed staging migration
 
-supabase/r42/learning_evidence_consent_provenance.sql is an incremental migration for the isolated R42 staging project. If the column is absent, it adds the column without fabricating historical values. If any pre-existing evidence row lacks a consent link, the migration raises an exception and rolls back. There is no automatic join to the mutable assessment-session table.
+supabase/r42/learning_evidence_consent_provenance.sql is an incremental migration for the isolated R42 staging project. For a legacy event, it uses only the append-only consent ledger and allows a backfill only when exactly one consent decision existed for the same learner before the event timestamp, and that sole decision is a qualifying self-grant for the required purpose, consent policy, eligibility policy, valid notice hash and eligibility reference. It never joins to the mutable assessment-session table.
 
-The connected Einsteinminds-R42-Staging project was verified to have zero public.learning_evidence_events rows before this migration. Apply only after the exact branch CI is green, recheck that the table is still empty, then verify the column is non-null and the composite foreign key exists.
+Any missing, multiple, cross-user, later-than-event, withdrawn, wrong-purpose, wrong-policy or otherwise invalid historical decision stops the migration and rolls the transaction back. The unique-prior-decision rule is intentionally strict: even a second unrelated consent decision before an event makes its historical authorization ambiguous and requires manual review. Pre-populated event references are also checked for same-learner ownership, a prior timestamp and the qualifying self-grant properties.
+
+A read-only audit of Einsteinminds-R42-Staging on 13 December 2026 found 18 legacy evidence events for one learner across seven threads, one consent-ledger event, and 10 assessment sessions. All 18 evidence events occurred after the single valid self-consent grant for the required purpose and policies; there were zero events without a prior grant and zero ambiguous prior decisions. All 10 current assessment sessions referenced that same grant. No withdrawal or competing consent decision existed at the time of audit. This supports a deterministic ledger-only backfill for the audited snapshot; it does not authorize guessing on any other dataset.
+
+After the exact PR #106 CI passes, re-run the read-only audit immediately before applying the migration to ensure the event history has not changed. Apply only to the isolated staging project. Then verify all evidence rows have the expected same-learner prior consent ID, the column is NOT NULL, the composite foreign key exists, and the RLS/client-write restrictions are unchanged.
 
 ## 4. Application boundary
 
@@ -37,12 +41,13 @@ The change does not create a new client write path, route, institutional API, te
 
 The PostgreSQL 17/local Supabase suite checks:
 
-1. Evidence rows require a consent reference.
-2. A composite foreign key rejects a consent event belonging to another user.
-3. The atomic supported and independent assessment paths preserve the exact consent_event_id from the assessment session.
-4. Existing idempotency rules reject an attempt replay whose consent provenance differs.
-5. Local Agent integration reads back the stored event and compares the reference to the assessment session.
-6. Unit-level evidence construction retains the same server-issued ID.
+1. A simulated legacy evidence table is backfilled only from its unique qualifying prior same-learner grant; a later withdrawal does not rewrite the original reference.
+2. Ambiguous or non-qualifying histories fail closed. Evidence rows require a consent reference.
+3. A composite foreign key rejects a consent event belonging to another user.
+4. The atomic supported and independent assessment paths preserve the exact consent_event_id from the assessment session.
+5. Existing idempotency rules reject an attempt replay whose consent provenance differs.
+6. Local Agent integration reads back the stored event and compares the reference to the assessment session.
+7. Unit-level evidence construction retains the same server-issued ID.
 
 ## 6. Universal contract limitation
 
