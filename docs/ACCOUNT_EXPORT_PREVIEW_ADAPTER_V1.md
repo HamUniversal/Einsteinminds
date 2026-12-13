@@ -6,7 +6,7 @@
 
 ## Purpose
 
-This increment adds an Auth-verified server handler and changes all mapped server sources to one cached call to public.account_export_snapshot_v1(p_user_id). The function is SECURITY INVOKER and STABLE, reads the exact source allowlists with the server-verified Auth UUID, and returns all source arrays from one PostgreSQL command snapshot. The private schema remains unexposed. The handler pages the returned in-memory snapshot without issuing separate database reads.
+This increment adds an Auth-verified server handler and changes all mapped server sources to one cached call to public.account_export_snapshot_v1(p_user_id). The function is SECURITY INVOKER and STABLE, reads the exact source allowlists with the server-verified Auth UUID, and returns all source arrays from one PostgreSQL command snapshot. The private schema remains unexposed. The handler pages the returned in-memory snapshot without issuing separate database reads. It also accepts an optional, strictly shaped current-device workspace/preferences object from the authenticated browser; request identity and source selection remain server-derived.
 
 The handler is intentionally named and returned as a preview. It is default-off and refuses non-local projects other than the isolated R42 staging project reference. Production project reference fxxjainrhtdezyzbqynn is rejected even when the enable flag is set. It accepts no request-body account ID, table, owner column, or source selector.
 
@@ -27,14 +27,16 @@ The handler is intentionally named and returned as a preview. It is default-off 
 ## Explicitly incomplete sources
 
 - private.ask_usage_daily remains in the unexposed private schema. The single account snapshot RPC reads it as SECURITY INVOKER using the verified user_id. EXECUTE is granted only to service_role; private is not added to Data API exposure.
-- Parent-managed learner state, device-local preferences, and unsaved in-memory changes are not handed off. The preview therefore always remains incomplete even though mapped server-side sources share one database snapshot.
+- The optional device handoff accepts only workspaceState, an allowlisted preferences object and an optional short revision. The handler binds ownerSubject from the verified Auth result; client-supplied identity or extra source selectors are rejected. Standard accounts preserve the current in-memory workspace separately from cloud workspace state; parent-managed accounts preserve their current supervised workspace under the parent-managed device source.
+- A browser-supplied snapshot is not cryptographically attested. The handler removes redundant account identity/control fields and the archive sanitizer removes known credential fields, but arbitrary user-authored content is not independently verified. Cloud and device versions are preserved separately without last-write-wins.
+- The preview remains incomplete even when a device snapshot is supplied. Provider-held copies, retention/backup policies, privacy approvals and lifecycle gates remain unresolved; the staging catalog also lacks five of the nine mapped public source tables.
 - Each collection is capped at 5,000 records. Exceeding the cap fails the entire snapshot rather than silently truncating an export.
 - Runtime logs, storage/backups, provider-held copies, learning-record sources not present in production, and external AI processor copies remain disclosed exclusions or unverified categories.
 - The handler is not a user-facing export product. It has no SPA button, download persistence, email delivery, background job, or expiry workflow.
 
 ## Validation
 
-scripts/test-account-export-preview-adapter.mjs uses synthetic reserved .invalid identities and a fake snapshot RPC. It verifies default-off behavior, production-project blocking, invalid body/token handling, exactly one snapshot call per export, owner identity binding, foreign-user exclusion, parent-submission filtering, reviewer/admin redaction and an incomplete receipt until the current-device handoff exists. The isolated PostgreSQL workflow validates the actual snapshot SQL, STABLE volatility, owner isolation, private-schema access, row caps and overflow behavior.
+scripts/test-account-export-preview-adapter.mjs uses synthetic reserved .invalid identities and a fake snapshot RPC. It verifies default-off behavior, production-project blocking, invalid body/token handling, exactly one snapshot call per export, owner identity binding, foreign-user exclusion, parent-submission filtering, reviewer/admin redaction, rejection of forged device owner fields, bounded device snapshot input, device identity/secret redaction and always-incomplete receipts with and without the optional handoff. The isolated PostgreSQL workflow validates the actual snapshot SQL, STABLE volatility, owner isolation, private-schema access, row caps and overflow behavior.
 
 The Edge Function entrypoint and snapshot SQL are validated in CI against a disposable local Supabase stack with synthetic rows. The snapshot guarantee follows PostgreSQL's documented STABLE-function MVCC behavior; no staging or production migration or deployment is performed.
 
