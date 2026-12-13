@@ -19,7 +19,10 @@ const required = [
   'docs/TENANCY_AUTHORITY_AND_LEARNER_RELATIONSHIPS_V1.md',
   'docs/LEARNING_DATA_FLOW_RETENTION_REGISTER_V1.md',
   'docs/R42_TO_UNIVERSAL_EVIDENCE_MAPPING_V1.md',
-  'scripts/test-tenant-governance-contracts.mjs'
+  'scripts/test-tenant-governance-contracts.mjs',
+  'supabase/r42/institutional_tenancy.sql',
+  'scripts/institutional-tenancy-postgres-validation.sql',
+  'docs/R42_TENANCY_STAGING_PROVISIONING_V1.md'
 ];
 const errors = [];
 for (const file of required) if (!fs.existsSync(path.join(root, file))) errors.push(`Missing ${file}`);
