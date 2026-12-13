@@ -228,3 +228,29 @@ The SPA also obtains R42 learning-record consent, summary and review-queue resul
 ## Validation added for this increment
 
 The synthetic contract test now creates other-person contributor/audit/chat/connection/booking/group/referral records in a workspace fixture and verifies they are omitted from the preview payload. It separately verifies that the learner's Ask thread, safe preference, referral code and profile display name remain. Unknown future learner fields are still preserved but the corresponding workspace source remains `unverified`, so a complete manifest is impossible until the nested schema validator is implemented.
+
+## R42 server-managed learning-evidence and consent source boundary
+
+The production source inventory distinguishes these R42 tables from the account-owned tables that are already active in production. The observed production catalog did not contain the R42 learning-evidence, assessment, or consent tables, and the production frontend retains `EM_R42_LEARNING_RECORDS_ENABLED = false`. The `supabase/r42/learning_evidence_events.sql` file is explicitly a preview-only schema proposal; it is not an applied production migration. The export core therefore marks `learning_evidence_and_consent` as `staging_only` / `not_applicable` for the current production archive and now gives a source-specific disclosure explaining why.
+
+### R42 source structures observed in source
+
+| Source object | Important fields / purpose | Current export/read coverage in R42 source |
+|---|---|---|
+| `public.learning_evidence_events` | Owner `user_id`, thread/path, subject and concept, event type/outcome, independence/support classification, opaque assessment/context/attempt keys, timestamps, provenance, schema version and short optional evidence note. It intentionally does not store the raw question or learner answer text. | The `learning-record` Edge Function source has an authenticated `export` action. It derives `user.id` from the verified bearer token, filters `user_id`, fixes a `created_at` snapshot, orders by `created_at,id`, and paginates 250 rows. This is a feature-specific source action in the proposal, not a currently deployed production export. |
+| `public.learning_record_consent_events` | Append-only self-grant/withdrawal ledger with owner and actor IDs, sequence, purpose, consent policy version, notice SHA-256, eligibility policy/reference, idempotency key and timestamp. | The `learning-record-consent` source provides `status`, `grant` and `withdraw`. `status` returns the latest event; the source does not expose full consent-history pagination for account export. |
+| `public.learning_assessment_sessions` | Current per-user/per-thread assessment lifecycle state, opaque assessment and question fingerprints, consent-event reference, concept/path, support-seen flag, status and request lock/timestamps. Raw question and answer text are not stored in this lifecycle table. | Server-only lifecycle data. It is not included in the `learning-record` `export` action, which queries `learning_evidence_events` only. It needs a separately reviewed owner-scoped export projection if it is retained at production rollout. |
+| `public.learning_record_eligibility_events` | Listed in the observed staging account-export inventory, but its creation/migration source and exact column contract were not found in the inspected R42 SQL proposal. | **Unverified.** Do not query or export it until the authoritative migration/schema and ownership/retention purpose are identified. |
+
+The inspected `supabase/r42/learning_evidence_events.sql` proposal itself creates three tables: `learning_evidence_events`, `learning_record_consent_events`, and `learning_assessment_sessions`. The separate eligibility-events table appears in the staging catalog inventory but not in that proposal file; its source must be found before its exact shape is treated as established.
+
+### Requirements before R42 can enter a production account archive
+
+1. Reconfirm whether the R42 schema has been approved, applied to production, and whether evidence collection is enabled. Do not treat a staging catalog as proof of production collection.
+2. Add an exact source map for the authenticated user's evidence events, full consent ledger history, and retained assessment lifecycle records. Keep service-only tables server-side and owner-filter every read.
+3. Identify the migration and ownership fields for `learning_record_eligibility_events`; until then it remains unverified.
+4. Preserve the evidence event provenance and consent sequence, and explicitly disclose the notice/policy hashes and eligibility reference as sensitive governance metadata.
+5. Test pagination, one-snapshot consistency, withdrawal/grant history, concurrent writes, and cross-owner isolation using synthetic accounts.
+6. Never claim the `learning-record` evidence-only export action is a full R42 account export. It omits consent history, assessment sessions, eligibility history, and all other account sources.
+
+For the current production archive, the R42 category remains not applicable because the production feature is off and its tables are absent from the observed production catalog. If a later production rollout changes either fact, the coverage matrix and export source map must be revised before the archive can be called complete.
