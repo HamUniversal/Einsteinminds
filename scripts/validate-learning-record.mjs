@@ -329,6 +329,8 @@ assert.ok(verifiedIndependent);
 assert.equal(verifiedIndependent.independence, "independent");
 assert.equal(verifiedIndependent.independence_basis, "server_assessment_lifecycle");
 assert.equal(verifiedIndependent.support_level, "none");
+assert.equal(verifiedIndependent.consent_event_id, lifecycleConsent,
+  "Every evidence event must retain the exact consent event that authorized its assessment.");
 assert.equal(projectConcepts([verifiedIndependent])[0].independent_correct_checks, 1,
   "Only a server-lifecycle basis contributes to independent mastery.");
 assert.equal(verifiedIndependent.assessment_key, issuedAssessment.assessment_key);
@@ -526,6 +528,7 @@ const recordFunction = fs.readFileSync("supabase/functions/learning-record/index
 const consentFunction = fs.readFileSync("supabase/functions/learning-record-consent/index.ts", "utf8");
 const evidenceSource = fs.readFileSync("supabase/functions/_shared/learning-evidence.js", "utf8");
 const schemaProposal = fs.readFileSync("supabase/r42/learning_evidence_events.sql", "utf8");
+const consentProvenanceMigration = fs.readFileSync("supabase/r42/learning_evidence_consent_provenance.sql", "utf8");
 const workflowSource = fs.readFileSync(".github/workflows/validate-release.yml", "utf8");
 const postgresSetup = fs.readFileSync("scripts/learning-record-postgres-setup.sql", "utf8");
 const postgresValidation = fs.readFileSync("scripts/learning-record-postgres-validation.sql", "utf8");
@@ -633,6 +636,12 @@ assert.ok(schemaProposal.includes("set search_path = ''"), "Security-definer RPC
 assert.ok(schemaProposal.includes("revoke all on function public.issue_learning_assessment"), "Assessment issuance is not callable by browser roles.");
 assert.ok(schemaProposal.includes("revoke all on function public.complete_learning_assessment"), "Assessment completion is not callable by browser roles.");
 assert.ok(schemaProposal.includes("learning_record_consent_events"));
+assert.ok(schemaProposal.includes("consent_event_id uuid"), "Every R42 evidence event stores its exact consent reference.");
+assert.ok(schemaProposal.includes("foreign key (consent_event_id, user_id)"), "The database enforces that consent belongs to the same learner.");
+assert.ok(schemaProposal.includes("v_existing_event.consent_event_id is distinct from v_session.consent_event_id"), "Idempotent completion cannot replay against a different consent decision.");
+assert.ok(consentProvenanceMigration.includes("existing rows need reviewed immutable consent provenance"), "Legacy evidence rows cannot receive guessed consent links.");
+assert.ok(evidenceSource.includes("consent_event_id: assessment.consent_event_id"), "The server evidence builder propagates the assessment's exact consent ID.");
+assert.ok(recordFunction.includes("id,consent_event_id,thread_id"), "Authorized learner record reads include the event-level consent reference.");
 assert.ok(schemaProposal.includes("grant select, insert on public.learning_evidence_events to service_role"));
 assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_evidence_events from service_role"));
 assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_record_consent_events from service_role"));
@@ -651,9 +660,12 @@ assert.ok(workflowSource.includes("deno check --no-config supabase/functions/lea
 assert.ok(workflowSource.includes("deno check --no-config supabase/functions/learning-record-consent/index.ts"), "CI must type-check the server-side consent Edge Function.");
 assert.ok(workflowSource.includes("image: postgres:17"), "CI must use an isolated PostgreSQL 17 service for migration tests.");
 assert.ok(workflowSource.includes("bash scripts/test-learning-record-postgres.sh"), "CI must execute the real PostgreSQL schema/RLS validation harness.");
+assert.ok(workflowSource.includes("r42_evidence_consent_provenance_preview"), "CI must apply the incremental consent-provenance migration.");
 assert.ok(postgresSetup.includes("create role service_role nologin bypassrls"), "The local harness must model the Supabase service role.");
 assert.ok(postgresSetup.includes("create function auth.uid()"), "The local harness must supply the minimal Supabase Auth UID function.");
 assert.ok(postgresValidation.includes("order by event_sequence desc"), "The local harness must verify newest consent-event ordering.");
+assert.ok(postgresValidation.includes("Cross-user consent linkage unexpectedly succeeded"), "The composite foreign key rejects cross-user consent references.");
+assert.ok(postgresValidation.includes("Evidence must retain the exact consent event issued with the assessment"), "The completion RPC preserves the assessment's exact consent reference.");
 assert.ok(postgresValidation.includes("Authenticated must have evidence SELECT only"), "The local harness must verify learner evidence is read-only for clients.");
 assert.ok(postgresValidation.includes("Service role consent privileges are not append-only"), "The local harness must verify server-side consent writes are append-only.");
 assert.ok(postgresValidation.includes("concurrent first-turn issuance must not overwrite"), "The database harness rejects competing first-turn issuance.");
@@ -665,6 +677,7 @@ assert.ok(postgresValidation.includes("future eligibility timestamp must not aut
 assert.ok(localIntegration.includes("/rest/v1/rpc/issue_learning_assessment"), "Local Supabase integration must call the assessment issuance RPC.");
 assert.ok(localIntegration.includes("/rest/v1/rpc/complete_learning_assessment"), "Local Supabase integration must call atomic assessment completion.");
 assert.ok(localIntegration.includes("server_assessment_lifecycle"), "Local Supabase integration must verify the server-only independence basis.");
+assert.ok(localIntegration.includes("exact immutable consent event captured by the assessment"), "The live Agent integration verifies event-to-consent provenance.");
 assert.ok(localIntegration.includes('await verifyAssessmentRpcLifecycle(owner, false)') && localIntegration.includes('await verifyAssessmentRpcLifecycle(owner, true)'), "Local Supabase integration must verify independent and supported RPC outcomes.");
 assert.ok(postgresRunner.includes("ON_ERROR_STOP=1"), "PostgreSQL harness errors must fail CI.");
 assert.equal(previewAgentSource, agentSource, "The production and preview tutor entrypoints must remain byte-identical to prevent provenance drift.");
