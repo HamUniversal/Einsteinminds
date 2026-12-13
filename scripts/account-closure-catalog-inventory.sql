@@ -34,7 +34,11 @@ join pg_proc p on p.oid=t.tgfoid
 where n.nspname='auth' and c.relname='users' and not t.tgisinternal
 order by t.tgname;
 
-select name,public,file_size_limit,allowed_mime_types
-from storage.buckets order by name;
+select b.name,b.public,b.file_size_limit,
+       count(o.id)::bigint as object_count
+from storage.buckets b
+left join storage.objects o on o.bucket_id=b.id
+group by b.name,b.public,b.file_size_limit
+order by b.name;
 
 rollback;
