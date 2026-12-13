@@ -1,6 +1,6 @@
 # Account-export orchestration contract v1
 
-**Status:** source-only architecture and synthetic contract tests.  
+**Status:** source-only orchestration contract and synthetic tests used by the default-off preview handler.  
 **Date:** 2026-12-14.  
 **Parent:** account-export core v1.  
 **Production status:** not connected to an Edge Function, route, database, browser storage API or deployment.
@@ -17,7 +17,7 @@ The module is deliberately adapter-injected. Its tests use in-memory synthetic f
 
 The auth gateway method getVerifiedUser() must return a user object only after server-side Supabase Auth getUser() has verified the bearer token presented on the incoming request. A future Edge Function must not derive identity from a request body, query parameter, client-supplied user ID, user-editable metadata, or an unverified local session.
 
-The orchestration layer derives the owner subject from the returned user.id. It rejects a missing/empty subject and does not begin source reads until Auth verification succeeds. The account type must be explicitly set to either standard or parent_managed_learner in the server-controlled app_metadata.account_type field; a missing or unknown value is rejected before any source read. The user_metadata field is ignored for identity and account-type decisions.
+The orchestration layer derives the owner subject exclusively from the verified returned user.id. It rejects a missing/empty subject and does not begin source reads until Auth verification succeeds. It normalizes the device-source classification using a parent-managed signal in app_metadata or user_metadata: parent_managed_child, parent_managed_learner, or age_band=parent_managed selects parent_managed_learner; other values select standard. This metadata classification never grants access, changes owner scope, or overrides user.id. Unknown/future non-parent roles remain eligible for export of their own verified account data and are treated as standard for device-source completeness. User-editable metadata may only select the more restrictive parent-device path.
 
 This gateway is a trust boundary, not a cryptographic verifier implemented by this module. A future handler must implement it correctly and test invalid, expired, missing and cross-user bearer tokens.
 
@@ -53,9 +53,9 @@ If any one of the three contribution collections fails, the complete contributio
 
 ## Current-device boundary
 
-The device gateway method readCurrentDeviceState({ ownerSubject }) represents a same-device snapshot. The supplied snapshot must repeat the Auth-derived subject exactly. Parent-managed learner state is included only for the server-controlled parent-managed account type. If it is unavailable or belongs to a different subject, the core keeps the archive incomplete.
+The device gateway method readCurrentDeviceState({ ownerSubject }) represents a same-device snapshot. The supplied snapshot must repeat the Auth-derived subject exactly. Parent-managed learner state is included whenever the Auth-returned profile carries a recognized parent-managed signal in app_metadata or user_metadata, including the live SPA's user_metadata.account_type=parent_managed_child and age_band=parent_managed values. Such metadata selects only the more restrictive device-local source; the owner remains the verified Auth user.id. If the device snapshot is unavailable or belongs to a different subject, the core keeps the archive incomplete.
 
-The device snapshot is **not cryptographically attested** by this contract. A future client-to-server handoff must make that limitation explicit and must not interpret the subject field as proof that every item in local storage is authentic or complete. Ordinary device preferences remain conditional and do not silently replace signed-in cloud content.
+The device snapshot is **not cryptographically attested** by this contract. The callable SPA preview helper supplies this handoff using the verified session, the live in-memory workspace for standard accounts, or the exact user-scoped einsteinminds.parent-local.<userId> key for parent-managed accounts. The handler verifies the bearer token again and binds the account subject from Auth. The subject field is a consistency check, not proof that every item in local storage is authentic or complete. Ordinary device preferences remain conditional and do not silently replace signed-in cloud content.
 
 ## Execution receipt
 
@@ -83,6 +83,6 @@ The script scripts/test-account-export-orchestrator-synthetic.mjs exercises the 
 
 ## Explicit non-actions and remaining gates
 
-This change does not implement a real Supabase adapter, create a client, add an Edge Function handler, expose an HTTP route, issue a download, query live user data, read localStorage, add a migration, alter secrets or feature flags, deploy, or change production/staging state.
+The preview handler and callable SPA device handoff now exist in this draft branch, but the endpoint remains default-off and is not deployed or connected to a visible export button. The orchestration module itself still performs no network, database, browser-storage or filesystem I/O. The changes have not been merged, no hosted migration or feature flag was changed, and no production or staging account rows were read or modified.
 
 Before any live integration, the owner-scoped database mappings, actual Auth verification path, RLS behavior, device snapshot UX, source completeness, user-visible disclosures, unresolved retention/provider/log/backup policies and account-closure decisions must be reviewed and approved. The orchestration contract is not itself approval to access customer records.
