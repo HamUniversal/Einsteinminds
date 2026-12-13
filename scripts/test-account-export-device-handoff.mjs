@@ -20,7 +20,16 @@ function createStorage(initial = {}) {
   };
 }
 
-function makeHarness({ state, accountType, sessionId, storeParentLocal = true } = {}) {
+function makeHarness({
+  state,
+  accountType,
+  userAccountType = accountType === "parent_managed_learner" || accountType === null
+    ? "parent_managed_child" : "adult_parent_guardian_educator",
+  userAgeBand = accountType === "parent_managed_learner" || accountType === null
+    ? "parent_managed" : "minimum_age_attested",
+  sessionId,
+  storeParentLocal = true,
+} = {}) {
   const localStorage = createStorage();
   const captured = { invokes: [], stored: 0, syncs: 0 };
   const session = {
@@ -28,8 +37,8 @@ function makeHarness({ state, accountType, sessionId, storeParentLocal = true } 
       id: sessionId,
       app_metadata: accountType === null ? {} : { account_type: accountType },
       user_metadata: {
-        account_type: accountType === "parent_managed_learner" ? "parent_managed_child" : "adult_parent_guardian_educator",
-        age_band: accountType === "parent_managed_learner" ? "parent_managed" : "minimum_age_attested",
+        account_type: userAccountType,
+        age_band: userAgeBand,
       },
     },
   };
