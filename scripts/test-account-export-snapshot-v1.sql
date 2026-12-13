@@ -138,12 +138,12 @@ INSERT INTO public.resource_contribution_submissions (
   'foreign note', NULL, NULL, now(), now()
 );
 
-INSERT INTO public.resources (id) VALUES
-  ('50000000-0000-4000-8000-000000000001'),
-  ('50000000-0000-4000-8000-000000000002');
-INSERT INTO public.resource_categories (id) VALUES
-  ('60000000-0000-4000-8000-000000000001'),
-  ('60000000-0000-4000-8000-000000000002');
+INSERT INTO public.resources (id, canonical_url, official_domain, name) VALUES
+  ('50000000-0000-4000-8000-000000000001', 'https://resource-a.example.invalid', 'resource-a.example.invalid', 'Synthetic Resource A'),
+  ('50000000-0000-4000-8000-000000000002', 'https://resource-b.example.invalid', 'resource-b.example.invalid', 'Synthetic Resource B');
+INSERT INTO public.resource_categories (id, slug, name) VALUES
+  ('60000000-0000-4000-8000-000000000001', 'synthetic-category-a', 'Synthetic Category A'),
+  ('60000000-0000-4000-8000-000000000002', 'synthetic-category-b', 'Synthetic Category B');
 
 INSERT INTO public.resource_contribution_items (
   submission_id, resource_id, category_id, created_resource, created_category_link, created_at
