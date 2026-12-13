@@ -17,6 +17,13 @@ assert.equal(register.schemaVersion, "1.0.0");
 assert.equal(register.inventoryId, "account-closure-impact");
 assert.equal(register.observedAt, "2026-12-13");
 assert.equal(register.inventoryStatus, "partial");
+for (const required of schema.required) {
+  assert.ok(Object.prototype.hasOwnProperty.call(register, required),
+    "Account-closure register is missing schema-required property: " + required);
+}
+assert.equal(schema.additionalProperties, false);
+assert.equal(schema.$defs.directDependency.additionalProperties, false);
+assert.ok(schema.$defs.directDependency.properties.onDelete.enum.includes("NO ACTION"));
 
 for (const environment of ["production", "staging"]) {
   const item = register.evidenceScope[environment];
@@ -39,6 +46,11 @@ const dependency = (environment, table, column) =>
   register.authUserDeleteDependencies.find(x =>
     x.environment === environment && x.table === table && x.column === column
   );
+for (const item of register.authUserDeleteDependencies) {
+  assert.ok(["production", "staging"].includes(item.environment));
+  assert.ok(["CASCADE", "SET NULL", "NO ACTION", "RESTRICT", "SET DEFAULT"].includes(item.onDelete));
+  assert.ok(item.schema && item.table && item.column && item.impact);
+}
 assert.equal(dependency("production", "user_workspaces", "user_id")?.onDelete, "CASCADE");
 assert.equal(dependency("staging", "user_workspaces", "user_id")?.onDelete, "CASCADE");
 assert.equal(dependency("production", "paypal_subscriptions", "user_id")?.onDelete, "CASCADE");
