@@ -250,15 +250,23 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
           receipt.parentManagedState = "not_applicable_or_unavailable";
         }
 
+        const hasWorkspaceSnapshot = snapshot.kind === "parent_managed"
+          ? isRecord(snapshot.parentLocalState)
+          : isRecord(snapshot.currentWorkspaceState);
         if (isRecord(snapshot.ordinaryPreferences)) {
           results.ordinary_device_preferences = {
             state: "loaded",
             records: [{
               ownerSubject,
               preferences: snapshot.ordinaryPreferences,
+              ...(snapshot.kind !== "parent_managed" && isRecord(snapshot.currentWorkspaceState)
+                ? { currentWorkspaceState: snapshot.currentWorkspaceState }
+                : {}),
+              ...(typeof snapshot.revision === "string" ? { revision: snapshot.revision } : {}),
             }],
           };
-          receipt.ordinaryPreferences = "completed";
+          receipt.ordinaryPreferences = hasWorkspaceSnapshot
+            ? "completed" : "workspace_snapshot_missing";
         } else {
           results.ordinary_device_preferences = { state: "loaded", records: [] };
           receipt.ordinaryPreferences = "not_supplied";
@@ -387,7 +395,7 @@ export async function buildAccountExportFromGateways(input = {}) {
     sourceId: "ordinary_device_preferences",
     collection: "current_device_preferences",
     status: device.receipt.ordinaryPreferences === "completed" ? "completed"
-      : device.receipt.ordinaryPreferences === "not_supplied" ? "unverified" : "failed",
+      : ["not_supplied", "workspace_snapshot_missing"].includes(device.receipt.ordinaryPreferences) ? "unverified" : "failed",
     pagesRead: 1,
     itemCount: sourceResults.ordinary_device_preferences.records.length,
     partialDataDiscarded: false,
