@@ -66,8 +66,22 @@ assert.equal(matrix.sources.find(x => x.id === "shared_catalogue").coverageStatu
 assert.equal(matrix.sources.find(x => x.id === "outbound_events").coverageStatus, "unattributable");
 assert.equal(matrix.sources.find(x => x.id === "managed_auth_security_artifacts").coverageStatus, "credential_excluded");
 
+
+const sourceSchema = schema.$defs.source;
+assert.ok(sourceSchema.additionalProperties === false);
+assert.ok(sourceSchema.properties.coverageStatus.enum.includes("staging_only"));
+assert.ok(sourceSchema.properties.coverageStatus.enum.includes("credential_excluded"));
+assert.ok(sourceSchema.properties.environment.enum.includes("production"));
+assert.ok(sourceSchema.properties.environment.enum.includes("staging_only"));
+for (const source of matrix.sources) {
+  assert.ok(sourceSchema.properties.coverageStatus.enum.includes(source.coverageStatus),
+    source.id + " uses an unsupported coverage status.");
+  assert.ok(sourceSchema.properties.environment.enum.includes(source.environment),
+    source.id + " uses an unsupported environment.");
+}
+
 assert.equal(matrix.deployedApiEvidence.platformApi.version, 24);
-assert.equal(matrix.deployedApiEvidence.platformApi.sourceTrackedInRepository, false);
+assert.equal(matrix.deployedApiEvidence.platformApi.trackedInRepository, false);
 assert.equal(matrix.deployedApiEvidence.platformApi.accountExportActionPresent, false);
 assert.ok(matrix.deployedApiEvidence.platformApi.observedActions.includes("summary"));
 assert.ok(matrix.deployedApiEvidence.platformApi.observedActions.includes("contribution_mine"));
