@@ -230,7 +230,7 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      if (!data.projectionEventId) {
+      if (typeof data.projectionEventId !== "string" || !UUID_PATTERN.test(data.projectionEventId)) {
       console.error("Tenant-scoped projection ID gate failed", {
         requestId,
         checks: data.projectionChecks && typeof data.projectionChecks === "object"
