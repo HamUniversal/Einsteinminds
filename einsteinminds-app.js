@@ -2351,6 +2351,11 @@ function emR42RenderTenantDisclosureSettings() {
       const active = el("p", "small");
       active.textContent = t("r42.sharedStatus");
       result.appendChild(active);
+      if (!emR42Consent.enabled) {
+        const paused = el("p", "small muted");
+        paused.textContent = t("r42.collectionOff");
+        result.appendChild(paused);
+      }
       emR42AppendTenantWithdrawControl(result);
     } else if (emR42Disclosure.decision === "withdrawn") {
       const inactive = el("p", "small muted");
@@ -2375,6 +2380,11 @@ function emR42RenderTenantDisclosureSettings() {
       const active = el("p", "small");
       active.textContent = t("r42.sharedStatus");
       result.appendChild(active);
+      if (!emR42Consent.enabled) {
+        const paused = el("p", "small muted");
+        paused.textContent = t("r42.collectionOff");
+        result.appendChild(paused);
+      }
       emR42AppendTenantWithdrawControl(result);
     } else {
       const status = el("p", "small muted");
