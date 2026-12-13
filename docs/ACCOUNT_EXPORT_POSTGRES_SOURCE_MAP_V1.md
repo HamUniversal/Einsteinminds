@@ -1,6 +1,6 @@
 # Account Export Postgres Source Map v1
 
-**Status:** Source-only mapping and one-statement account snapshot RPC, with synthetic schema/row tests. The preview adapter is not deployed.  
+**Status:** Source map and snapshot SQL are source-tracked; schema-parity and snapshot migrations are applied to isolated R42 staging only. The preview Edge Function remains undeployed.  
 **Observed schema:** 14 December 2026, production project schema metadata only.  
 **Parent:** account-export orchestration contract v1.  
 **Schema snapshot:** governance/account-export-postgres-schema-snapshot-v1.json.
@@ -54,7 +54,7 @@ For direct-owner sources, the adapter must apply the physical owner predicate on
 
 Supabase's current JavaScript query documentation shows owner filtering with .eq(), selected-column queries, ordering, and limits; see https://supabase.com/docs/guides/api/sql-to-api. The ten mapped collections are returned by public.account_export_snapshot_v1 in one call. The function is SECURITY INVOKER and STABLE, uses the verified UUID for every owner predicate, selects only mapped physical columns, scopes contribution children through owner-filtered parent submission IDs, and reads private.ask_usage_daily without exposing the private schema. EXECUTE is revoked from PUBLIC, anon and authenticated and granted only to service_role. Each collection is capped at 5,000 rows; overflow aborts the whole snapshot.
 
-PostgreSQL documents that SELECT commands inside a STABLE function use the MVCC snapshot established at the start of the calling query, so the function sees a fixed database view across its reads. See https://www.postgresql.org/docs/17/xfunc-volatility.html. The Edge Function invokes this RPC once after server-side Auth verification and pages the returned arrays in memory. This is a source-only migration and isolated-test fixture; it has not been applied to hosted staging or production. Device-local and unsaved in-memory state are still missing, so archive receipts remain incomplete.
+PostgreSQL documents that SELECT commands inside a STABLE function use the MVCC snapshot established at the start of the calling query, so the function sees a fixed database view across its reads. See https://www.postgresql.org/docs/17/xfunc-volatility.html. The preview handler invokes this RPC once after server-side Auth verification and pages the returned arrays in memory. On 14 December 2026, the source-parity, private Ask-usage access, and snapshot migrations were applied to isolated R42 staging as versions `20261213191622`, `20261213191623`, and `20261213191625`. Production was not changed. Device-local and unsaved in-memory state are still incomplete, so archive receipts remain incomplete.
 
 ## Synthetic acceptance
 
@@ -72,17 +72,15 @@ scripts/test-account-export-postgres-source-map.mjs verifies that:
 
 ## Release boundary
 
-This increment adds a source-tracked STABLE snapshot RPC, disposable local fixture tables, synthetic integration tests and a one-call in-memory adapter to the prior source map. The hosted database is unchanged: no staging or production migration was run, no secret or feature flag changed, no Edge Function was deployed, and no learner rows were read or modified.
+This increment adds a source-tracked STABLE snapshot RPC, disposable local fixture tables, synthetic integration tests and a one-call in-memory adapter to the prior source map. The hosted staging schema has now been provisioned using the reviewed production-derived definitions. No production migration was run, no secret or feature flag changed, no Edge Function was deployed, and no learner/customer row data was queried or modified.
 
-The isolated R42 staging catalog currently contains only four of the nine mapped public tables. The five absent tables are institutional_access_requests, provider_directory_submissions, resource_contribution_submissions, resource_contribution_items and resource_contribution_audit. Do not apply the production-mapped snapshot RPC to that staging project until those source tables are provisioned and verified. CI uses disposable local fixtures for the missing tables; it does not change hosted staging.
+The seven previously absent relations (`institutional_access_requests`, `provider_directory_submissions`, `resource_contribution_submissions`, `resource_contribution_items`, `resource_contribution_audit`, `resources`, and `resource_categories`) were created empty. Post-migration catalog checks confirm RLS is enabled on all seven, the expected browser-role policy/grant boundaries are present, contribution-child foreign keys preserve the production delete actions, and the private Ask-usage table remains unexposed. Both export RPCs use `SECURITY INVOKER`, an empty search path, and are executable only by `service_role`; the snapshot RPC is `STABLE`.
 
-Account-wide export remains unavailable until the approved hosted rollout, current-device handoff, unsaved-state reconciliation, privacy/lifecycle approvals, retention gates and full integration tests are complete.
+Account-wide export remains unavailable until source completeness, device/unsaved-state reconciliation, privacy/lifecycle approvals, retention gates, and full end-to-end validation are complete.
 
 ## R42 staging dependency audit — 14 December 2026
 
-A second read-only catalog inspection of isolated project `ndbqwonnbxhrcgzhnulb` confirmed that its public schema has eleven application tables. Of the nine mapped public account-export sources, only four exist in staging: profiles, user_workspaces, user_entitlements and paypal_subscriptions. The other five named above are absent.
-
-The same inspection found that staging also lacks `public.resources` and `public.resource_categories`. Both are referenced by the production foreign keys on `public.resource_contribution_items`. Therefore, creating only the five absent export-source tables in hosted staging would not reproduce the production schema and would fail when those child-table constraints are added. Do not create placeholder catalogue tables, omit the foreign keys, or weaken the production delete actions to make the preview run.
+The pre-migration catalog audit of isolated project `ndbqwonnbxhrcgzhnulb` confirmed that five mapped public sources and both catalogue FK parents were absent. The migration therefore created all seven from the observed production definitions; `resources` and `resource_categories` were created empty, with no catalogue rows copied. Post-migration checks confirmed the full target relation set exists, every new table has RLS enabled, and the contribution-item parent/resource/category foreign keys are present with `CASCADE`.
 
 The production catalog metadata for these five source tables was checked without reading row values. All five have RLS enabled. Production access rules are materially different by table:
 
@@ -96,4 +94,4 @@ A source-only schema migration has now been prepared at `supabase/r42/account_ex
 
 `scripts/test-account-export-source-fixture-parity.sql` now checks the resource/category column shapes and generated vector, catalogue admin/public-read policies, role grants, all seven tables' RLS, the five mapped source tables' constraints and indexes, reviewer/actor FK delete actions, and the parent-submission model. `scripts/test-account-export-snapshot-v1.sql` now seeds valid synthetic resource and category parents so the real contribution-item foreign keys are exercised.
 
-**Current decision:** do not apply this migration to hosted R42 staging yet. The source is prepared, but hosted staging is unchanged. Before any hosted application, verify every target relation is still absent, inspect the full schema diff, check the Data API exposure configuration, and confirm that the empty catalogue parents will not disrupt staging consumers. No production or hosted staging schema was changed by this work, and no application row data was queried.
+**Current decision:** keep the preview Edge Function undeployed and the feature flag unset pending full source-completeness, privacy/lifecycle, retention/provider/log/backup, and device-state approvals. The staging schema is provisioned and catalog-verified; no production schema, secret, feature flag, user-facing control, or account row was changed.
