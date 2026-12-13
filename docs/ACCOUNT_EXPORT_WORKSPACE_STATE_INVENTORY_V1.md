@@ -170,3 +170,61 @@ The strongest nested-schema priority is therefore `user`, `tutor`, `askThreads`/
 ### Interpretation limit
 
 This scan does not constitute a complete parser-based data-flow analysis. It can miss state passed through local aliases, helper functions, object spreads, imported modules, or dynamically keyed objects. The versioned schema work must validate runtime objects at the export boundary and pair that validator with writer/reader tests. The scan is a prioritization aid only.
+
+
+## Additional persisted stores and concrete record shapes
+
+A second pass through the SPA persistence and writers found these details. They are source-observed shapes, not complete runtime schemas.
+
+### Other browser storage
+
+| Storage key / store | Observed contents | Current export treatment |
+|---|---|---|
+| `einsteinminds.pure.v1` | Shared browser store; after boot, most user workspace sections are cleared and only device preferences/guest-saved references remain | Not treated as the signed-in workspace source |
+| `einsteinminds.parent-local.<userId>` | Parent-managed device snapshot; cloned full state with selected account-control fields removed | Captured as a current-device snapshot, but remains unverified |
+| `einsteinminds.session.v1` | Session-only marker value | Authentication/session control; excluded |
+| `sb-<project-ref>-auth-token` | Supabase Auth token key pattern removed on sign-out | Credential/session material; excluded |
+| `einsteinminds.saved-resource-cache.v1` | Map keyed by resource ID; cached fields include id, domain, name, URL, description, categories, access, level, source/evidence/editorial status, official domain and live-database marker | **Not currently captured** by the export handoff. User-selected resource IDs are stored separately under `user.saved`; this cache is shared catalogue metadata and needs explicit classification before any offline-content claim |
+
+The current preview captures the signed-in in-memory state for a standard account, or the exact parent-local key for a parent-managed learner. It does not enumerate every browser storage key. The session marker and Supabase token are not user-export content. The saved-resource cache is a separate store and must not be implied to be included.
+
+### Concrete record shapes observed in writers
+
+| State path | Fields / shape seen in code | Privacy and validation notes |
+|---|---|---|
+| `askThreads[]` | `id`, `title`, `messages[]`, `tutor`, `createdAt`, `updatedAt` | Primary Tutor/Ask transcript store. Message variants include learner `role/text` and assistant `role/lead/steps/why/sources`; imported messages are bounded, but complete nested message variants and embedded source metadata still need schema tests |
+| `user.saved[]` | Saved resource IDs | Owned selection list; cached catalogue details live in the separate saved-resource cache above |
+| `user.history[]` | `id`, `name`, `url`, `at` | Owner browsing history; URLs and names require safe URL/string bounds |
+| `user.goals[]`, `user.journal[]`, `user.cvs[]` | Arrays initialized on user creation and retained in user workspace | User-authored personal content; item-level writers/readers require full trace |
+| `focus.sessions` | Date-keyed map of session counts; `focus.day` stores the active day | Numeric/date-key validation required |
+| `assess.done` | Dynamic map keyed by assessment bank; records include level scores such as `F/A/X` | Dynamic key and numeric range validation required |
+| `arcade[game]` | `best[10]` and `stars[10]` numeric arrays | Game-key allowlist and score bounds required |
+| `wellbeing.moods[]` | `at`, `s`, `note`; note capped at 400 characters by the writer; history is capped at 60 | Personal wellbeing notes; retain only as owner data with a strict record schema |
+| `wellbeing.sleepHabits[]` | Numeric indices into a fixed sleep-habit list | Integer range validation required |
+| `wellbeing.breathSessions`, `wellbeing.winddowns` | Numeric counters | Non-negative integer validation required |
+| `connections[name]` | Dynamic person-name key; value has `status` and `at` | Mixed-scope relationship identity; excluded from preview |
+| `chats[key][]` | Message thread map, including DM keys such as `dm:<person>` | Can contain other people's messages and identity; excluded from preview |
+| `bookings[]` | Observed writer includes booking ID, person, service, date, time, timezone, note and creation time; cancellation state may be added later | Contains service-provider identity and private appointment notes; excluded from preview |
+| `queue[]` | `id`, `fileName`, `contributor`, `email`, `at`, `status`, `priority`, `rows[]`, `note`, `linkHealth` | Explicit contributor identity and submitted rows; excluded from preview |
+| `audit[]` | `at`, `text`, `kind`, `by` | Actor name and operational text; excluded from preview |
+| `referral.ledger[]`, `referral.pending` | Dynamic referral ledger and pending state | May identify referred people; excluded from preview pending a reviewed owner/third-party projection |
+| `space.groups` | Dynamic group map | Potential group/member/message data; excluded from preview; non-personal `space.autoTr` preference is retained |
+
+### Mixed-scope sections excluded by the core
+
+The export core now applies a dedicated workspace projection after the generic known-secret/identity sanitizer. It omits these known mixed-scope or operational sections from both cloud and current-device workspace snapshots:
+
+- `accounts`, `audit`, `bookings`, legacy `chat`, multi-party `chats`, `connections`, `notifications`, and `queue`.
+- `referral.ledger` and `referral.pending`.
+- `space.groups`.
+- Duplicated/control-only nested user fields `user.email`, `user.userId`, and `user.isAdmin`.
+
+The sanitized payload records the sorted omission list at `workspace.excludedMixedScopeSections`. The account owner's primary `askThreads`, basic profile fields, `user.saved` references, authored learning records, and non-personal `space.autoTr` / `referral.code` values are not removed by this mixed-scope filter. Their nested schemas are still unverified; this projection does not make the workspace complete.
+
+### Server-managed learning evidence is a separate source
+
+The SPA also obtains R42 learning-record consent, summary and review-queue results through the `learning-record-consent` and `learning-record` Edge Functions. Consent, summary and review data are held in module-level runtime variables; they are not part of the shared `einsteinminds.pure.v1` browser store or the current `DEFAULT_STATE` object. Their account-export classification must be derived from the actual server-side production schema/source inventory, not inferred from this SPA state inventory.
+
+## Validation added for this increment
+
+The synthetic contract test now creates other-person contributor/audit/chat/connection/booking/group/referral records in a workspace fixture and verifies they are omitted from the preview payload. It separately verifies that the learner's Ask thread, safe preference, referral code and profile display name remain. Unknown future learner fields are still preserved but the corresponding workspace source remains `unverified`, so a complete manifest is impossible until the nested schema validator is implemented.
