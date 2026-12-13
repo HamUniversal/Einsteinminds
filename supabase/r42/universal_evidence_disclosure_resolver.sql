@@ -863,7 +863,7 @@ begin
   select jsonb_build_object(
     'status', m.status, 'sourcePolicyRef', m.source_policy_ref,
     'purposeId', m.purpose_id, 'policyVersion', m.policy_version,
-    'noticeSha256', m.notice_sha256,
+    'noticeSha256', m.notice_sha256, 'noticeText', m.notice_text,
     'reviewRef', m.review_ref, 'approvedAt', m.approved_at, 'effectiveFrom', m.effective_from
   )
   into v_policy
