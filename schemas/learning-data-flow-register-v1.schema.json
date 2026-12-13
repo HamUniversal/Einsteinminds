@@ -286,44 +286,77 @@
             "maxLength": 500
           }
         }
-      }
-    }
-  },
-  "allOf": [
-    {
-      "properties": {
-        "flows": {
-          "items": {
-            "if": {
-              "properties": {
-                "state": {
-                  "enum": [
-                    "production_current",
-                    "staging_only"
-                  ]
-                }
-              },
-              "required": [
-                "state"
-              ]
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "production_current",
+                  "staging_only"
+                ]
+              }
             },
-            "then": {
-              "properties": {
-                "retention": {
-                  "properties": {
-                    "status": {
-                      "enum": [
-                        "not_verified",
-                        "not_approved"
-                      ]
-                    }
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "retention": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "not_verified",
+                      "not_approved"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "retention": {
+                "properties": {
+                  "status": {
+                    "const": "approved"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "retention"
+            ]
+          },
+          "then": {
+            "properties": {
+              "retention": {
+                "properties": {
+                  "policyRef": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "duration": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "trigger": {
+                    "type": "string",
+                    "minLength": 1
                   }
                 }
               }
             }
           }
         }
-      }
+      ]
     }
-  ]
+  }
 }
