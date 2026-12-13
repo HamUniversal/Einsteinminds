@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://einsteinminds.com/schemas/tenant-role-grant-v1.schema.json",
+  "title": "Einstein Minds Tenant Role Grant v1",
+  "description": "Server-issued, tenant-scoped and time-bounded authorization assertion. A valid JSON object is not itself an authorization decision.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "grantId",
+    "principalRef",
+    "tenantRef",
+    "roleKey",
+    "scope",
+    "capabilities",
+    "status",
+    "issuerRef",
+    "verification",
+    "policyVersion",
+    "idempotencyKey",
+    "issuedAt",
+    "validFrom",
+    "expiresAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "grantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "principalRef": {
+      "$ref": "#/$defs/opaqueRef"
+    },
+    "tenantRef": {
+      "$ref": "#/$defs/opaqueRef"
+    },
+    "roleKey": {
+      "enum": [
+        "learner",
+        "educator",
+        "tenant_admin",
+        "integration_admin",
+        "records_steward"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scopeType",
+        "resourceRefs",
+        "includeDescendants"
+      ],
+      "properties": {
+        "scopeType": {
+          "enum": [
+            "tenant",
+            "course",
+            "class",
+            "learner",
+            "integration"
+          ]
+        },
+        "resourceRefs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/opaqueRef"
+          }
+        },
+        "includeDescendants": {
+          "const": false
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "learner.profile.read.self",
+          "learning.workspace.read.self",
+          "learning.workspace.write.self",
+          "learning.evidence.read.self",
+          "learning.evidence.export.self",
+          "learning.evidence.delete.request.self",
+          "learning.consent.manage.self",
+          "class.roster.read.assigned",
+          "class.assignment.manage.assigned",
+          "learning.activity.assign.assigned",
+          "learning.work.review.assigned",
+          "learning.evidence.read.assigned",
+          "tenant.membership.read",
+          "tenant.membership.manage",
+          "tenant.policy.read",
+          "tenant.integration.read",
+          "tenant.integration.manage",
+          "tenant.audit.read.metadata",
+          "learning.record.export.approve",
+          "learning.record.disclosure.review",
+          "learning.record.correction.process",
+          "learning.record.deletion.process"
+        ]
+      }
+    },
+    "status": {
+      "enum": [
+        "pending_verification",
+        "active",
+        "suspended",
+        "revoked",
+        "expired"
+      ]
+    },
+    "issuerRef": {
+      "$ref": "#/$defs/opaqueRef"
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "method",
+        "verificationRef",
+        "verifiedByRef",
+        "verifiedAt"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "verified",
+            "failed"
+          ]
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "institutional_idp",
+            "signed_roster",
+            "verified_admin_invitation",
+            "manual_review",
+            "trusted_service_registration",
+            "null"
+          ]
+        },
+        "verificationRef": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/opaqueRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verifiedByRef": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/opaqueRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verifiedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "policyVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "maxLength": 40
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "validFrom": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "revokedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "active"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "revoked"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "revokedAt"
+        ],
+        "properties": {
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "opaqueRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$"
+    }
+  }
+}
