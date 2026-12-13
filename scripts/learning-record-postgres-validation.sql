@@ -98,16 +98,15 @@ insert into public.learning_record_consent_events (
 );
 
 -- Simulate a legacy deployment: the event table existed before the new
--- immutable reference field. Exercise the actual incremental migration against
--- the synthetic evidence rows rather than testing only a no-op fresh schema.
+-- immutable reference field. DDL is run as the database owner; application
+-- writes above and below remain constrained to service_role.
+reset role;
 alter table public.learning_evidence_events
   drop constraint learning_evidence_events_consent_event_user_fkey;
 alter table public.learning_evidence_events
   alter column consent_event_id drop not null;
 update public.learning_evidence_events set consent_event_id = null;
 
--- Schema migrations must execute as the database owner, not the service role.
-reset role;
 \ir ../supabase/r42/learning_evidence_consent_provenance.sql
 
 do $backfill$
