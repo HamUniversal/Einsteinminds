@@ -64,7 +64,31 @@ Before a future account deletion can be considered complete, the system must:
 7. Record backup expiry and inaccessible retained copies without promising immediate physical deletion from backups.
 8. Return a scoped completion receipt identifying completed, pending and retained categories.
 
-## 7. Hard release gates
+## 7. AI-provider, directory and log-processing snapshot
+
+This is a source/configuration inventory, not approval of a provider or proof of its retention terms. Secret values were not read.
+
+### Ask Einstein / Tutor inference
+
+- The production Agent source uses a Groq-compatible OpenAI chat-completions route by default (`LLM_BASE_URL` defaults to `https://api.groq.com/openai/v1`; model selection is source-controlled). The deployed endpoint can be overridden by server configuration, which was not inspected.
+- The Agent constructs provider messages from system instructions, the current learner prompt and bounded conversation/tutor context. Those message contents are sent to the selected external inference provider.
+- Cloudflare Workers AI is an optional server-side route. The helper requires explicit enablement, a Free-plan operator attestation, server-side credentials and an allowlisted model; deeper/structured teach turns are the intended use. The actual production flag and secret values were not read, so activation is not asserted. The browser does not receive the provider token.
+- The administrator R2 comparison uses synthetic educational tasks and records aggregate provider metrics with `learnerDataUsed=false`; this is separate from ordinary learner inference.
+
+Provider-side prompt retention, training use, processing region, contract/subprocessor terms and deletion handling remain unverified for both routes.
+
+### Resource directory
+
+- Production `resource-search` is ACTIVE v43 with gateway JWT verification disabled. The inspected deployed source queries the Supabase resource catalogue using bounded search/category/level/ID inputs; no third-party fetch is present in that function source. The deployed function SHA-256 is recorded in the machine register.
+- Production `provider-introduction` is ACTIVE v33 with gateway JWT verification enabled. The inspected source accepts a resource ID, reads the published resource's stored canonical URL and official host, then performs an HTTPS GET on that same host. It enforces manual redirect handling (maximum two redirects), an 8.5-second timeout and a 600,000-byte response bound. It sends a fixed User-Agent and Accept header; the inspected outbound request does not forward the caller's bearer token or learner prompt. Extracted metadata is cached on the directory resource row for 30 days; unavailable results are cached for 24 hours.
+- These two production directory-function sources were retrievable from Supabase and reviewed, but there is no matching `supabase/functions/resource-search` or `supabase/functions/provider-introduction` source directory in the repository. Their deployed versions and hashes therefore lack a tracked Git release baseline and source-history review.
+- Staging `resource-search` v1 and `provider-introduction` v1 are isolated synthetic fixtures. The inspected staging source returns fixed example records and does not fetch real provider sites.
+
+### Operational logging boundary
+
+The inspected Agent and directory sources emit console-level request, error, resource-ID and benchmark/operational messages. The code review did not find an intentional full prompt/transcript argument in the specific console calls reviewed, but that is not proof about every runtime, gateway or provider log. Actual Supabase log access, emitted runtime fields, sink configuration, retention and expiry were not inspected.
+
+## 8. Hard release gates
 
 - Resolve the staging eligibility-reviewer NO ACTION reference with a tested, approved disposition.
 - Decide whether consent and eligibility audit must survive full account closure; the current staging foreign keys cascade them.
