@@ -323,7 +323,6 @@ Deno.serve(async (req: Request) => {
     }
 
     const prepared = prepareR42UniversalEvidenceEvent({
-      projectionEventId: data.projectionEventId,
       sourceEvent: data.sourceEvent,
       consentDecision: {
         ...data.consentDecision,
