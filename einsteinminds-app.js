@@ -2203,7 +2203,7 @@ async function emBuildAccountExportDeviceSnapshot(client) {
     const raw = localStorage.getItem(emParentLocalKey(authId));
     if (!raw) throw new Error("The parent-managed learner workspace is not available on this device.");
     workspaceState = JSON.parse(raw);
-  } else if (accountType === "standard") {
+  } else {
     if (state.user.accountType === "parent_managed_child") {
       throw new Error("The account type does not match the current device workspace.");
     }
