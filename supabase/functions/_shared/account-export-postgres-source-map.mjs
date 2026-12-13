@@ -29,9 +29,9 @@ const READ_SPECS = [
     sourceId: "entitlements", collection: "records", schema: "public", table: "user_entitlements",
     filterMode: "owner_eq", ownerColumn: "user_id", ownerField: "userId",
     // created_by is an administrator/third-party Auth reference: deliberately not selected.
-    selectColumns: ["user_id", "plan_key", "billing_cycle", "status", "starts_at", "expires_at", "source", "note", "updated_at"],
+    selectColumns: ["user_id", "plan_key", "billing_cycle", "status", "starts_at", "expires_at", "source", "updated_at"],
     orderBy: ["user_id"],
-    fields: [["userId", "user_id"], ["plan", "plan_key"], ["billingCycle", "billing_cycle"], ["status", "status"], ["startsAt", "starts_at"], ["expiresAt", "expires_at"], ["source", "source"], ["note", "note"], ["updatedAt", "updated_at"]],
+    fields: [["userId", "user_id"], ["plan", "plan_key"], ["billingCycle", "billing_cycle"], ["status", "status"], ["startsAt", "starts_at"], ["expiresAt", "expires_at"], ["source", "source"], ["updatedAt", "updated_at"]],
   },
   {
     sourceId: "paypal_subscription_metadata", collection: "records", schema: "public", table: "paypal_subscriptions",
