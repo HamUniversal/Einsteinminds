@@ -76,7 +76,8 @@ assert.equal(register.inventoryStatus, "partial",
 assert.match(catalogSql, /begin transaction read only/i);
 assert.match(catalogSql, /rollback;/i);
 assert.match(catalogSql, /pg_constraint/i);
-assert.match(catalogSql, /auth\.users/i);
+assert.match(catalogSql, /dst_ns\.nspname='auth'/i);
+assert.match(catalogSql, /dst\.relname='users'/i);
 assert.match(catalogSql, /storage\.buckets/i);
 assert.doesNotMatch(catalogSql, /\b(insert|update|delete|drop|alter|truncate|create)\s+(into|table|schema|function|policy|trigger|view|index)?\b/i,
   "The catalog inventory must remain read-only.");
