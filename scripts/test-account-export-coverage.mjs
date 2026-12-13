@@ -13,15 +13,15 @@ const doc = readText("docs/ACCOUNT_EXPORT_COVERAGE_MATRIX_V1.md");
 
 assert.equal(matrix.schemaVersion, "1.0.0");
 assert.equal(matrix.matrixId, "account-export-coverage");
-assert.equal(matrix.observedAt, "2026-12-13");
+assert.equal(matrix.observedAt, "2026-12-14");
 assert.equal(matrix.status, "incomplete", "The matrix must not claim a complete export exists.");
 assert.equal(schema.additionalProperties, false);
 for (const key of schema.required) assert.ok(Object.hasOwn(matrix, key), "Missing matrix field: " + key);
 
 assert.equal(matrix.evidenceScope.production.applicationTables, 17);
 assert.equal(matrix.evidenceScope.production.rlsEnabledTables, 17);
-assert.equal(matrix.evidenceScope.staging.applicationTables, 19);
-assert.equal(matrix.evidenceScope.staging.rlsEnabledTables, 19);
+assert.equal(matrix.evidenceScope.staging.applicationTables, 26);
+assert.equal(matrix.evidenceScope.staging.rlsEnabledTables, 26);
 assert.equal(matrix.evidenceScope.production.r42LearningTablesPresent, false);
 assert.equal(matrix.evidenceScope.production.tenantGovernanceTablesPresent, false);
 assert.equal(matrix.evidenceScope.production.ageAssuranceTablesPresent, false);
@@ -30,9 +30,19 @@ assert.equal(matrix.evidenceScope.staging.r42LearningTablesPresent, true);
 assert.equal(matrix.evidenceScope.staging.tenantGovernanceTablesPresent, true);
 assert.equal(matrix.evidenceScope.staging.ageAssuranceTablesPresent, true);
 assert.equal(matrix.evidenceScope.productionApplicationTables.length, 17);
-assert.equal(matrix.evidenceScope.stagingApplicationTables.length, 19);
+assert.equal(matrix.evidenceScope.stagingApplicationTables.length, 26);
 assert.equal(new Set(matrix.evidenceScope.productionApplicationTables).size, 17);
-assert.equal(new Set(matrix.evidenceScope.stagingApplicationTables).size, 19);
+assert.equal(new Set(matrix.evidenceScope.stagingApplicationTables).size, 26);
+for (const relation of [
+  "public.resources","public.resource_categories","public.institutional_access_requests",
+  "public.provider_directory_submissions","public.resource_contribution_submissions",
+  "public.resource_contribution_items","public.resource_contribution_audit"
+]) assert.ok(matrix.evidenceScope.stagingApplicationTables.includes(relation), "Missing staging parity relation: " + relation);
+assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.allAddedRelationsHaveRls, true);
+assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.newRelationsCreatedEmpty, true);
+assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.productionRowsCopied, false);
+assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.previewEdgeFunctionDeployed, false);
+assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.previewFeatureFlagEnabled, false);
 
 assert.equal(matrix.existingFeatureExports.length, 7);
 const exportIds = new Set(matrix.existingFeatureExports.map(x => x.id));
