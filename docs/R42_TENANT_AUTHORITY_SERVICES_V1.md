@@ -22,7 +22,7 @@ This is a modular extension to the existing Supabase/PostgreSQL architecture. It
 
 The private tenant_authority_operators registry is deliberately created empty. A login, app metadata field, email domain, tenant role, or user-supplied claim does not create platform operator authority.
 
-An authorized platform administrator must separately register an operator through a privileged administrative procedure after identity and authority verification. Each operator entry has:
+A platform operator may be bootstrapped only through a separate, reviewed, service-role-only administrative process after identity and authority verification. This PR provides no bootstrap RPC or UI, so the registry remains empty until that independent process is designed and approved. Each operator entry has:
 
 - an opaque operator reference and a private Auth user reference;
 - an explicit allowlist of operations (tenant.provision, tenant.verify, tenant.role_grant.issue, tenant.role_grant.revoke);
