@@ -799,11 +799,26 @@ begin
     and x.source_concept_key = v_event.concept_key
     and x.status = 'approved'
     and x.mapping_confidence in ('high','medium')
-    and x.approved_at <= clock_timestamp()
+    and x.approved_at <= v_event.occurred_at
     and x.effective_from <= v_event.occurred_at
     and p.status = 'published'
-    and p.published_at <= clock_timestamp()
-    and p.pack_manifest->>'lifecycle' in ('pilot','production');
+    and p.published_at <= v_event.occurred_at
+    and p.pack_manifest->>'lifecycle' in ('pilot','production')
+    and jsonb_typeof(p.pack_manifest->'competencies') = 'array'
+    and exists (
+      select 1
+      from jsonb_array_elements(p.pack_manifest->'competencies') competency
+      where competency->>'competencyId' = x.competency_id
+        and jsonb_typeof(competency->'frameworkMappings') = 'array'
+        and exists (
+          select 1
+          from jsonb_array_elements(competency->'frameworkMappings') framework_mapping
+          where framework_mapping->>'frameworkId' = x.framework_id
+            and framework_mapping->>'frameworkVersion' = x.framework_version
+            and framework_mapping->>'competencyId' = x.framework_competency_id
+            and framework_mapping->>'mappingConfidence' in ('high','medium')
+        )
+    );
 
   if v_crosswalk_count = 1 then
     select p.pack_manifest, p.manifest_sha256,
@@ -831,11 +846,26 @@ begin
       and x.source_concept_key = v_event.concept_key
       and x.status = 'approved'
       and x.mapping_confidence in ('high','medium')
-      and x.approved_at <= clock_timestamp()
+      and x.approved_at <= v_event.occurred_at
       and x.effective_from <= v_event.occurred_at
       and p.status = 'published'
-      and p.published_at <= clock_timestamp()
-      and p.pack_manifest->>'lifecycle' in ('pilot','production');
+      and p.published_at <= v_event.occurred_at
+      and p.pack_manifest->>'lifecycle' in ('pilot','production')
+      and jsonb_typeof(p.pack_manifest->'competencies') = 'array'
+      and exists (
+        select 1
+        from jsonb_array_elements(p.pack_manifest->'competencies') competency
+        where competency->>'competencyId' = x.competency_id
+          and jsonb_typeof(competency->'frameworkMappings') = 'array'
+          and exists (
+            select 1
+            from jsonb_array_elements(competency->'frameworkMappings') framework_mapping
+            where framework_mapping->>'frameworkId' = x.framework_id
+              and framework_mapping->>'frameworkVersion' = x.framework_version
+              and framework_mapping->>'competencyId' = x.framework_competency_id
+              and framework_mapping->>'mappingConfidence' in ('high','medium')
+          )
+      );
   end if;
 
   select jsonb_build_object(
