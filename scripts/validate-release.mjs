@@ -49,6 +49,10 @@ const required = [
   "governance/account-export-postgres-schema-snapshot-v1.json",
   "supabase/functions/_shared/account-export-postgres-source-map.mjs",
   "scripts/test-account-export-postgres-source-map.mjs",
+  "docs/ACCOUNT_EXPORT_PREVIEW_ADAPTER_V1.md",
+  "supabase/functions/_shared/account-export-preview-handler.mjs",
+  "supabase/functions/account-export-preview/index.ts",
+  "scripts/test-account-export-preview-adapter.mjs",
   "scripts/test-account-closure-lifecycle.mjs",
   "scripts/test-account-closure-impact.mjs",
   "docs/ADR_0001_CONTRACT_FIRST_MODULAR_LEARNING_KERNEL.md",
@@ -145,7 +149,7 @@ function checkInlineScripts(file, html) {
 }
 if (root) checkInlineScripts("index.html", root);
 if (classic) checkInlineScripts("classic/index.html", classic);
-for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/account-export-orchestrator.mjs", "supabase/functions/_shared/account-export-postgres-source-map.mjs", "scripts/test-english-domain-pack.mjs"]) {
+for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/account-export-orchestrator.mjs", "supabase/functions/_shared/account-export-postgres-source-map.mjs", "supabase/functions/_shared/account-export-preview-handler.mjs", "scripts/test-english-domain-pack.mjs"]) {
   if (!fs.existsSync(file)) continue;
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) fail.push(`JavaScript syntax failure in ${file}: ${result.stderr || result.stdout}`);
