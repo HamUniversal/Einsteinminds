@@ -27,6 +27,14 @@ function allowedOrigin(origin: string | null): boolean {
     return false;
   }
 }
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return "[" + value.map(item => canonicalJson(item)).join(",") + "]";
+  const record = value as Record<string, unknown>;
+  return "{" + Object.keys(record).sort().map(key =>
+    JSON.stringify(key) + ":" + canonicalJson(record[key])
+  ).join(",") + "}";
+}
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
@@ -274,6 +282,20 @@ Deno.serve(async (req: Request) => {
     }
     if (!data || data.found !== true) {
       return response({ ok: true, status: "held", reasonCodes: ["source_event_not_found"], event: null }, 200, origin, requestId);
+    }
+
+    const domainPack = data.domainPack && typeof data.domainPack === "object"
+      ? data.domainPack
+      : null;
+    const domainPackHash = safeText(data.domainPackSha256, 64).toLowerCase();
+    if (!domainPack || !SHA256_PATTERN.test(domainPackHash)
+      || await sha256Hex(canonicalJson(domainPack)) !== domainPackHash) {
+      return response({
+        ok: true,
+        status: "held",
+        reasonCodes: ["domain_pack_manifest_integrity_invalid"],
+        event: null,
+      }, 200, origin, requestId);
     }
 
     const resolvedPolicy = data.purposePolicyMapping && typeof data.purposePolicyMapping === "object"
