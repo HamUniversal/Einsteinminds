@@ -140,7 +140,8 @@
             "required": [
               "name",
               "public",
-              "fileSizeLimitBytes"
+              "fileSizeLimitBytes",
+              "objectCountAtInspection"
             ],
             "properties": {
               "name": {
@@ -150,6 +151,10 @@
                 "type": "boolean"
               },
               "fileSizeLimitBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "objectCountAtInspection": {
                 "type": "integer",
                 "minimum": 0
               }
