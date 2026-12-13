@@ -211,6 +211,11 @@ jobs:
           test -n "$acl_migration_file"
           cat supabase/r42/privileged_function_execute_hardening.sql > "$acl_migration_file"
           sleep 1
+          supabase migration new r42_account_export_staging_source_parity
+          source_parity_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_export_staging_source_parity.sql' -print -quit)"
+          test -n "$source_parity_migration_file"
+          cat supabase/r42/account_export_staging_source_parity.sql > "$source_parity_migration_file"
+          sleep 1
           supabase migration new r42_account_export_private_ask_usage_rpc
           ask_usage_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_export_private_ask_usage_rpc.sql' -print -quit)"
           test -n "$ask_usage_migration_file"
