@@ -209,6 +209,10 @@ assert.equal(contributionItemQuery.ownerField, null, "Contribution items have no
 assert.equal(contributionAuditQuery.ownerField, null, "Contribution audit rows have no direct contributor_id owner column.");
 assert.deepEqual(contributionItemQuery.relatedSubmissionIds, ["synthetic-contribution-a"]);
 assert.deepEqual(contributionAuditQuery.relatedSubmissionIds, ["synthetic-contribution-a"]);
+assert.ok(result.archive.payload.resourceContributions.items.every(row => row.contributorId === owner),
+  "The normalized core owner field must be derived only after the parent-submission scope check.");
+assert.ok(result.archive.payload.resourceContributions.audit.every(row => row.contributorId === owner),
+  "Contribution audit owner fields must be normalized from verified Auth, not fetched from the physical table.");
 
 const partialGateways = makeGateways({ mode: "fail-after-first-page" });
 const partial = await buildAccountExportFromGateways({
