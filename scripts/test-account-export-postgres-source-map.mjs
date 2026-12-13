@@ -49,6 +49,20 @@ assert.equal(usageSpec.accessMode, "service_only_rpc");
 assert.equal(usageSpec.rpcName, "account_export_ask_usage_page_v1");
 assert.deepEqual(usageSpec.selectColumns, ["user_id", "usage_date", "prompts_used", "updated_at"]);
 assert.deepEqual(usageSpec.orderBy, ["user_id", "usage_date"]);
+assert.deepEqual(usageSpec.identityColumns, ["user_id", "usage_date"]);
+assert.equal(usageSpec.identityField, "id");
+const askUsageProjection = projectPostgresAccountExportRows({
+  sourceId: "ask_usage",
+  ownerSubject: owner,
+  rows: [{
+    user_id: owner, usage_date: "2026-12-14", prompts_used: 5,
+    updated_at: "2026-12-14T12:00:00Z",
+  }],
+});
+assert.deepEqual(askUsageProjection, [{
+  userId: owner, day: "2026-12-14", count: 5,
+  updatedAt: "2026-12-14T12:00:00Z", id: owner + ":2026-12-14",
+}]);
 
 const profileSpec = getPostgresAccountExportReadSpec("profile");
 assert.equal(profileSpec.table, "profiles");
