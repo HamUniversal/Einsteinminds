@@ -106,6 +106,8 @@ alter table public.learning_evidence_events
   alter column consent_event_id drop not null;
 update public.learning_evidence_events set consent_event_id = null;
 
+-- Schema migrations must execute as the database owner, not the service role.
+reset role;
 \ir ../supabase/r42/learning_evidence_consent_provenance.sql
 
 do $backfill$
@@ -131,6 +133,8 @@ begin
 end
 $backfill$;
 
+-- Resume the server role for all subsequent application-level fixtures.
+set role service_role;
 insert into public.learning_assessment_sessions (
   user_id, thread_id, assessment_id, consent_event_id, subject_area, concept_key,
   concept, question_sha256, assessment_key, context_key, support_seen, status
