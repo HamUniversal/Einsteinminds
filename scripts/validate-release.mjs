@@ -41,6 +41,7 @@ const required = [
   "governance/account-export-synthetic-fixtures-v1.json",
   "schemas/account-export-manifest-v1.schema.json",
   "scripts/test-account-export-contract-synthetic.mjs",
+  "supabase/functions/_shared/account-export-core.mjs",
   "scripts/test-account-closure-lifecycle.mjs",
   "scripts/test-account-closure-impact.mjs",
   "docs/ADR_0001_CONTRACT_FIRST_MODULAR_LEARNING_KERNEL.md",
