@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://einsteinminds.com/schemas/learner-relationship-v1.schema.json",
+  "title": "Einstein Minds Learner Relationship v1",
+  "description": "A verified relationship edge, not a role grant, consent receipt or data-access permission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "relationshipId",
+    "principalRef",
+    "learnerRef",
+    "relationshipType",
+    "status",
+    "jurisdiction",
+    "verification",
+    "policyVersion",
+    "validFrom",
+    "expiresAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "relationshipId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "principalRef": {
+      "$ref": "#/$defs/opaqueRef",
+      "description": "Opaque reference for the person claiming the relationship."
+    },
+    "learnerRef": {
+      "$ref": "#/$defs/opaqueRef",
+      "description": "Opaque reference for the learner who is the subject of the relationship."
+    },
+    "tenantRef": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/opaqueRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "relationshipType": {
+      "enum": [
+        "guardian_of",
+        "legally_authorized_representative_of",
+        "support_person_for"
+      ]
+    },
+    "status": {
+      "enum": [
+        "pending_verification",
+        "verified",
+        "suspended",
+        "revoked",
+        "expired"
+      ]
+    },
+    "jurisdiction": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 120
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "method",
+        "verificationRef",
+        "verifiedByRef",
+        "verifiedAt"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "verified",
+            "failed"
+          ]
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "trusted_verification_provider",
+            "institutional_review",
+            "legal_authority_review",
+            "manual_review",
+            "null"
+          ]
+        },
+        "verificationRef": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/opaqueRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verifiedByRef": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/opaqueRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verifiedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "policyVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "maxLength": 40
+    },
+    "validFrom": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "revokedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "verified"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "opaqueRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$"
+    }
+  }
+}
