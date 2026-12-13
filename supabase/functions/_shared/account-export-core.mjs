@@ -412,15 +412,29 @@ export async function buildAccountExportArchive(input = {}) {
     ? preferencesRead.rows.filter(row => isRecord(row) && row.ownerSubject === subject)
     : [];
   payload.devicePreferences = preferences.length === 1 ? sanitize(preferences[0].preferences ?? null) : null;
-  if (preferencesRead.ok) {
+  const currentWorkspaceState = !parentManaged && preferences.length === 1
+    && isRecord(preferences[0].currentWorkspaceState)
+    ? sanitize(preferences[0].currentWorkspaceState)
+    : null;
+  if (currentWorkspaceState) {
+    payload.workspace.device = {
+      ...(isRecord(payload.workspace.device) ? payload.workspace.device : {}),
+      revision: preferences[0].revision ?? null,
+      currentWorkspaceState,
+    };
+    payload.workspace.reconciliation = "cloud_and_current_device_snapshots_preserved_without_last_write_wins";
+  }
+  const deviceWorkspacePresent = parentManaged
+    ? deviceStatus.status === "completed"
+    : currentWorkspaceState !== null;
+  if (preferencesRead.ok && preferences.length === 1 && deviceWorkspacePresent) {
     statuses.set("ordinary_device_preferences", sourceStatus(
-      "ordinary_device_preferences", "conditional_device",
-      preferences.length === 1 ? "completed" : "not_applicable", preferences.length
+      "ordinary_device_preferences", "conditional_device", "completed", 1
     ));
   } else {
     statuses.set("ordinary_device_preferences", sourceStatus(
       "ordinary_device_preferences", "conditional_device", "unverified", 0,
-      "Device preference availability was not verified."
+      "Current-device workspace and preference snapshot were not both supplied."
     ));
   }
 
@@ -433,7 +447,7 @@ export async function buildAccountExportArchive(input = {}) {
   const requiredComplete = perSourceStatus
     .filter(item => item.scope === "required_owner_data")
     .every(item => item.status === "completed");
-  const deviceComplete = !parentManaged || deviceStatus.status === "completed";
+  const deviceComplete = deviceWorkspacePresent && (!parentManaged || deviceStatus.status === "completed");
   const workspaceWithinLimit = workspaceStatus === "completed";
   const status = requiredComplete && deviceComplete && workspaceWithinLimit ? "complete" : "incomplete";
 
@@ -441,7 +455,10 @@ export async function buildAccountExportArchive(input = {}) {
     authIdentity: payload.authIdentity ? 1 : 0,
     profile: Array.isArray(payload.profile) ? payload.profile.length : payload.profile ? 1 : 0,
     workspace: payload.workspace.cloud ? 1 : 0,
-    parentManagedDeviceState: payload.workspace.device ? 1 : 0,
+    parentManagedDeviceState: isRecord(payload.workspace.device)
+      && isRecord(payload.workspace.device.parentLocalState) ? 1 : 0,
+    currentDeviceWorkspaceState: isRecord(payload.workspace.device)
+      && isRecord(payload.workspace.device.currentWorkspaceState) ? 1 : 0,
     devicePreferences: payload.devicePreferences ? 1 : 0,
     askUsage: payload.askUsage.length,
     entitlements: payload.entitlements.length,
