@@ -318,6 +318,22 @@ await assert.rejects(
 );
 assert.equal(unverifiedUserGateways.calls.length, 0);
 
+const unknownAccountTypeGateways = makeGateways({ accountType: null });
+await assert.rejects(
+  buildAccountExportFromGateways({
+    authGateway: unknownAccountTypeGateways.authGateway,
+    sourceGateway: unknownAccountTypeGateways.sourceGateway,
+    deviceGateway: unknownAccountTypeGateways.deviceGateway,
+    request,
+  }),
+  /recognized server-controlled account type/
+);
+assert.equal(
+  unknownAccountTypeGateways.calls.length,
+  0,
+  "An unknown account type must not bypass the parent-managed device completeness gate."
+);
+
 const maliciousRequestGateways = makeGateways();
 await assert.rejects(
   buildAccountExportFromGateways({
