@@ -3,7 +3,7 @@ import {
   validateLearningEvidenceEvent,
 } from "./universal-learning-contracts.mjs";
 
-export const R42_UNIVERSAL_EVIDENCE_ADAPTER_VERSION = "0.2.0";
+export const R42_UNIVERSAL_EVIDENCE_ADAPTER_VERSION = "0.3.0";
 
 const OPAQUE_REF = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
