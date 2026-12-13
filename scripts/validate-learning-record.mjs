@@ -642,6 +642,9 @@ assert.ok(schemaProposal.includes("v_existing_event.consent_event_id is distinct
 assert.ok(consentProvenanceMigration.includes("exactly one prior same-user qualifying grant"), "Legacy evidence links are backfilled only from one provable prior same-user grant.");
 assert.ok(consentProvenanceMigration.includes("Do not infer from the mutable one-row-per-thread assessment session"), "Historical provenance is never inferred from the mutable current assessment session.");
 assert.ok(consentProvenanceMigration.includes("review ambiguous history manually"), "Ambiguous historical consent stops the migration.");
+assert.ok(consentProvenanceMigration.includes("create or replace function public.complete_learning_assessment("), "The incremental migration updates the deployed Agent completion RPC.");
+assert.ok(consentProvenanceMigration.includes("v_session.consent_event_id"), "The deployed RPC writes the session's exact consent event ID.");
+assert.ok(consentProvenanceMigration.includes("v_existing_event.consent_event_id is distinct from v_session.consent_event_id"), "RPC idempotency also protects consent provenance.");
 assert.ok(evidenceSource.includes("consent_event_id: assessment.consent_event_id"), "The server evidence builder propagates the assessment's exact consent ID.");
 assert.ok(recordFunction.includes("id,consent_event_id,thread_id"), "Authorized learner record reads include the event-level consent reference.");
 assert.ok(schemaProposal.includes("grant select, insert on public.learning_evidence_events to service_role"));
