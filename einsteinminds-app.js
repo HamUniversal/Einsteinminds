@@ -2142,29 +2142,49 @@ async function emR42LoadTenantDisclosure(rawTenantRef) {
   }
   const requestId = ++emR42DisclosureRequestSeq;
   const userId = String(state.user.userId || "");
-  emR42Disclosure = { tenantRef, notice: null, decision: "none", loading: true, unavailable: false };
+  emR42Disclosure = { tenantRef, notice: null, decision: "none", loading: true, unavailable: false, noApprovedNotice: false };
   emR42RenderTenantDisclosureSettings();
   try {
-    const [noticeResponse, statusResponse] = await Promise.all([
+    // Notice and status are independent: a missing/expired notice must never
+    // prevent the learner from withdrawing an already-active institution grant.
+    const [noticeResult, statusResult] = await Promise.allSettled([
       emR42Invoke("learning-evidence-disclosure", { action: "notice", tenant_ref: tenantRef }),
       emR42Invoke("learning-evidence-disclosure", { action: "status", tenant_ref: tenantRef })
     ]);
     if (requestId !== emR42DisclosureRequestSeq || !isSigned()
       || !state.user || String(state.user.userId || "") !== userId
       || emR42IsSupervised() || state.route !== "settings" || state.settingsTab !== "data") return;
-
-    const notice = noticeResponse && noticeResponse.notice && typeof noticeResponse.notice === "object"
-      ? noticeResponse.notice : null;
+    if (statusResult.status !== "fulfilled") throw statusResult.reason;
+    const statusResponse = statusResult.value;
     const disclosure = statusResponse && statusResponse.disclosure && typeof statusResponse.disclosure === "object"
       ? statusResponse.disclosure : null;
+    if (!disclosure || !["none", "granted", "withdrawn"].includes(String(disclosure.decision || "none"))) {
+      throw new Error("Institution disclosure status failed validation.");
+    }
+    const decision = String(disclosure.decision || "none");
+
+    if (noticeResult.status !== "fulfilled") {
+      const noticeError = noticeResult.reason;
+      if (noticeError && noticeError.reasonCode === "no_approved_disclosure_notice") {
+        emR42Disclosure = {
+          tenantRef, notice: null, decision, loading: false, unavailable: false, noApprovedNotice: true
+        };
+        emR42RenderTenantDisclosureSettings();
+        return;
+      }
+      throw noticeError;
+    }
+
+    const noticeResponse = noticeResult.value;
+    const notice = noticeResponse && noticeResponse.notice && typeof noticeResponse.notice === "object"
+      ? noticeResponse.notice : null;
     if (!notice || notice.tenantRef !== tenantRef
       || notice.purposeId !== "institutional-learning-evidence-disclosure"
       || !EM_R42_TENANT_REF_PATTERN.test(String(notice.sourcePolicyRef || ""))
       || !EM_R42_SEMVER_PATTERN.test(String(notice.policyVersion || ""))
       || !EM_R42_SHA256_PATTERN.test(String(notice.noticeSha256 || ""))
-      || typeof notice.noticeText !== "string" || notice.noticeText.length < 1 || notice.noticeText.length > 20000
-      || !disclosure || !["none", "granted", "withdrawn"].includes(String(disclosure.decision || "none"))) {
-      throw new Error("Institution disclosure response failed validation.");
+      || typeof notice.noticeText !== "string" || notice.noticeText.length < 1 || notice.noticeText.length > 20000) {
+      throw new Error("Institution disclosure notice failed validation.");
     }
     emR42Disclosure = {
       tenantRef,
@@ -2176,17 +2196,18 @@ async function emR42LoadTenantDisclosure(rawTenantRef) {
         noticeSha256: notice.noticeSha256,
         noticeText: notice.noticeText
       },
-      decision: String(disclosure.decision || "none"),
+      decision,
       loading: false,
-      unavailable: false
+      unavailable: false,
+      noApprovedNotice: false
     };
-  } catch (error) {
+  } catch (_) {
     if (requestId !== emR42DisclosureRequestSeq || !isSigned()
       || !state.user || String(state.user.userId || "") !== userId
       || state.route !== "settings" || state.settingsTab !== "data") return;
     emR42Disclosure = {
       tenantRef, notice: null, decision: "none", loading: false, unavailable: true,
-      noApprovedNotice: Boolean(error && error.reasonCode === "no_approved_disclosure_notice")
+      noApprovedNotice: false
     };
   }
   emR42RenderTenantDisclosureSettings();
@@ -2224,6 +2245,35 @@ async function emR42ChangeTenantDisclosure(action) {
   if (emR42Disclosure.unavailable || emR42Disclosure.decision !== (action === "grant" ? "granted" : "withdrawn")) {
     throw new Error("The institutional sharing status could not be confirmed.");
   }
+}
+
+function emR42AppendTenantWithdrawControl(parent) {
+  const withdraw = pillBtn(t("r42.withdrawInstitutionShare"), () => {
+    const body = el("div", "small muted");
+    body.textContent = t("r42.confirmWithdraw");
+    openModal({
+      title: t("r42.withdrawInstitutionShare"),
+      size: "slim",
+      body,
+      foot: [
+        { label: t("common.cancel"), cls: "btn-ghost", onClick: close => close() },
+        "spacer",
+        { label: t("r42.withdrawInstitutionShare"), cls: "btn-danger", onClick: async close => {
+          withdraw.disabled = true;
+          try {
+            await emR42ChangeTenantDisclosure("withdraw");
+            close();
+            toast(t("r42.withdrawSuccess"), "check");
+          } catch (_) {
+            toast(t("r42.actionError"), "info");
+          } finally {
+            emR42RenderTenantDisclosureSettings();
+          }
+        } }
+      ]
+    });
+  }, "btn-soft");
+  parent.appendChild(withdraw);
 }
 
 function emR42RenderTenantDisclosureSettings() {
@@ -2273,7 +2323,10 @@ function emR42RenderTenantDisclosureSettings() {
     const nextTenantRef = input.value.trim();
     if (nextTenantRef !== emR42Disclosure.tenantRef) {
       emR42DisclosureRequestSeq++;
-      emR42Disclosure = { tenantRef: nextTenantRef, notice: null, decision: "none", loading: false, unavailable: false, noApprovedNotice: false };
+      emR42Disclosure = {
+        tenantRef: nextTenantRef, notice: null, decision: "none",
+        loading: false, unavailable: false, noApprovedNotice: false
+      };
       const result = $("#r42DisclosureResult");
       if (result) result.replaceChildren();
       check.disabled = false;
@@ -2287,10 +2340,20 @@ function emR42RenderTenantDisclosureSettings() {
   result.style.marginTop = ".85rem";
   if (emR42Disclosure.loading) {
     result.textContent = t("r42.loading");
-  } else if (emR42Disclosure.unavailable) {
+  } else if (emR42Disclosure.unavailable || emR42Disclosure.noApprovedNotice) {
     result.textContent = !EM_R42_TENANT_REF_PATTERN.test(String(emR42Disclosure.tenantRef || ""))
       ? t("r42.invalidRef")
       : emR42Disclosure.noApprovedNotice ? t("r42.noNotice") : t("r42.loadError");
+    if (emR42Disclosure.decision === "granted") {
+      const active = el("p", "small");
+      active.textContent = t("r42.sharedStatus");
+      result.appendChild(active);
+      emR42AppendTenantWithdrawControl(result);
+    } else if (emR42Disclosure.decision === "withdrawn") {
+      const inactive = el("p", "small muted");
+      inactive.textContent = t("r42.withdrawnStatus");
+      result.appendChild(inactive);
+    }
   } else if (emR42Disclosure.notice) {
     const noticeTitle = el("div", "micro eyebrow");
     noticeTitle.textContent = t("r42.approvedNotice");
@@ -2309,32 +2372,7 @@ function emR42RenderTenantDisclosureSettings() {
       const active = el("p", "small");
       active.textContent = t("r42.sharedStatus");
       result.appendChild(active);
-      const withdraw = pillBtn(t("r42.withdrawInstitutionShare"), () => {
-        const body = el("div", "small muted");
-        body.textContent = t("r42.confirmWithdraw");
-        openModal({
-          title: t("r42.withdrawInstitutionShare"),
-          size: "slim",
-          body,
-          foot: [
-            { label: t("common.cancel"), cls: "btn-ghost", onClick: close => close() },
-            "spacer",
-            { label: t("r42.withdrawInstitutionShare"), cls: "btn-danger", onClick: async close => {
-              withdraw.disabled = true;
-              try {
-                await emR42ChangeTenantDisclosure("withdraw");
-                close();
-                toast(t("r42.withdrawSuccess"), "check");
-              } catch (_) {
-                toast(t("r42.actionError"), "info");
-              } finally {
-                emR42RenderTenantDisclosureSettings();
-              }
-            } }
-          ]
-        });
-      }, "btn-soft");
-      result.appendChild(withdraw);
+      emR42AppendTenantWithdrawControl(result);
     } else {
       const status = el("p", "small muted");
       status.textContent = emR42Disclosure.decision === "withdrawn"
@@ -2377,7 +2415,6 @@ function emR42RenderTenantDisclosureSettings() {
   p.appendChild(result);
   host.appendChild(p);
 }
-
 function emR42BindMasteryToggle() {
   const panel = $("#askMasteryPanel");
   if (!panel || panel.dataset.r42Bound === "true") return;
