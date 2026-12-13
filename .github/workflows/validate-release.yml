@@ -1,7 +1,7 @@
 name: Validate Einstein Minds release
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-tenant-authority-services-20261213, architecture/r42-universal-evidence-bridge-20261213]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-tenant-authority-services-20261213, architecture/r42-universal-evidence-bridge-20261213, architecture/r42-learning-evidence-disclosure-resolver-20261213]
   push:
     branches:
       - hardening/r42-function-execute-defaults
@@ -13,6 +13,7 @@ on:
       - main
       - architecture/r42-tenant-authority-services-20261213
       - architecture/r42-learning-evidence-disclosure-resolver-20261213
+      - architecture/r42-tenant-assigned-evidence-read-20261213
   workflow_dispatch:
 
 permissions:
@@ -67,6 +68,8 @@ jobs:
         run: deno check --no-config supabase/functions/tenant-authority/index.ts
       - name: Type-check institutional evidence disclosure Edge Function
         run: deno check --no-config supabase/functions/learning-evidence-disclosure/index.ts
+      - name: Type-check educator assigned evidence Edge Function
+        run: deno check --no-config supabase/functions/tenant-learning-evidence/index.ts
       - name: Check trusted Agent admin authorization helper
         run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
       - name: Type-check explicit-emotion Tutor response guard
@@ -96,7 +99,7 @@ jobs:
       - name: Test universal learning kernel contracts
         run: node scripts/test-universal-learning-contracts.mjs
       - name: Test fail-closed R42 to Universal evidence adapter
-        if: github.event_name == 'pull_request' && (github.head_ref == 'architecture/r42-universal-evidence-bridge-20261213' || github.head_ref == 'architecture/r42-learning-evidence-disclosure-resolver-20261213')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'architecture/r42-universal-evidence-bridge-20261213' || github.head_ref == 'architecture/r42-learning-evidence-disclosure-resolver-20261213' || github.head_ref == 'architecture/r42-tenant-assigned-evidence-read-20261213')
         run: node scripts/test-r42-universal-evidence-adapter.mjs
       - name: Validate English reading and vocabulary domain pack
         run: node scripts/test-english-domain-pack.mjs
@@ -159,6 +162,11 @@ jobs:
           disclosure_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_universal_evidence_disclosure_resolver_preview.sql' -print -quit)"
           test -n "$disclosure_migration_file"
           cat supabase/r42/universal_evidence_disclosure_resolver.sql > "$disclosure_migration_file"
+          sleep 1
+          supabase migration new r42_tenant_assigned_evidence_read_preview
+          tenant_read_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_tenant_assigned_evidence_read_preview.sql' -print -quit)"
+          test -n "$tenant_read_migration_file"
+          cat supabase/r42/tenant_assigned_evidence_read.sql > "$tenant_read_migration_file"
           sleep 1
           supabase migration new r42_security_definer_rpc_fixtures
           fixtures_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_fixtures.sql' -print -quit)"
@@ -246,7 +254,7 @@ jobs:
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
           # so the mock provider can receive the CI-only provider bearer token without a Supabase JWT.
           nohup supabase functions serve --no-verify-jwt --env-file supabase/functions/.env > /tmp/r42-edge-functions.log 2>&1 &
-          for slug in learning-record-consent agent agent-tutor-preview tenant-authority learning-evidence-disclosure; do
+          for slug in learning-record-consent agent agent-tutor-preview tenant-authority learning-evidence-disclosure tenant-learning-evidence; do
             ready=false
             for attempt in $(seq 1 90); do
               code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
