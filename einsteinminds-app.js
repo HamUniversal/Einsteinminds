@@ -2161,7 +2161,8 @@ async function emR42LoadTenantDisclosure(rawTenantRef) {
     const statusResponse = statusResult.value;
     const disclosure = statusResponse && statusResponse.disclosure && typeof statusResponse.disclosure === "object"
       ? statusResponse.disclosure : null;
-    if (!disclosure || !["none", "granted", "withdrawn"].includes(String(disclosure.decision || "none"))) {
+    if (!disclosure || disclosure.ok !== true
+      || !["none", "granted", "withdrawn"].includes(String(disclosure.decision || "none"))) {
       throw new Error("Institution disclosure status failed validation.");
     }
     const decision = String(disclosure.decision || "none");
@@ -2182,7 +2183,7 @@ async function emR42LoadTenantDisclosure(rawTenantRef) {
     const noticeResponse = noticeResult.value;
     const notice = noticeResponse && noticeResponse.notice && typeof noticeResponse.notice === "object"
       ? noticeResponse.notice : null;
-    if (!notice || notice.tenantRef !== tenantRef
+    if (!notice || notice.ok !== true || notice.tenantRef !== tenantRef
       || notice.purposeId !== "institutional-learning-evidence-disclosure"
       || !EM_R42_TENANT_REF_PATTERN.test(String(notice.sourcePolicyRef || ""))
       || !EM_R42_SEMVER_PATTERN.test(String(notice.policyVersion || ""))
