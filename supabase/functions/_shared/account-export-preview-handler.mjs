@@ -5,8 +5,14 @@ import {
 } from "./account-export-postgres-source-map.mjs";
 
 const STAGING_PROJECT_REF = "ndbqwonnbxhrcgzhnulb";
-const MAX_BODY_LENGTH = 2048;
+const MAX_BODY_LENGTH = 480000;
+const MAX_DEVICE_WORKSPACE_LENGTH = 430000;
+const MAX_DEVICE_PREFERENCES_LENGTH = 24000;
 const MAX_SUBMISSION_SCOPE = 5000;
+const DEVICE_PREFERENCE_KEYS = new Set([
+  "lang", "theme", "tsize", "sbMin", "uiDefaultsVersion", "sound",
+  "notificationsEnabled", "notificationSound", "tsMig", "guestSaved",
+]);
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -76,6 +82,79 @@ function isLocalSupabase(url) {
   } catch {
     return false;
   }
+}
+
+function validateDeviceSnapshotBody(body) {
+  if (!isRecord(body)) throw new Error("invalid_request_body");
+  const bodyKeys = Object.keys(body);
+  if (bodyKeys.length === 0) return null;
+  if (bodyKeys.length !== 1 || bodyKeys[0] !== "deviceSnapshot" || !isRecord(body.deviceSnapshot)) {
+    throw new Error("unsupported_request_fields");
+  }
+
+  const snapshot = body.deviceSnapshot;
+  const allowedSnapshotKeys = new Set(["workspaceState", "preferences", "revision"]);
+  if (Object.keys(snapshot).some(key => !allowedSnapshotKeys.has(key))) {
+    throw new Error("unsupported_device_snapshot_fields");
+  }
+  if (!isRecord(snapshot.workspaceState) || !isRecord(snapshot.preferences)) {
+    throw new Error("invalid_device_snapshot");
+  }
+
+  let workspaceText, preferencesText;
+  try {
+    workspaceText = JSON.stringify(snapshot.workspaceState);
+    preferencesText = JSON.stringify(snapshot.preferences);
+  } catch {
+    throw new Error("invalid_device_snapshot");
+  }
+  if (workspaceText.length > MAX_DEVICE_WORKSPACE_LENGTH
+    || preferencesText.length > MAX_DEVICE_PREFERENCES_LENGTH) {
+    throw new Error("device_snapshot_too_large");
+  }
+  if (Object.keys(snapshot.preferences).some(key => !DEVICE_PREFERENCE_KEYS.has(key))) {
+    throw new Error("unsupported_device_preference");
+  }
+  for (const key of ["lang", "theme", "tsize"]) {
+    if (snapshot.preferences[key] !== undefined
+      && (typeof snapshot.preferences[key] !== "string" || snapshot.preferences[key].length > 24)) {
+      throw new Error("invalid_device_preference");
+    }
+  }
+  for (const key of ["sbMin", "sound", "notificationsEnabled", "notificationSound", "tsMig"]) {
+    if (snapshot.preferences[key] !== undefined && typeof snapshot.preferences[key] !== "boolean") {
+      throw new Error("invalid_device_preference");
+    }
+  }
+  if (snapshot.preferences.uiDefaultsVersion !== undefined
+    && (!Number.isFinite(snapshot.preferences.uiDefaultsVersion) || snapshot.preferences.uiDefaultsVersion < 0)) {
+    throw new Error("invalid_device_preference");
+  }
+  if (snapshot.preferences.guestSaved !== undefined
+    && (!Array.isArray(snapshot.preferences.guestSaved) || snapshot.preferences.guestSaved.length > 500)) {
+    throw new Error("invalid_guest_saved_state");
+  }
+  if (snapshot.revision !== undefined
+    && (typeof snapshot.revision !== "string" || snapshot.revision.length > 128)) {
+    throw new Error("invalid_device_revision");
+  }
+
+  // Clone and remove duplicated identity/control fields. The account owner is
+  // attached later from Auth.getUser(), never accepted from request input.
+  const workspaceState = JSON.parse(workspaceText);
+  workspaceState.accounts = {};
+  if (isRecord(workspaceState.user)) {
+    delete workspaceState.user.email;
+    delete workspaceState.user.userId;
+    delete workspaceState.user.isAdmin;
+  }
+  if (isRecord(workspaceState.provider)) delete workspaceState.provider.key;
+
+  return {
+    workspaceState,
+    preferences: JSON.parse(preferencesText),
+    revision: snapshot.revision || null,
+  };
 }
 
 function createPostgresSourceGateway(adminClient) {
@@ -235,8 +314,14 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
         return reply({ error: "Invalid request." }, 400, origin);
       }
     }
-    if (!isRecord(body) || Object.keys(body).length !== 0) {
-      return reply({ error: "The preview accepts no client-supplied account identity or source selectors." }, 400, origin);
+    let deviceSnapshot;
+    try {
+      deviceSnapshot = validateDeviceSnapshotBody(body);
+    } catch (error) {
+      return reply({
+        error: "The preview accepts only an optional current-device workspace/preferences snapshot; account identity and source selectors are server-derived.",
+        code: error?.message || "invalid_device_snapshot",
+      }, 400, origin);
     }
 
     let verifiedUser;
@@ -263,6 +348,20 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
       const adminClient = createAdminClient(url, serviceRoleKey);
       const generatedAt = now().toISOString();
       const sourceGateway = createPostgresSourceGateway(adminClient);
+      const parentManagedAccount = accountType === "parent_managed_learner";
+      const deviceGateway = deviceSnapshot ? {
+        async readCurrentDeviceState({ ownerSubject }) {
+          return {
+            ownerSubject,
+            kind: parentManagedAccount ? "parent_managed" : "standard",
+            ...(parentManagedAccount
+              ? { parentLocalState: deviceSnapshot.workspaceState }
+              : { currentWorkspaceState: deviceSnapshot.workspaceState }),
+            ordinaryPreferences: deviceSnapshot.preferences,
+            revision: deviceSnapshot.revision,
+          };
+        },
+      } : undefined;
       const result = await buildAccountExportFromGateways({
         authGateway: {
           async getVerifiedUser() {
@@ -270,6 +369,7 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
           },
         },
         sourceGateway,
+        ...(deviceGateway ? { deviceGateway } : {}),
         request: {
           exportRequestId: randomUUID(),
           generatedAt,
@@ -281,24 +381,31 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
         throw new Error("database_snapshot_receipt_missing");
       }
 
-      // Server sources now share one PostgreSQL STABLE-function statement
-      // snapshot. Browser-local and unsaved in-memory state is still not handed
-      // off, so this preview must never issue a complete archive receipt.
-      const deviceDisclosure = "Current-device state and unsaved in-memory changes are not supplied or reconciled. The server snapshot alone is not a complete account archive.";
+      // Server sources share one PostgreSQL STABLE-function statement snapshot.
+      // Device data is self-supplied by this authenticated browser, not
+      // cryptographically attested and never trusted as account identity.
+      const deviceDisclosure = deviceSnapshot
+        ? "A current-device workspace/preferences snapshot was supplied under the verified Auth session, but its provenance is not cryptographically attested and user-authored content is not independently verified. Cloud and device versions are preserved separately without last-write-wins."
+        : "Current-device state and unsaved in-memory changes were not supplied. The server snapshot alone is not a complete account archive.";
       result.archive.manifest.status = "incomplete";
       result.archive.manifest.disclosures = [
         ...new Set([...(result.archive.manifest.disclosures || []), deviceDisclosure]),
       ];
       result.executionReceipt.snapshotConsistency = snapshotMetadata.consistency;
       result.executionReceipt.snapshotCapturedAt = snapshotMetadata.capturedAt;
-      result.executionReceipt.deviceSnapshotHandoff = "not_supplied";
+      result.executionReceipt.deviceSnapshotHandoff = deviceSnapshot
+        ? "client_supplied_under_verified_auth_session"
+        : "not_supplied";
+      result.executionReceipt.deviceSnapshotAttestation = "not_cryptographically_attested";
 
       return reply({
         preview: true,
         deployable: false,
         archive: result.archive,
         executionReceipt: result.executionReceipt,
-        notice: "Preview only. Server-side sources share one database statement snapshot, but current-device and unsaved in-memory state are not supplied. The archive remains incomplete. No data was written or deleted.",
+        notice: deviceSnapshot
+          ? "Preview only. Server-side sources share one database statement snapshot and a current-device snapshot was supplied by the authenticated browser. Device provenance is not independently attested, so the archive remains incomplete. No data was written or deleted."
+          : "Preview only. Server-side sources share one database statement snapshot, but current-device and unsaved in-memory state were not supplied. The archive remains incomplete. No data was written or deleted.",
       }, 200, origin);
     } catch {
       return reply({ error: "The preview could not be generated." }, 500, origin);
