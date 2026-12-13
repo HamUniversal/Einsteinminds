@@ -158,6 +158,7 @@ function completeInput(overrides = {}) {
       sourcePolicyRef: "r42-institution-disclosure-v1",
       purposeId: "institutional-learning-evidence-disclosure",
       policyVersion: "1.0.0",
+      noticeSha256: "d".repeat(64),
       reviewRef: "purpose-policy-review-001",
       approvedAt: "2026-12-13T10:00:00.000Z",
       effectiveFrom: "2026-12-13T10:00:00.000Z"
@@ -181,6 +182,7 @@ assert.equal(validateLearningEvidenceEvent(ready.event).valid, true);
 assert.equal(ready.event.eventType, "observation");
 assert.equal(ready.event.purposeScope.decisionRef, "44444444-4444-4444-8444-444444444444");
 assert.equal(ready.event.purposeScope.policyRef, "r42-institution-disclosure-v1");
+assert.equal(ready.event.purposeScope.policyVersion, "1.0.0");
 assert.equal(ready.event.provenance.policyRef, "tutor-policy-r52-adaptive-cadence");
 assert.equal(ready.event.tenantRef, "tenant-pseudonym-001");
 assert.deepEqual(ready.event.competencyRefs, [{
@@ -219,6 +221,16 @@ const missingDisclosure = completeInput();
 missingDisclosure.tenantDisclosure = null;
 assert.equal(prepareR42UniversalEvidenceEvent(missingDisclosure).status, "held");
 assert.ok(prepareR42UniversalEvidenceEvent(missingDisclosure).reasonCodes.includes("tenant_disclosure_decision_missing"));
+
+const changedPolicyVersion = completeInput();
+changedPolicyVersion.purposePolicyMapping.policyVersion = "2.0.0";
+assert.equal(prepareR42UniversalEvidenceEvent(changedPolicyVersion).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(changedPolicyVersion).reasonCodes.includes("purpose_policy_mapping_unapproved_or_mismatched"));
+
+const changedPolicyNoticeHash = completeInput();
+changedPolicyNoticeHash.purposePolicyMapping.noticeSha256 = "e".repeat(64);
+assert.equal(prepareR42UniversalEvidenceEvent(changedPolicyNoticeHash).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(changedPolicyNoticeHash).reasonCodes.includes("purpose_policy_mapping_unapproved_or_mismatched"));
 
 const noAuthority = prepareR42UniversalEvidenceEvent(completeInput({ tenantAuthority: null }));
 assert.equal(noAuthority.status, "held");
