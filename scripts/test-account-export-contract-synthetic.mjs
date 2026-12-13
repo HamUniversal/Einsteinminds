@@ -165,16 +165,16 @@ const failedContribution = await buildAccountExportArchive(failedContributionInp
 assert.equal(failedContribution.manifest.status, "incomplete", "Partial contribution-source reads must not be marked complete.");
 assert.equal(failedContribution.manifest.perSourceStatus.find(item => item.sourceId === "resource_contribution_submission").status, "failed");
 
-assert.throws(
-  () => buildAccountExportArchive({
+await assert.rejects(
+  buildAccountExportArchive({
     ...makeInput(),
     authContext: { verified: false, subject: fixture.authenticatedContext.subject },
   }),
   /verified server-side Auth context/,
   "Unverified identity context must be rejected."
 );
-assert.throws(
-  () => buildAccountExportArchive({
+await assert.rejects(
+  buildAccountExportArchive({
     ...makeInput(),
     request: {
       exportRequestId: fixture.request.exportRequestId,
