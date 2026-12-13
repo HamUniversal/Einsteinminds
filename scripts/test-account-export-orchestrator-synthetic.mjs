@@ -181,7 +181,8 @@ const result = await buildAccountExportFromGateways({
   request,
 });
 
-assert.equal(result.archive.manifest.status, "complete");
+assert.equal(result.archive.manifest.status, "incomplete",
+  "Complete database reads cannot override the unverified nested workspace schema.");
 assert.equal(result.archive.manifest.accountScope.subjectRef, owner);
 assert.equal(result.executionReceipt.identitySource, "server_verified_auth_gateway");
 assert.equal(result.executionReceipt.completenessScope, "application_controlled_account_data");
@@ -190,8 +191,13 @@ assert.equal(await verifyAccountExportArchive(result.archive), true);
 assert.equal(result.archive.payload.authIdentity.subject, owner);
 assert.equal(
   result.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
-  "completed",
-  "Server-controlled account type must require and include the parent-managed device snapshot."
+  "unverified",
+  "A present parent-managed device snapshot remains unverified until its nested schema is validated."
+);
+assert.equal(
+  result.archive.manifest.perSourceStatus.find(item => item.sourceId === "cloud_workspace").status,
+  "unverified",
+  "Cloud workspace JSON must not be treated as complete without a versioned nested allowlist."
 );
 assert.equal(result.archive.payload.askUsage.length, 2, "All pages must be collected before a source is complete.");
 assert.equal(result.archive.payload.resourceContributions.submissions.length, 1);
@@ -318,7 +324,8 @@ const standard = await buildAccountExportFromGateways({
   deviceGateway: standardGateways.deviceGateway,
   request,
 });
-assert.equal(standard.archive.manifest.status, "complete");
+assert.equal(standard.archive.manifest.status, "incomplete",
+  "A complete standard-account read cannot bypass the nested workspace schema gate.");
 assert.equal(
   standard.archive.payload.workspace.device.currentWorkspaceState.notes[0].body,
   "current standard workspace"
@@ -326,6 +333,11 @@ assert.equal(
 assert.equal(
   standard.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
   "not_applicable"
+);
+assert.equal(
+  standard.archive.manifest.perSourceStatus.find(item => item.sourceId === "ordinary_device_preferences").status,
+  "unverified",
+  "A present current-device workspace still needs versioned nested-field validation."
 );
 assert.equal(
   standard.executionReceipt.sourceReads.find(item => item.sourceId === "parent_managed_device_state").status,
@@ -382,7 +394,8 @@ const unknownAccountType = await buildAccountExportFromGateways({
   deviceGateway: unknownAccountTypeGateways.deviceGateway,
   request,
 });
-assert.equal(unknownAccountType.archive.manifest.status, "complete");
+assert.equal(unknownAccountType.archive.manifest.status, "incomplete",
+  "Unknown non-parent roles remain owner-scoped but cannot bypass workspace schema verification.");
 assert.equal(unknownAccountType.archive.manifest.accountScope.subjectRef, owner);
 assert.equal(
   unknownAccountType.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
