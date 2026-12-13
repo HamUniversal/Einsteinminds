@@ -96,7 +96,7 @@ function runSql(sql, vars = {}) {
     const escaped = String(value).replaceAll("'", "''");
     statement = statement.replaceAll(":'" + key + "'", "'" + escaped + "'");
   }
-  assert.ok(!/:[A-Za-z_][A-Za-z0-9_]*/.test(statement), "Unresolved SQL fixture variable.");
+  assert.ok(!/(?<!:):[A-Za-z_][A-Za-z0-9_]*/.test(statement), "Unresolved SQL fixture variable.");
   const args = [
     databaseUrl, "--no-psqlrc", "--set=ON_ERROR_STOP=1",
     "-A", "-t", "--command", statement,
