@@ -247,6 +247,16 @@ assert.equal(displayedNotice.data.notice.noticeText, localDisclosureNoticeText);
 assert.equal(displayedNotice.data.notice.noticeSha256, localDisclosureNoticeHash);
 assert.equal(displayedNotice.data.notice.policyVersion, "1.0.0");
 
+const tamperedNoticeGrant = await invoke("learning-evidence-disclosure", learner, {
+  action: "grant",
+  tenant_ref: tenantRef,
+  policy_ref: displayedNotice.data.notice.sourcePolicyRef,
+  policy_version: displayedNotice.data.notice.policyVersion,
+  notice_sha256: "e".repeat(64),
+}, randomUUID());
+assertHttp(tamperedNoticeGrant, 409, "Disclosure must reject a notice hash that does not match the approved text");
+assert.equal(tamperedNoticeGrant.data.code, "DISCLOSURE_NOTICE_MISMATCH");
+
 const disclosureGrant = await invoke("learning-evidence-disclosure", learner, {
   action: "grant",
   tenant_ref: tenantRef,
@@ -395,6 +405,7 @@ assert.equal(status.data.disclosure.decision, "withdrawn");
 
 console.log("PASS JWT-authenticated institution-specific disclosure lifecycle");
 console.log("PASS exact tenant learner-scope capability and current collection consent");
+console.log("PASS disclosure grant rejects tampered notice hash");
 console.log("PASS exact Tutor R52 policy version, reference and execution provenance");
 console.log("PASS reviewed pack/crosswalk/purpose map resolve to a validated Universal event");
 console.log("PASS no raw learner ID, private thread ID or concept text in canonical projection");
