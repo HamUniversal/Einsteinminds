@@ -266,8 +266,10 @@ function staticSourceStatus(sourceId) {
       "Managed authentication and security credentials are deliberately excluded.");
   }
   if (scope === "staging_only") {
-    return sourceStatus(sourceId, scope, "not_applicable", 0,
-      "This source was staging-only in the observed baseline and is not represented as production account data.");
+    const disclosure = sourceId === "learning_evidence_and_consent"
+      ? "R42 evidence, assessment and consent sources were present only in the observed staging catalog, absent from the production application catalog, and gated off in the production frontend. They are not represented as current production account data; reassess after an approved production migration and rollout."
+      : "This source was staging-only in the observed baseline and is not represented as production account data.";
+    return sourceStatus(sourceId, scope, "not_applicable", 0, disclosure);
   }
   if (scope === "shared_nonpersonal") {
     return sourceStatus(sourceId, scope, "not_applicable", 0,
