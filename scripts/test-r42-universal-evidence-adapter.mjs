@@ -95,6 +95,7 @@ function completeInput(overrides = {}) {
   const pack = releasedPack();
   return {
     sourceEvent: structuredClone(sourceEvent),
+    projectionEventId: "55555555-5555-4555-8555-555555555555",
     consentDecision: {
       id: sourceEvent.consent_event_id,
       user_id: sourceEvent.user_id,
@@ -110,6 +111,7 @@ function completeInput(overrides = {}) {
       userId: sourceEvent.user_id,
       status: "active",
       purpose: "universal-learning-evidence",
+      tenantRef: "tenant-pseudonym-001",
       learnerRef: "learner-pseudonym-001",
       mappingRef: "identity-map-001",
       keyVersion: "key-version-1"
@@ -120,8 +122,22 @@ function completeInput(overrides = {}) {
       decision: "allowed",
       current: true,
       tenantRef: "tenant-pseudonym-001",
-      decisionRef: "authority-decision-001",
+      decisionRef: "44444444-4444-4444-8444-444444444444",
       authorityRef: "tenant-role-grant-001"
+    },
+    tenantDisclosure: {
+      id: "44444444-4444-4444-8444-444444444444",
+      user_id: sourceEvent.user_id,
+      tenant_ref: "tenant-pseudonym-001",
+      actor_user_id: sourceEvent.user_id,
+      actor_type: "self",
+      decision: "granted",
+      purpose: "institutional-learning-evidence-disclosure",
+      policy_ref: "r42-institution-disclosure-v1",
+      policy_version: "1.0.0",
+      notice_sha256: "d".repeat(64),
+      created_at: "2026-12-13T17:30:00.000Z",
+      isLatest: true
     },
     domainPack: pack,
     competencyMapping: {
@@ -141,9 +157,11 @@ function completeInput(overrides = {}) {
     },
     purposePolicyMapping: {
       status: "approved",
-      sourcePolicyRef: "r42-learning-record-v1",
-      purposeId: "longitudinal-learning-evidence",
+      sourcePolicyRef: "r42-institution-disclosure-v1",
+      tenantRef: "tenant-pseudonym-001",
+      purposeId: "institutional-learning-evidence-disclosure",
       policyVersion: "1.0.0",
+      noticeSha256: "d".repeat(64),
       reviewRef: "purpose-policy-review-001",
       approvedAt: "2026-12-13T10:00:00.000Z",
       effectiveFrom: "2026-12-13T10:00:00.000Z"
@@ -151,8 +169,8 @@ function completeInput(overrides = {}) {
     tutorProvenance: {
       verified: true,
       source: "tutor",
-      policyVersion: "3.0.0",
-      policyRef: "ask-einstein-tutor-policy",
+      policyVersion: "52.0.0",
+      policyRef: "tutor-policy-r52-adaptive-cadence",
       executionRef: "tutor-execution-trace-001"
     },
     ...overrides
@@ -161,13 +179,16 @@ function completeInput(overrides = {}) {
 
 const ready = prepareR42UniversalEvidenceEvent(completeInput());
 assert.equal(ready.status, "ready");
-assert.equal(ready.adapterVersion, "0.1.0");
+assert.equal(ready.adapterVersion, "0.3.0");
 assert.equal(ready.event.schemaVersion, "1.1.0");
+assert.equal(ready.event.eventId, "55555555-5555-4555-8555-555555555555");
+assert.notEqual(ready.event.eventId, sourceEvent.id);
 assert.equal(validateLearningEvidenceEvent(ready.event).valid, true);
 assert.equal(ready.event.eventType, "observation");
-assert.equal(ready.event.purposeScope.decisionRef, sourceEvent.consent_event_id);
-assert.equal(ready.event.purposeScope.policyRef, "r42-learning-record-v1");
-assert.equal(ready.event.provenance.policyRef, "ask-einstein-tutor-policy");
+assert.equal(ready.event.purposeScope.decisionRef, "44444444-4444-4444-8444-444444444444");
+assert.equal(ready.event.purposeScope.policyRef, "r42-institution-disclosure-v1");
+assert.equal(ready.event.purposeScope.policyVersion, "1.0.0");
+assert.equal(ready.event.provenance.policyRef, "tutor-policy-r52-adaptive-cadence");
 assert.equal(ready.event.tenantRef, "tenant-pseudonym-001");
 assert.deepEqual(ready.event.competencyRefs, [{
   framework: "em-internal",
@@ -178,6 +199,7 @@ assert.deepEqual(ready.event.competencyRefs, [{
 const serialized = JSON.stringify(ready.event);
 for (const forbidden of [
   sourceEvent.user_id,
+  sourceEvent.id,
   sourceEvent.thread_id,
   sourceEvent.attempt_key,
   sourceEvent.assessment_key,
@@ -186,6 +208,49 @@ for (const forbidden of [
 ]) {
   assert.equal(serialized.includes(forbidden), false, "Canonical event must not expose " + forbidden);
 }
+
+const withdrawnDisclosure = completeInput();
+withdrawnDisclosure.tenantDisclosure.decision = "withdrawn";
+assert.equal(prepareR42UniversalEvidenceEvent(withdrawnDisclosure).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(withdrawnDisclosure).reasonCodes.includes("tenant_disclosure_not_current_same_subject_or_prior"));
+
+const disclosureAfterEvent = completeInput();
+disclosureAfterEvent.tenantDisclosure.created_at = "2026-12-13T18:30:00.000Z";
+assert.equal(prepareR42UniversalEvidenceEvent(disclosureAfterEvent).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(disclosureAfterEvent).reasonCodes.includes("tenant_disclosure_not_current_same_subject_or_prior"));
+
+const disclosureForAnotherTenant = completeInput();
+disclosureForAnotherTenant.tenantDisclosure.tenant_ref = "tenant-another-school";
+assert.equal(prepareR42UniversalEvidenceEvent(disclosureForAnotherTenant).status, "held");
+
+const identityForWrongTenant = completeInput();
+identityForWrongTenant.identityMapping.tenantRef = "tenant-another-school";
+assert.equal(prepareR42UniversalEvidenceEvent(identityForWrongTenant).status, "held");
+
+const missingProjectionId = completeInput();
+missingProjectionId.projectionEventId = null;
+assert.equal(prepareR42UniversalEvidenceEvent(missingProjectionId).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(missingProjectionId).reasonCodes.includes("tenant_scoped_projection_event_id_missing_or_invalid"));
+
+const missingDisclosure = completeInput();
+missingDisclosure.tenantDisclosure = null;
+assert.equal(prepareR42UniversalEvidenceEvent(missingDisclosure).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(missingDisclosure).reasonCodes.includes("tenant_disclosure_decision_missing"));
+
+const purposePolicyForWrongTenant = completeInput();
+purposePolicyForWrongTenant.purposePolicyMapping.tenantRef = "tenant-another-school";
+assert.equal(prepareR42UniversalEvidenceEvent(purposePolicyForWrongTenant).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(purposePolicyForWrongTenant).reasonCodes.includes("purpose_policy_mapping_unapproved_or_mismatched"));
+
+const changedPolicyVersion = completeInput();
+changedPolicyVersion.purposePolicyMapping.policyVersion = "2.0.0";
+assert.equal(prepareR42UniversalEvidenceEvent(changedPolicyVersion).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(changedPolicyVersion).reasonCodes.includes("purpose_policy_mapping_unapproved_or_mismatched"));
+
+const changedPolicyNoticeHash = completeInput();
+changedPolicyNoticeHash.purposePolicyMapping.noticeSha256 = "e".repeat(64);
+assert.equal(prepareR42UniversalEvidenceEvent(changedPolicyNoticeHash).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(changedPolicyNoticeHash).reasonCodes.includes("purpose_policy_mapping_unapproved_or_mismatched"));
 
 const noAuthority = prepareR42UniversalEvidenceEvent(completeInput({ tenantAuthority: null }));
 assert.equal(noAuthority.status, "held");
