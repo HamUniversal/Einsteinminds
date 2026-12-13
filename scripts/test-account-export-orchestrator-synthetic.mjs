@@ -1,0 +1,339 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  ACCOUNT_EXPORT_MAX_PAGES_PER_COLLECTION,
+  ACCOUNT_EXPORT_PAGE_SIZE,
+  buildAccountExportFromGateways,
+} from "../supabase/functions/_shared/account-export-orchestrator.mjs";
+import { verifyAccountExportArchive } from "../supabase/functions/_shared/account-export-core.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const fixture = JSON.parse(fs.readFileSync(path.join(root, "governance/account-export-synthetic-fixtures-v1.json"), "utf8"));
+assert.equal(fixture.syntheticOnly, true);
+assert.equal(ACCOUNT_EXPORT_PAGE_SIZE, 250);
+assert.equal(ACCOUNT_EXPORT_MAX_PAGES_PER_COLLECTION, 1000);
+
+const owner = fixture.authenticatedContext.subject;
+const foreignOwner = "synthetic-user-b";
+const request = {
+  exportRequestId: fixture.request.exportRequestId,
+  generatedAt: fixture.request.generatedAt,
+};
+
+function collectionRecords(sourceId, collection) {
+  const records = fixture.records;
+  const map = {
+    "profile:records": records.profiles,
+    "cloud_workspace:records": records.workspaces,
+    "ask_usage:records": [
+      ...records.askUsage,
+      { userId: owner, day: "2026-12-11", count: 2 },
+    ],
+    "entitlements:records": records.entitlements,
+    "paypal_subscription_metadata:records": records.subscriptions,
+    "institutional_access_request:records": records.institutionalRequests,
+    "provider_directory_submission:records": records.providerSubmissions,
+    "resource_contribution_submission:submissions": records.contributionSubmissions,
+    "resource_contribution_submission:items": records.contributionItems,
+    "resource_contribution_submission:audit": records.contributionAudit,
+  };
+  return map[sourceId + ":" + collection] || [];
+}
+
+function makeGateways({
+  mode = "normal",
+  deviceMode = "normal",
+  accountType = "parent_managed_learner",
+  subject = owner,
+} = {}) {
+  const calls = [];
+  let authCalls = 0;
+
+  const authGateway = {
+    async getVerifiedUser() {
+      authCalls += 1;
+      if (mode === "auth-error") throw new Error("synthetic Auth failure");
+      return {
+        id: subject,
+        email: "learner-a@example.invalid",
+        identities: [{ provider: "email" }],
+        app_metadata: { account_type: accountType, providers: ["ignore-this-source"] },
+        user_metadata: { id: foreignOwner, subject: foreignOwner },
+      };
+    },
+  };
+
+  const sourceGateway = {
+    async readPage(query) {
+      calls.push({
+        ...query,
+        relatedSubmissionIds: query.relatedSubmissionIds ? [...query.relatedSubmissionIds] : undefined,
+      });
+      assert.equal(query.ownerSubject, subject, "Every owner filter must derive from verified Auth.");
+      assert.equal(query.pageSize, ACCOUNT_EXPORT_PAGE_SIZE, "Page size is fixed by the orchestration contract.");
+
+      if (mode === "fail-after-first-page" && query.sourceId === "ask_usage" && query.cursor === "1") {
+        throw new Error("synthetic second-page outage");
+      }
+      if (mode === "contribution-audit-error"
+        && query.sourceId === "resource_contribution_submission"
+        && query.collection === "audit") {
+        throw new Error("synthetic audit read failure");
+      }
+      if (mode === "foreign-row" && query.sourceId === "profile") {
+        return { records: [fixture.records.profiles.find(row => row.userId === foreignOwner)], nextCursor: null };
+      }
+      if (mode === "empty-page-with-cursor" && query.sourceId === "ask_usage") {
+        return { records: [], nextCursor: "unexpected" };
+      }
+
+      let rows = collectionRecords(query.sourceId, query.collection)
+        .filter(row => row[query.ownerField] === query.ownerSubject);
+      if (query.relatedSubmissionIds) {
+        rows = rows.filter(row => query.relatedSubmissionIds.includes(row.submissionId));
+      }
+
+      if (mode === "repeat-cursor" && query.sourceId === "ask_usage") {
+        const selected = rows[query.cursor === null ? 0 : 1];
+        return {
+          records: selected ? [selected] : [],
+          nextCursor: "repeat",
+        };
+      }
+
+      const start = query.cursor === null ? 0 : Number(query.cursor);
+      const pageRecords = rows.slice(start, start + 1);
+      const end = start + pageRecords.length;
+      return {
+        records: pageRecords,
+        nextCursor: end < rows.length ? String(end) : null,
+      };
+    },
+  };
+
+  let deviceGateway;
+  if (deviceMode !== "missing") {
+    deviceGateway = {
+      async readCurrentDeviceState() {
+        if (deviceMode === "error") throw new Error("synthetic device read error");
+        if (deviceMode === "wrong-owner") {
+          return {
+            ...fixture.deviceSnapshots.availableParentManaged,
+            ownerSubject: foreignOwner,
+          };
+        }
+        if (accountType !== "parent_managed_learner") {
+          return {
+            ownerSubject: subject,
+            kind: "standard",
+            ordinaryPreferences: { theme: "dark", textSize: "M" },
+          };
+        }
+        return structuredClone(fixture.deviceSnapshots.availableParentManaged);
+      },
+    };
+  }
+
+  return {
+    authGateway,
+    sourceGateway,
+    deviceGateway,
+    calls,
+    get authCalls() { return authCalls; },
+  };
+}
+
+const requestGateways = makeGateways();
+const result = await buildAccountExportFromGateways({
+  authGateway: requestGateways.authGateway,
+  sourceGateway: requestGateways.sourceGateway,
+  deviceGateway: requestGateways.deviceGateway,
+  request,
+});
+
+assert.equal(result.archive.manifest.status, "complete");
+assert.equal(result.archive.manifest.accountScope.subjectRef, owner);
+assert.equal(result.executionReceipt.identitySource, "server_verified_auth_gateway");
+assert.equal(result.executionReceipt.completenessScope, "application_controlled_account_data");
+assert.equal(result.executionReceipt.deviceSnapshotAttestation, "not_cryptographically_attested");
+assert.equal(await verifyAccountExportArchive(result.archive), true);
+assert.equal(result.archive.payload.authIdentity.subject, owner);
+assert.equal(result.archive.payload.authIdentity.accountType, "parent_managed_learner");
+assert.equal(result.archive.payload.askUsage.length, 2, "All pages must be collected before a source is complete.");
+assert.equal(result.archive.payload.resourceContributions.submissions.length, 1);
+assert.equal(result.archive.payload.resourceContributions.items.length, 1);
+assert.equal(result.archive.payload.resourceContributions.audit.length, 1);
+assert.equal(JSON.stringify(result.archive.payload).includes("Private note B"), false);
+assert.equal(JSON.stringify(result.archive.payload).includes("Private biography B"), false);
+assert.equal(JSON.stringify(result.archive.payload).includes("Private resource B"), false);
+assert.equal(JSON.stringify(result.archive.payload).includes("Private contribution item B"), false);
+assert.equal(JSON.stringify(result.archive.payload).includes("Third Party Reviewer"), false);
+
+const askUsageReads = result.executionReceipt.sourceReads.filter(item => item.sourceId === "ask_usage");
+assert.equal(askUsageReads.length, 1);
+assert.equal(askUsageReads[0].status, "completed");
+assert.equal(askUsageReads[0].pagesRead, 2);
+assert.equal(askUsageReads[0].itemCount, 2);
+assert.ok(requestGateways.calls.every(call => call.ownerSubject === owner));
+assert.ok(requestGateways.calls.every(call => call.ownerField === "userId" || call.ownerField === "ownerId" || call.ownerField === "contributorId"));
+assert.ok(requestGateways.calls.every(call => call.cursor === null || typeof call.cursor === "string"));
+
+const contributionItemQuery = requestGateways.calls.find(
+  call => call.sourceId === "resource_contribution_submission" && call.collection === "items"
+);
+const contributionAuditQuery = requestGateways.calls.find(
+  call => call.sourceId === "resource_contribution_submission" && call.collection === "audit"
+);
+assert.deepEqual(contributionItemQuery.relatedSubmissionIds, ["synthetic-contribution-a"]);
+assert.deepEqual(contributionAuditQuery.relatedSubmissionIds, ["synthetic-contribution-a"]);
+
+const partialGateways = makeGateways({ mode: "fail-after-first-page" });
+const partial = await buildAccountExportFromGateways({
+  authGateway: partialGateways.authGateway,
+  sourceGateway: partialGateways.sourceGateway,
+  deviceGateway: partialGateways.deviceGateway,
+  request,
+});
+assert.equal(partial.archive.manifest.status, "incomplete");
+assert.equal(partial.archive.manifest.perSourceStatus.find(item => item.sourceId === "ask_usage").status, "failed");
+assert.deepEqual(partial.archive.payload.askUsage, [], "Partial pages must be discarded rather than exported as complete.");
+const partialReceipt = partial.executionReceipt.sourceReads.find(item => item.sourceId === "ask_usage");
+assert.equal(partialReceipt.status, "failed");
+assert.equal(partialReceipt.pagesRead, 1);
+assert.equal(partialReceipt.itemCount, 0);
+assert.equal(partialReceipt.partialDataDiscarded, true);
+assert.equal(partialReceipt.errorCode, "adapter_error");
+
+const foreignGateways = makeGateways({ mode: "foreign-row" });
+const foreign = await buildAccountExportFromGateways({
+  authGateway: foreignGateways.authGateway,
+  sourceGateway: foreignGateways.sourceGateway,
+  deviceGateway: foreignGateways.deviceGateway,
+  request,
+});
+assert.equal(foreign.archive.manifest.status, "incomplete");
+assert.equal(foreign.archive.manifest.perSourceStatus.find(item => item.sourceId === "profile").status, "failed");
+assert.deepEqual(foreign.archive.payload.profile, [], "A cross-owner response must fail closed.");
+
+const cursorGateways = makeGateways({ mode: "repeat-cursor" });
+const cursorFailure = await buildAccountExportFromGateways({
+  authGateway: cursorGateways.authGateway,
+  sourceGateway: cursorGateways.sourceGateway,
+  deviceGateway: cursorGateways.deviceGateway,
+  request,
+});
+assert.equal(cursorFailure.archive.manifest.perSourceStatus.find(item => item.sourceId === "ask_usage").status, "failed");
+assert.equal(cursorFailure.executionReceipt.sourceReads.find(item => item.sourceId === "ask_usage").errorCode, "repeated_cursor");
+
+const emptyPageGateways = makeGateways({ mode: "empty-page-with-cursor" });
+const emptyPage = await buildAccountExportFromGateways({
+  authGateway: emptyPageGateways.authGateway,
+  sourceGateway: emptyPageGateways.sourceGateway,
+  deviceGateway: emptyPageGateways.deviceGateway,
+  request,
+});
+assert.equal(emptyPage.archive.manifest.perSourceStatus.find(item => item.sourceId === "ask_usage").status, "failed");
+assert.equal(emptyPage.executionReceipt.sourceReads.find(item => item.sourceId === "ask_usage").errorCode, "empty_page_with_cursor");
+
+const contributionFailureGateways = makeGateways({ mode: "contribution-audit-error" });
+const contributionFailure = await buildAccountExportFromGateways({
+  authGateway: contributionFailureGateways.authGateway,
+  sourceGateway: contributionFailureGateways.sourceGateway,
+  deviceGateway: contributionFailureGateways.deviceGateway,
+  request,
+});
+assert.equal(
+  contributionFailure.archive.manifest.perSourceStatus.find(item => item.sourceId === "resource_contribution_submission").status,
+  "failed"
+);
+assert.deepEqual(
+  contributionFailure.archive.payload.resourceContributions,
+  { submissions: [], items: [], audit: [] },
+  "A partial multi-table contribution read must not leak into the archive."
+);
+
+const deviceMissingGateways = makeGateways({ deviceMode: "missing" });
+const deviceMissing = await buildAccountExportFromGateways({
+  authGateway: deviceMissingGateways.authGateway,
+  sourceGateway: deviceMissingGateways.sourceGateway,
+  request,
+});
+assert.equal(deviceMissing.archive.manifest.status, "incomplete");
+assert.equal(deviceMissing.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "pending");
+
+const wrongDeviceGateways = makeGateways({ deviceMode: "wrong-owner" });
+const wrongDevice = await buildAccountExportFromGateways({
+  authGateway: wrongDeviceGateways.authGateway,
+  sourceGateway: wrongDeviceGateways.sourceGateway,
+  deviceGateway: wrongDeviceGateways.deviceGateway,
+  request,
+});
+assert.equal(wrongDevice.archive.manifest.status, "incomplete");
+assert.equal(wrongDevice.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "pending");
+
+const standardGateways = makeGateways({ accountType: "standard" });
+const standard = await buildAccountExportFromGateways({
+  authGateway: standardGateways.authGateway,
+  sourceGateway: standardGateways.sourceGateway,
+  deviceGateway: standardGateways.deviceGateway,
+  request,
+});
+assert.equal(standard.archive.manifest.status, "complete");
+assert.equal(
+  standard.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
+  "not_applicable"
+);
+assert.equal(
+  standard.executionReceipt.sourceReads.find(item => item.sourceId === "parent_managed_device_state").status,
+  "not_applicable"
+);
+
+const authFailureGateways = makeGateways({ mode: "auth-error" });
+await assert.rejects(
+  buildAccountExportFromGateways({
+    authGateway: authFailureGateways.authGateway,
+    sourceGateway: authFailureGateways.sourceGateway,
+    deviceGateway: authFailureGateways.deviceGateway,
+    request,
+  }),
+  /Server-side Auth verification failed/
+);
+assert.equal(authFailureGateways.calls.length, 0, "No source query may run before verified Auth succeeds.");
+
+const unverifiedUserGateways = makeGateways({ subject: "" });
+await assert.rejects(
+  buildAccountExportFromGateways({
+    authGateway: unverifiedUserGateways.authGateway,
+    sourceGateway: unverifiedUserGateways.sourceGateway,
+    deviceGateway: unverifiedUserGateways.deviceGateway,
+    request,
+  }),
+  /did not return a verified user/
+);
+assert.equal(unverifiedUserGateways.calls.length, 0);
+
+const maliciousRequestGateways = makeGateways();
+await assert.rejects(
+  buildAccountExportFromGateways({
+    authGateway: maliciousRequestGateways.authGateway,
+    sourceGateway: maliciousRequestGateways.sourceGateway,
+    request: { ...request, requestedAccountSubject: foreignOwner },
+  }),
+  /Account identity is never request-supplied/
+);
+assert.equal(maliciousRequestGateways.authCalls, 0, "Invalid request metadata must be rejected before Auth or source access.");
+
+await assert.rejects(
+  buildAccountExportFromGateways({
+    authGateway: requestGateways.authGateway,
+    sourceGateway: requestGateways.sourceGateway,
+    deviceGateway: requestGateways.deviceGateway,
+    request,
+    subject: foreignOwner,
+  }),
+  /Unsupported orchestration input/
+);
+
+console.log("Account export orchestration passed synthetic contracts: verified Auth identity authority, exact owner filters, paginated reads, contribution submission linkage, cross-owner rejection, cursor/empty-page rejection, partial-read discard receipts, device-state gating and pre-query Auth/request validation.");
