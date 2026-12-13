@@ -645,7 +645,11 @@ begin
     );
   end if;
 
-  if v_has_latest and v_latest.decision = 'granted' then
+  if v_has_latest
+    and v_latest.decision = 'granted'
+    and v_latest.source_policy_ref = p_policy_ref
+    and v_latest.policy_version = p_policy_version
+    and v_latest.notice_sha256 = p_notice_sha256 then
     return jsonb_build_object(
       'ok', true,
       'decision_ref', v_latest.event_id,
