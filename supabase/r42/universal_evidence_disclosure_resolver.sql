@@ -208,7 +208,10 @@ create table if not exists private.learning_evidence_purpose_policy_mappings (
   notice_sha256 text not null
     check (notice_sha256 ~ '^[0-9a-f]{64}$'),
   notice_text text not null
-    check (char_length(btrim(notice_text)) between 1 and 20000),
+    check (
+      char_length(notice_text) between 1 and 20000
+      and char_length(btrim(notice_text)) between 1 and 20000
+    ),
   status text not null default 'pending_review'
     check (status in ('pending_review','approved','withdrawn')),
   review_ref text
