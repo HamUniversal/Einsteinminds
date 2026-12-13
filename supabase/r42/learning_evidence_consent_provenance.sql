@@ -1,7 +1,9 @@
 -- Immutable R42 evidence-to-consent linkage.
--- Safe for isolated staging only. Existing evidence rows are never assigned
--- a guessed consent reference; a non-empty legacy table fails closed and
--- requires separately reviewed, evidence-backed reconciliation.
+-- Staging migration uses only the append-only consent ledger for historical
+-- backfill. Every legacy event must have exactly one prior same-user decision
+-- and that decision must be a valid self-grant for this evidence purpose.
+-- Ambiguous, cross-user, withdrawn, future-dated or otherwise invalid history
+-- is rejected; never infer provenance from the mutable assessment session.
 
 do $migration$
 begin
@@ -16,15 +18,6 @@ begin
       add column consent_event_id uuid;
   end if;
 
-  if exists (
-    select 1
-    from public.learning_evidence_events
-    where consent_event_id is null
-  ) then
-    raise exception
-      'R42 evidence consent migration blocked: existing rows need reviewed immutable consent provenance; no automatic backfill is permitted';
-  end if;
-
   if not exists (
     select 1
     from pg_constraint
@@ -33,6 +26,83 @@ begin
   ) then
     alter table public.learning_record_consent_events
       add constraint learning_record_consent_id_user_unique unique (id, user_id);
+  end if;
+
+  -- Validate any pre-populated links before attempting a backfill.
+  if exists (
+    select 1
+    from public.learning_evidence_events e
+    left join public.learning_record_consent_events c
+      on c.id = e.consent_event_id
+     and c.user_id = e.user_id
+    where e.consent_event_id is not null
+      and (
+        c.id is null
+        or c.decision <> 'granted'
+        or c.purpose <> 'longitudinal_learning_evidence'
+        or c.actor_type <> 'self'
+        or c.consent_policy_version <> 'r42-learning-record-v1'
+        or c.eligibility_policy_version <> 'r42-eligibility-v1'
+        or c.notice_sha256 !~ '^[a-f0-9]{64}$'
+        or c.eligibility_reference_id is null
+        or c.created_at > e.created_at
+      )
+  ) then
+    raise exception
+      'R42 evidence consent migration blocked: a pre-populated link is not a valid same-learner prior consent grant';
+  end if;
+
+  -- Do not infer from the mutable one-row-per-thread assessment session.
+  -- An unlinked event is backfillable only when exactly one consent-ledger
+  -- decision existed for that learner before the event was created.
+  if exists (
+    select 1
+    from public.learning_evidence_events e
+    where e.consent_event_id is null
+      and (
+        (select count(*)
+         from public.learning_record_consent_events c
+         where c.user_id = e.user_id
+           and c.created_at <= e.created_at) <> 1
+        or not exists (
+          select 1
+          from public.learning_record_consent_events c
+          where c.user_id = e.user_id
+            and c.created_at <= e.created_at
+            and c.decision = 'granted'
+            and c.purpose = 'longitudinal_learning_evidence'
+            and c.actor_type = 'self'
+            and c.consent_policy_version = 'r42-learning-record-v1'
+            and c.eligibility_policy_version = 'r42-eligibility-v1'
+            and c.notice_sha256 ~ '^[a-f0-9]{64}$'
+            and c.eligibility_reference_id is not null
+        )
+      )
+  ) then
+    raise exception
+      'R42 evidence consent migration blocked: each legacy event must have exactly one prior same-user qualifying grant; review ambiguous history manually';
+  end if;
+
+  update public.learning_evidence_events e
+  set consent_event_id = c.id
+  from public.learning_record_consent_events c
+  where e.consent_event_id is null
+    and c.user_id = e.user_id
+    and c.created_at <= e.created_at
+    and c.decision = 'granted'
+    and c.purpose = 'longitudinal_learning_evidence'
+    and c.actor_type = 'self'
+    and c.consent_policy_version = 'r42-learning-record-v1'
+    and c.eligibility_policy_version = 'r42-eligibility-v1'
+    and c.notice_sha256 ~ '^[a-f0-9]{64}$'
+    and c.eligibility_reference_id is not null;
+
+  if exists (
+    select 1 from public.learning_evidence_events
+    where consent_event_id is null
+  ) then
+    raise exception
+      'R42 evidence consent migration blocked: one or more evidence rows remain without an immutable consent reference';
   end if;
 
   if not exists (
