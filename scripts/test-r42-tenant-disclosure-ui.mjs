@@ -32,6 +32,9 @@ for (const fragment of [
   'if (!checkbox.checked || !emR42Consent.enabled) return',
   'grant.disabled = !emR42Consent.enabled',
   'emR42DisclosureRequestSeq++',
+  'if (emR42DisclosureWriteInProgress) throw new Error("An institution sharing decision is already being processed.")',
+  'emR42DisclosureWriteInProgress = true;',
+  'emR42DisclosureWriteInProgress = false;',
   'state.route !== "settings" || state.settingsTab !== "data"',
   'if (emR42Disclosure.decision === "granted")',
   'emR42AppendTenantWithdrawControl(result)'
