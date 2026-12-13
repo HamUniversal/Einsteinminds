@@ -2,16 +2,62 @@
 -- Run with psql -v ON_ERROR_STOP=1.
 \ir ../supabase/r42/learning_evidence_events.sql
 
--- Seed two evidence rows and a grant followed by a withdrawal as the server role.
+-- Seed consent first so every evidence event references the exact grant.
+-- Explicit fixture IDs make the provenance assertions deterministic.
 set role service_role;
+insert into public.learning_record_consent_events (
+  id, user_id, actor_user_id, actor_type, decision, purpose,
+  consent_policy_version, notice_sha256, eligibility_policy_version,
+  eligibility_reference_id, idempotency_key, schema_version
+) values
+  (
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '11111111-1111-4111-8111-111111111111',
+    '11111111-1111-4111-8111-111111111111',
+    'self','granted','longitudinal_learning_evidence',
+    'r42-learning-record-v1',repeat('a',64),'r42-eligibility-v1',
+    '33333333-3333-4333-8333-333333333333',
+    '44444444-4444-4444-8444-444444444444',1
+  ),
+  (
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    '22222222-2222-4222-8222-222222222222',
+    '22222222-2222-4222-8222-222222222222',
+    'self','granted','longitudinal_learning_evidence',
+    'r42-learning-record-v1',repeat('c',64),'r42-eligibility-v1',
+    '33333333-3333-4333-8333-333333333333',
+    'dddddddd-dddd-4ddd-8ddd-dddddddddddd',1
+  );
+
+-- Evidence must point to the exact consent grant belonging to the same user.
 insert into public.learning_evidence_events (
-  user_id, thread_id, subject_area, concept_key, concept, event_type,
+  user_id, consent_event_id, thread_id, subject_area, concept_key, concept, event_type,
   outcome, independence, independence_basis, support_level, assessment_key, attempt_key, source
 ) values
-  ('11111111-1111-4111-8111-111111111111','thread-user-1','mathematics','mathematics:addition','Addition',
+  ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','thread-user-1','mathematics','mathematics:addition','Addition',
    'check_assessed','correct','independent','tutor_model_assessment','none','assessment-one','attempt-one','tutor_check'),
-  ('22222222-2222-4222-8222-222222222222','thread-user-2','mathematics','mathematics:subtraction','Subtraction',
+  ('22222222-2222-4222-8222-222222222222','cccccccc-cccc-4ccc-8ccc-cccccccccccc','thread-user-2','mathematics','mathematics:subtraction','Subtraction',
    'check_assessed','incorrect','unknown','unknown','unknown','assessment-two','attempt-two','tutor_check');
+
+-- A learner cannot attach another learner's valid consent event to their evidence.
+do $owner$
+begin
+  begin
+    insert into public.learning_evidence_events (
+      user_id,consent_event_id,thread_id,subject_area,concept_key,concept,event_type,
+      outcome,independence,independence_basis,support_level,assessment_key,attempt_key,source
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      'cross-user-consent','mathematics','mathematics:cross-user','Cross-user consent',
+      'check_assessed','correct','unknown','unknown','unknown',
+      'cross-user-assessment','cross-user-attempt','tutor_check'
+    );
+    raise exception 'Cross-user consent linkage unexpectedly succeeded';
+  exception when foreign_key_violation then
+    null;
+  end;
+end $owner$;
 
 -- The database must reject a purported independent classification without
 -- the explicit tutor-model-assessment provenance.
@@ -19,10 +65,12 @@ do $basis$
 begin
   begin
     insert into public.learning_evidence_events (
-      user_id,thread_id,subject_area,concept_key,concept,event_type,
+      user_id,consent_event_id,thread_id,subject_area,concept_key,concept,event_type,
       outcome,independence,independence_basis,support_level,assessment_key,attempt_key,source
     ) values (
-      '11111111-1111-4111-8111-111111111111','invalid-basis','mathematics',
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'invalid-basis','mathematics',
       'mathematics:invalid-basis','Invalid basis','check_assessed','correct',
       'independent','unknown','none','invalid-basis-assessment','invalid-basis-attempt','tutor_check'
     );
@@ -32,24 +80,15 @@ begin
   end;
 end $basis$;
 
-
+-- Append a later withdrawal only after the historical evidence has been
+-- linked to the sole earlier grant. The backfilled event provenance remains
+-- immutable and does not move to this later decision.
 insert into public.learning_record_consent_events (
-  user_id, actor_user_id, actor_type, decision, purpose,
+  id, user_id, actor_user_id, actor_type, decision, purpose,
   consent_policy_version, notice_sha256, eligibility_policy_version,
   eligibility_reference_id, idempotency_key, schema_version
 ) values (
-  '11111111-1111-4111-8111-111111111111',
-  '11111111-1111-4111-8111-111111111111',
-  'self','granted','longitudinal_learning_evidence',
-  'r42-learning-record-v1',repeat('a',64),'r42-eligibility-v1',
-  '33333333-3333-4333-8333-333333333333',
-  '44444444-4444-4444-8444-444444444444',1
-);
-insert into public.learning_record_consent_events (
-  user_id, actor_user_id, actor_type, decision, purpose,
-  consent_policy_version, notice_sha256, eligibility_policy_version,
-  eligibility_reference_id, idempotency_key, schema_version
-) values (
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   '11111111-1111-4111-8111-111111111111',
   '11111111-1111-4111-8111-111111111111',
   'self','withdrawn','longitudinal_learning_evidence',
@@ -57,6 +96,55 @@ insert into public.learning_record_consent_events (
   '33333333-3333-4333-8333-333333333333',
   '55555555-5555-4555-8555-555555555555',1
 );
+
+-- Simulate a legacy deployment: the event table existed before the new
+-- immutable reference field. DDL is run as the database owner; application
+-- writes above and below remain constrained to service_role.
+reset role;
+alter table public.learning_evidence_events
+  drop constraint learning_evidence_events_consent_event_user_fkey;
+alter table public.learning_evidence_events
+  alter column consent_event_id drop not null;
+update public.learning_evidence_events set consent_event_id = null;
+
+\ir ../supabase/r42/learning_evidence_consent_provenance.sql
+
+do $backfill$
+begin
+  if (select count(*) from public.learning_evidence_events
+      where consent_event_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 1 then
+    raise exception 'Legacy user-one evidence was not linked to the unique prior self-grant';
+  end if;
+  if (select count(*) from public.learning_evidence_events
+      where consent_event_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc') <> 1 then
+    raise exception 'Legacy user-two evidence was not linked to the unique prior self-grant';
+  end if;
+  if exists (
+    select 1
+    from public.learning_evidence_events event
+    left join public.learning_record_consent_events consent
+      on consent.id = event.consent_event_id
+     and consent.user_id = event.user_id
+    where consent.id is null or consent.created_at > event.created_at
+  ) then
+    raise exception 'Backfilled evidence must reference the same learner''s prior consent event';
+  end if;
+  if not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'complete_learning_assessment'
+      and p.prosrc like '%v_session.consent_event_id%'
+      and p.prosrc like '%v_existing_event.consent_event_id%'
+  ) then
+    raise exception 'Deployed Agent completion RPC is not consent-provenance aware';
+  end if;
+end
+$backfill$;
+
+-- Resume the server role for all subsequent application-level fixtures.
+set role service_role;
 insert into public.learning_assessment_sessions (
   user_id, thread_id, assessment_id, consent_event_id, subject_area, concept_key,
   concept, question_sha256, assessment_key, context_key, support_seen, status
@@ -680,6 +768,16 @@ begin
     raise exception 'Supported outcome must not be recorded as independent';
   end if;
   if not exists (
+    select 1
+    from public.learning_evidence_events event
+    join public.learning_assessment_sessions session
+      on session.user_id = event.user_id and session.thread_id = event.thread_id
+    where event.id = v_event_id
+      and event.consent_event_id = session.consent_event_id
+  ) then
+    raise exception 'Evidence must retain the exact consent event issued with the assessment';
+  end if;
+  if not exists (
     select 1 from public.learning_assessment_sessions
     where thread_id = 'thread-provenance-test' and status = 'completed'
       and request_lock_token is null and request_lock_expires_at is null
@@ -716,6 +814,16 @@ begin
     where id = v_event_id and independence = 'independent' and independence_basis = 'server_assessment_lifecycle' and support_level = 'none'
   ) then
     raise exception 'No-support outcome must be recorded with the verified session state';
+  end if;
+  if not exists (
+    select 1
+    from public.learning_evidence_events event
+    join public.learning_assessment_sessions session
+      on session.user_id = event.user_id and session.thread_id = event.thread_id
+    where event.id = v_event_id
+      and event.consent_event_id = session.consent_event_id
+  ) then
+    raise exception 'Independent evidence must keep the exact consent event used by its assessment';
   end if;
 
   select count(*) into duplicate_count
