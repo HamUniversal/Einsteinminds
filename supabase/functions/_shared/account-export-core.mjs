@@ -314,6 +314,9 @@ export async function buildAccountExportArchive(input = {}) {
     if (workspaceStatus === "completed" && workspaceLength > workspaceLimit) {
       workspaceStatus = "failed";
       workspaceDisclosure = "Cloud workspace exceeds the client sync size limit; a complete receipt is blocked.";
+    } else if (workspaceStatus === "completed") {
+      workspaceStatus = "unverified";
+      workspaceDisclosure = "Cloud workspace JSON is sanitized for known sensitive keys, but its nested fields are not validated against a versioned allowlist.";
     }
     cloudWorkspace = { revision: row.revision ?? null, state: sanitize(row.state ?? null) };
   }
@@ -400,7 +403,10 @@ export async function buildAccountExportArchive(input = {}) {
       parentLocalState: sanitize(deviceSnapshot.parentLocalState),
     };
     payload.workspace.reconciliation = "cloud_and_current_device_snapshots_preserved_without_last_write_wins";
-    deviceStatus = sourceStatus("parent_managed_device_state", "conditional_device", "completed", 1);
+    deviceStatus = sourceStatus(
+      "parent_managed_device_state", "conditional_device", "unverified", 1,
+      "Parent-managed device workspace is present, but its nested fields are not validated against a versioned allowlist."
+    );
   } else {
     deviceStatus = sourceStatus("parent_managed_device_state", "conditional_device", "pending", 0,
       "Parent-managed device state was not contributed by the authenticated account device.");
@@ -425,16 +431,17 @@ export async function buildAccountExportArchive(input = {}) {
     payload.workspace.reconciliation = "cloud_and_current_device_snapshots_preserved_without_last_write_wins";
   }
   const deviceWorkspacePresent = parentManaged
-    ? deviceStatus.status === "completed"
+    ? isRecord(deviceSnapshot?.parentLocalState)
     : currentWorkspaceState !== null;
   if (preferencesRead.ok && preferences.length === 1 && deviceWorkspacePresent) {
     statuses.set("ordinary_device_preferences", sourceStatus(
-      "ordinary_device_preferences", "conditional_device", "completed", 1
+      "ordinary_device_preferences", "conditional_device", "unverified", 1,
+      "Current-device workspace and preference data are present, but nested fields are not validated against a versioned allowlist."
     ));
   } else {
     statuses.set("ordinary_device_preferences", sourceStatus(
       "ordinary_device_preferences", "conditional_device", "unverified", 0,
-      "Current-device workspace and preference snapshot were not both supplied."
+      "Current-device workspace and preference snapshot were not both supplied or verified."
     ));
   }
 
