@@ -2247,6 +2247,7 @@ async function emR42ChangeTenantDisclosure(action) {
       }
     : { action: "withdraw", tenant_ref: tenantRef };
   emR42DisclosureWriteInProgress = true;
+  emR42RenderTenantDisclosureSettings();
   try {
     await emR42Invoke("learning-evidence-disclosure", body, crypto.randomUUID());
     await emR42LoadTenantDisclosure(tenantRef);
@@ -2255,6 +2256,7 @@ async function emR42ChangeTenantDisclosure(action) {
     }
   } finally {
     emR42DisclosureWriteInProgress = false;
+    emR42RenderTenantDisclosureSettings();
   }
 }
 
@@ -2284,6 +2286,7 @@ function emR42AppendTenantWithdrawControl(parent) {
       ]
     });
   }, "btn-soft");
+  withdraw.disabled = emR42DisclosureWriteInProgress;
   parent.appendChild(withdraw);
 }
 
@@ -2312,6 +2315,7 @@ function emR42RenderTenantDisclosureSettings() {
   input.id = "r42InstitutionRef";
   input.type = "text";
   input.maxLength = 160;
+  input.disabled = emR42Disclosure.loading || emR42DisclosureWriteInProgress;
   input.autocomplete = "off";
   input.autocapitalize = "off";
   input.spellcheck = false;
@@ -2323,7 +2327,7 @@ function emR42RenderTenantDisclosureSettings() {
     void emR42LoadTenantDisclosure(input.value);
   }, "btn-soft");
   check.type = "button";
-  check.disabled = emR42Disclosure.loading;
+  check.disabled = emR42Disclosure.loading || emR42DisclosureWriteInProgress;
   row.append(input, check);
   form.append(label, row);
   form.addEventListener("submit", event => {
@@ -2348,6 +2352,8 @@ function emR42RenderTenantDisclosureSettings() {
 
   const result = el("div");
   result.id = "r42DisclosureResult";
+  result.setAttribute("aria-live", "polite");
+  result.setAttribute("aria-atomic", "true");
   result.style.marginTop = ".85rem";
   if (emR42Disclosure.loading) {
     result.textContent = t("r42.loading");
@@ -2426,9 +2432,9 @@ function emR42RenderTenantDisclosureSettings() {
           emR42RenderTenantDisclosureSettings();
         }
       }, "btn-accent");
-      grant.disabled = !emR42Consent.enabled;
+      grant.disabled = !emR42Consent.enabled || emR42DisclosureWriteInProgress;
       checkbox.addEventListener("change", () => {
-        grant.disabled = !checkbox.checked || !emR42Consent.enabled;
+        grant.disabled = !checkbox.checked || !emR42Consent.enabled || emR42DisclosureWriteInProgress;
       });
       result.appendChild(grant);
     }
