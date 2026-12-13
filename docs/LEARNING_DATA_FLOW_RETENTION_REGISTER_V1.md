@@ -27,7 +27,7 @@ Do not add disability, health, biometric, precise location, family or other sens
 
 ## 3. Current flow register
 
-The machine-readable register tracks eleven flows. Their important distinctions are:
+The machine-readable register tracks twelve flows. Their important distinctions are:
 
 | Flow | Verified state | Boundary / issue |
 |---|---|---|
@@ -38,6 +38,7 @@ The machine-readable register tracks eleven flows. Their important distinctions 
 | Institutional access requests | Production current | Request/contact workflow only; not a verified tenant or roster |
 | R42 evidence and assessment sessions | Staging only | No production collection; current rows have user ownership and no tenant reference |
 | R42 consent and eligibility ledgers | Staging only | Current path is self-only; no guardian authority flow |
+| R42 tenant authority foundation | Staging only | Six private server-only tables; empty and not connected to a provisioning or request-authorization service |
 | Domain-pack schemas/manifests | Source only | Not published as production curriculum or learner evidence |
 | Institutional interoperability adapters | Not implemented | LTI, OneRoster, CASE, Caliper and credential exchange are future gates |
 | Workspace export and backup | Production current | Existing owner flows are not a complete platform/learner-record export |
@@ -45,7 +46,7 @@ The machine-readable register tracks eleven flows. Their important distinctions 
 
 ### R42 production boundary
 
-The root production frontend continues to set `EM_R42_LEARNING_RECORDS_ENABLED = false`. The R42 evidence, assessment, consent and eligibility work described here is staging/source scope, not production learner-record collection. Do not enable it or present it as a production capability through this architecture change.
+The root production frontend continues to set `EM_R42_LEARNING_RECORDS_ENABLED = false`. The R42 evidence, assessment, consent and eligibility work described here is staging/source scope, not production learner-record collection. Do not enable it or present it as a production capability through this architecture change. The institutional tenant-authority tables are also isolated-staging only, remain empty, and are not wired into the production application.
 
 ## 4. Retention schedule: no invented durations
 

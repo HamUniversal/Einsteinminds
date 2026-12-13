@@ -84,7 +84,8 @@
             "source_artifact",
             "institutional_interoperability",
             "export_backup",
-            "security_telemetry"
+            "security_telemetry",
+            "institutional_authority"
           ]
         },
         "source": {
@@ -138,7 +139,8 @@
             "staging_user_scoped",
             "future_tenant_scoped",
             "not_applicable",
-            "not_verified"
+            "not_verified",
+            "staging_system_scoped"
           ]
         },
         "thirdPartyProcessing": {

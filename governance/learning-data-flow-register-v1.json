@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "registryVersion": "1.0.0",
+  "registryVersion": "1.1.0",
   "asOf": "2026-12-13",
   "inventoryStatus": "partial",
   "flows": [
@@ -453,6 +453,55 @@
       "knownGaps": [
         "Complete a field-by-field log inventory; confirm whether prompts, responses, direct identifiers, tokens or tenant IDs can enter any sink.",
         "Confirm log retention, backup replication, staff access, incident hold and deletion behavior before any institutional pilot."
+      ]
+    },
+    {
+      "flowId": "r42-staging-tenant-authority",
+      "state": "staging_only",
+      "dataCategory": "institutional_authority",
+      "source": "Isolated R42 staging database; no learner-facing provisioning endpoint is connected",
+      "destination": "Einsteinminds-R42-Staging private schema: opaque principal references, tenant registry, hierarchy links, role grants, learner relationships and authority-event journal",
+      "purpose": "Prepare server-only institutional identity and scoped authority registries for separately reviewed future provisioning and authorization services.",
+      "dataSubjects": [
+        "account_holder",
+        "institution_admin",
+        "learner",
+        "guardian"
+      ],
+      "dataClasses": [
+        "Opaque platform principal references",
+        "Institution type, jurisdiction and verification metadata",
+        "Explicit expiring role grants and capability scopes",
+        "Organisation hierarchy links",
+        "Verified guardian/legal/support relationship metadata",
+        "Minimal authority-event metadata"
+      ],
+      "authorizationBoundary": "RLS enabled on each private table; no anon/authenticated table privileges; service-role access only. No real tenant or relationship records are seeded, and no application route or provisioning service is connected.",
+      "tenantBoundary": "staging_system_scoped",
+      "thirdPartyProcessing": "supabase_service",
+      "retention": {
+        "status": "not_approved",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention/deletion schedule exists for institutional authority records; obtain owner, privacy and jurisdiction review before provisioning real records."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_verified",
+        "derivedData": "not_assessed",
+        "objectStorage": "not_assessed",
+        "caches": "not_assessed",
+        "exports": "not_assessed",
+        "operationalLogs": "not_assessed",
+        "backups": "not_assessed",
+        "processors": "not_assessed"
+      },
+      "knownGaps": [
+        "Staging registry tables are empty; no real tenant, membership, relationship or authority record has been provisioned.",
+        "No tenant-provisioning API, identity-provider integration, roster connector or request-time tenant authorization path is implemented.",
+        "The append-only event journal is not yet wired to a transactional authority-event writer, so it is not complete audit coverage.",
+        "Retention, deletion, backup expiry and jurisdictional requirements have not been approved.",
+        "Guardian relationships do not confer learner-record access or consent; parent-managed child records remain disabled."
       ]
     }
   ]

@@ -137,7 +137,7 @@ assert.ok(!("capabilities" in relationshipFixture) && !("consent" in relationshi
 assert.ok(relationshipFixture.principalRef!==relationshipFixture.learnerRef);
 
 assert.equal(register.schemaVersion,"1.0.0");
-assert.equal(register.registryVersion,"1.0.0");
+assert.equal(register.registryVersion,"1.1.0");
 assert.equal(register.inventoryStatus,"partial");
 assert.ok(register.flows.length>=10);
 const states=new Set(["production_current","staging_only","source_only","not_implemented"]);
@@ -170,6 +170,13 @@ const byFlow=new Map(register.flows.map(x=>[x.flowId,x]));
 assert.equal(byFlow.get("r42-staging-learning-evidence").state,"staging_only");
 assert.ok(byFlow.get("r42-staging-learning-evidence").knownGaps.some(x=>x.includes("no tenant reference")));
 assert.ok(byFlow.get("r42-staging-consent-eligibility").state==="staging_only");
+const tenantAuthorityFlow=byFlow.get("r42-staging-tenant-authority");
+assert.ok(tenantAuthorityFlow,"The staging tenant-authority data flow must be registered.");
+assert.equal(tenantAuthorityFlow.state,"staging_only");
+assert.equal(tenantAuthorityFlow.dataCategory,"institutional_authority");
+assert.equal(tenantAuthorityFlow.tenantBoundary,"staging_system_scoped");
+assert.equal(tenantAuthorityFlow.retention.status,"not_approved");
+assert.ok(tenantAuthorityFlow.knownGaps.some(x=>x.includes("not yet wired")));
 assert.equal(byFlow.get("institutional-interoperability-adapters").state,"not_implemented");
 assert.equal(byFlow.get("source-only-domain-packs-and-contracts").state,"source_only");
 assert.ok(byFlow.get("tutor-request-provider-processing").knownGaps.some(x=>x.includes("retention")));
