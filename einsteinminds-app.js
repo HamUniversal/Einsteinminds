@@ -1836,6 +1836,11 @@ let emR42Consent = {
 let emR42Summary = null, emR42Review = null;
 let emR42ConsentPromise = null, emR42SummaryPromise = null, emR42ReviewPromise = null;
 let emR42SummaryAt = 0, emR42ReviewAt = 0, emR42MasteryToggleBound = false;
+let emR42DisclosureRequestSeq = 0;
+let emR42Disclosure = {
+  tenantRef: "", notice: null, decision: "none",
+  loading: false, unavailable: false
+};
 
 function emR42ResetLocalState() {
   emR42Consent = {
@@ -1847,6 +1852,10 @@ function emR42ResetLocalState() {
   emR42SummaryAt = 0; emR42ReviewAt = 0;
   const block = $("#askR42EvidenceBlock"); if (block) block.remove();
   const slot = $("#r42ConsentSettingsPanel"); if (slot) slot.replaceChildren();
+  emR42DisclosureRequestSeq++;
+  emR42Disclosure = { tenantRef: "", notice: null, decision: "none", loading: false, unavailable: false };
+  const disclosureSlot = $("#r42DisclosureSettingsPanel");
+  if (disclosureSlot) disclosureSlot.replaceChildren();
 }
 function emR42IsSupervised() {
   return !!(state.user && (
@@ -1884,6 +1893,7 @@ async function emR42Invoke(functionName, body, idempotencyKey) {
 }
 function emR42RefreshVisiblePanels() {
   emR42RenderConsentSettings();
+  emR42RenderTenantDisclosureSettings();
   if (state.route === "ask") {
     paintAskMastery();
     const panel = $("#askMasteryPanel");
@@ -2114,6 +2124,248 @@ function emR42RenderConsentSettings() {
   }
   host.appendChild(p);
 }
+const EM_R42_TENANT_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$/;
+const EM_R42_SEMVER_PATTERN = /^\\d+\\.\\d+\\.\\d+$/;
+const EM_R42_SHA256_PATTERN = /^[a-f0-9]{64}$/;
+
+async function emR42LoadTenantDisclosure(rawTenantRef) {
+  if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised()) return;
+  const tenantRef = String(rawTenantRef || "").trim();
+  if (!EM_R42_TENANT_REF_PATTERN.test(tenantRef)) {
+    emR42Disclosure = { tenantRef, notice: null, decision: "none", loading: false, unavailable: true };
+    emR42RenderTenantDisclosureSettings();
+    return;
+  }
+  const requestId = ++emR42DisclosureRequestSeq;
+  const userId = String(state.user.userId || "");
+  emR42Disclosure = { tenantRef, notice: null, decision: "none", loading: true, unavailable: false };
+  emR42RenderTenantDisclosureSettings();
+  try {
+    const [noticeResponse, statusResponse] = await Promise.all([
+      emR42Invoke("learning-evidence-disclosure", { action: "notice", tenant_ref: tenantRef }),
+      emR42Invoke("learning-evidence-disclosure", { action: "status", tenant_ref: tenantRef })
+    ]);
+    if (requestId !== emR42DisclosureRequestSeq || !isSigned()
+      || !state.user || String(state.user.userId || "") !== userId
+      || emR42IsSupervised()) return;
+
+    const notice = noticeResponse && noticeResponse.notice && typeof noticeResponse.notice === "object"
+      ? noticeResponse.notice : null;
+    const disclosure = statusResponse && statusResponse.disclosure && typeof statusResponse.disclosure === "object"
+      ? statusResponse.disclosure : null;
+    if (!notice || notice.tenantRef !== tenantRef
+      || notice.purposeId !== "institutional-learning-evidence-disclosure"
+      || !EM_R42_TENANT_REF_PATTERN.test(String(notice.sourcePolicyRef || ""))
+      || !EM_R42_SEMVER_PATTERN.test(String(notice.policyVersion || ""))
+      || !EM_R42_SHA256_PATTERN.test(String(notice.noticeSha256 || ""))
+      || typeof notice.noticeText !== "string" || notice.noticeText.length < 1 || notice.noticeText.length > 20000
+      || !disclosure || !["none", "granted", "withdrawn"].includes(String(disclosure.decision || "none"))) {
+      throw new Error("Institution disclosure response failed validation.");
+    }
+    emR42Disclosure = {
+      tenantRef,
+      notice: {
+        tenantRef,
+        purposeId: notice.purposeId,
+        sourcePolicyRef: notice.sourcePolicyRef,
+        policyVersion: notice.policyVersion,
+        noticeSha256: notice.noticeSha256,
+        noticeText: notice.noticeText
+      },
+      decision: String(disclosure.decision || "none"),
+      loading: false,
+      unavailable: false
+    };
+  } catch (_) {
+    if (requestId !== emR42DisclosureRequestSeq || !isSigned()
+      || !state.user || String(state.user.userId || "") !== userId) return;
+    emR42Disclosure = { tenantRef, notice: null, decision: "none", loading: false, unavailable: true };
+  }
+  emR42RenderTenantDisclosureSettings();
+}
+
+async function emR42ChangeTenantDisclosure(action) {
+  if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised()) {
+    throw new Error("Institutional sharing is not currently available.");
+  }
+  const current = emR42Disclosure;
+  if (!current || !EM_R42_TENANT_REF_PATTERN.test(String(current.tenantRef || ""))) {
+    throw new Error("A valid institution reference is required.");
+  }
+  if (action === "grant") {
+    if (!emR42Consent.enabled) throw new Error("Your optional learning record must be enabled first.");
+    if (!current.notice || current.decision === "granted") throw new Error("The current institution notice must be checked first.");
+  } else if (action === "withdraw") {
+    if (current.decision !== "granted") throw new Error("No active sharing decision is recorded for this institution.");
+  } else {
+    throw new Error("Unsupported institutional sharing action.");
+  }
+
+  const tenantRef = current.tenantRef;
+  const body = action === "grant"
+    ? {
+        action: "grant",
+        tenant_ref: tenantRef,
+        policy_ref: current.notice.sourcePolicyRef,
+        policy_version: current.notice.policyVersion,
+        notice_sha256: current.notice.noticeSha256
+      }
+    : { action: "withdraw", tenant_ref: tenantRef };
+  await emR42Invoke("learning-evidence-disclosure", body, crypto.randomUUID());
+  await emR42LoadTenantDisclosure(tenantRef);
+  if (emR42Disclosure.unavailable || emR42Disclosure.decision !== (action === "grant" ? "granted" : "withdrawn")) {
+    throw new Error("The institutional sharing status could not be confirmed.");
+  }
+}
+
+function emR42RenderTenantDisclosureSettings() {
+  const host = $("#r42DisclosureSettingsPanel");
+  if (!host) return;
+  host.replaceChildren();
+  if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised()) return;
+
+  const p = panel("r42.disclosureTitle", "r42.disclosureIntro");
+  const intro = el("p", "small muted");
+  intro.textContent = t("r42.disclosureIntro");
+  p.appendChild(intro);
+  const privacy = el("p", "small muted");
+  privacy.textContent = t("r42.disclosurePrivacy");
+  p.appendChild(privacy);
+
+  const form = document.createElement("form");
+  form.noValidate = true;
+  const label = el("label", "small");
+  label.textContent = t("r42.institutionRef");
+  label.htmlFor = "r42InstitutionRef";
+  const row = el("div", "flexrow");
+  row.style.alignItems = "stretch";
+  const input = el("input", "input");
+  input.id = "r42InstitutionRef";
+  input.type = "text";
+  input.maxLength = 160;
+  input.autocomplete = "off";
+  input.autocapitalize = "off";
+  input.spellcheck = false;
+  input.placeholder = t("r42.institutionPlaceholder");
+  input.value = emR42Disclosure.tenantRef || "";
+  input.setAttribute("aria-label", t("r42.institutionRef"));
+  input.style.flex = "1 1 16rem";
+  const check = pillBtn(emR42Disclosure.loading ? t("r42.loading") : t("r42.checkNotice"), () => {
+    void emR42LoadTenantDisclosure(input.value);
+  }, "btn-soft");
+  check.disabled = emR42Disclosure.loading;
+  row.append(input, check);
+  form.append(label, row);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!check.disabled) void emR42LoadTenantDisclosure(input.value);
+  });
+  input.addEventListener("input", () => {
+    const nextTenantRef = input.value.trim();
+    if (nextTenantRef !== emR42Disclosure.tenantRef) {
+      emR42DisclosureRequestSeq++;
+      emR42Disclosure = { tenantRef: nextTenantRef, notice: null, decision: "none", loading: false, unavailable: false };
+      const result = $("#r42DisclosureResult");
+      if (result) result.replaceChildren();
+    }
+  });
+  p.appendChild(form);
+
+  const result = el("div");
+  result.id = "r42DisclosureResult";
+  result.style.marginTop = ".85rem";
+  if (emR42Disclosure.loading) {
+    result.textContent = t("r42.loading");
+  } else if (emR42Disclosure.unavailable) {
+    result.textContent = EM_R42_TENANT_REF_PATTERN.test(String(emR42Disclosure.tenantRef || ""))
+      ? t("r42.loadError") : t("r42.invalidRef");
+  } else if (emR42Disclosure.notice) {
+    const noticeTitle = el("div", "micro eyebrow");
+    noticeTitle.textContent = t("r42.approvedNotice");
+    result.appendChild(noticeTitle);
+    const version = el("p", "small muted");
+    version.textContent = t("r42.policyVersion") + ": " + emR42Disclosure.notice.policyVersion;
+    result.appendChild(version);
+    const noticeBox = el("div", "notice");
+    const noticeText = el("div", "small");
+    noticeText.style.whiteSpace = "pre-wrap";
+    noticeText.textContent = emR42Disclosure.notice.noticeText;
+    noticeBox.appendChild(noticeText);
+    result.appendChild(noticeBox);
+
+    if (emR42Disclosure.decision === "granted") {
+      const active = el("p", "small");
+      active.textContent = t("r42.sharedStatus");
+      result.appendChild(active);
+      const withdraw = pillBtn(t("r42.withdrawInstitutionShare"), () => {
+        const body = el("div", "small muted");
+        body.textContent = t("r42.confirmWithdraw");
+        openModal({
+          title: t("r42.withdrawInstitutionShare"),
+          size: "slim",
+          body,
+          foot: [
+            { label: t("common.cancel"), cls: "btn-ghost", onClick: close => close() },
+            "spacer",
+            { label: t("r42.withdrawInstitutionShare"), cls: "btn-danger", onClick: async close => {
+              withdraw.disabled = true;
+              try {
+                await emR42ChangeTenantDisclosure("withdraw");
+                close();
+                toast(t("r42.withdrawSuccess"), "check");
+              } catch (_) {
+                toast(t("r42.actionError"), "info");
+              } finally {
+                emR42RenderTenantDisclosureSettings();
+              }
+            } }
+          ]
+        });
+      }, "btn-soft");
+      result.appendChild(withdraw);
+    } else {
+      const status = el("p", "small muted");
+      status.textContent = emR42Disclosure.decision === "withdrawn"
+        ? t("r42.withdrawnStatus") : t("r42.notSharedStatus");
+      result.appendChild(status);
+      if (!emR42Consent.enabled) {
+        const required = el("p", "small muted");
+        required.textContent = t("r42.collectionRequired");
+        result.appendChild(required);
+      }
+      const agreeRow = el("label", "setrow");
+      agreeRow.style.alignItems = "flex-start";
+      const checkbox = el("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = false;
+      checkbox.style.marginTop = ".25rem";
+      const agreement = el("span", "sr-body");
+      agreement.textContent = t("r42.readAgree");
+      agreeRow.append(checkbox, agreement);
+      result.appendChild(agreeRow);
+      const grant = pillBtn(t("r42.shareWithInstitution"), async () => {
+        if (!checkbox.checked || !emR42Consent.enabled) return;
+        grant.disabled = true;
+        try {
+          await emR42ChangeTenantDisclosure("grant");
+          toast(t("r42.shareSuccess"), "check");
+        } catch (_) {
+          toast(t("r42.actionError"), "info");
+        } finally {
+          emR42RenderTenantDisclosureSettings();
+        }
+      }, "btn-accent");
+      grant.disabled = !emR42Consent.enabled;
+      checkbox.addEventListener("change", () => {
+        grant.disabled = !checkbox.checked || !emR42Consent.enabled;
+      });
+      result.appendChild(grant);
+    }
+  }
+  p.appendChild(result);
+  host.appendChild(p);
+}
+
 function emR42BindMasteryToggle() {
   const panel = $("#askMasteryPanel");
   if (!panel || panel.dataset.r42Bound === "true") return;
