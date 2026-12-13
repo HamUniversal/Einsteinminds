@@ -83,7 +83,9 @@ const entitlements = projectPostgresAccountExportRows({
 });
 assert.equal(entitlements[0].userId, owner);
 assert.equal(entitlements[0].plan, "pro");
-assert.equal(Object.hasOwn(entitlements[0], "createdBy"), false);\nassert.equal(Object.hasOwn(entitlements[0], "note"), false, "Internal entitlement notes are not part of the user-facing export.");\nassert.equal(JSON.stringify(entitlements).includes("ADMIN_PRIVATE_ENTITLEMENT_NOTE_SENTINEL"), false);
+assert.equal(Object.hasOwn(entitlements[0], "createdBy"), false);
+assert.equal(Object.hasOwn(entitlements[0], "note"), false, "Internal entitlement notes are not part of the user-facing export.");
+assert.equal(JSON.stringify(entitlements).includes("ADMIN_PRIVATE_ENTITLEMENT_NOTE_SENTINEL"), false);
 
 const provider = projectPostgresAccountExportRows({
   sourceId: "provider_directory_submission", ownerSubject: owner,
