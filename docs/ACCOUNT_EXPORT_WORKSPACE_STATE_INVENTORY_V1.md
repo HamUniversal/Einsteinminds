@@ -89,3 +89,56 @@ The core now marks cloud workspace JSON, parent-managed device workspace JSON, a
 6. Permit a complete status only after cloud workspace, standard device state, parent-managed device state, and preference substructures all pass the server-side versioned validator.
 
 Until those steps are complete, this document must not be treated as an allowlist, and the export preview remains incomplete, default-off, and undeployed.
+
+
+## Source-reference and mutation scan supplement
+
+A literal static scan of direct `state.<property>` references in the same SPA file found the following reference counts. These are source-occurrence counts, not runtime frequencies or proof of completeness:
+
+| State property | Direct source references |
+|---|---:|
+| `user` | 144 |
+| `tutor` | 94 |
+| `askThreads` | 31 |
+| `route` | 30 |
+| `chat` | 28 |
+| `wellbeing` | 25 |
+| `pfTab` | 22 |
+| `prompts` | 21 |
+| `settingsTab` | 21 |
+| `theme` | 18 |
+| `activeAskThreadId` | 17 |
+| `mastery` | 14 |
+| `sound` | 13 |
+| `domains`, `focus`, `notificationsEnabled`, `lastDomain` | 12, 12, 10, 10 |
+| `arcade`, `notifications`, `provider`, `sbMin`, `spell` | 10, 10, 7, 12, 21 |
+| `assess`, `discoverGroup`, `notificationSound`, `preview`, `queue` | 10, 9, 10, 12, 14 |
+| `accounts`, `audit`, `billing`, `bookings`, `bonus`, `chats`, `connections`, `guestSaved`, `lang`, `notificationsEnabled`, `referral`, `session`, `space`, `tsize`, `uiDefaultsVersion`, `wellbeing` | 8, 7, 5, 3, 3, 3, 4, 7, 9, 10, 6, 4, 11, 10, 6, 25 |
+
+The static scan also found 47 direct property names, including runtime-only `chatAuto` and `cloudSavedAt`. One match for `Legacy` was a comment token and is not a state property. Some count rows above are grouped for compactness; the earlier fixed-default list remains the authoritative extracted default-key inventory.
+
+### Observed explicit nested mutations
+
+The scan of literal `state.<section>.<field>` assignment/update expressions found these nested write targets. The counts are syntactic occurrences, not a guarantee that all mutation paths have been captured.
+
+| Section | Observed nested mutation targets |
+|---|---|
+| `tutor` | `assessedConcept`, `completedTurns`, `currentConcept`, `diagnostic`, `diagnosticRequest`, `evidence`, `independentCheck`, `lastActivityAt`, `lastCheck`, `learningPath`, `pathRequest`, `repairRequest`, `repairTarget`, `topic` |
+| `user` | `accountType`, `ageBand`, `avatar`, `avatarData`, `billing`, `cvs`, `goals`, `history`, `isAdmin`, `journal`, `plan`, `role`, `saved`, `supervisedLearner` |
+| `prompts` | `day`, `used` |
+| `preview` | `ended`, `used` |
+| `focus` | `day`, `sessions` |
+| `assess` | `done` |
+| `wellbeing` | `breathSessions`, `moods`, `winddowns` |
+| `space` | `autoTr`, `groups` |
+| `spell` | `auto`, `dict`, `ignored` |
+| `mastery` | `amount`, `awardedAt` |
+| `referral` | `pending` |
+| `session` | `remember` |
+| `provider` | `key` |
+
+The strongest nested-schema priority is therefore `user`, `tutor`, `askThreads`/chat records, open-ended user maps, `wellbeing`, `focus.sessions`, `assess.done`, `space.groups`, `spell.dict`, and the dynamic saved/history/ledger collections. In particular, fields named `avatarData`, `history`, `journal`, `saved`, `cvs`, and `learnerNotes` may carry user-authored or identifying content and need explicit classification rather than blanket omission.
+
+### Interpretation limit
+
+This scan does not constitute a complete parser-based data-flow analysis. It can miss state passed through local aliases, helper functions, object spreads, imported modules, or dynamically keyed objects. The versioned schema work must validate runtime objects at the export boundary and pair that validator with writer/reader tests. The scan is a prioritization aid only.
