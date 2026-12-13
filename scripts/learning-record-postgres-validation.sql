@@ -28,15 +28,7 @@ insert into public.learning_record_consent_events (
     '33333333-3333-4333-8333-333333333333',
     'dddddddd-dddd-4ddd-8ddd-dddddddddddd',1
   ),
-  (
-    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-    '11111111-1111-4111-8111-111111111111',
-    '11111111-1111-4111-8111-111111111111',
-    'self','withdrawn','longitudinal_learning_evidence',
-    'r42-learning-record-v1',repeat('a',64),'r42-eligibility-v1',
-    '33333333-3333-4333-8333-333333333333',
-    '55555555-5555-4555-8555-555555555555',1
-  );
+;
 
 -- Evidence must point to the exact consent grant belonging to the same user.
 insert into public.learning_evidence_events (
@@ -88,6 +80,57 @@ begin
     null;
   end;
 end $basis$;
+
+-- Append a later withdrawal only after the historical evidence has been
+-- linked to the sole earlier grant. The backfilled event provenance remains
+-- immutable and does not move to this later decision.
+insert into public.learning_record_consent_events (
+  id, user_id, actor_user_id, actor_type, decision, purpose,
+  consent_policy_version, notice_sha256, eligibility_policy_version,
+  eligibility_reference_id, idempotency_key, schema_version
+) values (
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  '11111111-1111-4111-8111-111111111111',
+  '11111111-1111-4111-8111-111111111111',
+  'self','withdrawn','longitudinal_learning_evidence',
+  'r42-learning-record-v1',repeat('a',64),'r42-eligibility-v1',
+  '33333333-3333-4333-8333-333333333333',
+  '55555555-5555-4555-8555-555555555555',1
+);
+
+-- Simulate a legacy deployment: the event table existed before the new
+-- immutable reference field. Exercise the actual incremental migration against
+-- the synthetic evidence rows rather than testing only a no-op fresh schema.
+alter table public.learning_evidence_events
+  drop constraint learning_evidence_events_consent_event_user_fkey;
+alter table public.learning_evidence_events
+  alter column consent_event_id drop not null;
+update public.learning_evidence_events set consent_event_id = null;
+
+\ir ../supabase/r42/learning_evidence_consent_provenance.sql
+
+do $backfill$
+begin
+  if (select count(*) from public.learning_evidence_events
+      where consent_event_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 1 then
+    raise exception 'Legacy user-one evidence was not linked to the unique prior self-grant';
+  end if;
+  if (select count(*) from public.learning_evidence_events
+      where consent_event_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc') <> 1 then
+    raise exception 'Legacy user-two evidence was not linked to the unique prior self-grant';
+  end if;
+  if exists (
+    select 1
+    from public.learning_evidence_events event
+    left join public.learning_record_consent_events consent
+      on consent.id = event.consent_event_id
+     and consent.user_id = event.user_id
+    where consent.id is null or consent.created_at > event.created_at
+  ) then
+    raise exception 'Backfilled evidence must reference the same learner''s prior consent event';
+  end if;
+end
+$backfill$;
 
 insert into public.learning_assessment_sessions (
   user_id, thread_id, assessment_id, consent_event_id, subject_area, concept_key,
