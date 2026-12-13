@@ -373,6 +373,23 @@ assertHttp(completed, 200, "Tutor assessment completion");
 assert.equal(completed.data?.[0]?.completed, true);
 const eventId = completed.data[0].event_id;
 
+runSql(
+  "update private.learning_evidence_domain_packs set manifest_sha256 = :'tampered_hash' where pack_id = 'math-fractions-reviewed' and pack_version = '1.0.0'",
+  { tampered_hash: "e".repeat(64) },
+);
+const tamperedPack = await invoke("learning-evidence-disclosure", learner, {
+  action: "prepare",
+  tenant_ref: tenantRef,
+  event_id: eventId,
+});
+assertHttp(tamperedPack, 200, "Tampered domain-pack digest returns a held projection");
+assert.equal(tamperedPack.data.status, "held");
+assert.ok(tamperedPack.data.reasonCodes.includes("domain_pack_manifest_integrity_invalid"));
+runSql(
+  "update private.learning_evidence_domain_packs set manifest_sha256 = :'pack_hash' where pack_id = 'math-fractions-reviewed' and pack_version = '1.0.0'",
+  { pack_hash: nowHash },
+);
+
 const prepared = await invoke("learning-evidence-disclosure", learner, {
   action: "prepare",
   tenant_ref: tenantRef,
@@ -431,6 +448,7 @@ console.log("PASS disclosure grant rejects tampered notice hash");
 console.log("PASS corrupted approved notice is withheld from the learner");
 console.log("PASS exact Tutor R52 policy version, reference and execution provenance");
 console.log("PASS reviewed pack/crosswalk/purpose map resolve to a validated Universal event");
+console.log("PASS tampered domain-pack digest is held before projection");
 console.log("PASS no raw learner ID, private thread ID or concept text in canonical projection");
 console.log("PASS another authenticated user cannot resolve the learner's source event");
 console.log("PASS disclosure withdrawal blocks subsequent Universal projection");
