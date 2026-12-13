@@ -459,6 +459,15 @@ for (const prohibited of [learner.id, threadId, "Equivalent fractions"]) {
   assert.equal(canonical.includes(prohibited), false, "Canonical projection must not expose " + prohibited);
 }
 
+const secondTenantPrepare = await invoke("learning-evidence-disclosure", learner, {
+  action: "prepare",
+  tenant_ref: secondTenantRef,
+  event_id: eventId,
+});
+assertHttp(secondTenantPrepare, 200, "A second tenant cannot read the first tenant's evidence");
+assert.equal(secondTenantPrepare.data.status, "held");
+assert.ok(secondTenantPrepare.data.reasonCodes.includes("tenant_disclosure_decision_missing"));
+
 const outsiderPrepare = await invoke("learning-evidence-disclosure", outsider, {
   action: "prepare",
   tenant_ref: tenantRef,
@@ -500,5 +509,6 @@ console.log("PASS exact Tutor R52 policy version, reference and execution proven
 console.log("PASS reviewed pack/crosswalk/purpose map resolve to a validated Universal event");
 console.log("PASS tampered domain-pack digest is held before projection");
 console.log("PASS no raw learner ID, private thread ID or concept text in canonical projection");
+console.log("PASS a second tenant cannot resolve first-tenant evidence without its own disclosure");
 console.log("PASS another authenticated user cannot resolve the learner's source event");
 console.log("PASS disclosure withdrawal blocks subsequent Universal projection");
