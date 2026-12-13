@@ -179,7 +179,7 @@ function completeInput(overrides = {}) {
 
 const ready = prepareR42UniversalEvidenceEvent(completeInput());
 assert.equal(ready.status, "ready");
-assert.equal(ready.adapterVersion, "0.2.0");
+assert.equal(ready.adapterVersion, "0.3.0");
 assert.equal(ready.event.schemaVersion, "1.1.0");
 assert.equal(ready.event.eventId, "55555555-5555-4555-8555-555555555555");
 assert.notEqual(ready.event.eventId, sourceEvent.id);
