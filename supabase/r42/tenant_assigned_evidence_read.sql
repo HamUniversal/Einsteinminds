@@ -81,6 +81,7 @@ begin
   return jsonb_build_object(
     'ok', true,
     'found', true,
+    'sourceUserId', v_source_user_id,
     'events', v_events
   );
 end;
