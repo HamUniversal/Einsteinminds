@@ -137,7 +137,7 @@ assert.ok(!("capabilities" in relationshipFixture) && !("consent" in relationshi
 assert.ok(relationshipFixture.principalRef!==relationshipFixture.learnerRef);
 
 assert.equal(register.schemaVersion,"1.0.0");
-assert.equal(register.registryVersion,"1.0.0");
+assert.equal(register.registryVersion,"1.1.0");
 assert.equal(register.inventoryStatus,"partial");
 assert.ok(register.flows.length>=10);
 const states=new Set(["production_current","staging_only","source_only","not_implemented"]);
