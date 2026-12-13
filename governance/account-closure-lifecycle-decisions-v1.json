@@ -1,0 +1,235 @@
+{
+  "schemaVersion": "1.0.0",
+  "contractId": "account-closure-lifecycle-decisions",
+  "contractDate": "2026-12-13",
+  "status": "proposal",
+  "evidenceBaseline": "docs/ACCOUNT_CLOSURE_IMPACT_REGISTER_V1.md",
+  "approvalState": "pending_owner_approval",
+  "policyDecisions": [
+    {
+      "id": "consent_and_learning_audit",
+      "area": "consent_and_learning_audit",
+      "priority": "critical",
+      "state": "pending_owner_approval",
+      "evidence": "Staging consent events reference auth.users through user_id and actor_user_id with ON DELETE CASCADE.",
+      "recommendedDirection": "Approve an event-class retention or deletion rule. For retained events, decouple the retained audit identity from the Auth row and use a separately governed minimized actor reference.",
+      "approvalRequired": true,
+      "decisionOwner": "privacy_and_product_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "not_set",
+      "acceptanceCriteria": [
+        "Each event class has an approved purpose, retention basis, retention rule and access policy.",
+        "Auth deletion tests prove the approved event disposition and no unintended cascade."
+      ]
+    },
+    {
+      "id": "eligibility_reviewer_attribution",
+      "area": "reviewer_attribution",
+      "priority": "critical",
+      "state": "pending_owner_approval",
+      "evidence": "Staging learning_record_eligibility_events.reviewer_user_id uses NO ACTION and may block deletion of a referenced reviewer.",
+      "recommendedDirection": "Preserve approved audit integrity while unlinking the Auth foreign key through an approved actor-reference model; never silently drop the event.",
+      "approvalRequired": true,
+      "decisionOwner": "data_governance_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "not_set",
+      "acceptanceCriteria": [
+        "The disposition is approved and preserves the required attribution semantics.",
+        "Tests prove reviewer account closure succeeds without deleting unrelated eligibility events."
+      ]
+    },
+    {
+      "id": "tenant_roles_and_authority_history",
+      "area": "tenant_authority",
+      "priority": "high",
+      "state": "pending_owner_approval",
+      "evidence": "Principal-reference deletion cascades tenant grants and learner relationships; authority events retain opaque actor_ref and subject_ref values.",
+      "recommendedDirection": "Revoke active authority first, then apply separately approved relationship and authority-history dispositions.",
+      "approvalRequired": true,
+      "decisionOwner": "institutional_data_governance_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "not_set",
+      "acceptanceCriteria": [
+        "Role revocation and learner-relationship handling are explicitly approved.",
+        "Authority-event attribution remains consistent with the approved retention policy."
+      ]
+    },
+    {
+      "id": "account_wide_export",
+      "area": "export",
+      "priority": "high",
+      "state": "needs_evidence_and_owner_approval",
+      "evidence": "Reviewed root application has feature-specific exports and no consolidated account-wide export was located.",
+      "recommendedDirection": "Provide a manifest-driven export covering all confirmed account-owned categories and source systems, with explicit exclusions for provider-held copies, logs and backups.",
+      "approvalRequired": true,
+      "decisionOwner": "product_and_privacy_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "not_applicable",
+      "acceptanceCriteria": [
+        "A source-to-export matrix accounts for every in-scope category.",
+        "Manifest, integrity checks, access control and expiry are tested.",
+        "Excluded external and backup data is disclosed rather than implied to be included."
+      ]
+    },
+    {
+      "id": "paypal_subscription_cancellation",
+      "area": "billing",
+      "priority": "critical",
+      "state": "pending_owner_approval_and_provider_evidence",
+      "evidence": "The local paypal_subscriptions user reference cascades on Auth deletion; this does not cancel the provider subscription.",
+      "recommendedDirection": "Default proposal is to cancel renewal through the provider and verify provider status before removing the local reference; refunds and disputes remain separate workflows.",
+      "approvalRequired": true,
+      "decisionOwner": "finance_and_product_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "not_set",
+      "acceptanceCriteria": [
+        "Cancellation behavior and exceptions are approved.",
+        "Provider confirmation is stored; timeout/error leaves the state pending.",
+        "Cancellation and refund are represented as separate outcomes."
+      ]
+    },
+    {
+      "id": "ai_and_external_processors",
+      "area": "external_processors",
+      "priority": "critical",
+      "state": "needs_route_and_contract_evidence",
+      "evidence": "Actual active inference route/configuration and provider retention, training, region, subprocessor and deletion terms remain unverified.",
+      "recommendedDirection": "Verify each active route and contract; minimize outbound data; request provider disposition only through verified supported mechanisms and retain the result.",
+      "approvalRequired": true,
+      "decisionOwner": "security_and_privacy_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "not_set",
+      "acceptanceCriteria": [
+        "Each active processor has route, data fields, purpose, region, contract, subprocessors and retention evidence.",
+        "A request or timeout is never reported as confirmed deletion.",
+        "User-facing disclosures distinguish provider-pending from completed disposition."
+      ]
+    },
+    {
+      "id": "logs_and_telemetry",
+      "area": "operational_logs",
+      "priority": "high",
+      "state": "needs_inventory_and_owner_approval",
+      "evidence": "Actual log sinks, emitted fields, access paths and retention were not verified by the impact inventory.",
+      "recommendedDirection": "Inventory all sinks, minimize direct identifiers and prompt content, then apply an approved retention and access policy.",
+      "approvalRequired": true,
+      "decisionOwner": "security_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "not_set",
+      "acceptanceCriteria": [
+        "All runtime, gateway, analytics and operational sinks are inventoried.",
+        "Access, deletion/exception handling and retention controls are tested against the approved policy."
+      ]
+    },
+    {
+      "id": "backups_and_restore",
+      "area": "backups",
+      "priority": "critical",
+      "state": "needs_inventory_and_owner_approval",
+      "evidence": "Backup locations, retention, expiry and restore replay were not verified.",
+      "recommendedDirection": "Document backup expiry and reapply closure tombstones before restored data is exposed or sent to downstream processors.",
+      "approvalRequired": true,
+      "decisionOwner": "infrastructure_and_security_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "not_set",
+      "acceptanceCriteria": [
+        "Backup copies and expiry are inventoried.",
+        "A restore test proves tombstone replay precedes service and processor egress.",
+        "Customer receipt distinguishes primary deletion from backup expiry."
+      ]
+    },
+    {
+      "id": "completion_receipt",
+      "area": "customer_completion_claims",
+      "priority": "high",
+      "state": "pending_owner_approval",
+      "evidence": "Current evidence cannot prove immediate physical deletion from all external copies and backups.",
+      "recommendedDirection": "Report per-category completed, pending, retained, not-applicable, unverified or failed status; keep access closure distinct from full erasure.",
+      "approvalRequired": true,
+      "decisionOwner": "product_and_privacy_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "not_applicable",
+      "acceptanceCriteria": [
+        "Every in-scope category appears in a receipt.",
+        "Partial, timeout and retained-data wording is accurate and tested.",
+        "No full-erasure claim is possible while a required category is unverified."
+      ]
+    }
+  ],
+  "lifecycleStates": [
+    "requested",
+    "verified",
+    "activity_frozen",
+    "export_prepared",
+    "billing_resolved",
+    "primary_data_disposition",
+    "processor_disposition_pending",
+    "backup_expiry_pending",
+    "closed_with_receipt",
+    "blocked",
+    "failed",
+    "cancelled"
+  ],
+  "requiredOrchestration": [
+    "verified_request_and_idempotency",
+    "freeze_new_activity_and_revoke_sessions",
+    "prepare_approved_account_wide_export_or_record_decline",
+    "resolve_provider_billing_before_local_link_deletion",
+    "apply_approved_per_category_primary_data_disposition",
+    "dispatch_processor_requests_through_durable_outbox",
+    "track_logs_backups_and_restore_tombstones",
+    "issue_per_category_completion_receipt"
+  ],
+  "receiptCategoryStates": [
+    "completed",
+    "pending",
+    "retained",
+    "not_applicable",
+    "unverified",
+    "failed"
+  ],
+  "engineeringInvariants": [
+    "server_derived_identity_only",
+    "idempotent_cross_system_actions",
+    "durable_outbox_for_external_work",
+    "least_privilege_server_side_credentials",
+    "cross_owner_and_cross_tenant_isolation",
+    "approved_audit_attribution_preserved",
+    "unknown_timeout_is_not_success",
+    "restore_replays_tombstones_before_service",
+    "provider_cancellation_is_not_refund",
+    "export_manifest_and_explicit_exclusions",
+    "privacy_minimized_logs_and_exports",
+    "fail_closed_on_unknown_policy_or_data_store"
+  ],
+  "releaseGates": [
+    "all_policy_decisions_approved",
+    "complete_data_and_processor_inventory",
+    "consent_and_reviewer_lifecycle_tested",
+    "tenant_relationship_and_authority_history_tested",
+    "account_wide_export_coverage_proven",
+    "provider_billing_status_verified",
+    "active_processor_disposition_verified_or_disclosed_pending",
+    "logs_backups_and_restore_suppression_tested",
+    "authenticated_idempotency_retry_timeout_and_partial_failure_tests_pass",
+    "customer_completion_wording_matches_verified_evidence"
+  ],
+  "prohibitedClaims": [
+    "all_data_erased_when_any_required_category_is_pending_or_unverified",
+    "paypal_cancelled_without_provider_confirmation",
+    "refund_issued_without_provider_confirmation",
+    "processor_deleted_data_after_request_submission_only",
+    "backup_copies_expired_without_verified_expiry",
+    "account_closure_is_complete_when_only_auth_access_is_removed"
+  ],
+  "explicitNonActions": [
+    "no_account_deletion_handler",
+    "no_auth_user_deletion",
+    "no_schema_migration",
+    "no_billing_cancellation",
+    "no_provider_deletion_request",
+    "no_retention_duration_assignment",
+    "no_production_deployment",
+    "no_feature_activation"
+  ]
+}
