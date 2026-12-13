@@ -7,8 +7,8 @@ const start = source.indexOf("/* Current-device account-export handoff.");
 const end = source.indexOf("function emStoreParentLocalState()", start);
 assert.ok(start >= 0 && end > start, "Current-device export helpers must remain adjacent to the parent-local persistence boundary.");
 const helperSource = source.slice(start, end)
-  + "\\nglobalThis.__buildDeviceSnapshot = emBuildAccountExportDeviceSnapshot;"
-  + "\\nglobalThis.__requestExportPreview = emRequestAccountExportPreview;";
+  + "\nglobalThis.__buildDeviceSnapshot = emBuildAccountExportDeviceSnapshot;"
+  + "\nglobalThis.__requestExportPreview = emRequestAccountExportPreview;";
 
 function createStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
