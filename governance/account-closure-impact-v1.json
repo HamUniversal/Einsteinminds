@@ -1,0 +1,720 @@
+{
+  "schemaVersion": "1.0.0",
+  "inventoryId": "account-closure-impact",
+  "observedAt": "2026-12-14",
+  "inventoryStatus": "partial",
+  "evidenceScope": {
+    "production": {
+      "projectLabel": "Einsteinminds production",
+      "applicationTables": 17,
+      "rlsEnabledTables": 17,
+      "customAuthUserDeleteTriggers": 0,
+      "storageBuckets": [],
+      "r42EvidenceTablesPresent": false,
+      "applicationSchemaScope": "public/private application schemas only; Supabase-managed auth/storage schemas inventoried separately."
+    },
+    "staging": {
+      "projectLabel": "Einsteinminds-R42-Staging",
+      "applicationTables": 26,
+      "rlsEnabledTables": 26,
+      "customAuthUserDeleteTriggers": 0,
+      "storageBuckets": [
+        {
+          "name": "r42-staging-callback",
+          "public": false,
+          "fileSizeLimitBytes": 1,
+          "objectCountAtInspection": 0
+        }
+      ],
+      "r42EvidenceTablesPresent": true,
+      "applicationSchemaScope": "public/private application schemas only; Supabase-managed auth/storage schemas inventoried separately."
+    }
+  },
+  "authUserDeleteDependencies": [
+    {
+      "environment": "production",
+      "schema": "private",
+      "table": "ask_usage_daily",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Daily Ask usage rows for the account are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "public",
+      "table": "user_workspaces",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's JSONB workspace row is removed, including supported saved workspace and Ask-thread state."
+    },
+    {
+      "environment": "production",
+      "schema": "public",
+      "table": "profiles",
+      "column": "id",
+      "onDelete": "CASCADE",
+      "impact": "The account profile row is removed."
+    },
+    {
+      "environment": "production",
+      "schema": "public",
+      "table": "institutional_access_requests",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's institutional contact-request records are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "public",
+      "table": "paypal_subscriptions",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The local subscription reference is removed; this does not cancel a PayPal subscription or prove provider-side deletion."
+    },
+    {
+      "environment": "production",
+      "schema": "public",
+      "table": "user_entitlements",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Account entitlement rows are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "public",
+      "table": "provider_directory_submissions",
+      "column": "owner_id",
+      "onDelete": "CASCADE",
+      "impact": "Provider submissions owned by the account are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "public",
+      "table": "provider_directory_submissions",
+      "column": "reviewed_by",
+      "onDelete": "SET NULL",
+      "impact": "Reviewer attribution becomes null; submission rows remain."
+    },
+    {
+      "environment": "production",
+      "schema": "public",
+      "table": "resource_contribution_submissions",
+      "column": "contributor_id",
+      "onDelete": "CASCADE",
+      "impact": "Resource contribution submissions by the account are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "public",
+      "table": "resource_contribution_submissions",
+      "column": "reviewed_by",
+      "onDelete": "SET NULL",
+      "impact": "Reviewer attribution becomes null; submission rows remain."
+    },
+    {
+      "environment": "production",
+      "schema": "public",
+      "table": "resource_contribution_audit",
+      "column": "actor_id",
+      "onDelete": "SET NULL",
+      "impact": "Audit actor attribution becomes null; audit rows remain."
+    },
+    {
+      "environment": "staging",
+      "schema": "private",
+      "table": "ask_usage_daily",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Daily Ask usage rows for the account are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "user_workspaces",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's JSONB workspace row is removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "profiles",
+      "column": "id",
+      "onDelete": "CASCADE",
+      "impact": "The account profile row is removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "paypal_subscriptions",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The local subscription reference is removed; external PayPal cancellation is not implied."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "user_entitlements",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Account entitlement rows are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "kid_age_assurance_events",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's age-assurance event rows are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "kid_age_assurance_sessions",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's age-assurance session rows are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "learning_assessment_sessions",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's R42 assessment sessions are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "learning_evidence_events",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's R42 learning-evidence events are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "learning_record_consent_events",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Consent ledger rows for the account are removed on Auth deletion, so audit history is not retained through full account deletion."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "learning_record_consent_events",
+      "column": "actor_user_id",
+      "onDelete": "CASCADE",
+      "impact": "Consent ledger rows where the account is the actor are also removed on Auth deletion."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "learning_record_eligibility_events",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's eligibility event rows are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "learning_record_eligibility_events",
+      "column": "reviewer_user_id",
+      "onDelete": "NO ACTION",
+      "impact": "An account referenced as reviewer may not be deletable while eligibility events reference it; an approved reviewer-attribution disposition is required."
+    },
+    {
+      "environment": "staging",
+      "schema": "private",
+      "table": "learning_principal_refs",
+      "column": "auth_user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account-to-pseudonymous-principal mapping is removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "private",
+      "table": "tenant_authority_operators",
+      "column": "auth_user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's tenant-authority operator membership row is removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "user_entitlements",
+      "column": "created_by",
+      "onDelete": "SET NULL",
+      "impact": "The creator attribution becomes null while the entitlement row remains if the creator account is deleted."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "identities",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth identity records are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "mfa_factors",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth multi-factor records are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "mfa_recovery_code_sets",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth recovery-code sets are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "oauth_authorizations",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase OAuth authorization records are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "oauth_consents",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase OAuth consent records are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "one_time_tokens",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth one-time tokens are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "scim_users",
+      "column": "user_id",
+      "onDelete": "SET NULL",
+      "impact": "The Auth user reference is nulled; the SCIM record remains."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "sessions",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth sessions are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "webauthn_challenges",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase WebAuthn challenges are removed."
+    },
+    {
+      "environment": "production",
+      "schema": "auth",
+      "table": "webauthn_credentials",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase WebAuthn credentials are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "identities",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth identity records are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "mfa_factors",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth multi-factor records are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "mfa_recovery_code_sets",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth recovery-code sets are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "oauth_authorizations",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase OAuth authorization records are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "oauth_consents",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase OAuth consent records are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "one_time_tokens",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth one-time tokens are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "scim_users",
+      "column": "user_id",
+      "onDelete": "SET NULL",
+      "impact": "The Auth user reference is nulled; the SCIM record remains."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "sessions",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase Auth sessions are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "webauthn_challenges",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase WebAuthn challenges are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "auth",
+      "table": "webauthn_credentials",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "Supabase WebAuthn credentials are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "institutional_access_requests",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's institutional contact-request records are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "provider_directory_submissions",
+      "column": "owner_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's owned provider submission is removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "provider_directory_submissions",
+      "column": "reviewed_by",
+      "onDelete": "SET NULL",
+      "impact": "Reviewer attribution becomes null; provider submission rows remain when another account owns them."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "resource_contribution_submissions",
+      "column": "contributor_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's contribution submissions are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "resource_contribution_submissions",
+      "column": "reviewed_by",
+      "onDelete": "SET NULL",
+      "impact": "Reviewer attribution becomes null; submissions remain when another account owns them."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "resource_contribution_audit",
+      "column": "actor_id",
+      "onDelete": "SET NULL",
+      "impact": "Audit actor attribution becomes null; audit rows remain."
+    }
+  ],
+  "indirectDependencies": [
+    {
+      "environment": "staging",
+      "parentObject": "private.learning_principal_refs",
+      "childObject": "private.tenant_role_grants",
+      "childColumn": "principal_ref",
+      "onParentDelete": "CASCADE",
+      "impact": "Removing the account's principal mapping cascades to its tenant role grants."
+    },
+    {
+      "environment": "staging",
+      "parentObject": "private.learning_principal_refs",
+      "childObject": "private.learner_relationships",
+      "childColumn": "principal_ref and learner_ref",
+      "onParentDelete": "CASCADE",
+      "impact": "Removing the principal mapping cascades to learner relationship rows that reference it."
+    },
+    {
+      "environment": "staging",
+      "parentObject": "public.learning_record_consent_events",
+      "childObject": "public.learning_evidence_events",
+      "childColumn": "consent_event_id and user_id",
+      "onParentDelete": "CASCADE",
+      "impact": "Consent-ledger deletion cascades to evidence rows linked to that consent event."
+    },
+    {
+      "environment": "staging",
+      "parentObject": "public.learning_record_consent_events",
+      "childObject": "public.learning_assessment_sessions",
+      "childColumn": "consent_event_id",
+      "onParentDelete": "CASCADE",
+      "impact": "Consent-ledger deletion cascades to assessment sessions linked to that consent event."
+    },
+    {
+      "environment": "staging",
+      "parentObject": "public.resource_contribution_submissions",
+      "childObject": "public.resource_contribution_items",
+      "childColumn": "submission_id",
+      "onParentDelete": "CASCADE",
+      "impact": "Deleting the authenticated contributor's parent submission also deletes its contribution-item links."
+    },
+    {
+      "environment": "staging",
+      "parentObject": "public.resource_contribution_submissions",
+      "childObject": "public.resource_contribution_audit",
+      "childColumn": "submission_id",
+      "onParentDelete": "SET NULL",
+      "impact": "Deleting the authenticated contributor's parent submission retains audit rows but clears their submission_id link."
+    },
+    {
+      "environment": "staging",
+      "parentObject": "public.resources",
+      "childObject": "public.resource_contribution_items",
+      "childColumn": "resource_id",
+      "onParentDelete": "CASCADE",
+      "impact": "Deleting a shared resource removes contribution-item links that reference it."
+    },
+    {
+      "environment": "staging",
+      "parentObject": "public.resource_categories",
+      "childObject": "public.resource_contribution_items",
+      "childColumn": "category_id",
+      "onParentDelete": "CASCADE",
+      "impact": "Deleting a shared category removes contribution-item links that reference it."
+    }
+  ],
+  "observedControls": {
+    "productionRlsEnabledForAllApplicationTables": true,
+    "stagingRlsEnabledForAllApplicationTables": true,
+    "productionCustomAuthUserDeleteTriggers": 0,
+    "stagingCustomAuthUserDeleteTriggers": 0,
+    "productionStorageBuckets": 0,
+    "stagingStorageBuckets": 1,
+    "productionR42LearningRecordTables": false
+  },
+  "applicationPathFindings": {
+    "classicWorkspaceAccountDeletion": "disabled_unconfigured",
+    "classicWorkspaceEvidence": "Settings labels account deletion unavailable; action handler reports Auth deletion is not configured.",
+    "rootApplicationAccountDeletion": "not_verified",
+    "authAdminDeleteHandlerInRepositorySearch": "not_found",
+    "note": "This inventory does not rule out manual Supabase administration or provider-side retention.",
+    "rootConversationExport": "owner_only_selected_thread_json",
+    "rootConversationExportScope": "One selected Ask thread: sanitized messages, tutor state, title and timestamps; not a complete workspace/account archive.",
+    "rootConversationImport": "imports_as_new_conversation",
+    "rootConsolidatedAccountExport": "not_found_in_reviewed_root_spa_source",
+    "rootFeatureScopedExports": [
+      {
+        "feature": "Ask conversation",
+        "format": "JSON",
+        "scope": "One owner-selected conversation; sanitized messages, tutor state, title and timestamps."
+      },
+      {
+        "feature": "Notes",
+        "format": "TXT, Markdown or HTML",
+        "scope": "One selected note."
+      },
+      {
+        "feature": "Saved resources",
+        "format": "CSV",
+        "scope": "Saved resource rows only."
+      },
+      {
+        "feature": "Analytics",
+        "format": "CSV",
+        "scope": "Selected aggregate activity metrics and domain counts."
+      },
+      {
+        "feature": "CV builder",
+        "format": "JSON",
+        "scope": "The CV document only."
+      }
+    ],
+    "agentProductionSourceParity": "Production agent v86 and agent-tutor-preview v74 deployed index.ts files are exact content matches to tracked supabase/functions/agent/index.ts; both deployed function SHA-256 values are identical."
+  },
+  "unverifiedDispositions": [
+    "Supabase Auth internal records, recovery artifacts and platform-managed backups beyond the inspected foreign keys.",
+    "Ask threads or workspace exports downloaded by users or copied to other devices.",
+    "Application, Edge Function, database, proxy and provider logs, including their actual fields, sinks and expiry.",
+    "Supabase backup snapshots, off-platform backup copies and verified expiry timing.",
+    "AI-provider prompt/response retention, training-use, region, deletion requests and downstream processors.",
+    "PayPal subscription cancellation and payment-record retention before local account deletion.",
+    "Objects in storage buckets and any external object stores; bucket metadata alone does not prove object disposition.",
+    "Tenant authority events contain actor_ref and subject_ref opaque strings without a direct auth.users foreign key; principal mapping, audit retention and post-account-closure attribution remain unverified.",
+    "Actual production Groq endpoint configuration and provider-side prompt retention, training use, processing region, contract/subprocessor terms and deletion paths; secret values were not inspected.",
+    "Cloudflare Workers AI activation flags and actual endpoint/account configuration; provider-side prompt retention, processing region, terms and deletion path are unverified.",
+    "Supabase Edge Function application logs for Agent, resource-search and provider-introduction: actual emitted fields, access, retention and expiry were not inspected at the platform log sink.",
+    "Production resource-search and provider-introduction deployed source snapshots are not present in the repository; exact deployed function versions/source fingerprints require a tracked source-reconciliation and release control."
+  ],
+  "requiredAccountClosureSequence": [
+    "Block new account sessions and new account-scoped processing.",
+    "Resolve active billing and obtain provider-side cancellation confirmation where applicable before deleting local subscription references.",
+    "Resolve tenant roles, learner relationships and authority events under an approved institutional policy.",
+    "Apply separately approved retention or deletion rules to workspace content, evidence, consent and eligibility records, reviewer attribution and required audits.",
+    "Delete or de-identify authorized primary records and object-storage items; do not infer completeness from Auth foreign-key cascades.",
+    "Request/verify disposition from downstream processors and inspect actual operational log sinks.",
+    "Document backup expiry and inaccessible retained copies; do not promise immediate physical removal from backups without proof.",
+    "Issue a scoped completion receipt listing completed, pending and legally/contractually retained categories."
+  ],
+  "releaseGates": [
+    "No full Auth account deletion until the staging eligibility reviewer NO ACTION reference is resolved by approved policy and test.",
+    "No claim that consent audit history survives full account deletion; staging FK behavior currently cascades it.",
+    "No Auth deletion while an active external subscription requires cancellation or reconciliation.",
+    "No full-erasure claim until workspace, logs, exports, storage, backups and downstream processors have verified dispositions.",
+    "No retention duration, legal exception, or audit-retention rule may be invented by engineering."
+  ],
+  "externalProcessorFlows": [
+    {
+      "flowId": "agent-groq-chat-completions",
+      "environment": "production",
+      "category": "external_ai_inference",
+      "processor": "Groq-compatible OpenAI API",
+      "purpose": "Generate Ask Einstein/Tutor responses through the existing Agent.",
+      "endpointOrRoute": "LLM_BASE_URL + /chat/completions; code default is https://api.groq.com/openai/v1.",
+      "dataSent": "Agent-built messages including the system instructions, current learner prompt and bounded conversation/tutor context; actual per-request content is not inspected here.",
+      "activationOrGate": "GROQ_API_KEY or LLM_API_KEY plus LLM_BASE_URL; actual deployed secret values and actual provider endpoint were not read, so the active endpoint is not asserted.",
+      "sourceEvidence": "supabase/functions/agent/index.ts; deployed production Agent v86 and agent-tutor-preview v74 source files exactly match the tracked Git file; Git blob SHA 2a022642ff8537897392752165eb87ce9a8683ea.",
+      "sourceTrackedInRepository": true,
+      "deployedFunctionSlug": "agent",
+      "deployedFunctionVersion": 86,
+      "deployedFunctionVerifyJwt": true,
+      "sourceSha256": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c",
+      "externalEgress": "HTTPS chat-completions request. The code does not intentionally add account identifiers as a separate provider field; the actual message contents depend on the learner turn and supplied context.",
+      "loggingEvidence": "Agent code emits request-ID and bounded error/operational console logs. This inventory did not inspect the provider console or Supabase log retention.",
+      "retentionStatus": "not_verified"
+    },
+    {
+      "flowId": "agent-cloudflare-workers-ai-optional",
+      "environment": "production",
+      "category": "external_ai_inference",
+      "processor": "Cloudflare Workers AI",
+      "purpose": "Optional Ask Einstein Tutor inference route for eligible deep/structured teach turns.",
+      "endpointOrRoute": "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions",
+      "dataSent": "Agent-built messages including the system instructions, current learner prompt and bounded conversation/tutor context; same prompt material may be routed here when enabled.",
+      "activationOrGate": "Requires the server-side EINSTEIN_GPU_ENABLED, free-plan confirmation, Cloudflare credentials and model allowlist; pilot/benchmark paths have additional administrator/approval gates. Secret values were not read and active routing is not asserted.",
+      "sourceEvidence": "supabase/functions/agent/index.ts; deployed production Agent v86 and agent-tutor-preview v74 source files exactly match the tracked Git file; Git blob SHA 2a022642ff8537897392752165eb87ce9a8683ea.",
+      "sourceTrackedInRepository": true,
+      "deployedFunctionSlug": "agent",
+      "deployedFunctionVersion": 86,
+      "deployedFunctionVerifyJwt": true,
+      "sourceSha256": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c",
+      "externalEgress": "HTTPS Workers AI chat-completions request using a server-side Bearer token; the browser does not receive the token.",
+      "loggingEvidence": "Admin-only synthetic R2 benchmark logs provider mapping and aggregate metrics with learnerDataUsed=false. Normal production log sinks/retention were not inspected.",
+      "retentionStatus": "not_verified"
+    },
+    {
+      "flowId": "production-resource-search",
+      "environment": "production",
+      "category": "first_party_catalogue_processing",
+      "processor": "Einstein Minds Supabase Edge Function and PostgreSQL catalogue",
+      "purpose": "Search and return published resource-directory listings and aggregate category statistics.",
+      "endpointOrRoute": "Supabase Edge Function resource-search; queries public.resources and related resource/category data.",
+      "dataSent": "Bounded query string, category, learning level, page/sort, and optional resource IDs or stored URLs. No prompt transcript is sent by this function.",
+      "activationOrGate": "Production function is ACTIVE v43 with verify_jwt=false; the handler accepts catalogue-search inputs and uses the Supabase anon client. It is not a learner-record reader in the inspected source.",
+      "sourceEvidence": "Deployed Supabase function snapshot SHA-256 c4ca1479dd25ae0f4501cf7a28ae745c4ce003c50c4c35ec97efc10aaf5caf42; no corresponding source file is present under repository supabase/functions.",
+      "sourceTrackedInRepository": false,
+      "deployedFunctionSlug": "resource-search",
+      "deployedFunctionVersion": 43,
+      "deployedFunctionVerifyJwt": false,
+      "sourceSha256": "c4ca1479dd25ae0f4501cf7a28ae745c4ce003c50c4c35ec97efc10aaf5caf42",
+      "externalEgress": "No third-party fetch call was present in the deployed function source reviewed; directory search is performed against Supabase.",
+      "loggingEvidence": "Function logs database errors and action failures; Supabase log sink access and retention are not verified.",
+      "retentionStatus": "not_verified"
+    },
+    {
+      "flowId": "production-provider-introduction",
+      "environment": "production",
+      "category": "provider_official_page_metadata",
+      "processor": "Einstein Minds Supabase Edge Function plus the directory-listed provider's official website",
+      "purpose": "Retrieve a provider's official page description and cache it on its directory resource row.",
+      "endpointOrRoute": "Supabase Edge Function provider-introduction; outbound GET to the stored canonical_url after HTTPS and same official-host validation.",
+      "dataSent": "Only resource_id is sent by the UI to the Edge Function. The outbound provider request sends a User-Agent and Accept header; the inspected code does not forward learner prompt text or the caller Authorization header to the provider website.",
+      "activationOrGate": "Production function is ACTIVE v33 with verify_jwt=true. Outbound fetch enforces HTTPS, same host, manual redirect handling with at most two redirects, 8.5-second timeout and a 600,000-byte response bound.",
+      "sourceEvidence": "Deployed Supabase function snapshot SHA-256 dcb764e6898e719d46157e08316d581a2050120d551ad17a5df1a652c8026b16; no corresponding source file is present under repository supabase/functions.",
+      "sourceTrackedInRepository": false,
+      "deployedFunctionSlug": "provider-introduction",
+      "deployedFunctionVersion": 33,
+      "deployedFunctionVerifyJwt": true,
+      "sourceSha256": "dcb764e6898e719d46157e08316d581a2050120d551ad17a5df1a652c8026b16",
+      "externalEgress": "GET to the provider's official host. Successful metadata is stored in public.resources; successful cache TTL is 30 days and unavailable-result TTL is 24 hours.",
+      "loggingEvidence": "Function logs resource ID and bounded error information for provider-fetch/cache failures; actual Supabase log retention is not verified.",
+      "retentionStatus": "not_verified"
+    },
+    {
+      "flowId": "staging-resource-search-fixtures",
+      "environment": "staging",
+      "category": "synthetic_test_fixture",
+      "processor": "Einstein Minds R42 staging Supabase Edge Function",
+      "purpose": "Return synthetic mathematics/science resource fixtures for isolated staging tests.",
+      "endpointOrRoute": "Supabase Edge Function resource-search.",
+      "dataSent": "Staging test query/category/level/fixture IDs only.",
+      "activationOrGate": "ACTIVE v1 with verify_jwt=false; source checks the staging project URL and returns a fixed fixture array.",
+      "sourceEvidence": "Deployed staging function snapshot SHA-256 f2f1cb02f6ed04670856ab0b3bd30a2f904491aa2479ad10275aee27c634359c; no repository source file.",
+      "sourceTrackedInRepository": false,
+      "deployedFunctionSlug": "resource-search",
+      "deployedFunctionVersion": 1,
+      "deployedFunctionVerifyJwt": false,
+      "sourceSha256": "f2f1cb02f6ed04670856ab0b3bd30a2f904491aa2479ad10275aee27c634359c",
+      "externalEgress": "No external provider requests; fixed example.org/example.com fixture content only.",
+      "loggingEvidence": "No log sink/retention review performed.",
+      "retentionStatus": "not_applicable_synthetic_fixture"
+    },
+    {
+      "flowId": "staging-provider-introduction-fixtures",
+      "environment": "staging",
+      "category": "synthetic_test_fixture",
+      "processor": "Einstein Minds R42 staging Supabase Edge Function",
+      "purpose": "Return synthetic provider-introduction content for isolated staging UI tests.",
+      "endpointOrRoute": "Supabase Edge Function provider-introduction.",
+      "dataSent": "Staging-only fixture resource_id.",
+      "activationOrGate": "ACTIVE v1 with verify_jwt=true; checks the staging project URL and returns fixed synthetic metadata without fetching provider sites.",
+      "sourceEvidence": "Deployed staging function snapshot SHA-256 39740f64577147f85d1ec6a328231a3a5ed56807db6bf66402d5232b5e0ca777; no repository source file.",
+      "sourceTrackedInRepository": false,
+      "deployedFunctionSlug": "provider-introduction",
+      "deployedFunctionVersion": 1,
+      "deployedFunctionVerifyJwt": true,
+      "sourceSha256": "39740f64577147f85d1ec6a328231a3a5ed56807db6bf66402d5232b5e0ca777",
+      "externalEgress": "No external provider requests; fixed example.org/example.com fixture metadata only.",
+      "loggingEvidence": "No log sink/retention review performed.",
+      "retentionStatus": "not_applicable_synthetic_fixture"
+    }
+  ]
+}

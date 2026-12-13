@@ -15,6 +15,7 @@ on:
       - fix/ask-einstein-edge-apikey-header-20261210
       - fix/ask-einstein-root-gpu-provider-acceptance-20261210
       - main
+      - architecture/account-closure-impact-register-20261213
   workflow_dispatch:
 
 permissions:
@@ -99,6 +100,8 @@ jobs:
         run: node scripts/test-math-fractions-domain-pack.mjs
       - name: Validate institutional tenancy and data governance contracts
         run: node scripts/test-tenant-governance-contracts.mjs
+      - name: Validate account-closure impact register and safety gates
+        run: node scripts/test-account-closure-impact.mjs
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Home, Ask, Settings, Focus and 14-language product upgrade
@@ -211,6 +214,14 @@ jobs:
             echo "R42_LOCAL_NOTICE_SHA256=$NOTICE_HASH"
             echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
+      - name: Capture read-only account-closure catalog inventory
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/account-closure-catalog-inventory.sql \
+            > /tmp/account-closure-catalog-inventory.txt
+          test -s /tmp/account-closure-catalog-inventory.txt
       - name: Validate R42 learning-record deletion RPC ACL and security settings
         run: |
           set -euo pipefail
