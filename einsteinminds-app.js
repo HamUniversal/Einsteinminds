@@ -1838,6 +1838,7 @@ let emR42Summary = null, emR42Review = null;
 let emR42ConsentPromise = null, emR42SummaryPromise = null, emR42ReviewPromise = null;
 let emR42SummaryAt = 0, emR42ReviewAt = 0, emR42MasteryToggleBound = false;
 let emR42DisclosureRequestSeq = 0;
+let emR42DisclosureWriteInProgress = false;
 let emR42Disclosure = {
   tenantRef: "", notice: null, decision: "none",
   loading: false, unavailable: false, noApprovedNotice: false
@@ -2220,6 +2221,7 @@ async function emR42ChangeTenantDisclosure(action) {
   if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised()) {
     throw new Error("Institutional sharing is not currently available.");
   }
+  if (emR42DisclosureWriteInProgress) throw new Error("An institution sharing decision is already being processed.");
   const current = emR42Disclosure;
   if (!current || !EM_R42_TENANT_REF_PATTERN.test(String(current.tenantRef || ""))) {
     throw new Error("A valid institution reference is required.");
@@ -2243,10 +2245,15 @@ async function emR42ChangeTenantDisclosure(action) {
         notice_sha256: current.notice.noticeSha256
       }
     : { action: "withdraw", tenant_ref: tenantRef };
-  await emR42Invoke("learning-evidence-disclosure", body, crypto.randomUUID());
-  await emR42LoadTenantDisclosure(tenantRef);
-  if (emR42Disclosure.unavailable || emR42Disclosure.decision !== (action === "grant" ? "granted" : "withdrawn")) {
-    throw new Error("The institutional sharing status could not be confirmed.");
+  emR42DisclosureWriteInProgress = true;
+  try {
+    await emR42Invoke("learning-evidence-disclosure", body, crypto.randomUUID());
+    await emR42LoadTenantDisclosure(tenantRef);
+    if (emR42Disclosure.unavailable || emR42Disclosure.decision !== (action === "grant" ? "granted" : "withdrawn")) {
+      throw new Error("The institutional sharing status could not be confirmed.");
+    }
+  } finally {
+    emR42DisclosureWriteInProgress = false;
   }
 }
 
