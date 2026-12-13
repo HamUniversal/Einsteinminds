@@ -124,6 +124,6 @@ assert.match(doc, /parent-managed/i);
 assert.match(doc, /contribution_mine/i);
 assert.match(doc, /not in production catalog/i);
 assert.match(doc, /must never be exported/i);
-assert.match(doc, /does not build an export endpoint/i);
+assert.match(doc, /does not deploy or expose an export endpoint/i);
 
 console.log("Account export coverage contract passed: 17 production and 19 staging tables, seven feature export paths, 21 source categories, workspace sync/local-only risks, provider/source coverage gaps, secret exclusions and incomplete status.");
