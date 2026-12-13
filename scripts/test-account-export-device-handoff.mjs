@@ -1,0 +1,174 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const source = fs.readFileSync("einsteinminds-app.js", "utf8");
+const start = source.indexOf("/* Current-device account-export handoff.");
+const end = source.indexOf("function emStoreParentLocalState()", start);
+assert.ok(start >= 0 && end > start, "Current-device export helpers must remain adjacent to the parent-local persistence boundary.");
+const helperSource = source.slice(start, end)
+  + "\\nglobalThis.__buildDeviceSnapshot = emBuildAccountExportDeviceSnapshot;"
+  + "\\nglobalThis.__requestExportPreview = emRequestAccountExportPreview;";
+
+function createStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+    values,
+  };
+}
+
+function makeHarness({ state, accountType, sessionId, storeParentLocal = true } = {}) {
+  const localStorage = createStorage();
+  const captured = { invokes: [], stored: 0, syncs: 0 };
+  const session = {
+    user: {
+      id: sessionId,
+      app_metadata: { account_type: accountType },
+    },
+  };
+  const client = {
+    auth: {
+      async getSession() { return { data: { session }, error: null }; },
+    },
+    functions: {
+      async invoke(name, options) {
+        captured.invokes.push({ name, options });
+        return {
+          data: {
+            preview: true,
+            deployable: false,
+            archive: { manifest: { status: "incomplete" } },
+          },
+          error: null,
+        };
+      },
+    },
+  };
+  const sandbox = {
+    state,
+    emCloudReady: true,
+    emLastAuthId: sessionId,
+    emGetSupabase: async () => client,
+    emParentLocalKey: userId => "einsteinminds.parent-local." + String(userId || ""),
+    emStoreParentLocalState() {
+      captured.stored += 1;
+      if (!storeParentLocal) return;
+      const copy = JSON.parse(JSON.stringify(state));
+      copy.accounts = {};
+      if (copy.user) {
+        delete copy.user.email;
+        delete copy.user.userId;
+        delete copy.user.isAdmin;
+      }
+      if (copy.provider) delete copy.provider.key;
+      localStorage.setItem("einsteinminds.parent-local." + sessionId, JSON.stringify(copy));
+    },
+    askSyncActiveThread() { captured.syncs += 1; },
+    localStorage,
+    Date,
+    JSON,
+  };
+  vm.runInNewContext(helperSource, sandbox, { timeout: 1000 });
+  return {
+    build: sandbox.__buildDeviceSnapshot.bind(sandbox),
+    request: sandbox.__requestExportPreview.bind(sandbox),
+    captured,
+    localStorage,
+    client,
+  };
+}
+
+const standardId = "standard-owner";
+const standardState = {
+  user: { userId: standardId, email: "own@example.invalid", isAdmin: false, accountType: "general_learner" },
+  lang: "en", theme: "dark", tsize: "M", sbMin: true, uiDefaultsVersion: 1,
+  sound: false, notificationsEnabled: true, notificationSound: false, tsMig: true,
+  guestSaved: [{ id: "guest-item" }],
+  notes: [{ id: "note-1", body: "Unsaved in-memory note" }],
+  accounts: { "other": { secret: "must-not-be-sent" } },
+  provider: { name: "none", key: "provider-secret" },
+};
+const standard = makeHarness({
+  state: standardState,
+  accountType: "standard",
+  sessionId: standardId,
+});
+const standardPreview = await standard.request();
+assert.equal(standardPreview.preview, true);
+assert.equal(standard.captured.syncs, 1, "The live Ask thread is synchronized into state before snapshotting.");
+assert.equal(standard.captured.stored, 0, "Standard-account handoff does not write an extra local snapshot.");
+assert.equal(standard.captured.invokes.length, 1);
+const standardCall = standard.captured.invokes[0];
+assert.equal(standardCall.name, "account-export-preview");
+assert.deepEqual(Object.keys(standardCall.options.body), ["deviceSnapshot"]);
+const standardDevice = standardCall.options.body.deviceSnapshot;
+assert.equal(standardDevice.workspaceState.notes[0].body, "Unsaved in-memory note");
+assert.equal(standardDevice.workspaceState.user.email, undefined);
+assert.equal(standardDevice.workspaceState.user.userId, undefined);
+assert.equal(standardDevice.workspaceState.accounts && Object.keys(standardDevice.workspaceState.accounts).length, 0);
+assert.equal(standardDevice.workspaceState.provider.key, undefined);
+assert.equal(standardDevice.preferences.lang, "en");
+assert.equal(standardDevice.preferences.theme, "dark");
+assert.equal(standardDevice.preferences.guestSaved.length, 1);
+assert.equal(standardState.user.email, "own@example.invalid", "Snapshot preparation must not mutate the live workspace.");
+assert.equal(standardState.provider.key, "provider-secret", "Snapshot preparation must not mutate provider settings.");
+
+const parentId = "parent-managed-owner";
+const parentState = {
+  user: { userId: parentId, accountType: "parent_managed_child", email: "parent@example.invalid", isAdmin: true },
+  lang: "es", theme: "dark", tsize: "M", sbMin: true, uiDefaultsVersion: 1,
+  sound: false, notificationsEnabled: true, notificationSound: false, tsMig: true,
+  guestSaved: [],
+  learnerNotes: [{ id: "child-note", body: "Device-only learner data" }],
+  accounts: {},
+  provider: { name: "none", key: "should-be-redacted" },
+};
+const parent = makeHarness({
+  state: parentState,
+  accountType: "parent_managed_learner",
+  sessionId: parentId,
+});
+const parentPreview = await parent.request();
+assert.equal(parentPreview.preview, true);
+assert.equal(parent.captured.stored, 1, "Parent-managed handoff refreshes the exact user-scoped parent-local key.");
+assert.equal(parent.captured.syncs, 0, "Parent-managed learner workspace is not pushed through ordinary cloud sync.");
+const parentKey = "einsteinminds.parent-local." + parentId;
+const parentCall = parent.captured.invokes[0];
+const parentDevice = parentCall.options.body.deviceSnapshot;
+assert.equal(parent.localStorage.getItem(parentKey) !== null, true);
+assert.equal(parentDevice.workspaceState.learnerNotes[0].body, "Device-only learner data");
+assert.equal(parentDevice.workspaceState.user.email, undefined);
+assert.equal(parentDevice.workspaceState.user.userId, undefined);
+assert.equal(parentDevice.workspaceState.user.isAdmin, undefined);
+assert.equal(parentDevice.workspaceState.provider.key, undefined);
+
+const mismatched = makeHarness({
+  state: { user: { userId: "different-account", accountType: "general_learner" }, lang: "en" },
+  accountType: "standard",
+  sessionId: standardId,
+});
+await assert.rejects(mismatched.request(), /Sign in again/);
+assert.equal(mismatched.captured.invokes.length, 0, "A different account's in-memory state must never be sent.");
+
+const accountTypeMismatch = makeHarness({
+  state: { user: { userId: standardId, accountType: "parent_managed_child" }, lang: "en" },
+  accountType: "standard",
+  sessionId: standardId,
+});
+await assert.rejects(accountTypeMismatch.request(), /account type does not match/i);
+assert.equal(accountTypeMismatch.captured.invokes.length, 0);
+
+const missingParentLocal = makeHarness({
+  state: { user: { userId: parentId, accountType: "parent_managed_child" }, lang: "en" },
+  accountType: "parent_managed_learner",
+  sessionId: parentId,
+  storeParentLocal: false,
+});
+// Prevent a stale, unrelated localStorage key from being accepted.
+missingParentLocal.localStorage.removeItem("einsteinminds.parent-local." + parentId);
+await assert.rejects(missingParentLocal.build(missingParentLocal.client), /not available on this device/i);
+
+console.log("Account-export device handoff passed: owner-matched Auth session, current standard workspace, exact parent-local key, parent cloud-sync boundary, preference allowlist, identity/credential redaction, no workspace mutation, and fail-closed mismatches.");
