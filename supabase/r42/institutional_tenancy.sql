@@ -344,6 +344,54 @@ create index if not exists learner_relationships_principal_status_idx
   on private.learner_relationships(principal_ref, status, expires_at);
 
 -- Minimal audit metadata only. No prompts, answers, emails, or raw identity IDs.
+create or replace function private.validate_learner_relationship()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  v_principal_status text;
+  v_learner_status text;
+  v_tenant_status text;
+begin
+  if new.status = 'verified' then
+    select status into v_principal_status
+    from private.learning_principal_refs where principal_ref = new.principal_ref;
+    select status into v_learner_status
+    from private.learning_principal_refs where principal_ref = new.learner_ref;
+
+    if v_principal_status is distinct from 'active'
+      or v_learner_status is distinct from 'active' then
+      raise exception using errcode = '23514',
+        message = 'Verified learner relationship requires active principal references';
+    end if;
+
+    if new.tenant_ref is not null then
+      select status into v_tenant_status
+      from private.tenant_registry where tenant_ref = new.tenant_ref;
+      if v_tenant_status is distinct from 'active' then
+        raise exception using errcode = '23514',
+          message = 'Verified learner relationship requires an active tenant when tenant-scoped';
+      end if;
+    end if;
+
+    if new.verification_status <> 'verified'
+      or new.verified_at is null
+      or new.expires_at <= clock_timestamp()
+      or new.valid_from > clock_timestamp() then
+      raise exception using errcode = '23514',
+        message = 'Verified learner relationship requires verified evidence and current validity';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists learner_relationship_verified_guard on private.learner_relationships;
+create trigger learner_relationship_verified_guard
+before insert or update on private.learner_relationships
+for each row execute function private.validate_learner_relationship();
+
 create table if not exists private.tenant_authority_events (
   event_id uuid primary key default gen_random_uuid(),
   tenant_ref text,
@@ -431,6 +479,8 @@ revoke update, delete, truncate, references, trigger
 revoke all on function private.prevent_tenant_hierarchy_cycle() from public, anon, authenticated;
 revoke all on function private.validate_active_tenant_role_grant() from public, anon, authenticated;
 revoke all on function private.reject_tenant_authority_event_mutation() from public, anon, authenticated;
+revoke all on function private.validate_learner_relationship() from public, anon, authenticated;
 grant execute on function private.prevent_tenant_hierarchy_cycle() to service_role;
 grant execute on function private.validate_active_tenant_role_grant() to service_role;
 grant execute on function private.reject_tenant_authority_event_mutation() to service_role;
+grant execute on function private.validate_learner_relationship() to service_role;
