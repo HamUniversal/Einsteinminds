@@ -1525,6 +1525,21 @@ Object.assign(STR, {
   "edu.support":["Support","Ayuda","Aide","Unterstützung","Supporto","Apoio","Поддержка","Destek","الدعم","支持程度","支援","도움 수준","सहायता","Usaidizi"],
   "edu.independence":["Independence","Autonomía","Autonomie","Selbstständigkeit","Autonomia","Autonomia","Самостоятельность","Bağımsızlık","الاستقلالية","独立程度","自立度","독립성","स्वतंत्रता","Kujitegemea"],
   "edu.notProvided":["Not provided","No disponible","Non fourni","Nicht angegeben","Non fornito","Não fornecido","Не указано","Belirtilmedi","غير متوفر","未提供","未提供","제공되지 않음","उपलब्ध नहीं","Haijatolewa"]
+,
+
+  "edu.resultCorrect":["Correct","Correcto","Correct","Richtig","Corretto","Correto","Верно","Doğru","صحيح","正确","正解","정답","सही","Sahihi"],
+  "edu.resultPartial":["Partially correct","Parcialmente correcto","Partiellement correct","Teilweise richtig","Parzialmente corretto","Parcialmente correto","Частично верно","Kısmen doğru","صحيح جزئيًا","部分正确","一部正解","부분 정답","आंशिक रूप से सही","Sahihi kwa sehemu"],
+  "edu.resultIncorrect":["Incorrect","Incorrecto","Incorrect","Falsch","Errato","Incorreto","Неверно","Yanlış","غير صحيح","错误","不正解","오답","गलत","Si sahihi"],
+  "edu.supportNone":["No help","Sin ayuda","Sans aide","Ohne Hilfe","Senza aiuto","Sem ajuda","Без помощи","Yardım almadan","دون مساعدة","无帮助","支援なし","도움 없음","बिना सहायता","Bila msaada"],
+  "edu.supportCue":["Cue","Indicación","Indice","Impuls","Suggerimento","Indicação","Подсказка","İpucu","إشارة","提示","手がかり","단서","संकेत","Dokezo"],
+  "edu.supportHint":["Hint","Pista","Conseil","Hinweis","Suggerimento","Dica","Намёк","İpucu","تلميح","提示","ヒント","힌트","संकेत","Kidokezo"],
+  "edu.supportScaffold":["Scaffold","Apoyo guiado","Étapes guidées","Lernstütze","Struttura guidata","Apoio estruturado","Пошаговая опора","Yapılandırılmış destek","دعم منظّم","结构化辅助","段階的な支援","단계별 지원","सहायक ढाँचा","Msaada wa hatua"],
+  "edu.supportWorked":["Worked example","Ejemplo resuelto","Exemple résolu","Durchgerechnetes Beispiel","Esempio svolto","Exemplo resolvido","Разобранный пример","Çözümlü örnek","مثال محلول","完整示例","解答例","풀이 예시","हल किया हुआ उदाहरण","Mfano uliotatuliwa"],
+  "edu.supportFull":["Full solution","Solución completa","Solution complète","Vollständige Lösung","Soluzione completa","Solução completa","Полное решение","Tam çözüm","حل كامل","完整解答","完全な解答","전체 풀이","पूरा समाधान","Suluhisho kamili"],
+  "edu.supportUnknown":["Unknown","Desconocido","Inconnu","Unbekannt","Sconosciuto","Desconhecido","Неизвестно","Bilinmiyor","غير معروف","未知","不明","알 수 없음","अज्ञात","Haijulikani"],
+  "edu.independent":["Independent","Independiente","Autonome","Selbstständig","Autonomo","Independente","Самостоятельно","Bağımsız","مستقل","独立完成","自立","독립적","स्वतंत्र","Kwa kujitegemea"],
+  "edu.supported":["Supported","Con apoyo","Avec aide","Mit Unterstützung","Con supporto","Com apoio","С поддержкой","Destekle","بدعم","有支持","支援あり","도움 받음","सहायता के साथ","Kwa msaada"],
+  "edu.independenceUnknown":["Unknown","Desconocida","Inconnue","Unbekannt","Sconosciuta","Desconhecida","Неизвестно","Bilinmiyor","غير معروفة","未知","不明","알 수 없음","अज्ञात","Haijulikani"]
 
 });
 
