@@ -71,7 +71,7 @@ This is a source/configuration inventory, not approval of a provider or proof of
 ### Ask Einstein / Tutor inference
 
 - The production Agent source uses a Groq-compatible OpenAI chat-completions route by default (`LLM_BASE_URL` defaults to `https://api.groq.com/openai/v1`; model selection is source-controlled). The deployed endpoint can be overridden by server configuration, which was not inspected.
-- The Agent constructs provider messages from system instructions, the current learner prompt and bounded conversation/tutor context. Those message contents are sent to the selected external inference provider.
+- The Agent constructs provider messages from system instructions, the current learner prompt and bounded conversation/tutor context. Those message contents are sent to the selected external inference provider. Production Agent v86 and agent-tutor-preview v74 were retrieved from Supabase and their deployed index.ts contents exactly matched the tracked supabase/functions/agent/index.ts file.
 - Cloudflare Workers AI is an optional server-side route. The helper requires explicit enablement, a Free-plan operator attestation, server-side credentials and an allowlisted model; deeper/structured teach turns are the intended use. The actual production flag and secret values were not read, so activation is not asserted. The browser does not receive the provider token.
 - The administrator R2 comparison uses synthetic educational tasks and records aggregate provider metrics with `learnerDataUsed=false`; this is separate from ordinary learner inference.
 
