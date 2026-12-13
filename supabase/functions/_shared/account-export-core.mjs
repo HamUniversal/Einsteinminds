@@ -35,17 +35,6 @@ const SOURCE_IDS = Object.freeze([
   "storage_and_backups",
 ]);
 
-const REQUIRED_OWNER_SOURCES = Object.freeze({
-  auth_identity: "subject",
-  profile: "userId",
-  cloud_workspace: "userId",
-  ask_usage: "userId",
-  entitlements: "userId",
-  paypal_subscription_metadata: "userId",
-  institutional_access_request: "userId",
-  provider_directory_submission: "ownerId",
-});
-
 const CONDITIONAL_DEVICE_SOURCES = new Set([
   "parent_managed_device_state",
   "ordinary_device_preferences",
@@ -252,6 +241,10 @@ export async function buildAccountExportArchive(input = {}) {
   const request = validateRequest(input.request);
   const sourceResults = input.sourceResults;
   if (!isRecord(sourceResults)) throw new Error("Injected source results are required.");
+  const unsupportedSources = Object.keys(sourceResults).filter(sourceId => !SOURCE_IDS.includes(sourceId));
+  if (unsupportedSources.length) {
+    throw new Error("Unsupported account-export source: " + unsupportedSources.join(", "));
+  }
 
   const workspaceLimit = Number.isInteger(input.clientWorkspaceStringLengthLimit)
     ? input.clientWorkspaceStringLengthLimit
