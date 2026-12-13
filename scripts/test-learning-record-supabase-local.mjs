@@ -94,7 +94,19 @@ async function consent(user, action, idempotencyKey, suppliedNoticeHash = notice
   return invoke("learning-record-consent", user, body, idempotencyKey);
 }
 
+async function latestConsentEventId(userId) {
+  const latest = await jsonRequest(
+    "/rest/v1/learning_record_consent_events?select=id,decision&user_id=eq." + encodeURIComponent(userId) + "&order=event_sequence.desc&limit=1",
+    { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+  );
+  assert.equal(latest.response.status, 200, "Service role must read the latest consent event.");
+  assert.ok(latest.data?.[0]?.id, "A granted learner must have an immutable consent event ID.");
+  assert.equal(latest.data[0].decision, "granted", "Evidence fixtures require the current consent decision to be granted.");
+  return latest.data[0].id;
+}
+
 async function insertEvidence(userId, {
+  consentEventId,
   concept,
   outcome = "correct",
   independence = "independent",
@@ -103,8 +115,10 @@ async function insertEvidence(userId, {
   question,
 }) {
   const assessmentKey = createHash("sha256").update(question).digest("hex");
+  assert.ok(consentEventId, "Evidence fixtures must carry the explicit consent event that authorizes them.");
   const event = {
     user_id: userId,
+    consent_event_id: consentEventId,
     thread_id: "ci-" + randomUUID(),
     subject_area: "mathematics",
     concept_key: "mathematics:" + concept.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
@@ -208,6 +222,7 @@ let granted = await consent(owner, "grant", grantKey);
 assertHttp(granted, 200, "Consent grant");
 assert.equal(granted.data.enabled, true);
 assert.equal(granted.data.decision, "granted");
+const ownerConsentEventId = await latestConsentEventId(owner.id);
 
 const replayedGrant = await consent(owner, "grant", grantKey);
 assertHttp(replayedGrant, 200, "Consent grant idempotency replay");
@@ -215,11 +230,11 @@ assert.equal(replayedGrant.data.replayed, true);
 assert.equal(replayedGrant.data.enabled, true);
 
 // Insert evidence for two different users. The reader must use the caller JWT/RLS scope.
-await insertEvidence(owner.id, { concept: "Addition", question: "5 plus 7", outcome: "correct", independence: "independent", supportLevel: "none" });
-await insertEvidence(owner.id, { concept: "Addition", question: "8 plus 9", outcome: "correct", independence: "independent", supportLevel: "none" });
-await insertEvidence(owner.id, { concept: "Multiplication", question: "3 times 4", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: 48 });
-await insertEvidence(owner.id, { concept: "Division", question: "12 divided by 3", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: -12 });
-await insertEvidence(other.id, { concept: "Fractions", question: "one half plus one quarter", outcome: "correct", independence: "independent", supportLevel: "none" });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Addition", question: "5 plus 7", outcome: "correct", independence: "independent", supportLevel: "none" });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Addition", question: "8 plus 9", outcome: "correct", independence: "independent", supportLevel: "none" });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Multiplication", question: "3 times 4", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: 48 });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Division", question: "12 divided by 3", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: -12 });
+
 
 const ownerSummary = await learnerRecord(owner, "summary");
 assertHttp(ownerSummary, 200, "Owner summary");
@@ -231,6 +246,8 @@ assert.equal(ownerSummary.data.concepts.find(item => item.concept === "Addition"
 const otherGranted = await consent(other, "grant", randomUUID());
 assertHttp(otherGranted, 200, "Second user's consent grant");
 assert.equal(otherGranted.data.enabled, true);
+const otherConsentEventId = await latestConsentEventId(other.id);
+await insertEvidence(other.id, { consentEventId: otherConsentEventId, concept: "Fractions", question: "one half plus one quarter", outcome: "correct", independence: "independent", supportLevel: "none" });
 const otherSummary = await learnerRecord(other, "summary");
 assertHttp(otherSummary, 200, "Other-user summary");
 assert.equal(otherSummary.data.evidence_count, 1);
@@ -443,7 +460,7 @@ async function agentTurn(threadId, prompt, history = [], tutorState = null) {
 
 async function readAgentSession(threadId, user = agentOwner) {
   const result = await jsonRequest(
-    "/rest/v1/learning_assessment_sessions?select=assessment_id,thread_id,subject_area,concept_key,concept,question_sha256,support_seen,status,request_lock_token&user_id=eq."
+    "/rest/v1/learning_assessment_sessions?select=assessment_id,consent_event_id,thread_id,subject_area,concept_key,concept,question_sha256,support_seen,status,request_lock_token&user_id=eq."
       + encodeURIComponent(user.id) + "&thread_id=eq." + encodeURIComponent(threadId),
     { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
   );
@@ -457,7 +474,7 @@ async function readAgentEvidence(assessmentId, user = agentOwner) {
     .update("r42-tutor-assessment|" + user.id + "|" + assessmentId)
     .digest("hex");
   const result = await jsonRequest(
-    "/rest/v1/learning_evidence_events?select=id,thread_id,outcome,independence,independence_basis,support_level,attempt_key&user_id=eq."
+    "/rest/v1/learning_evidence_events?select=id,consent_event_id,thread_id,outcome,independence,independence_basis,support_level,attempt_key&user_id=eq."
       + encodeURIComponent(user.id) + "&attempt_key=eq." + encodeURIComponent(attemptKey),
     { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
   );
@@ -492,6 +509,8 @@ assert.equal(independentEvidence[0].outcome, "correct");
 assert.equal(independentEvidence[0].independence, "independent");
 assert.equal(independentEvidence[0].independence_basis, "server_assessment_lifecycle");
 assert.equal(independentEvidence[0].support_level, "none");
+assert.equal(independentEvidence[0].consent_event_id, independentPending.consent_event_id,
+  "Persisted evidence must retain the exact immutable consent event captured by the assessment.");
 const independentCompleted = await readAgentSession(independentThread);
 assert.equal(independentCompleted.status, "completed");
 assert.equal(independentCompleted.request_lock_token, null);
@@ -582,6 +601,8 @@ assert.equal(supportedEvidence[0].outcome, "correct");
 assert.equal(supportedEvidence[0].independence, "supported");
 assert.equal(supportedEvidence[0].independence_basis, "unknown");
 assert.equal(supportedEvidence[0].support_level, "unknown");
+assert.equal(supportedEvidence[0].consent_event_id, supportedAfterHint.consent_event_id,
+  "A supported retry must keep the exact consent event associated with that assessment.");
 
 // A first tutor check requested as a hint is supported from the outset.
 const firstHintThread = "agent-first-hint-" + randomUUID();
