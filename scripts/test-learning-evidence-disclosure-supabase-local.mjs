@@ -507,17 +507,17 @@ assert.equal(prepared.data.status, "ready", "Fully mapped local event must be re
 assert.equal(prepared.data.event.tenantRef, tenantRef);
 assert.equal(prepared.data.event.provenance.policyVersion, "52.0.0");
 assert.equal(prepared.data.event.provenance.policyRef, "tutor-policy-r52-adaptive-cadence");
-assert.equal(prepared.data.event.provenance.correlationRef, executionRef);
+assert.notEqual(prepared.data.event.provenance.correlationRef, executionRef, "Tenant projection must not expose the global Tutor execution reference.");
 assert.equal(prepared.data.event.purposeScope.purposeId, "institutional-learning-evidence-disclosure");
 assert.equal(prepared.data.event.purposeScope.policyRef, policyRef);
 assert.equal(prepared.data.event.purposeScope.policyVersion, "1.0.0");
 assert.equal(prepared.data.event.purposeScope.decisionRef, disclosureGrant.data.disclosure.decision_ref);
 assert.notEqual(prepared.data.event.eventId, eventId, "Canonical event ID must not expose the original source UUID.");
 const firstProjectionRef = runSql(
-  "select projection_event_id::text from private.learning_evidence_tenant_event_refs where user_id = :'user_id'::uuid and tenant_ref = :'tenant_ref' and source_event_id = :'source_event_id'::uuid",
+  "select projection_event_id::text || '|' || projection_execution_ref::text from private.learning_evidence_tenant_event_refs where user_id = :'user_id'::uuid and tenant_ref = :'tenant_ref' and source_event_id = :'source_event_id'::uuid",
   { user_id: learner.id, tenant_ref: tenantRef, source_event_id: eventId },
 );
-assert.equal(firstProjectionRef, prepared.data.event.eventId, "Tenant projection event ID is stable in its tenant.");
+assert.equal(firstProjectionRef, prepared.data.event.eventId + "|" + prepared.data.event.provenance.correlationRef, "Tenant event and Tutor execution references are stable within this tenant.");
 
 const unauthorizedTeacherRead = await invoke("tenant-learning-evidence", outsider, {
   action: "list",
@@ -540,7 +540,7 @@ assert.equal(educatorRead.data.items[0].learnerRef, learnerRef);
 assert.equal(educatorRead.data.items[0].eventId, prepared.data.event.eventId, "Repeated reads within one tenant must preserve the same canonical event ID.");
 const educatorCanonical = JSON.stringify(educatorRead.data.items[0]);
 assert.notEqual(educatorRead.data.items[0].eventId, eventId);
-for (const prohibited of [learner.id, eventId, threadId, "Equivalent fractions"]) {
+for (const prohibited of [learner.id, eventId, executionRef, threadId, "Equivalent fractions"]) {
   assert.equal(educatorCanonical.includes(prohibited), false, "Educator view must not expose private source fields.");
 }
 
@@ -564,7 +564,9 @@ const secondProjectionRef = runSql(
   "select projection_event_id::text from private.learning_evidence_tenant_event_refs where user_id = :'user_id'::uuid and tenant_ref = :'tenant_ref' and source_event_id = :'source_event_id'::uuid",
   { user_id: learner.id, tenant_ref: secondTenantRef, source_event_id: eventId },
 );
-assert.equal(secondProjectionRef, secondTenantPrepare.data.event.eventId, "Second tenant projection event ID is stable in its tenant.");
+assert.equal(secondProjectionRef, secondTenantPrepare.data.event.eventId + "|" + secondTenantPrepare.data.event.provenance.correlationRef, "Second tenant event and Tutor execution references are stable within this tenant.");
+assert.notEqual(secondTenantPrepare.data.event.provenance.correlationRef, executionRef, "Second tenant must not expose the global Tutor execution reference.");
+assert.notEqual(secondTenantPrepare.data.event.provenance.correlationRef, prepared.data.event.provenance.correlationRef, "Tutor execution references must not correlate institutions.");
 
 const outsiderPrepare = await invoke("learning-evidence-disclosure", outsider, {
   action: "prepare",
