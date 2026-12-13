@@ -358,14 +358,14 @@ begin
     return;
   end if;
 
-  update public.learning_assessment_sessions
+  update public.learning_assessment_sessions as session_row
   set tutor_policy_version = p_tutor_policy_version,
       tutor_policy_ref = p_tutor_policy_ref,
       tutor_execution_ref = p_tutor_execution_ref
-  where user_id = p_user_id
-    and thread_id = p_thread_id
-    and assessment_id = p_assessment_id
-    and status = 'active';
+  where session_row.user_id = p_user_id
+    and session_row.thread_id = p_thread_id
+    and session_row.assessment_id = p_assessment_id
+    and session_row.status = 'active';
 
   if not found then
     raise exception using errcode = '40001',
