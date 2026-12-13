@@ -110,6 +110,7 @@ function completeInput(overrides = {}) {
       userId: sourceEvent.user_id,
       status: "active",
       purpose: "universal-learning-evidence",
+      tenantRef: "tenant-pseudonym-001",
       learnerRef: "learner-pseudonym-001",
       mappingRef: "identity-map-001",
       keyVersion: "key-version-1"
@@ -216,6 +217,10 @@ assert.ok(prepareR42UniversalEvidenceEvent(disclosureAfterEvent).reasonCodes.inc
 const disclosureForAnotherTenant = completeInput();
 disclosureForAnotherTenant.tenantDisclosure.tenant_ref = "tenant-another-school";
 assert.equal(prepareR42UniversalEvidenceEvent(disclosureForAnotherTenant).status, "held");
+
+const identityForWrongTenant = completeInput();
+identityForWrongTenant.identityMapping.tenantRef = "tenant-another-school";
+assert.equal(prepareR42UniversalEvidenceEvent(identityForWrongTenant).status, "held");
 
 const missingDisclosure = completeInput();
 missingDisclosure.tenantDisclosure = null;
