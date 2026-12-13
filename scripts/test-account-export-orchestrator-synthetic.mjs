@@ -54,6 +54,8 @@ function makeGateways({
   mode = "normal",
   deviceMode = "normal",
   accountType = "parent_managed_learner",
+  userAccountType = null,
+  userAgeBand = null,
   subject = owner,
 } = {}) {
   const calls = [];
@@ -67,8 +69,13 @@ function makeGateways({
         id: subject,
         email: "learner-a@example.invalid",
         identities: [{ provider: "email" }],
-        app_metadata: { account_type: accountType, providers: ["ignore-this-source"] },
-        user_metadata: { id: foreignOwner, subject: foreignOwner },
+        app_metadata: { ...(accountType === null ? {} : { account_type: accountType }), providers: ["ignore-this-source"] },
+        user_metadata: {
+          id: foreignOwner,
+          subject: foreignOwner,
+          ...(userAccountType ? { account_type: userAccountType } : {}),
+          ...(userAgeBand ? { age_band: userAgeBand } : {}),
+        },
       };
     },
   };
@@ -128,6 +135,9 @@ function makeGateways({
     },
   };
 
+  const parentManagedByMetadata = accountType === "parent_managed_learner"
+    || ["parent_managed_child", "parent_managed_learner", "parent_managed"].includes(userAccountType)
+    || userAgeBand === "parent_managed";
   let deviceGateway;
   if (deviceMode !== "missing") {
     deviceGateway = {
@@ -139,7 +149,7 @@ function makeGateways({
             ownerSubject: foreignOwner,
           };
         }
-        if (accountType !== "parent_managed_learner") {
+        if (!parentManagedByMetadata) {
           return {
             ownerSubject: subject,
             kind: "standard",
@@ -362,20 +372,40 @@ await assert.rejects(
 );
 assert.equal(unverifiedUserGateways.calls.length, 0);
 
-const unknownAccountTypeGateways = makeGateways({ accountType: null });
-await assert.rejects(
-  buildAccountExportFromGateways({
-    authGateway: unknownAccountTypeGateways.authGateway,
-    sourceGateway: unknownAccountTypeGateways.sourceGateway,
-    deviceGateway: unknownAccountTypeGateways.deviceGateway,
-    request,
-  }),
-  /recognized server-controlled account type/
-);
+// Unknown/non-parent account metadata does not block export of the verified
+// owner's own data. It is classified as a standard account for device-source
+// completeness, not granted access to any additional owner scope.
+const unknownAccountTypeGateways = makeGateways({ accountType: "future_role_v2" });
+const unknownAccountType = await buildAccountExportFromGateways({
+  authGateway: unknownAccountTypeGateways.authGateway,
+  sourceGateway: unknownAccountTypeGateways.sourceGateway,
+  deviceGateway: unknownAccountTypeGateways.deviceGateway,
+  request,
+});
+assert.equal(unknownAccountType.archive.manifest.status, "complete");
+assert.equal(unknownAccountType.archive.manifest.accountScope.subjectRef, owner);
 assert.equal(
-  unknownAccountTypeGateways.calls.length,
-  0,
-  "An unknown account type must not bypass the parent-managed device completeness gate."
+  unknownAccountType.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
+  "not_applicable"
+);
+
+// The live SPA's parent_managed_child user_metadata signal selects the
+// parent-local source even where app_metadata.account_type is not populated.
+const parentUserMetadataGateways = makeGateways({
+  accountType: null,
+  userAccountType: "parent_managed_child",
+  userAgeBand: "parent_managed",
+  deviceMode: "missing",
+});
+const parentUserMetadata = await buildAccountExportFromGateways({
+  authGateway: parentUserMetadataGateways.authGateway,
+  sourceGateway: parentUserMetadataGateways.sourceGateway,
+  request,
+});
+assert.equal(parentUserMetadata.archive.manifest.status, "incomplete");
+assert.equal(
+  parentUserMetadata.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
+  "pending"
 );
 
 const maliciousRequestGateways = makeGateways();
