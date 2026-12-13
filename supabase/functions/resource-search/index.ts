@@ -90,8 +90,8 @@ Deno.serve(async (req:Request)=>{
   if(category&&!/^[a-z0-9-]{2,64}$/.test(category))return reply({error:"Invalid category"},400,origin);
   if(level!=="all"&&level!=="unspecified"&&!STAGES.has(level))return reply({error:"Unsupported learning level"},400,origin);
   if(requestedId&&!UUID.test(requestedId))return reply({error:"Invalid resource identifier"},400,origin);
-  if(resourceIds&&resourceIds.some(id=>!UUID.test(id)))return reply({error:"Invalid saved resource identifier"},400,origin);
-  if(resourceUrls&&resourceUrls.some(value=>!safeStoredHttps(value)))return reply({error:"Invalid saved resource URL"},400,origin);
+  if(resourceIds&&resourceIds.some((id:string)=>!UUID.test(id)))return reply({error:"Invalid saved resource identifier"},400,origin);
+  if(resourceUrls&&resourceUrls.some((value:string)=>!safeStoredHttps(value)))return reply({error:"Invalid saved resource URL"},400,origin);
   if((resourceIds||resourceUrls)&&resourceIds?.length===0&&resourceUrls?.length===0)return reply({items:[],total:0,page,page_size:pageSize},200,origin);
 
   const selectFields="id,canonical_url,official_domain,name,resource_type,directory_description,provider_introduction,intro_status,intro_source_url,intro_language,original_language,supported_languages,country_or_region,cost_model,pricing_url,accessibility_metadata,licensing_metadata,privacy_url,evidence_status,source_status,editorial_status,learning_stages,learning_stage_evidence_url,learning_stage_reviewed_at,last_checked_at,last_successful_link_check,resource_category_links!inner(category_id,resource_categories!inner(slug,name))";
@@ -151,8 +151,8 @@ Deno.serve(async (req:Request)=>{
 
   if(resourceIds||resourceUrls){
    const jobs=[];
-   if(resourceIds?.length){let query=(await baseQuery()).query;if(query)jobs.push(query.in("id",resourceIds).limit(500));}
-   if(resourceUrls?.length){let query=(await baseQuery()).query;if(query)jobs.push(query.in("canonical_url",resourceUrls).limit(500));}
+   if(resourceIds?.length){const base=await baseQuery();if(base)jobs.push(base.query.in("id",resourceIds).limit(500));}
+   if(resourceUrls?.length){const base=await baseQuery();if(base)jobs.push(base.query.in("canonical_url",resourceUrls).limit(500));}
    const results=await Promise.all(jobs);
    if(results.some(result=>result.error)){console.error("saved-resource query error",results.find(result=>result.error)?.error?.message);return reply({error:"Saved resource search failed"},503,origin);}
    const unique=new Map();
@@ -221,8 +221,9 @@ Deno.serve(async (req:Request)=>{
   }
   const searchText=keywordQuery(q);
   if(q&&!searchText)return reply({items:[],total:0,page,page_size:pageSize,match_type:"none"},200,origin);
-  let query=(await baseQuery(searchText)).query;
-  if(!query)return reply({items:[],total:0,page,page_size:pageSize,match_type:"none"},200,origin);
+  const baseSearch=await baseQuery(searchText);
+  if(!baseSearch)return reply({items:[],total:0,page,page_size:pageSize,match_type:"none"},200,origin);
+  let query=baseSearch.query;
   if(requestedId)query=query.eq("id",requestedId);
   if(sort==="name_desc")query=query.order("name",{ascending:false});
   else if(sort==="recently_checked")query=query.order("last_checked_at",{ascending:false,nullsFirst:false}).order("name",{ascending:true});
@@ -234,7 +235,8 @@ Deno.serve(async (req:Request)=>{
   if(!(data||[]).length && q && !requestedId && !category){
     const fallback=subjectFallback(q);
     if(fallback){
-      const relatedQuery=(await baseQuery("",fallback.slug)).query;
+      const relatedBase=await baseQuery("",fallback.slug);
+      const relatedQuery=relatedBase?.query;
       if(relatedQuery){
         const {data:related,error:relatedError}=await relatedQuery.order("name",{ascending:true}).limit(48);
         if(relatedError){console.error("resource-search related-category query error",relatedError.message);return reply({error:"Related catalogue search failed"},503,origin);}
