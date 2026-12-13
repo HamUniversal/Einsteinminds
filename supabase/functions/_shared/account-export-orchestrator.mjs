@@ -79,7 +79,7 @@ function getAuthIdentity(user) {
 }
 
 function recordIdentity(record) {
-  for (const key of ["id", "submissionId", "submission_id", "itemId", "item_id", "eventId", "event_id", "requestId", "request_id"]) {
+  for (const key of ["id", "itemId", "item_id", "eventId", "event_id", "submissionId", "submission_id", "requestId", "request_id"]) {
     if (typeof record[key] === "string" || typeof record[key] === "number") {
       return key + ":" + String(record[key]);
     }
