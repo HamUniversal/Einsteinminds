@@ -110,7 +110,7 @@
       "area": "operational_logs",
       "priority": "high",
       "state": "needs_inventory_and_owner_approval",
-      "evidence": "Actual log sinks, emitted fields, access paths and retention were not verified by the impact inventory.",
+      "evidence": "Read-only production Supabase unified-log query on 2026-12-13 observed 1,995 events across 11 sources in the rolling 24-hour window. Key names included auth actor/user identifiers, IP/request/URL/search metadata, authenticated-user and JWT subject/session references, function execution IDs, and Postgres query/session metadata; no individual log values were read. Organization plan is Free (documented nominal log retention 1 day); query-budget degraded state and non-Supabase sinks remain unverified.",
       "recommendedDirection": "Inventory all sinks, minimize direct identifiers and prompt content, then apply an approved retention and access policy.",
       "approvalRequired": true,
       "decisionOwner": "security_owner",
@@ -126,7 +126,7 @@
       "area": "backups",
       "priority": "critical",
       "state": "needs_inventory_and_owner_approval",
-      "evidence": "Backup locations, retention, expiry and restore replay were not verified.",
+      "evidence": "Organization plan is Free. Supabase documents no downloadable automatic database backups for Free projects and recommends manual CLI export. Repository helper scripts/backup-supabase-free-tier.sh creates roles/schema/application-data logical dumps but excludes managed Auth/Storage schemas, Storage object bytes, Edge Function source/config, secrets, Auth settings and hosting/DNS. No current successful backup run, off-device copy, expiry or restore tombstone replay was verified.",
       "recommendedDirection": "Document backup expiry and reapply closure tombstones before restored data is exposed or sent to downstream processors.",
       "approvalRequired": true,
       "decisionOwner": "infrastructure_and_security_owner",
@@ -231,5 +231,150 @@
     "no_retention_duration_assignment",
     "no_production_deployment",
     "no_feature_activation"
-  ]
+  ],
+  "operationalEvidence": {
+    "observedAt": "2026-12-13",
+    "productionProject": {
+      "status": "ACTIVE_HEALTHY",
+      "region": "us-west-2",
+      "databaseVersion": "17.11.0.018"
+    },
+    "organizationPlan": "free",
+    "logs": {
+      "querySource": "Supabase unified logs read-only query",
+      "queryWindow": "rolling_24_hours",
+      "observedRangeUtc": {
+        "first": "2026-12-12T14:36:03.006Z",
+        "last": "2026-12-13T13:46:27.568Z"
+      },
+      "totalEvents": 1995,
+      "sourceCounts": [
+        {
+          "source": "auth_audit_logs",
+          "eventCount": 22
+        },
+        {
+          "source": "auth_logs",
+          "eventCount": 250
+        },
+        {
+          "source": "edge_logs",
+          "eventCount": 562
+        },
+        {
+          "source": "function_edge_logs",
+          "eventCount": 521
+        },
+        {
+          "source": "function_logs",
+          "eventCount": 357
+        },
+        {
+          "source": "pgbouncer_logs",
+          "eventCount": 104
+        },
+        {
+          "source": "postgres_logs",
+          "eventCount": 89
+        },
+        {
+          "source": "realtime_logs",
+          "eventCount": 7
+        },
+        {
+          "source": "storage_logs",
+          "eventCount": 11
+        },
+        {
+          "source": "supavisor_logs",
+          "eventCount": 2
+        },
+        {
+          "source": "workflow_run_logs",
+          "eventCount": 70
+        }
+      ],
+      "observedAttributeNameGroups": {
+        "authentication": [
+          "auth_audit_event.actor_id",
+          "auth_audit_event.actor_username",
+          "auth_event.actor_id",
+          "auth_event.actor_username",
+          "identifier",
+          "user_id",
+          "login_method",
+          "grant_type"
+        ],
+        "gatewayAndFunctionRequests": [
+          "request.search",
+          "request.url",
+          "request.path",
+          "request.headers.cf_connecting_ip",
+          "request.headers.user_agent",
+          "request.sb.auth_user",
+          "request.sb.jwt.authorization.payload.subject",
+          "request.sb.jwt.authorization.payload.session_id",
+          "response.status_code"
+        ],
+        "functionRuntime": [
+          "function_id",
+          "execution_id",
+          "request_id",
+          "execution_time_ms",
+          "cpu_time_used",
+          "memory_used.total"
+        ],
+        "database": [
+          "parsed.query_id",
+          "parsed.session_id",
+          "parsed.database_name",
+          "parsed.user_name",
+          "parsed.error_severity"
+        ],
+        "storage": [
+          "req.remoteAddress",
+          "req.url",
+          "tenantId"
+        ]
+      },
+      "individualLogValuesRead": false,
+      "nominalDocumentedFreePlanRetentionDays": 1,
+      "degradedQueryBudgetState": "not_checked",
+      "nonSupabaseLogSinks": "not_verified",
+      "downstreamLogDeletion": "not_verified",
+      "documentationUrls": [
+        "https://supabase.com/docs/guides/observability/logs",
+        "https://supabase.com/docs/guides/platform/manage-your-usage/logs-query"
+      ]
+    },
+    "backup": {
+      "documentedFreePlanAutomatedDailyBackups": false,
+      "helperScript": "scripts/backup-supabase-free-tier.sh",
+      "includes": [
+        "custom database roles",
+        "application-managed schema definitions",
+        "application-managed table data",
+        "SHA-256 checksum manifest"
+      ],
+      "excludes": [
+        "Supabase-managed auth schema",
+        "Supabase-managed storage schema",
+        "Storage object bytes",
+        "extension-created schemas",
+        "Edge Function source and configuration",
+        "project secrets",
+        "Auth provider settings",
+        "DNS",
+        "hosting files"
+      ],
+      "latestSuccessfulRunVerified": false,
+      "offDeviceCopyVerified": false,
+      "expiryPolicyVerified": false,
+      "restoreTombstoneReplayVerified": false,
+      "documentationUrls": [
+        "https://supabase.com/docs/guides/platform/backups",
+        "https://supabase.com/kb/faqs/platform/free-plan-backups"
+      ]
+    }
+  }
 }
