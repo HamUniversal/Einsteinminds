@@ -127,7 +127,14 @@ function createFakeAdminClient() {
   };
 }
 
-function makeHandler({ enabled = "true", url = "https://ndbqwonnbxhrcgzhnulb.supabase.co", tokenValid = true, accountType = "standard" } = {}) {
+function makeHandler({
+  enabled = "true",
+  url = "https://ndbqwonnbxhrcgzhnulb.supabase.co",
+  tokenValid = true,
+  accountType = "standard",
+  userAccountType = "adult_parent_guardian_educator",
+  userAgeBand = "minimum_age_attested",
+} = {}) {
   const values = {
     ACCOUNT_EXPORT_PREVIEW_ENABLED: enabled,
     SUPABASE_URL: url,
@@ -151,8 +158,12 @@ function makeHandler({ enabled = "true", url = "https://ndbqwonnbxhrcgzhnulb.sup
                   id: owner,
                   email: "learner-a@example.invalid",
                   identities: [{ provider: "email" }],
-                  app_metadata: { account_type: accountType },
-                  user_metadata: { id: foreign },
+                  app_metadata: accountType === null ? {} : { account_type: accountType },
+                  user_metadata: {
+                    id: foreign,
+                    ...(userAccountType ? { account_type: userAccountType } : {}),
+                    ...(userAgeBand ? { age_band: userAgeBand } : {}),
+                  },
                 } },
                 error: null,
               }
@@ -316,8 +327,33 @@ assert.equal(parentDevice.archive.manifest.status, "incomplete");
 assert.equal(parentDevice.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "completed");
 assert.equal(parentDevice.archive.payload.workspace.device.parentLocalState.learnerNotes[0].body, "Current supervised learner state");
 
-const unknownAccount = await makeHandler({ accountType: "unknown" })(request());
-assert.equal(unknownAccount.status, 422);
-assert.equal(adminClientCreations, 4, "Unknown account types must be rejected before a privileged database client is created.");
+// Current SPA accounts use user_metadata.account_type values such as
+// adult_parent_guardian_educator. User metadata does not grant access; Auth UID
+// remains the sole owner source, and the user type only classifies own-device data.
+const existingProductAccount = await makeHandler({
+  accountType: null,
+  userAccountType: "adult_parent_guardian_educator",
+})(request());
+assert.equal(existingProductAccount.status, 200);
+assert.equal((await existingProductAccount.json()).archive.manifest.accountScope.subjectRef, owner);
 
-console.log("Account-export preview handler passed: default-off/staging-only gates, Auth-derived owner, one cached database snapshot, strict optional device handoff, server-attached identity, device identity/secret redaction, owner/parent-scoped sources and always-incomplete preview receipts.");
+// Parent-managed SPA accounts use parent_managed_child in user metadata.
+const parentMetadataResponse = await makeHandler({
+  accountType: null,
+  userAccountType: "parent_managed_child",
+  userAgeBand: "parent_managed",
+})(request());
+assert.equal(parentMetadataResponse.status, 200);
+const parentMetadata = await parentMetadataResponse.json();
+assert.equal(
+  parentMetadata.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
+  "pending",
+);
+assert.equal(parentMetadata.archive.manifest.accountScope.subjectRef, owner);
+
+// Future non-parent roles still retain access to their own verified account export.
+const unfamiliarMetadata = await makeHandler({ accountType: "future_role_v2" })(request());
+assert.equal(unfamiliarMetadata.status, 200);
+assert.equal(adminClientCreations, 7);
+
+console.log("Account-export preview handler passed: live SPA metadata compatibility, Auth-derived owner, one cached database snapshot, strict optional device handoff, server-attached identity, device identity/secret redaction, owner/parent-scoped sources and always-incomplete preview receipts.");
