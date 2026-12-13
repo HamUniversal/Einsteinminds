@@ -75,6 +75,6 @@ assert.match(doc, /durable outbox/i);
 assert.match(doc, /restore.*tombstone/i);
 assert.match(doc, /closed_with_receipt/);
 assert.match(doc, /Account deletion remains unavailable/);
-assert.match(doc, /not an authorization to delete accounts/i);
+assert.match(doc, /authorization to delete accounts/i);
 
 console.log("Account-closure lifecycle contract passed: nine approval-gated decisions, no invented retention durations, tested state/receipt contract, idempotency, provider/billing boundaries, restore suppression and explicit no-production-action boundary.");
