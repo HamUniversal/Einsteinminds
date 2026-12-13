@@ -242,6 +242,9 @@ const localDisclosurePolicyRef = "r42-institution-disclosure-v1";
 const localDisclosureNoticeText = "  Synthetic local CI notice only. It is not an approved production or staging disclosure notice.  ";
 const localDisclosureNoticeHash = createHash("sha256").update(localDisclosureNoticeText).digest("hex");
 const policyRef = localDisclosurePolicyRef;
+const secondDisclosurePolicyRef = "r42-institution-disclosure-v1-school-two";
+const secondDisclosureNoticeText = "Synthetic, separate local CI notice for the second institution.";
+const secondDisclosureNoticeHash = createHash("sha256").update(secondDisclosureNoticeText).digest("hex");
 const pack = {
   schemaVersion: "1.0.0",
   packId: "math-fractions-reviewed",
@@ -307,8 +310,10 @@ runSql(
   "insert into private.learning_evidence_competency_crosswalks(source_subject_area,source_concept_key,pack_id,pack_version,competency_id,framework_id,framework_version,framework_competency_id,mapping_confidence,status,review_ref,approved_at,effective_from) " +
   "values ('mathematics','math.fraction.equivalence','math-fractions-reviewed','1.0.0','fraction-equivalence','em-internal','1.0.0','fraction-equivalence-v1','high','approved','review:local-crosswalk',clock_timestamp()-interval '1 hour',clock_timestamp()-interval '1 hour'); " +
   "insert into private.learning_evidence_purpose_policy_mappings(source_policy_ref,tenant_ref,purpose_id,policy_version,notice_sha256,notice_text,status,review_ref,approved_at,effective_from) " +
-  "values (:'policy_ref',:'tenant_ref','institutional-learning-evidence-disclosure','1.0.0',:'notice_hash',:'notice_text','approved','review:local-disclosure-policy',clock_timestamp()-interval '1 hour',clock_timestamp()-interval '1 hour')",
-  { pack_json: JSON.stringify(pack), pack_hash: nowHash, policy_ref: policyRef, tenant_ref: tenantRef, notice_hash: localDisclosureNoticeHash, notice_text: localDisclosureNoticeText },
+  "values (:'policy_ref',:'tenant_ref','institutional-learning-evidence-disclosure','1.0.0',:'notice_hash',:'notice_text','approved','review:local-disclosure-policy',clock_timestamp()-interval '1 hour',clock_timestamp()-interval '1 hour')," +
+  "(:'policy_ref_two',:'tenant_ref_two','institutional-learning-evidence-disclosure','1.0.0',:'notice_hash_two',:'notice_text_two','approved','review:local-disclosure-policy-two',clock_timestamp()-interval '1 hour',clock_timestamp()-interval '1 hour')",
+  { pack_json: JSON.stringify(pack), pack_hash: nowHash, policy_ref: policyRef, tenant_ref: tenantRef, notice_hash: localDisclosureNoticeHash, notice_text: localDisclosureNoticeText,
+    policy_ref_two: secondDisclosurePolicyRef, tenant_ref_two: secondTenantRef, notice_hash_two: secondDisclosureNoticeHash, notice_text_two: secondDisclosureNoticeText },
 );
 
 runSql(
@@ -356,6 +361,24 @@ const disclosureGrant = await invoke("learning-evidence-disclosure", learner, {
 }, randomUUID());
 assertHttp(disclosureGrant, 200, "Independent institution-specific disclosure grant");
 assert.equal(disclosureGrant.data.disclosure.decision, "granted");
+
+const displayedSecondNotice = await invoke("learning-evidence-disclosure", learner, {
+  action: "notice",
+  tenant_ref: secondTenantRef,
+});
+assertHttp(displayedSecondNotice, 200, "Retrieve the independently assigned second-tenant disclosure notice");
+assert.equal(displayedSecondNotice.data.notice.tenantRef, secondTenantRef);
+assert.equal(displayedSecondNotice.data.notice.sourcePolicyRef, secondDisclosurePolicyRef);
+assert.equal(displayedSecondNotice.data.notice.noticeSha256, secondDisclosureNoticeHash);
+const secondDisclosureGrant = await invoke("learning-evidence-disclosure", learner, {
+  action: "grant",
+  tenant_ref: secondTenantRef,
+  policy_ref: displayedSecondNotice.data.notice.sourcePolicyRef,
+  policy_version: displayedSecondNotice.data.notice.policyVersion,
+  notice_sha256: displayedSecondNotice.data.notice.noticeSha256,
+}, randomUUID());
+assertHttp(secondDisclosureGrant, 200, "Second institution receives its own learner disclosure grant");
+assert.equal(secondDisclosureGrant.data.disclosure.decision, "granted");
 
 const consentRead = await jsonRequest(
   "/rest/v1/learning_record_consent_events?select=id,decision&user_id=eq." + encodeURIComponent(learner.id) + "&order=event_sequence.desc&limit=1",
@@ -473,6 +496,12 @@ assert.equal(prepared.data.event.purposeScope.purposeId, "institutional-learning
 assert.equal(prepared.data.event.purposeScope.policyRef, policyRef);
 assert.equal(prepared.data.event.purposeScope.policyVersion, "1.0.0");
 assert.equal(prepared.data.event.purposeScope.decisionRef, disclosureGrant.data.disclosure.decision_ref);
+assert.notEqual(prepared.data.event.eventId, eventId, "Canonical event ID must not expose the original source UUID.");
+const firstProjectionRef = runSql(
+  "select projection_event_id::text from private.learning_evidence_tenant_event_refs where user_id = :'user_id'::uuid and tenant_ref = :'tenant_ref' and source_event_id = :'source_event_id'::uuid",
+  { user_id: learner.id, tenant_ref: tenantRef, source_event_id: eventId },
+);
+assert.equal(firstProjectionRef, prepared.data.event.eventId, "Tenant projection event ID is stable in its tenant.");
 const canonical = JSON.stringify(prepared.data.event);
 for (const prohibited of [learner.id, threadId, "Equivalent fractions"]) {
   assert.equal(canonical.includes(prohibited), false, "Canonical projection must not expose " + prohibited);
@@ -483,9 +512,17 @@ const secondTenantPrepare = await invoke("learning-evidence-disclosure", learner
   tenant_ref: secondTenantRef,
   event_id: eventId,
 });
-assertHttp(secondTenantPrepare, 200, "A second tenant cannot read the first tenant's evidence");
-assert.equal(secondTenantPrepare.data.status, "held");
-assert.ok(secondTenantPrepare.data.reasonCodes.includes("tenant_disclosure_decision_missing"));
+assertHttp(secondTenantPrepare, 200, "Second tenant resolves the independently disclosed source event");
+assert.equal(secondTenantPrepare.data.status, "ready");
+assert.equal(secondTenantPrepare.data.event.tenantRef, secondTenantRef);
+assert.equal(secondTenantPrepare.data.event.learnerRef, secondLearnerRef);
+assert.notEqual(secondTenantPrepare.data.event.eventId, eventId, "Second tenant event ID must not expose the original source UUID.");
+assert.notEqual(secondTenantPrepare.data.event.eventId, prepared.data.event.eventId, "Same source event must have a different canonical UUID in each tenant.");
+const secondProjectionRef = runSql(
+  "select projection_event_id::text from private.learning_evidence_tenant_event_refs where user_id = :'user_id'::uuid and tenant_ref = :'tenant_ref' and source_event_id = :'source_event_id'::uuid",
+  { user_id: learner.id, tenant_ref: secondTenantRef, source_event_id: eventId },
+);
+assert.equal(secondProjectionRef, secondTenantPrepare.data.event.eventId, "Second tenant projection event ID is stable in its tenant.");
 
 const outsiderPrepare = await invoke("learning-evidence-disclosure", outsider, {
   action: "prepare",
