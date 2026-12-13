@@ -33,7 +33,7 @@ After the exact PR #106 CI passes, re-run the read-only audit immediately before
 
 ## 4. Application boundary
 
-The server-issued assessment session already captures the consent event ID. The event builder now carries it into the server-owned evidence object, and the atomic database completion RPC is the only path that appends the event. The learning-record export/projection selects the reference so an authorized learner can interpret the event's purpose provenance.
+The server-issued assessment session already captures the consent event ID. The event builder now carries it into the server-owned evidence object, and the atomic database completion RPC is the only path that appends the event. The learning-record export/projection selects the reference so an authorized learner can interpret the event's purpose provenance. The incremental migration also redefines `public.complete_learning_assessment` with the same function signature, preserving compatibility with the currently deployed Agent Edge Function while changing the database write to persist the exact session consent ID and validate it during idempotent completion.
 
 The change does not create a new client write path, route, institutional API, tenant assignment or guardian permission. It does not turn a model response into an independent achievement or credential.
 
