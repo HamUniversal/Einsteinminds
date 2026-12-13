@@ -2,6 +2,7 @@
 create table if not exists public.learning_evidence_events (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
+  consent_event_id uuid,
   thread_id text not null check (char_length(thread_id) between 1 and 128),
   path_id text check (path_id is null or char_length(path_id) <= 128),
   subject_area text not null check (subject_area in (
@@ -78,7 +79,8 @@ create table if not exists public.learning_record_consent_events (
   constraint learning_record_consent_grant_has_eligibility check (
     decision <> 'granted' or eligibility_reference_id is not null
   ),
-  constraint learning_record_consent_idempotency_unique unique (user_id, idempotency_key)
+  constraint learning_record_consent_idempotency_unique unique (user_id, idempotency_key),
+  constraint learning_record_consent_id_user_unique unique (id, user_id)
 );
 create index if not exists learning_record_consent_events_latest_idx
   on public.learning_record_consent_events (user_id, event_sequence desc);
@@ -89,6 +91,18 @@ alter table public.learning_record_consent_events enable row level security;
 revoke all on public.learning_record_consent_events from public, anon, authenticated;
 grant select, insert on public.learning_record_consent_events to service_role;
 revoke update, delete, truncate, references, trigger on public.learning_record_consent_events from service_role;
+
+-- Link every evidence event to the immutable consent event that authorized it.
+-- The composite foreign key proves the consent event belongs to the same learner.
+alter table public.learning_evidence_events
+  alter column consent_event_id set not null;
+alter table public.learning_evidence_events
+  add constraint learning_evidence_events_consent_event_user_fkey
+  foreign key (consent_event_id, user_id)
+  references public.learning_record_consent_events(id, user_id)
+  on delete cascade;
+create index if not exists learning_evidence_events_consent_event_idx
+  on public.learning_evidence_events(consent_event_id, user_id);
 
 
 -- Server-only current assessment state. This records only an opaque question
@@ -237,11 +251,11 @@ begin
   end if;
 
   insert into public.learning_evidence_events (
-    user_id, thread_id, path_id, subject_area, concept_key, concept,
+    user_id, consent_event_id, thread_id, path_id, subject_area, concept_key, concept,
     event_type, outcome, independence, independence_basis, support_level,
     assessment_key, context_key, attempt_key, occurred_at, source, schema_version
   ) values (
-    v_session.user_id, v_session.thread_id, v_session.path_id,
+    v_session.user_id, v_session.consent_event_id, v_session.thread_id, v_session.path_id,
     v_session.subject_area, v_session.concept_key, v_session.concept,
     'check_assessed', p_outcome, v_independence, v_independence_basis,
     v_support_level, v_session.assessment_key, v_session.context_key,
@@ -255,6 +269,7 @@ begin
     from public.learning_evidence_events
     where user_id = p_user_id and attempt_key = p_attempt_key;
     if not found
+      or v_existing_event.consent_event_id is distinct from v_session.consent_event_id
       or v_existing_event.thread_id is distinct from v_session.thread_id
       or v_existing_event.subject_area is distinct from v_session.subject_area
       or v_existing_event.concept_key is distinct from v_session.concept_key
