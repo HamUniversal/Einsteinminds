@@ -15,6 +15,11 @@ const tables = {
     { id: owner, display_name: "Synthetic Learner A", created_at: "2026-12-14T00:00:00Z", password_hash: "DO_NOT_EXPORT" },
     { id: foreign, display_name: "Foreign Learner", created_at: "2026-12-14T00:00:00Z" },
   ],
+  ask_usage_daily: [
+    { user_id: owner, usage_date: "2026-12-12", prompts_used: 3, updated_at: "2026-12-12T23:00:00Z" },
+    { user_id: owner, usage_date: "2026-12-13", prompts_used: 7, updated_at: "2026-12-13T23:00:00Z" },
+    { user_id: foreign, usage_date: "2026-12-13", prompts_used: 99, updated_at: "2026-12-13T23:00:00Z" },
+  ],
   user_workspaces: [
     { user_id: owner, state: { preferences: { theme: "dark" }, notes: [{ id: "note-a", body: "Synthetic note A" }] }, created_at: "2026-12-14T00:00:00Z", updated_at: "2026-12-14T00:00:00Z" },
     { user_id: foreign, state: { notes: [{ id: "private-note", body: "FOREIGN_PRIVATE_NOTE" }] }, created_at: "2026-12-14T00:00:00Z", updated_at: "2026-12-14T00:00:00Z" },
@@ -79,6 +84,19 @@ function createFakeAdminClient() {
         },
       };
       return builder;
+    },
+    rpc(name, args) {
+      calls.push({ type: "rpc", name, args });
+      if (name !== "account_export_ask_usage_page_v1") {
+        return Promise.resolve({ data: null, error: { message: "unexpected_rpc" } });
+      }
+      const rows = [...tables.ask_usage_daily]
+        .filter(row => row.user_id === args.p_user_id)
+        .sort((a, b) => a.usage_date.localeCompare(b.usage_date));
+      return Promise.resolve({
+        data: rows.slice(args.p_offset, args.p_offset + args.p_limit),
+        error: null,
+      });
     },
   };
 }
@@ -172,9 +190,16 @@ assert.equal(result.archive.payload.resourceContributions.items.length, 1);
 assert.equal(result.archive.payload.resourceContributions.audit.length, 1);
 
 const askUsageStatus = result.archive.manifest.perSourceStatus.find(item => item.sourceId === "ask_usage");
-assert.equal(askUsageStatus.status, "failed");
-assert.equal(result.executionReceipt.sourceReads.find(item => item.sourceId === "ask_usage").errorCode, "private_source_requires_approved_rpc");
+assert.equal(askUsageStatus.status, "completed");
+assert.equal(result.archive.payload.askUsage.length, 2);
+assert.deepEqual(result.archive.payload.askUsage.map(row => row.count), [3, 7]);
+assert.equal(result.archive.payload.askUsage.some(row => row.userId === foreign), false);
+const askUsageRpc = calls.find(call => call.type === "rpc" && call.name === "account_export_ask_usage_page_v1");
+assert.deepEqual(askUsageRpc.args, { p_user_id: owner, p_offset: 0, p_limit: 250 });
 assert.equal(calls.some(call => call.type === "from" && call.table === "ask_usage_daily"), false);
+assert.equal(result.archive.manifest.status, "incomplete");
+assert.equal(result.executionReceipt.snapshotConsistency, "not_established_independent_database_reads");
+assert.ok(result.archive.manifest.disclosures.some(value => value.includes("Snapshot consistency is not established")));
 
 for (const table of ["profiles", "user_workspaces", "user_entitlements", "paypal_subscriptions", "institutional_access_requests", "provider_directory_submissions", "resource_contribution_submissions"]) {
   assert.ok(calls.some(call => call.type === "query"
