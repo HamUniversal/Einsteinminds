@@ -93,7 +93,7 @@
             "institutional_review",
             "legal_authority_review",
             "manual_review",
-            "null"
+            null
           ]
         },
         "verificationRef": {
