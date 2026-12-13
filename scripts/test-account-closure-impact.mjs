@@ -89,5 +89,9 @@ assert.ok(doc.includes("Eligibility reviewer references can block Auth deletion"
 assert.ok(doc.includes("No custom auth.users delete trigger"));
 assert.ok(doc.includes("actor_ref and subject_ref"));
 assert.ok(doc.includes("No account deletion implementation is authorized"));
+assert.equal(register.applicationPathFindings.rootConversationExport, "owner_only_selected_thread_json");
+assert.ok(register.applicationPathFindings.rootConversationExportScope.includes("not a complete workspace/account archive"));
+assert.equal(register.applicationPathFindings.rootConversationImport, "imports_as_new_conversation");
+assert.ok(doc.includes("not a full workspace/account export"));
 
 console.log("Account-closure impact contract passed: production/staging catalog scope, Auth cascades, reviewer blocker, consent-audit cascade, provider billing boundary, read-only inventory and incomplete external dispositions.");
