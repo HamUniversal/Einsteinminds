@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS public.resource_categories (
 ALTER TABLE public.resource_categories ENABLE ROW LEVEL SECURITY;
 COMMENT ON TABLE public.resource_categories IS
   'CI-only minimal FK target for account-export contribution-item tests; not a production schema mirror.';
+REVOKE ALL ON public.resources, public.resource_categories FROM anon, authenticated;
 
 CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY, display_name text, created_at timestamptz
