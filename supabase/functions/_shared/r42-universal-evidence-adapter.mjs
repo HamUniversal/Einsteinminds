@@ -46,6 +46,7 @@ function held(sourceEvent, reasonCodes) {
 export function prepareR42UniversalEvidenceEvent(input) {
   const reasons = [];
   const sourceEvent = input?.sourceEvent;
+  const projectionEventId = input?.projectionEventId;
   const consent = input?.consentDecision;
   const identity = input?.identityMapping;
   const authority = input?.tenantAuthority;
@@ -214,11 +215,15 @@ export function prepareR42UniversalEvidenceEvent(input) {
     reasons.push("tutor_policy_provenance_unverified");
   }
 
+  if (!UUID.test(projectionEventId || "")) {
+    reasons.push("tenant_scoped_projection_event_id_missing_or_invalid");
+  }
+
   if (reasons.length) return held(sourceEvent, reasons);
 
   const event = {
     schemaVersion: "1.1.0",
-    eventId: sourceEvent.id,
+    eventId: projectionEventId,
     eventType: "observation",
     learnerRef: identity.learnerRef,
     tenantRef: authority.tenantRef,
