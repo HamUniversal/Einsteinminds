@@ -32,13 +32,16 @@ function isForbiddenKey(key) {
   return forbiddenNames.has(normalized) || forbiddenKeyPatterns.some(pattern => pattern.test(normalized));
 }
 
-function sanitize(value) {
-  if (Array.isArray(value)) return value.map(sanitize);
+function sanitize(value, parentPath = []) {
+  if (Array.isArray(value)) return value.map(item => sanitize(item, parentPath));
   if (!value || typeof value !== "object") return value;
   const clean = {};
   for (const [key, child] of Object.entries(value)) {
-    if (isForbiddenKey(key)) continue;
-    clean[key] = sanitize(child);
+    const normalizedKey = normalizeKey(key);
+    const secretLikeNestedKey = normalizedKey === "key" &&
+      parentPath.some(parent => ["provider","api","auth","service"].includes(normalizeKey(parent)));
+    if (isForbiddenKey(key) || secretLikeNestedKey) continue;
+    clean[key] = sanitize(child, [...parentPath, key]);
   }
   return clean;
 }
