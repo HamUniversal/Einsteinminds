@@ -11,6 +11,38 @@ begin
     raise exception 'Service role requires private schema usage';
   end if;
 
+  -- These functions operate with the explicitly granted service_role rights;
+  -- none may elevate to the owner or bypass RLS through SECURITY DEFINER.
+  if exists (
+    select 1
+    from pg_catalog.pg_proc proc
+    join pg_catalog.pg_namespace namespace on namespace.oid = proc.pronamespace
+    where namespace.nspname in ('public','private')
+      and proc.proname in (
+        'active_tenant_authority_operator',
+        'resolve_or_create_learning_principal_ref',
+        'provision_tenant_v1',
+        'verify_tenant_v1',
+        'issue_tenant_role_grant_v1',
+        'revoke_tenant_role_grant_v1',
+        'authorize_tenant_capability_v1'
+      )
+      and proc.prosecdef
+  ) then
+    raise exception 'Tenant authority functions must use SECURITY INVOKER';
+  end if;
+
+  if has_function_privilege('anon', 'private.active_tenant_authority_operator(uuid,text)', 'EXECUTE')
+    or has_function_privilege('authenticated', 'private.active_tenant_authority_operator(uuid,text)', 'EXECUTE')
+    or has_function_privilege('anon', 'private.resolve_or_create_learning_principal_ref(uuid,text)', 'EXECUTE')
+    or has_function_privilege('authenticated', 'private.resolve_or_create_learning_principal_ref(uuid,text)', 'EXECUTE') then
+    raise exception 'Browser role can execute internal authority helper';
+  end if;
+  if not has_function_privilege('service_role', 'private.active_tenant_authority_operator(uuid,text)', 'EXECUTE')
+    or not has_function_privilege('service_role', 'private.resolve_or_create_learning_principal_ref(uuid,text)', 'EXECUTE') then
+    raise exception 'Service role cannot execute internal authority helper';
+  end if;
+
   foreach v_function in array array[
     'public.provision_tenant_v1(uuid,text,text,text,text,uuid,text)',
     'public.verify_tenant_v1(uuid,text,text,text,text)',
