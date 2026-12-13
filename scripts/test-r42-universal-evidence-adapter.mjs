@@ -95,6 +95,7 @@ function completeInput(overrides = {}) {
   const pack = releasedPack();
   return {
     sourceEvent: structuredClone(sourceEvent),
+    projectionEventId: "55555555-5555-4555-8555-555555555555",
     consentDecision: {
       id: sourceEvent.consent_event_id,
       user_id: sourceEvent.user_id,
@@ -222,6 +223,11 @@ assert.equal(prepareR42UniversalEvidenceEvent(disclosureForAnotherTenant).status
 const identityForWrongTenant = completeInput();
 identityForWrongTenant.identityMapping.tenantRef = "tenant-another-school";
 assert.equal(prepareR42UniversalEvidenceEvent(identityForWrongTenant).status, "held");
+
+const missingProjectionId = completeInput();
+missingProjectionId.projectionEventId = null;
+assert.equal(prepareR42UniversalEvidenceEvent(missingProjectionId).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(missingProjectionId).reasonCodes.includes("tenant_scoped_projection_event_id_missing_or_invalid"));
 
 const missingDisclosure = completeInput();
 missingDisclosure.tenantDisclosure = null;
