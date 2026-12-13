@@ -1,6 +1,6 @@
 # R42 to Universal Learning Evidence Mapping v1
 
-**Status:** Read-only field mapping and gap assessment; the separate R42 consent-link migration is staging-only, and no universal adapter is implemented.  
+**Status:** Field mapping plus a source-only fail-closed adapter preflight; R42 consent provenance and tenant authority remain staging-only, and no learner-record runtime adapter is deployed.  
 **Version:** 1.0.0  
 **Date:** 13 December 2026  
 **Sources:** `schemas/learning-evidence-event-v1.schema.json`, `supabase/r42/learning_evidence_events.sql`, R42 shared evidence helper and assessment RPCs.
@@ -65,3 +65,26 @@ Keep the R42 event row as its own versioned source record. A future adapter may 
 ## 5. Release disposition
 
 The adapter is **not implemented**. This document identifies blockers; it does not authorize a database change, learner-record write, tenant import, institutional sharing, consent change or production release. R42 collection remains disabled in production.
+
+
+## 6. Source-only adapter preflight v0.1.0
+
+A pure, non-persisting adapter preflight now exists at `supabase/functions/_shared/r42-universal-evidence-adapter.mjs`. It is not imported by the production Agent, the staging `learning-record` Edge Function, or any learner request path. It has no database client, network access, write operation, or identity/authority resolver of its own.
+
+The preflight emits a canonical observation only when the caller supplies trusted, server-resolved evidence for every required boundary:
+
+- The source event is a supported R42 Tutor check and has a valid event ID, event time and event-level consent reference.
+- The exact same-user consent decision is still the latest grant, eligibility is currently verified, the purpose matches and consent predates the event.
+- A purpose-specific opaque learner reference is active and bound to the same Auth subject; the raw Auth UUID is never emitted.
+- A current allow decision binds that same learner to an exact tenant, opaque authority reference and decision reference.
+- The domain pack has passed the existing pilot/production release validator; the reviewed concept-to-competency crosswalk is approved, effective for the event and points to a declared competency/framework mapping.
+- The exact Tutor policy version/reference and event execution trace are supplied by trusted server execution metadata.
+- The canonical event passes the universal evidence validator.
+
+The adapter deliberately does not map `thread_id` to a learning session, `attempt_key` to a correlation reference, an assessment fingerprint to an assessment method, or local concept text to a competency. It emits `observation`, not `assessment`; it does not create inferences or attestations. An R42 `tutor_model_assessment` independence basis is held because canonical v1 does not provide an equivalent trusted basis.
+
+Canonical evidence schema v1.1.0 adds required opaque `provenance.policyRef` and `purposeScope.policyRef` while retaining the canonical semantic `policyVersion` fields. Existing v1.0.0 events remain accepted unchanged. This preserves the exact source policy identity (for example, `r42-learning-record-v1`) instead of fabricating a semver value.
+
+The adapter returns `held` with stable reason codes and no event whenever a mapping is missing, mismatched, unreviewed, not effective or invalid. A synthetic complete fixture proves the positive path; negative fixtures cover missing authority, mismatched consent, draft packs, unreviewed crosswalks, unsupported independence provenance and unsupported source event types.
+
+**Current disposition:** the 18 existing staging evidence rows remain held for universal projection until the missing tenant membership/authority, purpose-specific learner pseudonym, reviewed released domain pack/crosswalk and exact Tutor policy provenance are actually established. No synthetic mapping is applied to those records. This source-only preflight does not authorize a learner-data write, institutional sharing, a pilot, a production deployment or activation of the R42 production flag.

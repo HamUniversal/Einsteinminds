@@ -137,13 +137,13 @@ The current R42 SQL, consent proposal and evidence-provenance work remain separa
 
 3. Institutional tenancy and authority: versioned tenant-registry, role-grant and learner-relationship contracts plus a least-privilege authority model. They are source-only and are not deployed or enforced by the application.
 4. Data governance: a machine-readable 11-flow inventory distinguishes production-current, R42 staging-only, repository source-only and not-implemented flows. Retention durations remain unapproved/unverified where no authoritative schedule was found.
-5. R42 interoperability: the field-level mapping is documented. A lossless adapter is blocked by missing immutable per-event consent provenance, tenant references, competency/domain-pack mapping and exact policy-version provenance.
+5. R42 interoperability: the field-level mapping is documented. Staging now has immutable per-event consent provenance and a service-only tenant-authority decision primitive. A source-only fail-closed adapter preflight is implemented, but no record currently qualifies for projection until tenant membership, purpose-specific learner pseudonyms, released domain-pack/crosswalks and exact Tutor policy provenance are supplied.
 
 **Next execution gates:**
 
 6. Define and approve policy ownership, identity verification, tenant closure, guardian authority, jurisdiction and the retention schedule with the responsible stakeholders.
 7. Implement tenant registry, verified grant provisioning and RLS boundaries only in an isolated environment; prove negative tenant-isolation, expiry/revocation, multiple-membership and service-principal tests with synthetic identities.
-8. Reconcile the canonical v1 evidence-event envelope with the R42 storage/event shape through an additive, loss-aware migration and adapter. Do not silently discard tenant, pack, competency, provenance, purpose or assessment fields.
+8. A source-only R42-to-Universal adapter preflight and canonical evidence schema v1.1.0 now exist. Complete the reviewed server-side mapping registry and route integration only after tenant membership, pseudonymous learner identity, released domain pack/crosswalk, exact Tutor policy provenance and consent/authority checks are available. Preserve v1.0.0 compatibility and do not silently discard tenant, pack, competency, provenance, purpose or assessment fields.
 9. Run the consent and evidence pipeline in isolated staging with withdrawal, export, correction, deletion and backup-expiry drills.
 10. Only then propose a separately reviewed, opt-in production release. Production R42 collection remains disabled until that release is independently authorized and all required gates pass.
 
