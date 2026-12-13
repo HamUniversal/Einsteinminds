@@ -152,8 +152,7 @@ begin
   if p_outcome is null
     or p_outcome not in ('correct','partial','incorrect')
     or p_attempt_key is null
-    or p_attempt_key !~ '^[0-9a-fA-F]{64}
- then
+    or p_attempt_key !~ '^[0-9a-fA-F]{64}$' then
     raise exception 'Invalid assessment completion input';
   end if;
 
@@ -192,8 +191,7 @@ begin
       and consent_event.decision = 'granted'
       and consent_event.purpose = 'longitudinal_learning_evidence'
       and consent_event.consent_policy_version = 'r42-learning-record-v1'
-      and consent_event.notice_sha256 ~ '^[0-9a-fA-F]{64}
-
+      and consent_event.notice_sha256 ~ '^[0-9a-fA-F]{64}$'
       and consent_event.eligibility_policy_version = 'r42-eligibility-v1'
       and consent_event.eligibility_reference_id is not null
       and consent_event.schema_version = 1
@@ -208,8 +206,7 @@ begin
       and auth_user.raw_app_meta_data->>'learning_record_eligibility_verified' = 'true'
       and auth_user.raw_app_meta_data->>'learning_record_eligibility_policy_version' = 'r42-eligibility-v1'
       and auth_user.raw_app_meta_data->>'learning_record_eligibility_reference' = consent_event.eligibility_reference_id::text
-      and auth_user.raw_app_meta_data->>'learning_record_eligibility_verified_at' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z
-
+      and auth_user.raw_app_meta_data->>'learning_record_eligibility_verified_at' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$'
       and (auth_user.raw_app_meta_data->>'learning_record_eligibility_verified_at')::timestamptz <= clock_timestamp()
       and auth_user.raw_app_meta_data->>'learning_record_consent_blocked' is distinct from 'true'
       and coalesce(auth_user.raw_user_meta_data->>'account_type','') <> 'parent_managed_child'
@@ -280,6 +277,11 @@ begin
   return query select v_event_id, true;
 end;
 $$;
+
+revoke all on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
+  from public, anon, authenticated;
+grant execute on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
+  to service_role;
 
 revoke all on function public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)
   from public, anon, authenticated;
