@@ -117,7 +117,7 @@ assert.ok(flow("production-provider-introduction").externalEgress.includes("30 d
 assert.equal(flow("staging-resource-search-fixtures").retentionStatus, "not_applicable_synthetic_fixture");
 assert.equal(flow("staging-provider-introduction-fixtures").retentionStatus, "not_applicable_synthetic_fixture");
 assert.ok(register.unverifiedDispositions.some(x => x.includes("Groq endpoint configuration")));
-assert.ok(register.unverifiedDispositions.some(x => x.includes("directory-function")));
+assert.ok(register.unverifiedDispositions.some(x => x.includes("resource-search") && x.includes("provider-introduction")));
 assert.ok(doc.includes("AI-provider, directory and log-processing snapshot"));
 assert.ok(doc.includes("source-history review"));
 assert.equal(register.applicationPathFindings.rootConsolidatedAccountExport, "not_found_in_reviewed_root_spa_source");
