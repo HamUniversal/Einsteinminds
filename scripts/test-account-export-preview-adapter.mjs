@@ -165,7 +165,7 @@ assert.equal(result.preview, true);
 assert.equal(result.deployable, false);
 assert.equal(result.archive.manifest.accountScope.subjectRef, owner);
 assert.equal(result.archive.manifest.status, "incomplete");
-assert.equal(result.archive.payload.profile[0].displayName, "Synthetic Learner A");
+assert.equal(result.archive.payload.profile.displayName, "Synthetic Learner A");
 assert.equal(result.archive.payload.workspace.cloud.state.notes[0].body, "Synthetic note A");
 assert.equal(result.archive.payload.resourceContributions.submissions.length, 1);
 assert.equal(result.archive.payload.resourceContributions.items.length, 1);
