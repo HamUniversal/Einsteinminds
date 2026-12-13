@@ -16,7 +16,7 @@ const evidenceSchema = readJson("learning-evidence-event-v1.schema.json");
 assert.equal(domainSchema.$id, "https://einsteinminds.com/schemas/learning-domain-pack-v1.schema.json");
 assert.equal(evidenceSchema.$id, "https://einsteinminds.com/schemas/learning-evidence-event-v1.schema.json");
 assert.equal(LEARNING_DOMAIN_SCHEMA_VERSION, "1.0.0");
-assert.equal(LEARNING_EVIDENCE_SCHEMA_VERSION, "1.0.0");
+assert.equal(LEARNING_EVIDENCE_SCHEMA_VERSION, "1.1.0");
 
 function domainPack(overrides = {}) {
   return {
@@ -191,6 +191,15 @@ assert.ok(validateDomainPack(productionMissingAI).errors.some(e => e.code === "m
 
 const eventResult = validateLearningEvidenceEvent(evidenceEvent());
 assert.equal(eventResult.valid, true, JSON.stringify(eventResult.errors));
+const eventV11 = evidenceEvent();
+eventV11.schemaVersion = "1.1.0";
+eventV11.provenance.policyRef = "ask-einstein-tutor-policy";
+eventV11.purposeScope.policyRef = "r42-learning-record-v1";
+assert.equal(validateLearningEvidenceEvent(eventV11).valid, true, JSON.stringify(validateLearningEvidenceEvent(eventV11).errors));
+const eventV11MissingPolicyRef = structuredClone(eventV11);
+delete eventV11MissingPolicyRef.purposeScope.policyRef;
+assert.ok(validateLearningEvidenceEvent(eventV11MissingPolicyRef).errors.some(e => e.path === "$.purposeScope.policyRef"));
+assert.ok(validateLearningEvidenceEvent(eventV11MissingPolicyRef).errors.some(e => e.path === "$.provenance.policyRef"));
 assert.equal(validateLearningEvidenceEvent(null).valid, false);
 
 const unexpectedEventField = evidenceEvent();
