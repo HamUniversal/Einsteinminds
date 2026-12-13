@@ -1,7 +1,7 @@
 name: Validate Einstein Minds release
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213]
   push:
     branches:
       - hardening/r42-function-execute-defaults
@@ -133,6 +133,11 @@ jobs:
           tenant_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_institutional_tenancy_preview.sql' -print -quit)"
           test -n "$tenant_migration_file"
           cat supabase/r42/institutional_tenancy.sql > "$tenant_migration_file"
+          sleep 1
+          supabase migration new r42_evidence_consent_provenance_preview
+          provenance_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_evidence_consent_provenance_preview.sql' -print -quit)"
+          test -n "$provenance_migration_file"
+          cat supabase/r42/learning_evidence_consent_provenance.sql > "$provenance_migration_file"
           sleep 1
           supabase migration new r42_security_definer_rpc_fixtures
           fixtures_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_fixtures.sql' -print -quit)"
