@@ -16,7 +16,8 @@
     "applicationPathFindings",
     "unverifiedDispositions",
     "requiredAccountClosureSequence",
-    "releaseGates"
+    "releaseGates",
+    "externalProcessorFlows"
   ],
   "properties": {
     "schemaVersion": {
@@ -128,6 +129,13 @@
       "items": {
         "type": "string",
         "minLength": 1
+      }
+    },
+    "externalProcessorFlows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/externalProcessorFlow"
       }
     }
   },
@@ -280,6 +288,110 @@
           ]
         },
         "impact": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "externalProcessorFlow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "flowId",
+        "environment",
+        "category",
+        "processor",
+        "purpose",
+        "endpointOrRoute",
+        "dataSent",
+        "activationOrGate",
+        "sourceEvidence",
+        "sourceTrackedInRepository",
+        "deployedFunctionSlug",
+        "deployedFunctionVersion",
+        "deployedFunctionVerifyJwt",
+        "sourceSha256",
+        "externalEgress",
+        "loggingEvidence",
+        "retentionStatus"
+      ],
+      "properties": {
+        "flowId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "environment": {
+          "enum": [
+            "production",
+            "staging"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "processor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1
+        },
+        "endpointOrRoute": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataSent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "activationOrGate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceEvidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceTrackedInRepository": {
+          "type": "boolean"
+        },
+        "deployedFunctionSlug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deployedFunctionVersion": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "deployedFunctionVerifyJwt": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "sourceSha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "externalEgress": {
+          "type": "string",
+          "minLength": 1
+        },
+        "loggingEvidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retentionStatus": {
           "type": "string",
           "minLength": 1
         }
