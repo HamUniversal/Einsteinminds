@@ -18,6 +18,7 @@
   const OPAQUE_REF = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$/;
   const PAGE_LIMIT = 25;
   let requestSequence = 0;
+  let activeUserId = null;
 
   function educatorUser() {
     return typeof state !== "undefined" && state && state.user
@@ -27,8 +28,11 @@
 
   function syncVisibility() {
     const visible = Boolean(educatorUser());
+    const currentUserId = visible ? String(state.user.userId) : null;
+    const accountChanged = currentUserId !== activeUserId;
+    activeUserId = currentUserId;
     panel.hidden = !visible;
-    if (!visible || state.route !== "assessment") {
+    if (accountChanged || !visible || state.route !== "assessment") {
       // Invalidate in-flight responses and clear learner-specific data whenever
       // the account changes or the educator leaves the Assessments page.
       requestSequence++;
