@@ -2182,10 +2182,18 @@ async function emBuildAccountExportDeviceSnapshot(client) {
 
   const appMetadata = authUser.app_metadata && typeof authUser.app_metadata === "object"
     ? authUser.app_metadata : {};
-  const accountType = appMetadata.account_type;
+  const userMetadata = authUser.user_metadata && typeof authUser.user_metadata === "object"
+    ? authUser.user_metadata : {};
+  const isParentManagedSignal = value => [
+    "parent_managed_child", "parent_managed_learner", "parent_managed",
+  ].includes(typeof value === "string" ? value.trim().toLowerCase() : "");
+  const parentManaged = isParentManagedSignal(appMetadata.account_type)
+    || isParentManagedSignal(userMetadata.account_type)
+    || isParentManagedSignal(appMetadata.age_band)
+    || isParentManagedSignal(userMetadata.age_band);
   let workspaceState;
 
-  if (accountType === "parent_managed_learner") {
+  if (parentManaged) {
     // The server-controlled account type selects the device-only source.
     // The SPA's older local label must agree; otherwise fail closed.
     if (state.user.accountType !== "parent_managed_child") {
