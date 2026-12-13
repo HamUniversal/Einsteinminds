@@ -6,7 +6,7 @@
 
 ## Purpose
 
-This increment adds the first server-handler boundary around the existing account-export core and production-schema source map. It verifies the bearer token with Supabase Auth server-side, derives account identity only from the verified Auth user, and reads only the explicit source allowlist through owner filters. Public sources use the mapped Postgres columns; the private Ask-usage source uses one narrowly scoped public RPC callable only by service_role.
+This increment adds an Auth-verified server handler and changes all mapped server sources to one cached call to public.account_export_snapshot_v1(p_user_id). The function is SECURITY INVOKER and STABLE, reads the exact source allowlists with the server-verified Auth UUID, and returns all source arrays from one PostgreSQL command snapshot. The private schema remains unexposed. The handler pages the returned in-memory snapshot without issuing separate database reads.
 
 The handler is intentionally named and returned as a preview. It is default-off and refuses non-local projects other than the isolated R42 staging project reference. Production project reference fxxjainrhtdezyzbqynn is rejected even when the enable flag is set. It accepts no request-body account ID, table, owner column, or source selector.
 
@@ -20,22 +20,23 @@ The handler is intentionally named and returned as a preview. It is default-off 
 6. Every direct-owner source uses the exact physical owner column and a filter equal to verifiedUser.id. The projection checks the owner again after query results return.
 7. Contribution items and audit rows are queried only through submission_id IN (IDs returned by the authenticated user's owner-filtered submission query). Their physical rows do not have contributor_id.
 8. Query columns are selected from the allowlist. Extra database columns are not forwarded. Reviewer, administrator, and audit-actor identifiers are not selected.
-9. Pagination uses stable primary-key ordering and fixed 250-row ranges. Cursor input is generated internally by the orchestration layer and validated by the adapter.
-10. No user data is written, no file is persisted, and no subscription or account state is changed.
+9. The snapshot RPC returns rows in stable primary-key order, with a 5,000-row cap per collection. More than 5,000 rows in any collection causes the whole snapshot call to fail closed. The handler pages returned arrays in 250-row chunks without another database call.
+10. The RPC is STABLE and contains only SELECT statements. PostgreSQL executes all reads inside a STABLE function using the calling command's MVCC snapshot, producing one fixed server-data view.
+11. No user data is written, no file is persisted, and no subscription or account state is changed.
 
 ## Explicitly incomplete sources
 
-- private.ask_usage_daily remains in the unexposed private schema. The adapter calls only public.account_export_ask_usage_page_v1, a SECURITY INVOKER table-returning function with a fixed source, a mandatory user_id filter, bounded pagination (maximum 250 rows), and EXECUTE granted only to service_role. The private schema is not added to Data API exposure. The migration ensures service_role has private-schema USAGE and SELECT on the Ask-usage table, and grants function EXECUTE only to service_role. The current staging catalog confirms anon and authenticated have neither private-schema USAGE nor direct table SELECT; their access remains denied. Existing service_role table grants are preserved. The Edge Function passes only the identity returned by server-side Auth verification.
-- Parent-managed learner state is browser-local. This handler does not accept or fabricate a device snapshot. It leaves the parent-managed-device source pending.
-- Independent PostgREST and RPC page requests do not share a transactionally consistent database snapshot. This preview therefore forces manifest.status to incomplete and records snapshotConsistency=not_established_independent_database_reads, even when all currently queried server sources return successfully.
-- Runtime logs, storage/backups, provider-held copies, learning-record sources not present in production, and external AI processor copies remain disclosed exclusions or unverified categories in the existing core.
+- private.ask_usage_daily remains in the unexposed private schema. The single account snapshot RPC reads it as SECURITY INVOKER using the verified user_id. EXECUTE is granted only to service_role; private is not added to Data API exposure.
+- Parent-managed learner state, device-local preferences, and unsaved in-memory changes are not handed off. The preview therefore always remains incomplete even though mapped server-side sources share one database snapshot.
+- Each collection is capped at 5,000 records. Exceeding the cap fails the entire snapshot rather than silently truncating an export.
+- Runtime logs, storage/backups, provider-held copies, learning-record sources not present in production, and external AI processor copies remain disclosed exclusions or unverified categories.
 - The handler is not a user-facing export product. It has no SPA button, download persistence, email delivery, background job, or expiry workflow.
 
 ## Validation
 
-scripts/test-account-export-preview-adapter.mjs uses synthetic reserved .invalid identities, a fake Supabase query builder and a fake RPC. It verifies default-off behavior, production-project blocking, invalid body/token handling, exact owner filters on every public source, verified-owner arguments to the Ask-usage RPC, foreign-user exclusion, parent-submission filtering for contribution children, reviewer/admin redaction, and an always-incomplete preview receipt until snapshot/device reconciliation is implemented. The isolated PostgreSQL workflow separately tests the real function ACLs, SECURITY INVOKER behavior, private-schema grants, owner isolation, bounds and pagination.
+scripts/test-account-export-preview-adapter.mjs uses synthetic reserved .invalid identities and a fake snapshot RPC. It verifies default-off behavior, production-project blocking, invalid body/token handling, exactly one snapshot call per export, owner identity binding, foreign-user exclusion, parent-submission filtering, reviewer/admin redaction and an incomplete receipt until the current-device handoff exists. The isolated PostgreSQL workflow validates the actual snapshot SQL, STABLE volatility, owner isolation, private-schema access, row caps and overflow behavior.
 
-The Edge Function entrypoint is type-checked in CI. The SQL function and its grants are applied only to a disposable local Supabase stack and verified with synthetic rows. This validates the SQL and synthetic data flows; it does not set staging or production secrets, deploy the function, or establish production readiness.
+The Edge Function entrypoint and snapshot SQL are validated in CI against a disposable local Supabase stack with synthetic rows. The snapshot guarantee follows PostgreSQL's documented STABLE-function MVCC behavior; no staging or production migration or deployment is performed.
 
 ## Release boundary
 
