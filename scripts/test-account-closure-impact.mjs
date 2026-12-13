@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const readJson = relative => JSON.parse(fs.readFileSync(path.join(root, relative), "utf8"));
+const readText = relative => fs.readFileSync(path.join(root, relative), "utf8");
+
+const register = readJson("governance/account-closure-impact-v1.json");
+const schema = readJson("schemas/account-closure-impact-v1.schema.json");
+const catalogSql = readText("scripts/account-closure-catalog-inventory.sql");
+const doc = readText("docs/ACCOUNT_CLOSURE_IMPACT_REGISTER_V1.md");
+
+assert.equal(schema.$id, "https://einsteinminds.com/schemas/account-closure-impact-v1.schema.json");
+assert.equal(register.schemaVersion, "1.0.0");
+assert.equal(register.inventoryId, "account-closure-impact");
+assert.equal(register.observedAt, "2026-12-13");
+assert.equal(register.inventoryStatus, "partial");
+
+for (const environment of ["production", "staging"]) {
+  const item = register.evidenceScope[environment];
+  assert.ok(item, environment + " database inventory is required.");
+  assert.equal(item.rlsEnabledTables, item.applicationTables,
+    environment + " application tables must all have RLS enabled in the observation.");
+  assert.equal(item.customAuthUserDeleteTriggers, 0,
+    environment + " must not be described as having a custom Auth deletion orchestrator.");
+}
+assert.equal(register.evidenceScope.production.applicationTables, 17);
+assert.equal(register.evidenceScope.staging.applicationTables, 19);
+assert.equal(register.evidenceScope.production.r42EvidenceTablesPresent, false);
+assert.equal(register.evidenceScope.staging.r42EvidenceTablesPresent, true);
+assert.deepEqual(register.evidenceScope.production.storageBuckets, []);
+assert.equal(register.evidenceScope.staging.storageBuckets.length, 1);
+assert.equal(register.evidenceScope.staging.storageBuckets[0].public, false);
+
+const dependency = (environment, table, column) =>
+  register.authUserDeleteDependencies.find(x =>
+    x.environment === environment && x.table === table && x.column === column
+  );
+assert.equal(dependency("production", "user_workspaces", "user_id")?.onDelete, "CASCADE");
+assert.equal(dependency("staging", "user_workspaces", "user_id")?.onDelete, "CASCADE");
+assert.equal(dependency("production", "paypal_subscriptions", "user_id")?.onDelete, "CASCADE");
+assert.equal(dependency("staging", "paypal_subscriptions", "user_id")?.onDelete, "CASCADE");
+assert.equal(dependency("staging", "learning_record_consent_events", "user_id")?.onDelete, "CASCADE");
+assert.equal(dependency("staging", "learning_record_consent_events", "actor_user_id")?.onDelete, "CASCADE");
+assert.equal(dependency("staging", "learning_record_eligibility_events", "reviewer_user_id")?.onDelete, "NO ACTION");
+
+assert.ok(register.indirectDependencies.some(x =>
+  x.parentObject === "private.learning_principal_refs" &&
+  x.childObject === "private.tenant_role_grants" &&
+  x.onParentDelete === "CASCADE"
+));
+assert.ok(register.unverifiedDispositions.some(x => x.toLowerCase().includes("backup")));
+assert.ok(register.unverifiedDispositions.some(x => x.toLowerCase().includes("downstream")));
+assert.ok(register.releaseGates.some(x => x.includes("eligibility reviewer NO ACTION")));
+assert.ok(register.releaseGates.some(x => x.includes("active external subscription")));
+assert.ok(register.releaseGates.some(x => x.includes("consent audit history")));
+assert.ok(register.requiredAccountClosureSequence.length >= 7);
+assert.equal(register.inventoryStatus, "partial",
+  "Do not mark lifecycle complete while external processors, logs and backups remain unverified.");
+
+assert.match(catalogSql, /begin transaction read only/i);
+assert.match(catalogSql, /rollback;/i);
+assert.match(catalogSql, /pg_constraint/i);
+assert.match(catalogSql, /auth\.users/i);
+assert.match(catalogSql, /storage\.buckets/i);
+assert.doesNotMatch(catalogSql, /\b(insert|update|delete|drop|alter|truncate|create)\s+(into|table|schema|function|policy|trigger|view|index)?\b/i,
+  "The catalog inventory must remain read-only.");
+
+assert.ok(doc.includes("not an account-deletion implementation"));
+assert.ok(doc.includes("does not call PayPal"));
+assert.ok(doc.includes("R42 consent audit is not retained"));
+assert.ok(doc.includes("Eligibility reviewer references can block Auth deletion"));
+assert.ok(doc.includes("No custom auth.users delete trigger"));
+assert.ok(doc.includes("No account deletion implementation is authorized"));
+
+console.log("Account-closure impact contract passed: production/staging catalog scope, Auth cascades, reviewer blocker, consent-audit cascade, provider billing boundary, read-only inventory and incomplete external dispositions.");
