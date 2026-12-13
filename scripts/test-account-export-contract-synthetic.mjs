@@ -130,6 +130,23 @@ const tampered = structuredClone(archive);
 tampered.payload.profile.displayName = "Changed after manifest";
 assert.equal(await verifyAccountExportArchive(tampered), false, "Payload changes must invalidate checksums.");
 
+await assert.rejects(
+  buildAccountExportArchive({
+    ...makeInput(),
+    clientWorkspaceStringLengthLimit: 2000000,
+  }),
+  /Unsupported export option/,
+  "Callers must not be able to raise the workspace-size ceiling."
+);
+
+const unsupportedSourceInput = makeInput();
+unsupportedSourceInput.sourceResults.unreviewed_customer_table = { state: "loaded", records: [] };
+await assert.rejects(
+  buildAccountExportArchive(unsupportedSourceInput),
+  /Unsupported account-export source/,
+  "Unregistered source adapters must not be silently ignored."
+);
+
 const missingDevice = await buildAccountExportArchive(makeInput({ deviceSnapshot: null }));
 assert.equal(missingDevice.manifest.status, "incomplete", "Missing parent-managed device state must produce an incomplete receipt.");
 assert.equal(missingDevice.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "pending");
