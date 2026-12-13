@@ -113,7 +113,8 @@
         "rlsEnabledTables",
         "customAuthUserDeleteTriggers",
         "storageBuckets",
-        "r42EvidenceTablesPresent"
+        "r42EvidenceTablesPresent",
+        "applicationSchemaScope"
       ],
       "properties": {
         "projectLabel": {
@@ -122,11 +123,13 @@
         },
         "applicationTables": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Application tables in public/private schemas only; excludes Supabase-managed auth/storage schemas."
         },
         "rlsEnabledTables": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "description": "RLS-enabled public/private application tables only; excludes Supabase-managed auth/storage schemas."
         },
         "customAuthUserDeleteTriggers": {
           "type": "integer",
@@ -163,6 +166,10 @@
         },
         "r42EvidenceTablesPresent": {
           "type": "boolean"
+        },
+        "applicationSchemaScope": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
