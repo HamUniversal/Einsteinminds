@@ -137,7 +137,7 @@ assert.ok(!("capabilities" in relationshipFixture) && !("consent" in relationshi
 assert.ok(relationshipFixture.principalRef!==relationshipFixture.learnerRef);
 
 assert.equal(register.schemaVersion,"1.0.0");
-assert.equal(register.registryVersion,"1.1.0");
+assert.equal(register.registryVersion,"1.2.0");
 assert.equal(register.inventoryStatus,"partial");
 assert.ok(register.flows.length>=10);
 const states=new Set(["production_current","staging_only","source_only","not_implemented"]);
@@ -190,7 +190,7 @@ assert.ok(tenancyDoc.includes("A relationship record contains **no capability li
 assert.ok(tenancyDoc.includes("parent-managed child records stay disabled"));
 assert.ok(retentionDoc.includes("No retention duration has been invented in v1."));
 assert.ok(retentionDoc.includes("EM_R42_LEARNING_RECORDS_ENABLED = false"));
-assert.ok(mappingDoc.includes("Historical-link blocker"));
+assert.ok(mappingDoc.includes("R42 staging gap addressed"));
 assert.ok(mappingDoc.includes("tutor_model_assessment"));
 assert.ok(mappingDoc.includes("not implemented"));
 const htaccess=readText(".htaccess");
