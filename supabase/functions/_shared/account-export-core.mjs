@@ -96,6 +96,23 @@ const THIRD_PARTY_IDENTITY_KEYS = new Set([
   "tenantmemberidentity",
 ]);
 
+// These SPA sections are known to contain mixed-scope, operational, or other-person
+// records. Do not place them in an account-holder workspace preview until each has
+// an independently reviewed ownership and third-party minimization schema.
+const MIXED_SCOPE_WORKSPACE_KEYS = Object.freeze([
+  "accounts",
+  "audit",
+  "bookings",
+  "chat",
+  "chats",
+  "connections",
+  "notifications",
+  "queue",
+  "referral.ledger",
+  "referral.pending",
+  "space.groups",
+]);
+
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -131,6 +148,43 @@ function sanitize(value, parentPath = []) {
     clean[key] = sanitize(child, [...parentPath, key]);
   }
   return clean;
+}
+
+function sanitizeWorkspaceState(value) {
+  const clean = sanitize(value);
+  if (!isRecord(clean)) return { state: clean, excludedSections: [] };
+
+  const excludedSections = [];
+  for (const key of MIXED_SCOPE_WORKSPACE_KEYS) {
+    if (key === "space.groups" || key.startsWith("referral.")) continue;
+    if (Object.hasOwn(clean, key)) {
+      delete clean[key];
+      excludedSections.push(key);
+    }
+  }
+
+  if (isRecord(clean.user)) {
+    for (const key of ["email", "userId", "isAdmin"]) {
+      if (Object.hasOwn(clean.user, key)) {
+        delete clean.user[key];
+        excludedSections.push("user." + key);
+      }
+    }
+  }
+  if (isRecord(clean.space) && Object.hasOwn(clean.space, "groups")) {
+    delete clean.space.groups;
+    excludedSections.push("space.groups");
+  }
+  if (isRecord(clean.referral)) {
+    for (const key of ["ledger", "pending"]) {
+      if (Object.hasOwn(clean.referral, key)) {
+        delete clean.referral[key];
+        excludedSections.push("referral." + key);
+      }
+    }
+  }
+
+  return { state: clean, excludedSections: [...new Set(excludedSections)].sort() };
 }
 
 function canonicalize(value) {
@@ -297,6 +351,7 @@ export async function buildAccountExportArchive(input = {}) {
   let workspaceStatus = "completed";
   let workspaceDisclosure = "";
   let cloudWorkspace = null;
+  const excludedWorkspaceSections = new Set();
   if (!workspaceRead.ok) {
     workspaceStatus = resultStateToStatus(workspaceRead.state);
     workspaceDisclosure = "The authenticated cloud workspace source was not completely read.";
@@ -318,9 +373,16 @@ export async function buildAccountExportArchive(input = {}) {
       workspaceStatus = "unverified";
       workspaceDisclosure = "Cloud workspace JSON is sanitized for known sensitive keys, but its nested fields are not validated against a versioned allowlist.";
     }
-    cloudWorkspace = { revision: row.revision ?? null, state: sanitize(row.state ?? null) };
+    const workspaceProjection = sanitizeWorkspaceState(row.state ?? null);
+    for (const section of workspaceProjection.excludedSections) excludedWorkspaceSections.add(section);
+    cloudWorkspace = { revision: row.revision ?? null, state: workspaceProjection.state };
   }
-  payload.workspace = { cloud: cloudWorkspace, device: null, reconciliation: "device_snapshot_not_supplied" };
+  payload.workspace = {
+    cloud: cloudWorkspace,
+    device: null,
+    reconciliation: "device_snapshot_not_supplied",
+    excludedMixedScopeSections: [],
+  };
   statuses.set("cloud_workspace", sourceStatus(
     "cloud_workspace", "required_owner_data", workspaceStatus,
     cloudWorkspace ? 1 : 0, workspaceDisclosure
@@ -398,9 +460,11 @@ export async function buildAccountExportArchive(input = {}) {
   if (!parentManaged) {
     deviceStatus = sourceStatus("parent_managed_device_state", "conditional_device", "not_applicable", 0);
   } else if (deviceSnapshot && isRecord(deviceSnapshot.parentLocalState)) {
+    const deviceProjection = sanitizeWorkspaceState(deviceSnapshot.parentLocalState);
+    for (const section of deviceProjection.excludedSections) excludedWorkspaceSections.add(section);
     payload.workspace.device = {
       revision: deviceSnapshot.revision ?? null,
-      parentLocalState: sanitize(deviceSnapshot.parentLocalState),
+      parentLocalState: deviceProjection.state,
     };
     payload.workspace.reconciliation = "cloud_and_current_device_snapshots_preserved_without_last_write_wins";
     deviceStatus = sourceStatus(
@@ -418,10 +482,12 @@ export async function buildAccountExportArchive(input = {}) {
     ? preferencesRead.rows.filter(row => isRecord(row) && row.ownerSubject === subject)
     : [];
   payload.devicePreferences = preferences.length === 1 ? sanitize(preferences[0].preferences ?? null) : null;
-  const currentWorkspaceState = !parentManaged && preferences.length === 1
+  const currentDeviceProjection = !parentManaged && preferences.length === 1
     && isRecord(preferences[0].currentWorkspaceState)
-    ? sanitize(preferences[0].currentWorkspaceState)
+    ? sanitizeWorkspaceState(preferences[0].currentWorkspaceState)
     : null;
+  const currentWorkspaceState = currentDeviceProjection?.state ?? null;
+  for (const section of currentDeviceProjection?.excludedSections || []) excludedWorkspaceSections.add(section);
   if (currentWorkspaceState) {
     payload.workspace.device = {
       ...(isRecord(payload.workspace.device) ? payload.workspace.device : {}),
@@ -430,6 +496,7 @@ export async function buildAccountExportArchive(input = {}) {
     };
     payload.workspace.reconciliation = "cloud_and_current_device_snapshots_preserved_without_last_write_wins";
   }
+  payload.workspace.excludedMixedScopeSections = [...excludedWorkspaceSections].sort();
   const deviceWorkspacePresent = parentManaged
     ? isRecord(deviceSnapshot?.parentLocalState)
     : currentWorkspaceState !== null;
