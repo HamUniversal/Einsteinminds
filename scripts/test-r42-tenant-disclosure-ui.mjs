@@ -22,6 +22,8 @@ for (const fragment of [
   'notice_sha256: current.notice.noticeSha256',
   '{ action: "withdraw", tenant_ref: tenantRef }',
   'emR42Invoke("learning-evidence-disclosure", body, crypto.randomUUID())',
+  'notice.ok !== true',
+  'disclosure.ok !== true',
   'notice.tenantRef !== tenantRef',
   'notice.purposeId !== "institutional-learning-evidence-disclosure"',
   'notice.noticeText.length > 20000',
