@@ -166,7 +166,7 @@ assert.equal(result.deployable, false);
 assert.equal(result.archive.manifest.accountScope.subjectRef, owner);
 assert.equal(result.archive.manifest.status, "incomplete");
 assert.equal(result.archive.payload.profile[0].displayName, "Synthetic Learner A");
-assert.equal(result.archive.payload.userWorkspace.state.notes[0].body, "Synthetic note A");
+assert.equal(result.archive.payload.workspace.cloud.state.notes[0].body, "Synthetic note A");
 assert.equal(result.archive.payload.resourceContributions.submissions.length, 1);
 assert.equal(result.archive.payload.resourceContributions.items.length, 1);
 assert.equal(result.archive.payload.resourceContributions.audit.length, 1);
@@ -205,7 +205,7 @@ assert.equal(parentManaged.archive.manifest.perSourceStatus.find(item => item.so
 assert.equal(parentManaged.archive.manifest.status, "incomplete");
 
 const unknownAccount = await makeHandler({ accountType: "unknown" })(request());
-assert.equal(unknownAccount.status, 500);
-assert.equal(adminClientCreations, 3, "Unknown account type is rejected by the orchestration contract after Auth, but must not be treated as verified export readiness.");
+assert.equal(unknownAccount.status, 422);
+assert.equal(adminClientCreations, 2, "Unknown account types must be rejected before a privileged database client is created.");
 
 console.log("Account-export preview handler passed: default-off and staging-only gates, server-side Auth verification, request identity rejection, exact physical owner filters, parent-scoped child tables, third-party exclusion, private-schema fail-closed behavior and parent-managed device completeness.");
