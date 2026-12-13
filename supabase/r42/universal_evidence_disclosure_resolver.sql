@@ -57,6 +57,7 @@ create table if not exists private.learning_evidence_identity_refs (
     'evidence-map:' || replace(gen_random_uuid()::text, '-', '')
   ),
   auth_user_id uuid not null references auth.users(id) on delete cascade,
+  tenant_ref text not null references private.tenant_registry(tenant_ref),
   purpose_id text not null
     check (purpose_id = 'universal-learning-evidence'),
   learner_ref text not null unique
@@ -74,8 +75,8 @@ create table if not exists private.learning_evidence_identity_refs (
 );
 create index if not exists learning_evidence_identity_refs_status_idx
   on private.learning_evidence_identity_refs(status, purpose_id);
-create unique index if not exists learning_evidence_identity_refs_one_active_per_user_idx
-  on private.learning_evidence_identity_refs(auth_user_id, purpose_id)
+create unique index if not exists learning_evidence_identity_refs_one_active_per_user_tenant_idx
+  on private.learning_evidence_identity_refs(auth_user_id, tenant_ref, purpose_id)
   where status = 'active';
 
 -- Collection consent and tenant disclosure are separate, append-only ledgers.
@@ -561,6 +562,7 @@ begin
   select * into v_identity
   from private.learning_evidence_identity_refs
   where auth_user_id = p_user_id
+    and tenant_ref = p_tenant_ref
     and purpose_id = 'universal-learning-evidence' and status = 'active';
   if not found then
     return jsonb_build_object('ok', false, 'reason_code', 'learner_identity_mapping_missing');
@@ -730,12 +732,14 @@ begin
   where c.id = v_event.consent_event_id and c.user_id = p_user_id;
 
   select jsonb_build_object(
-    'userId', i.auth_user_id, 'status', i.status, 'purpose', i.purpose_id,
+    'userId', i.auth_user_id, 'tenantRef', i.tenant_ref, 'status', i.status, 'purpose', i.purpose_id,
     'learnerRef', i.learner_ref, 'mappingRef', i.mapping_ref, 'keyVersion', i.key_version
   )
   into v_identity
   from private.learning_evidence_identity_refs i
-  where i.auth_user_id = p_user_id and i.purpose_id = 'universal-learning-evidence';
+  where i.auth_user_id = p_user_id
+    and i.tenant_ref = p_tenant_ref
+    and i.purpose_id = 'universal-learning-evidence';
 
   select jsonb_build_object(
     'id', d.event_id, 'user_id', d.user_id, 'tenant_ref', d.tenant_ref,
