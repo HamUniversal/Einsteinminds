@@ -91,7 +91,7 @@ create or replace function private.active_tenant_authority_operator(
 )
 returns text
 language sql
-security definer
+security invoker
 set search_path = ''
 as $function$
   select authority.operator_ref
@@ -112,7 +112,7 @@ create or replace function private.resolve_or_create_learning_principal_ref(
 )
 returns text
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -167,7 +167,7 @@ create or replace function public.provision_tenant_v1(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -245,7 +245,7 @@ create or replace function public.verify_tenant_v1(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -345,7 +345,7 @@ create or replace function public.issue_tenant_role_grant_v1(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -448,7 +448,7 @@ create or replace function public.revoke_tenant_role_grant_v1(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -514,7 +514,7 @@ create or replace function public.authorize_tenant_capability_v1(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -606,6 +606,9 @@ revoke all on function private.active_tenant_authority_operator(uuid,text)
   from public, anon, authenticated;
 revoke all on function private.resolve_or_create_learning_principal_ref(uuid,text)
   from public, anon, authenticated;
+
+grant execute on function private.active_tenant_authority_operator(uuid,text) to service_role;
+grant execute on function private.resolve_or_create_learning_principal_ref(uuid,text) to service_role;
 
 revoke all on function public.provision_tenant_v1(uuid,text,text,text,text,uuid,text)
   from public, anon, authenticated;
