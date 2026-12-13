@@ -33,6 +33,7 @@ assert.equal(register.evidenceScope.staging.r42EvidenceTablesPresent, true);
 assert.deepEqual(register.evidenceScope.production.storageBuckets, []);
 assert.equal(register.evidenceScope.staging.storageBuckets.length, 1);
 assert.equal(register.evidenceScope.staging.storageBuckets[0].public, false);
+assert.equal(register.evidenceScope.staging.storageBuckets[0].objectCountAtInspection, 0);
 
 const dependency = (environment, table, column) =>
   register.authUserDeleteDependencies.find(x =>
@@ -68,11 +69,12 @@ assert.match(catalogSql, /storage\.buckets/i);
 assert.doesNotMatch(catalogSql, /\b(insert|update|delete|drop|alter|truncate|create)\s+(into|table|schema|function|policy|trigger|view|index)?\b/i,
   "The catalog inventory must remain read-only.");
 
-assert.ok(doc.includes("not an account-deletion implementation"));
+assert.ok(doc.toLowerCase().includes("not an account-deletion implementation"));
 assert.ok(doc.includes("does not call PayPal"));
 assert.ok(doc.includes("R42 consent audit is not retained"));
 assert.ok(doc.includes("Eligibility reviewer references can block Auth deletion"));
 assert.ok(doc.includes("No custom auth.users delete trigger"));
+assert.ok(doc.includes("actor_ref and subject_ref"));
 assert.ok(doc.includes("No account deletion implementation is authorized"));
 
 console.log("Account-closure impact contract passed: production/staging catalog scope, Auth cascades, reviewer blocker, consent-audit cascade, provider billing boundary, read-only inventory and incomplete external dispositions.");
