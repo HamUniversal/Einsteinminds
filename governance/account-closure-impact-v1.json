@@ -235,6 +235,14 @@
       "column": "auth_user_id",
       "onDelete": "CASCADE",
       "impact": "The account's tenant-authority operator membership row is removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "user_entitlements",
+      "column": "created_by",
+      "onDelete": "SET NULL",
+      "impact": "The creator attribution becomes null while the entitlement row remains if the creator account is deleted."
     }
   ],
   "indirectDependencies": [
