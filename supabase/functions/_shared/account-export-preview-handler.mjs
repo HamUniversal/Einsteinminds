@@ -227,9 +227,15 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
       return reply({ error: "Sign-in could not be verified." }, 401, origin);
     }
 
+    const accountType = isRecord(verifiedUser.app_metadata) ? verifiedUser.app_metadata.account_type : null;
+    if (accountType !== "standard" && accountType !== "parent_managed_learner") {
+      return reply({ error: "This account type is not eligible for preview export." }, 422, origin);
+    }
+
     try {
-      // The service-role client is created only after Auth verification. All
-      // source queries still require explicit owner or parent-submission filters.
+      // The service-role client is created only after Auth and server-controlled
+      // account-type verification. All source queries still require explicit
+      // owner or parent-submission filters.
       const adminClient = createAdminClient(url, serviceRoleKey);
       const generatedAt = now().toISOString();
       const result = await buildAccountExportFromGateways({
