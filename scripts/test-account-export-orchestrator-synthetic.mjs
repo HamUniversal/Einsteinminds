@@ -89,8 +89,12 @@ function makeGateways({
         return { records: [], nextCursor: "unexpected" };
       }
 
-      let rows = collectionRecords(query.sourceId, query.collection)
-        .filter(row => row[query.ownerField] === query.ownerSubject);
+      let rows = collectionRecords(query.sourceId, query.collection);
+      if (query.ownerField) {
+        rows = rows.filter(row => row[query.ownerField] === query.ownerSubject);
+      } else if (!query.relatedSubmissionIds) {
+        throw new Error("missing_parent_submission_scope");
+      }
       if (query.relatedSubmissionIds) {
         rows = rows.filter(row => query.relatedSubmissionIds.includes(row.submissionId));
       }
@@ -181,7 +185,7 @@ assert.equal(askUsageReads[0].status, "completed");
 assert.equal(askUsageReads[0].pagesRead, 2);
 assert.equal(askUsageReads[0].itemCount, 2);
 assert.ok(requestGateways.calls.every(call => call.ownerSubject === owner));
-assert.ok(requestGateways.calls.every(call => call.ownerField === "userId" || call.ownerField === "ownerId" || call.ownerField === "contributorId"));
+assert.ok(requestGateways.calls.every(call => call.ownerField === "userId" || call.ownerField === "ownerId" || call.ownerField === "contributorId" || call.ownerField === null));
 assert.ok(requestGateways.calls.every(call => call.cursor === null || typeof call.cursor === "string"));
 
 const contributionItemQuery = requestGateways.calls.find(
@@ -190,6 +194,8 @@ const contributionItemQuery = requestGateways.calls.find(
 const contributionAuditQuery = requestGateways.calls.find(
   call => call.sourceId === "resource_contribution_submission" && call.collection === "audit"
 );
+assert.equal(contributionItemQuery.ownerField, null, "Contribution items have no direct contributor_id owner column.");
+assert.equal(contributionAuditQuery.ownerField, null, "Contribution audit rows have no direct contributor_id owner column.");
 assert.deepEqual(contributionItemQuery.relatedSubmissionIds, ["synthetic-contribution-a"]);
 assert.deepEqual(contributionAuditQuery.relatedSubmissionIds, ["synthetic-contribution-a"]);
 
