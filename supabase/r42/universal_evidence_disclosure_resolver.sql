@@ -790,6 +790,54 @@ begin
   order by d.event_sequence desc
   limit 1;
 
+  -- A later grant is not retroactive, and a later withdrawal blocks sharing.
+  if coalesce(v_disclosure->>'decision', '') <> 'granted'
+    or coalesce((v_disclosure->>'isLatest')::boolean, false) is false
+    or (v_disclosure->>'created_at')::timestamptz > v_event.occurred_at
+    or v_disclosure->>'purpose' <> 'institutional-learning-evidence-disclosure' then
+    v_disclosure := null;
+  end if;
+
+  -- A current tenant learner-scope grant is independently required. This
+  -- writes the current allow/deny decision to the append-only authority journal.
+  if v_identity is not null and v_disclosure is not null then
+    v_authority := public.authorize_tenant_capability_v1(
+      p_user_id,
+      p_tenant_ref,
+      'learning.evidence.disclose.tenant',
+      'learner',
+      v_identity->>'learnerRef',
+      p_event_id::text
+    );
+  else
+    v_authority := jsonb_build_object('allowed', false, 'reason_code', 'disclosure_or_identity_missing');
+  end if;
+
+  -- The explicit disclosure event is the purpose decision; the current,
+  -- exact-scope learner grant is the authority reference.
+  if coalesce((v_authority->>'allowed')::boolean, false) is true
+    and v_disclosure is not null then
+    v_authority := jsonb_build_object(
+      'subjectUserId', p_user_id,
+      'learnerRef', v_identity->>'learnerRef',
+      'decision', 'allowed',
+      'current', true,
+      'tenantRef', p_tenant_ref,
+      'decisionRef', v_disclosure->>'id',
+      'authorityRef', 'tenant-grant:' || (v_authority->>'grant_id')
+    );
+  else
+    v_authority := jsonb_build_object(
+      'subjectUserId', p_user_id,
+      'learnerRef', coalesce(v_identity->>'learnerRef', ''),
+      'decision', 'denied',
+      'current', false,
+      'tenantRef', p_tenant_ref,
+      'decisionRef', coalesce(v_disclosure->>'id', 'disclosure-missing'),
+      'authorityRef', coalesce('tenant-grant:' || (v_authority->>'grant_id'), 'authority-denied')
+    );
+  end if;
+
   select count(*) into v_crosswalk_count
   from private.learning_evidence_competency_crosswalks x
   join private.learning_evidence_domain_packs p
@@ -882,7 +930,7 @@ begin
   where m.source_policy_ref = v_disclosure->>'policy_ref'
     and m.purpose_id = 'institutional-learning-evidence-disclosure'
     and m.status = 'approved'
-    and m.approved_at <= clock_timestamp()
+    and m.approved_at <= (v_disclosure->>'created_at')::timestamptz
     and m.effective_from <= (v_disclosure->>'created_at')::timestamptz;
 
   select jsonb_build_object(
@@ -904,6 +952,7 @@ begin
     'consentDecision', v_consent,
     'identityMapping', v_identity,
     'tenantDisclosure', v_disclosure,
+    'tenantAuthority', v_authority,
     'domainPack', v_pack,
     'domainPackSha256', v_pack_hash,
     'competencyMapping', v_crosswalk,
