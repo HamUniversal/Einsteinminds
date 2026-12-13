@@ -185,6 +185,7 @@
   "notes": [
     "Schema metadata only; no user, subscription, workspace, contribution, audit, or other row values were read.",
     "Contribution items and audit have no contributor_id column. They must be scoped through submission_id values read from owner-filtered contribution submissions.",
-    "Third-party identity columns created_by, reviewed_by, and actor_id are present but excluded from the export allowlist."
+    "Third-party identity columns created_by, reviewed_by, and actor_id are present but excluded from the export allowlist.",
+    "Data API exposure for the private schema was not inspected. Do not expose private solely to support account export; the Ask-usage source requires a separately approved server-only RPC or direct-database path."
   ]
 }
