@@ -313,6 +313,7 @@ const displayedNotice = await invoke("learning-evidence-disclosure", learner, {
 });
 assertHttp(displayedNotice, 200, "Retrieve the exact approved tenant notice before disclosure");
 assert.equal(displayedNotice.data.notice.sourcePolicyRef, policyRef);
+assert.equal(displayedNotice.data.notice.tenantRef, tenantRef);
 assert.equal(displayedNotice.data.notice.noticeText, localDisclosureNoticeText);
 assert.equal(displayedNotice.data.notice.noticeSha256, localDisclosureNoticeHash);
 assert.equal(displayedNotice.data.notice.policyVersion, "1.0.0");
