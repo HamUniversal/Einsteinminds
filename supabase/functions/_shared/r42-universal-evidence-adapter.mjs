@@ -101,6 +101,7 @@ export function prepareR42UniversalEvidenceEvent(input) {
   } else if (identity.userId !== sourceEvent.user_id
     || identity.status !== "active"
     || identity.purpose !== "universal-learning-evidence"
+    || identity.tenantRef !== authority?.tenantRef
     || !isOpaqueRef(identity.learnerRef)
     || !isOpaqueRef(identity.mappingRef)
     || !isOpaqueRef(identity.keyVersion)) {
