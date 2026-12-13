@@ -245,6 +245,7 @@ $migration$;
 -- remains private and the same source event receives a different UUID in each tenant.
 create table if not exists private.learning_evidence_tenant_event_refs (
   projection_event_id uuid primary key default gen_random_uuid(),
+  projection_execution_ref uuid not null default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   tenant_ref text not null references private.tenant_registry(tenant_ref) on delete cascade,
   source_event_id uuid not null,
@@ -731,6 +732,7 @@ declare
   v_tutor jsonb;
   v_authority jsonb;
   v_projection_event_id uuid;
+  v_projection_execution_ref uuid;
   v_crosswalk_count integer;
 begin
   if p_user_id is null or p_event_id is null
@@ -944,12 +946,22 @@ begin
     )
     on conflict (tenant_ref, source_event_id) do nothing;
 
-    select r.projection_event_id
-      into v_projection_event_id
+    select r.projection_event_id, r.projection_execution_ref
+      into v_projection_event_id, v_projection_execution_ref
     from private.learning_evidence_tenant_event_refs r
     where r.user_id = p_user_id
       and r.tenant_ref = p_tenant_ref
       and r.source_event_id = p_event_id;
+
+    -- Keep the Tutor policy version/reference, but replace its global execution
+    -- trace with a stable pseudonym that is unique to this institution.
+    v_tutor := jsonb_build_object(
+      'verified', true,
+      'source', 'tutor',
+      'policyVersion', v_tutor->>'policyVersion',
+      'policyRef', v_tutor->>'policyRef',
+      'executionRef', v_projection_execution_ref::text
+    );
   end if;
 
   return jsonb_build_object(
