@@ -1,6 +1,6 @@
 # R42 Tenant Authority Services v1
 
-**Status:** Draft source implementation; local Supabase CI validation required. Not deployed to hosted staging or production.  
+**Status:** Applied to isolated R42 staging after successful local CI; tenant-authority Edge Function v1 deployed with `verify_jwt=true`. Operator registry and tenant data remain empty. Source PR #107 remains draft; production is unchanged.  
 **Version:** 1.0.0  
 **Date:** 13 December 2026  
 **Builds on:** R42 institutional tenancy foundation, event-level consent provenance and institutional data-governance contracts.
@@ -16,7 +16,7 @@ This increment adds a server-side service boundary around the private tenant reg
 - **Request-time capability checks:** resolves current principal, tenant and grant state on every call; ignores browser-supplied actor identity and stale role claims.
 - **Transactional authority journal:** each supported provisioning, verification, grant and authorization decision writes its minimal audit event in the same database transaction as the decision.
 
-This is a modular extension to the existing Supabase/PostgreSQL architecture. It does not alter Ask Einstein, Tutor, learner-record reads/writes, consent, billing, sign-in, UI, resource discovery or production routing.
+This is a modular extension to the existing Supabase/PostgreSQL architecture. The migration is recorded in isolated `Einsteinminds-R42-Staging` as `20261213052109_r42_tenant_authority_services_v1`, and the `tenant-authority` Edge Function is deployed there at v1 with JWT verification required. It does not alter Ask Einstein, Tutor, learner-record reads/writes, consent, billing, sign-in, UI, resource discovery or production routing. No operator, tenant, membership, grant, principal reference, learner relationship or authority event was created.
 
 ## 2. Trusted operator bootstrap
 
@@ -81,7 +81,7 @@ The draft adds:
 - audit assertions for provisioning, independent verification, grant issue/revoke, allowed/denied authorization and raw Auth UUID exclusion;
 - Deno type-checking for the Edge Function.
 
-The tests run against a disposable local Supabase stack. They do not establish production readiness or approve a hosted staging or production deployment.
+The GitHub Actions validation workflow passed, including the disposable Supabase migration, private-schema/RLS and RPC-grant checks, Deno type-check, and synthetic Auth/JWT/Edge Function integration cases. The migration and function were then applied only to isolated R42 staging and verified read-only. These checks do not establish production readiness or authorize a production deployment.
 
 ## 8. Explicit non-scope and remaining gates
 
