@@ -19,6 +19,7 @@ const READ_SPECS = [
   {
     sourceId: "ask_usage", collection: "records", schema: "private", table: "ask_usage_daily",
     filterMode: "owner_eq", ownerColumn: "user_id", ownerField: "userId",
+    accessMode: "service_only_rpc_or_direct_database",
     selectColumns: ["user_id", "usage_date", "prompts_used", "updated_at"], orderBy: ["user_id", "usage_date"],
     fields: [["userId", "user_id"], ["day", "usage_date"], ["count", "prompts_used"], ["updatedAt", "updated_at"]],
   },
