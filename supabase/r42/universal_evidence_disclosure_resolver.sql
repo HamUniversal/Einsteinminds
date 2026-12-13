@@ -342,14 +342,14 @@ begin
     raise exception using errcode = '22023', message = 'Invalid Tutor policy provenance';
   end if;
 
-  select issued, assessment_id
+  select issued_result.issued, issued_result.assessment_id
     into v_issued, v_assessment_id
   from public.issue_learning_assessment(
     p_user_id, p_thread_id, p_assessment_id, p_consent_event_id,
     p_subject_area, p_concept_key, p_concept, p_path_id,
     p_question_sha256, p_assessment_key, p_context_key,
     p_support_seen, p_supersedes_assessment_id
-  );
+  ) as issued_result;
 
   if coalesce(v_issued, false) is false then
     return query select false, null::uuid;
