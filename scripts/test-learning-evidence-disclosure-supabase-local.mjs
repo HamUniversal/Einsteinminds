@@ -287,9 +287,9 @@ runSql(
   "values ('math-fractions-reviewed','1.0.0',:'pack_json'::jsonb,:'pack_hash','published','review:local-domain-pack',clock_timestamp()-interval '1 hour',clock_timestamp()-interval '1 hour'); " +
   "insert into private.learning_evidence_competency_crosswalks(source_subject_area,source_concept_key,pack_id,pack_version,competency_id,framework_id,framework_version,framework_competency_id,mapping_confidence,status,review_ref,approved_at,effective_from) " +
   "values ('mathematics','math.fraction.equivalence','math-fractions-reviewed','1.0.0','fraction-equivalence','em-internal','1.0.0','fraction-equivalence-v1','high','approved','review:local-crosswalk',clock_timestamp()-interval '1 hour',clock_timestamp()-interval '1 hour'); " +
-  "insert into private.learning_evidence_purpose_policy_mappings(source_policy_ref,purpose_id,policy_version,notice_sha256,notice_text,status,review_ref,approved_at,effective_from) " +
-  "values (:'policy_ref','institutional-learning-evidence-disclosure','1.0.0',:'notice_hash',:'notice_text','approved','review:local-disclosure-policy',clock_timestamp()-interval '1 hour',clock_timestamp()-interval '1 hour')",
-  { pack_json: JSON.stringify(pack), pack_hash: nowHash, policy_ref: policyRef, notice_hash: localDisclosureNoticeHash, notice_text: localDisclosureNoticeText },
+  "insert into private.learning_evidence_purpose_policy_mappings(source_policy_ref,tenant_ref,purpose_id,policy_version,notice_sha256,notice_text,status,review_ref,approved_at,effective_from) " +
+  "values (:'policy_ref',:'tenant_ref','institutional-learning-evidence-disclosure','1.0.0',:'notice_hash',:'notice_text','approved','review:local-disclosure-policy',clock_timestamp()-interval '1 hour',clock_timestamp()-interval '1 hour')",
+  { pack_json: JSON.stringify(pack), pack_hash: nowHash, policy_ref: policyRef, tenant_ref: tenantRef, notice_hash: localDisclosureNoticeHash, notice_text: localDisclosureNoticeText },
 );
 
 runSql(
