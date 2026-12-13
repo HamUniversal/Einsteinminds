@@ -129,6 +129,36 @@ assert.ok(archive.manifest.perSourceStatus.some(item => item.status === "retaine
 assert.ok(archive.manifest.excludedCategories.includes("shared_catalogue"));
 assert.ok(archive.manifest.excludedCategories.includes("paypal_webhook_ledger"));
 
+// Unknown future learner content is preserved in the preview payload but
+// cannot be represented as a verified, complete archive before a schema gate.
+const futureFixture = structuredClone(fixture);
+futureFixture.records.workspaces.find(row => row.userId === fixture.authenticatedContext.subject).state.futureLearnerContent = {
+  draft: "A new learner-authored field added after schema v1",
+};
+futureFixture.deviceSnapshots.availableParentManaged.parentLocalState.futureLearningRecord = {
+  response: "A future device-only learning record",
+};
+const futureSchemaArchive = await buildAccountExportArchive(makeInput({ sourceFixture: futureFixture }));
+assert.equal(futureSchemaArchive.manifest.status, "incomplete");
+assert.equal(
+  futureSchemaArchive.manifest.perSourceStatus.find(item => item.sourceId === "cloud_workspace").status,
+  "unverified"
+);
+assert.equal(
+  futureSchemaArchive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
+  "unverified"
+);
+assert.equal(
+  futureSchemaArchive.payload.workspace.cloud.state.futureLearnerContent.draft,
+  "A new learner-authored field added after schema v1",
+  "Unknown cloud learner content is retained for review rather than silently dropped."
+);
+assert.equal(
+  futureSchemaArchive.payload.workspace.device.parentLocalState.futureLearningRecord.response,
+  "A future device-only learning record",
+  "Unknown device-only learner content is retained for review rather than silently dropped."
+);
+
 const tampered = structuredClone(archive);
 tampered.payload.profile.displayName = "Changed after manifest";
 assert.equal(await verifyAccountExportArchive(tampered), false, "Payload changes must invalidate checksums.");
