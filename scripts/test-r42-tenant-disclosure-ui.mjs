@@ -25,6 +25,8 @@ for (const fragment of [
   'notice.tenantRef !== tenantRef',
   'notice.purposeId !== "institutional-learning-evidence-disclosure"',
   'notice.noticeText.length > 20000',
+  'verifiedDecision = decision;',
+  'decision: verifiedDecision',
   'noticeText.textContent = emR42Disclosure.notice.noticeText',
   'if (!emR42Consent.enabled) throw new Error("Your optional learning record must be enabled first.")',
   'if (!checkbox.checked || !emR42Consent.enabled) return',
