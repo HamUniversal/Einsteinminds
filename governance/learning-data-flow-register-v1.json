@@ -478,7 +478,7 @@
         "Verified guardian/legal/support relationship metadata kept separate from permissions",
         "Minimal transactional authority decision metadata"
       ],
-      "authorizationBoundary": "RLS enabled on all six private tables; anon/authenticated have no private schema usage, table access or authority RPC execution; service_role alone may execute the invoker-rights authority functions. The hosted operator registry, tenant registry, grants, principal refs, learner relationships and authority journal are empty. No existing learning-record/Tutor route calls the authority decision endpoint.",
+      "authorizationBoundary": "RLS enabled on all seven private tenancy/authority tables; anon/authenticated have no private schema usage, table access or authority RPC execution; service_role alone may execute the invoker-rights authority functions. The hosted operator registry, tenant registry, grants, principal refs, learner relationships and authority journal are empty. No existing learning-record/Tutor route calls the authority decision endpoint.",
       "tenantBoundary": "staging_system_scoped",
       "thirdPartyProcessing": "supabase_service",
       "retention": {
