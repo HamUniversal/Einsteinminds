@@ -199,10 +199,12 @@ eventV11.schemaVersion = "1.1.0";
 eventV11.provenance.policyRef = "ask-einstein-tutor-policy";
 eventV11.purposeScope.policyRef = "r42-learning-record-v1";
 assert.equal(validateLearningEvidenceEvent(eventV11).valid, true, JSON.stringify(validateLearningEvidenceEvent(eventV11).errors));
-const eventV11MissingPolicyRef = structuredClone(eventV11);
-delete eventV11MissingPolicyRef.purposeScope.policyRef;
-assert.ok(validateLearningEvidenceEvent(eventV11MissingPolicyRef).errors.some(e => e.path === "$.purposeScope.policyRef"));
-assert.ok(validateLearningEvidenceEvent(eventV11MissingPolicyRef).errors.some(e => e.path === "$.provenance.policyRef"));
+const eventV11MissingPurposePolicyRef = structuredClone(eventV11);
+delete eventV11MissingPurposePolicyRef.purposeScope.policyRef;
+assert.ok(validateLearningEvidenceEvent(eventV11MissingPurposePolicyRef).errors.some(e => e.path === "$.purposeScope.policyRef"));
+const eventV11MissingTutorPolicyRef = structuredClone(eventV11);
+delete eventV11MissingTutorPolicyRef.provenance.policyRef;
+assert.ok(validateLearningEvidenceEvent(eventV11MissingTutorPolicyRef).errors.some(e => e.path === "$.provenance.policyRef"));
 assert.equal(validateLearningEvidenceEvent(null).valid, false);
 
 const unexpectedEventField = evidenceEvent();
