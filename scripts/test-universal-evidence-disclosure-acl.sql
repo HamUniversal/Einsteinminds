@@ -88,7 +88,7 @@ begin
   if not exists (
     select 1 from pg_indexes
     where schemaname = 'private'
-      and indexname = 'learning_evidence_identity_refs_one_active_per_user_idx'
+      and indexname = 'learning_evidence_identity_refs_one_active_per_user_tenant_idx'
   ) then
     raise exception 'Purpose-specific learner pseudonym active-key uniqueness is missing';
   end if;
