@@ -10,7 +10,16 @@ const required = [
   'assets/resource-network.css',
   '.htaccess',
   '.github/workflows/validate.yml',
-  'README.md'
+  'README.md',
+  'schemas/tenant-registry-entry-v1.schema.json',
+  'schemas/tenant-role-grant-v1.schema.json',
+  'schemas/learner-relationship-v1.schema.json',
+  'schemas/learning-data-flow-register-v1.schema.json',
+  'governance/learning-data-flow-register-v1.json',
+  'docs/TENANCY_AUTHORITY_AND_LEARNER_RELATIONSHIPS_V1.md',
+  'docs/LEARNING_DATA_FLOW_RETENTION_REGISTER_V1.md',
+  'docs/R42_TO_UNIVERSAL_EVIDENCE_MAPPING_V1.md',
+  'scripts/test-tenant-governance-contracts.mjs'
 ];
 const errors = [];
 for (const file of required) if (!fs.existsSync(path.join(root, file))) errors.push(`Missing ${file}`);
