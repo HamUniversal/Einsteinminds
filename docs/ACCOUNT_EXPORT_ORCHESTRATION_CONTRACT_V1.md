@@ -3,7 +3,7 @@
 **Status:** source-only orchestration contract and synthetic tests used by the default-off preview handler.  
 **Date:** 2026-12-14.  
 **Parent:** account-export core v1.  
-**Production status:** not connected to an Edge Function, route, database, browser storage API or deployment.
+**Integration status:** used by the draft Auth-verified preview handler; staging snapshot schema/RPC is installed, but the Edge Function remains undeployed and no production route is connected.
 
 ## Purpose
 
@@ -83,6 +83,6 @@ The script scripts/test-account-export-orchestrator-synthetic.mjs exercises the 
 
 ## Explicit non-actions and remaining gates
 
-The preview handler and callable SPA device handoff now exist in this draft branch, but the endpoint remains default-off and is not deployed or connected to a visible export button. The orchestration module itself still performs no network, database, browser-storage or filesystem I/O. The changes have not been merged, no hosted migration or feature flag was changed, and no production or staging account rows were read or modified.
+The preview handler and callable SPA device handoff exist in this draft branch, but the Edge Function remains undeployed and no visible export button or feature flag is active. The orchestration module itself still performs no network, database, browser-storage or filesystem I/O. Three schema/RPC migrations were applied only to isolated R42 staging; no production migration, flag/secret change, or account-row read/write was performed.
 
 Before any live integration, the owner-scoped database mappings, actual Auth verification path, RLS behavior, device snapshot UX, source completeness, user-visible disclosures, unresolved retention/provider/log/backup policies and account-closure decisions must be reviewed and approved. The orchestration contract is not itself approval to access customer records.
