@@ -109,6 +109,7 @@ function runSql(sql, vars = {}) {
 const provisioner = await createTrustedUser("provisioner");
 const verifier = await createTrustedUser("verifier");
 const learner = await createTrustedUser("learner");
+const educator = await createTrustedUser("educator");
 const outsider = await createTrustedUser("outsider");
 
 // This test runs after the tenant-authority integration in the same local
@@ -180,6 +181,21 @@ const learnerGrant = await invoke("tenant-authority", verifier, {
 });
 assertHttp(learnerGrant, 201, "Exact learner-scope disclosure capability grant");
 assert.equal(learnerGrant.data.status, "active");
+
+const educatorGrant = await invoke("tenant-authority", verifier, {
+  action: "issue_role_grant",
+  target_user_id: educator.id,
+  tenant_ref: tenantRef,
+  role_key: "educator",
+  scope_type: "learner",
+  resource_refs: [learnerRef],
+  capabilities: ["learning.evidence.read.assigned"],
+  verification_ref: "verification:educator-assigned-read-ci",
+  idempotency_key: randomUUID(),
+  expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+});
+assertHttp(educatorGrant, 201, "Educator assigned-learner evidence-read grant");
+assert.equal(educatorGrant.data.status, "active");
 
 // The same Auth account receives a distinct learner pseudonym at another
 // institution. This proves institutional identifiers are non-correlatable.
@@ -502,8 +518,34 @@ const firstProjectionRef = runSql(
   { user_id: learner.id, tenant_ref: tenantRef, source_event_id: eventId },
 );
 assert.equal(firstProjectionRef, prepared.data.event.eventId, "Tenant projection event ID is stable in its tenant.");
+
+const unauthorizedTeacherRead = await invoke("tenant-learning-evidence", outsider, {
+  action: "list",
+  tenant_ref: tenantRef,
+  learner_ref: learnerRef,
+});
+assertHttp(unauthorizedTeacherRead, 404, "An unassigned account cannot read a learner's evidence");
+assert.equal(unauthorizedTeacherRead.data.code, "LEARNER_NOT_ACCESSIBLE");
+
+const educatorRead = await invoke("tenant-learning-evidence", educator, {
+  action: "list",
+  tenant_ref: tenantRef,
+  learner_ref: learnerRef,
+});
+assertHttp(educatorRead, 200, "Assigned educator can read explicitly disclosed canonical evidence");
+assert.equal(educatorRead.data.schema_version, "1.1.0");
+assert.equal(educatorRead.data.items.length, 1);
+assert.equal(educatorRead.data.items[0].tenantRef, tenantRef);
+assert.equal(educatorRead.data.items[0].learnerRef, learnerRef);
+assert.equal(educatorRead.data.items[0].eventId, prepared.data.event.eventId, "Repeated reads within one tenant must preserve the same canonical event ID.");
+const educatorCanonical = JSON.stringify(educatorRead.data.items[0]);
+assert.notEqual(educatorRead.data.items[0].eventId, eventId);
+for (const prohibited of [learner.id, eventId, threadId, "Equivalent fractions"]) {
+  assert.equal(educatorCanonical.includes(prohibited), false, "Educator view must not expose private source fields.");
+}
+
 const canonical = JSON.stringify(prepared.data.event);
-for (const prohibited of [learner.id, threadId, "Equivalent fractions"]) {
+for (const prohibited of [learner.id, eventId, threadId, "Equivalent fractions"]) {
   assert.equal(canonical.includes(prohibited), false, "Canonical projection must not expose " + prohibited);
 }
 
@@ -540,6 +582,21 @@ const withdrawal = await invoke("learning-evidence-disclosure", learner, {
 assertHttp(withdrawal, 200, "Learner disclosure withdrawal");
 assert.equal(withdrawal.data.disclosure.decision, "withdrawn");
 
+const educatorAfterWithdrawal = await invoke("tenant-learning-evidence", educator, {
+  action: "list",
+  tenant_ref: tenantRef,
+  learner_ref: learnerRef,
+});
+assertHttp(educatorAfterWithdrawal, 200, "Disclosure withdrawal blocks educator evidence access");
+assert.deepEqual(educatorAfterWithdrawal.data.items, []);
+
+const educatorCrossTenant = await invoke("tenant-learning-evidence", educator, {
+  action: "list",
+  tenant_ref: secondTenantRef,
+  learner_ref: secondLearnerRef,
+});
+assertHttp(educatorCrossTenant, 404, "An educator's first-tenant grant cannot be reused in another tenant");
+
 const blockedAfterWithdrawal = await invoke("learning-evidence-disclosure", learner, {
   action: "prepare",
   tenant_ref: tenantRef,
@@ -558,6 +615,9 @@ assert.equal(status.data.disclosure.decision, "withdrawn");
 
 console.log("PASS JWT-authenticated institution-specific disclosure lifecycle");
 console.log("PASS exact tenant learner-scope capability and current collection consent");
+console.log("PASS educator evidence read requires exact assigned-learner authority");
+console.log("PASS educator receives only canonical, consented, privacy-minimized evidence");
+console.log("PASS disclosure withdrawal and cross-tenant mismatch block educator reads");
 console.log("PASS one learner account receives distinct non-correlatable pseudonyms per institution");
 console.log("PASS disclosure grant rejects tampered notice hash");
 console.log("PASS corrupted approved notice is withheld from the learner");
