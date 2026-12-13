@@ -2,9 +2,9 @@
 
 **Status:** Proposed engineering contract. All policy decisions remain pending owner approval.
 **Date:** 13 December 2026
-**Evidence baseline:** \`docs/ACCOUNT_CLOSURE_IMPACT_REGISTER_V1.md\`
-**Machine-readable contract:** \`governance/account-closure-lifecycle-decisions-v1.json\`
-**Schema:** \`schemas/account-closure-lifecycle-decisions-v1.schema.json\`
+**Evidence baseline:** `docs/ACCOUNT_CLOSURE_IMPACT_REGISTER_V1.md`
+**Machine-readable contract:** `governance/account-closure-lifecycle-decisions-v1.json`
+**Schema:** `schemas/account-closure-lifecycle-decisions-v1.schema.json`
 
 ## 1. Purpose and limits
 
@@ -45,7 +45,7 @@ The proposed workflow is a retryable, idempotent cross-system saga; it must not 
 
 Recommended state progression:
 
-\`requested \u2192 verified \u2192 activity_frozen \u2192 export_prepared \u2192 billing_resolved \u2192 primary_data_disposition \u2192 processor_disposition_pending \u2192 backup_expiry_pending \u2192 closed_with_receipt\`
+`requested → verified → activity_frozen → export_prepared → billing_resolved → primary_data_disposition → processor_disposition_pending → backup_expiry_pending → closed_with_receipt`
 
 The implementation must also support retry, cancellation before irreversible processing where policy allows, and explicit blocked/failed/held states. A state name must never imply a stronger result than its verified evidence.
 
@@ -77,7 +77,7 @@ The receipt must identify the request and completion time, then report every rel
 - primary object storage and other file stores;
 - backups and restore-suppression state.
 
-Allowed category states: \`completed\`, \`pending\`, \`retained\`, \`not_applicable\`, \`unverified\`, or \`failed\`. Each non-completed item needs a plain-language reason and, when known, the next review/expiry event. Do not expose internal secrets or unnecessary personal data in the receipt.
+Allowed category states: `completed`, `pending`, `retained`, `not_applicable`, `unverified`, or `failed`. Each non-completed item needs a plain-language reason and, when known, the next review/expiry event. Do not expose internal secrets or unnecessary personal data in the receipt.
 
 ## 6. Release gates
 
