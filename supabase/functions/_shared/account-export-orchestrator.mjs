@@ -66,9 +66,10 @@ function getAuthIdentity(user) {
     .filter(identity => isRecord(identity) && typeof identity.provider === "string")
     .map(identity => identity.provider))];
 
-  const accountType = appMetadata.account_type === "parent_managed_learner"
-    ? "parent_managed_learner"
-    : "standard";
+  const accountType = appMetadata.account_type;
+  if (accountType !== "parent_managed_learner" && accountType !== "standard") {
+    throw new Error("A recognized server-controlled account type is required.");
+  }
 
   return {
     subject: user.id,
