@@ -20,6 +20,7 @@ on:
       - architecture/account-export-coverage-matrix-20261213
       - architecture/account-export-synthetic-contract-tests-20261213
       - architecture/account-export-core-synthetic-20261214
+      - architecture/account-export-adapter-contract-20261214
   workflow_dispatch:
 
 permissions:
@@ -123,6 +124,12 @@ jobs:
       - name: Validate synthetic account-export contract and archive manifest
         if: hashFiles('scripts/test-account-export-contract-synthetic.mjs') != ''
         run: node scripts/test-account-export-contract-synthetic.mjs
+      - name: Type-check isolated account-export orchestration contract
+        if: hashFiles('supabase/functions/_shared/account-export-orchestrator.mjs') != ''
+        run: deno check --no-config supabase/functions/_shared/account-export-orchestrator.mjs
+      - name: Validate synthetic account-export adapter and pagination contract
+        if: hashFiles('scripts/test-account-export-orchestrator-synthetic.mjs') != ''
+        run: node scripts/test-account-export-orchestrator-synthetic.mjs
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Home, Ask, Settings, Focus and 14-language product upgrade
