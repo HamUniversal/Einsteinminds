@@ -15,12 +15,13 @@ The handler is intentionally named and returned as a preview. It is default-off 
 1. The handler requires ACCOUNT_EXPORT_PREVIEW_ENABLED=true.
 2. SUPABASE_URL must point to the isolated R42 staging project ndbqwonnbxhrcgzhnulb or a local Supabase host. Production is explicitly blocked.
 3. The bearer token is verified by calling Supabase Auth getUser(token) with a publishable/anon client. Request-body identity and user-editable metadata are never used.
-4. Only after successful Auth verification does the handler create its server-only service-role client.
-5. Every direct-owner source uses the exact physical owner column and a filter equal to verifiedUser.id. The projection checks the owner again after query results return.
-6. Contribution items and audit rows are queried only through submission_id IN (IDs returned by the authenticated user's owner-filtered submission query). Their physical rows do not have contributor_id.
-7. Query columns are selected from the allowlist. Extra database columns are not forwarded. Reviewer, administrator, and audit-actor identifiers are not selected.
-8. Pagination uses stable primary-key ordering and fixed 250-row ranges. Cursor input is generated internally by the orchestration layer and validated by the adapter.
-9. No user data is written, no file is persisted, and no subscription or account state is changed.
+4. The server-controlled app_metadata.account_type must be standard or parent_managed_learner. Unknown types are rejected before a privileged client is created.
+5. Only after successful Auth and account-type verification does the handler create its server-only service-role client.
+6. Every direct-owner source uses the exact physical owner column and a filter equal to verifiedUser.id. The projection checks the owner again after query results return.
+7. Contribution items and audit rows are queried only through submission_id IN (IDs returned by the authenticated user's owner-filtered submission query). Their physical rows do not have contributor_id.
+8. Query columns are selected from the allowlist. Extra database columns are not forwarded. Reviewer, administrator, and audit-actor identifiers are not selected.
+9. Pagination uses stable primary-key ordering and fixed 250-row ranges. Cursor input is generated internally by the orchestration layer and validated by the adapter.
+10. No user data is written, no file is persisted, and no subscription or account state is changed.
 
 ## Explicitly incomplete sources
 
