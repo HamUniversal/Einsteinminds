@@ -43,6 +43,10 @@ for (const spec of ACCOUNT_EXPORT_POSTGRES_READ_SPECS) {
 
 const owner = "synthetic-owner-a";
 const foreign = "synthetic-owner-b";
+const usageSpec = getPostgresAccountExportReadSpec("ask_usage");
+assert.equal(usageSpec.schema, "private");
+assert.equal(usageSpec.accessMode, "service_only_rpc_or_direct_database");
+
 const profileSpec = getPostgresAccountExportReadSpec("profile");
 assert.equal(profileSpec.table, "profiles");
 assert.equal(profileSpec.ownerColumn, "id");
