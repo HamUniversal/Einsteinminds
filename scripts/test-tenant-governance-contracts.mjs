@@ -168,7 +168,7 @@ for(const item of register.flows) {
 }
 const byFlow=new Map(register.flows.map(x=>[x.flowId,x]));
 assert.equal(byFlow.get("r42-staging-learning-evidence").state,"staging_only");
-assert.ok(byFlow.get("r42-staging-learning-evidence").knownGaps.some(x=>x.includes("no tenantRef")));
+assert.ok(byFlow.get("r42-staging-learning-evidence").knownGaps.some(x=>x.includes("no tenant reference")));
 assert.ok(byFlow.get("r42-staging-consent-eligibility").state==="staging_only");
 assert.equal(byFlow.get("institutional-interoperability-adapters").state,"not_implemented");
 assert.equal(byFlow.get("source-only-domain-packs-and-contracts").state,"source_only");
