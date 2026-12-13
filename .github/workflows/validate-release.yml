@@ -1,7 +1,7 @@
 name: Validate Einstein Minds release
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-tenant-authority-services-20261213, architecture/r42-universal-evidence-bridge-20261213, architecture/r42-learning-evidence-disclosure-resolver-20261213, architecture/r42-tenant-assigned-evidence-read-20261213, architecture/r42-learner-tenant-disclosure-ui-20261213]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-tenant-authority-services-20261213, architecture/r42-universal-evidence-bridge-20261213, architecture/r42-learning-evidence-disclosure-resolver-20261213, architecture/r42-tenant-assigned-evidence-read-20261213, architecture/r42-educator-assigned-evidence-ui-20261213]
   push:
     branches:
       - hardening/r42-function-execute-defaults
