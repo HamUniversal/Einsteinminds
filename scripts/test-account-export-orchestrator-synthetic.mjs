@@ -144,6 +144,9 @@ function makeGateways({
             ownerSubject: subject,
             kind: "standard",
             ordinaryPreferences: { theme: "dark", textSize: "M" },
+            currentWorkspaceState: {
+              notes: [{ id: "standard-device-note", body: "current standard workspace" }],
+            },
           };
         }
         return structuredClone(fixture.deviceSnapshots.availableParentManaged);
@@ -307,12 +310,32 @@ const standard = await buildAccountExportFromGateways({
 });
 assert.equal(standard.archive.manifest.status, "complete");
 assert.equal(
+  standard.archive.payload.workspace.device.currentWorkspaceState.notes[0].body,
+  "current standard workspace"
+);
+assert.equal(
   standard.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
   "not_applicable"
 );
 assert.equal(
   standard.executionReceipt.sourceReads.find(item => item.sourceId === "parent_managed_device_state").status,
   "not_applicable"
+);
+
+const standardDeviceMissingGateways = makeGateways({
+  accountType: "standard",
+  deviceMode: "missing",
+});
+const standardDeviceMissing = await buildAccountExportFromGateways({
+  authGateway: standardDeviceMissingGateways.authGateway,
+  sourceGateway: standardDeviceMissingGateways.sourceGateway,
+  request,
+});
+assert.equal(standardDeviceMissing.archive.manifest.status, "incomplete");
+assert.equal(
+  standardDeviceMissing.archive.manifest.perSourceStatus.find(item => item.sourceId === "ordinary_device_preferences").status,
+  "unverified",
+  "A standard account without its current-device workspace snapshot must remain incomplete."
 );
 
 const authFailureGateways = makeGateways({ mode: "auth-error" });
