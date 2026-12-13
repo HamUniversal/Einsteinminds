@@ -13,7 +13,7 @@ The operation is deliberately narrow. It deletes only rows owned by the requesti
 
 When the latest consent decision is still `granted`, it appends one `withdrawn` decision before deleting those rows. Existing consent decisions remain append-only. Replaying the same request must not create a second withdrawal. The result reports counts for the two deleted tables and whether consent audit history remains.
 
-The Edge Function authenticates the caller, requires the exact confirmation phrase and a UUID idempotency key, reloads the Auth account, blocks future R42 collection through trusted `app_metadata`, and only then invokes the service-only RPC. The RPC independently checks that the trusted deletion block is already set.
+The Edge Function authenticates the caller, requires the exact confirmation phrase and a UUID idempotency key, permits that header through browser CORS preflight, reloads the Auth account, blocks future R42 collection through trusted `app_metadata`, and only then invokes the service-only RPC. The RPC independently checks that the trusted deletion block is already set.
 
 ## Authorization and transaction safety
 
