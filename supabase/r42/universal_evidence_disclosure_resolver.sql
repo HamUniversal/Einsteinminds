@@ -79,24 +79,6 @@ create unique index if not exists learning_evidence_identity_refs_one_active_per
   on private.learning_evidence_identity_refs(auth_user_id, tenant_ref, purpose_id)
   where status = 'active';
 
--- Stable event references are pseudonymous per institution. The raw source UUID
--- remains private and the same source event receives a different UUID in each tenant.
-create table if not exists private.learning_evidence_tenant_event_refs (
-  projection_event_id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  tenant_ref text not null references private.tenant_registry(tenant_ref) on delete cascade,
-  source_event_id uuid not null,
-  created_at timestamptz not null default clock_timestamp(),
-  constraint learning_evidence_tenant_event_source_fkey
-    foreign key (source_event_id, user_id)
-    references public.learning_evidence_events(id, user_id)
-    on delete cascade,
-  constraint learning_evidence_tenant_event_unique
-    unique (tenant_ref, source_event_id)
-);
-create index if not exists learning_evidence_tenant_event_refs_user_idx
-  on private.learning_evidence_tenant_event_refs(tenant_ref, user_id, created_at desc);
-
 -- Collection consent and tenant disclosure are separate, append-only ledgers.
 create table if not exists private.learning_evidence_disclosure_events (
   event_id uuid primary key default gen_random_uuid(),
@@ -259,7 +241,26 @@ begin
 end
 $migration$;
 
--- Exact Tutor policy snapshot attached to the active assessment and copied to the event atomically.
+-- Exact Tutor policy snapshot
+
+-- Stable event references are pseudonymous per institution. The raw source UUID
+-- remains private and the same source event receives a different UUID in each tenant.
+create table if not exists private.learning_evidence_tenant_event_refs (
+  projection_event_id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tenant_ref text not null references private.tenant_registry(tenant_ref) on delete cascade,
+  source_event_id uuid not null,
+  created_at timestamptz not null default clock_timestamp(),
+  constraint learning_evidence_tenant_event_source_fkey
+    foreign key (source_event_id, user_id)
+    references public.learning_evidence_events(id, user_id)
+    on delete cascade,
+  constraint learning_evidence_tenant_event_unique
+    unique (tenant_ref, source_event_id)
+);
+create index if not exists learning_evidence_tenant_event_refs_user_idx
+  on private.learning_evidence_tenant_event_refs(tenant_ref, user_id, created_at desc);
+ attached to the active assessment and copied to the event atomically.
 create table if not exists private.learning_evidence_tutor_policy_provenance (
   event_id uuid primary key,
   user_id uuid not null,
