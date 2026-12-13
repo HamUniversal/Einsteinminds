@@ -22,9 +22,45 @@ It makes no retention-duration assumptions and does not assert unverified provid
 | Account-wide export | Reviewed root app provides feature-specific exports; no consolidated account export was located. | Build a manifest-driven export covering every confirmed account-owned category and source. Clearly separate included data from provider-held copies, logs and backups that cannot be exported. | Product/privacy owner approves export scope, formats, delivery controls and expiry; inventory proves completeness. |
 | PayPal subscription | Local subscription reference cascades on Auth deletion; this does not cancel the provider subscription. | Default proposal: request cancellation of renewal through the provider and verify provider status before deleting the local linkage. Treat refunds and disputes as separate workflows. | Finance/product owner approves cancellation behavior, exceptions and customer messaging; provider response is captured and tested. |
 | AI and other processors | Actual active inference route/configuration and provider retention, training, region, subprocessors and deletion terms remain unverified. | Maintain a processor register and obtain route-specific contractual/configuration evidence. Minimize/redact prompt data; submit deletion requests only where the provider supports them. Never represent a request as confirmed deletion. | Security/privacy owner verifies each active route, data fields, contract, region, retention, subprocessors and disposition evidence. |
-| Logs and telemetry | Runtime log sinks, fields, access and retention were not verified. | Inventory every sink; prevent prompt/transcript and direct-identifier logging unless explicitly approved; apply approved retention and access controls. | Security owner approves log classes, retention, access and deletion/exception treatment. |
-| Backups and restore | Backup locations, retention and expiry were not verified. Primary-row deletion does not prove backup expiry. | Define backup expiry and a deletion-suppression/tombstone process that is replayed after restore, before restored data is made available. | Infrastructure/security owner verifies backup inventory, retention, restore procedure and replay tests. |
+| Logs and telemetry | A read-only 24-hour query on 13 December 2026 observed 1,995 events across 11 Supabase log sources. Metadata field names include auth identifiers, actor IDs, IP/request metadata, URLs, search parameters and JWT subject/session references; no individual values were read. The organization is on Free, whose documented platform log retention is 1 day; current query-usage/degraded state and non-Supabase sinks remain unverified. | Review field-level values and sinks; minimize/redact identifiers, IP, URLs/search parameters and JWT metadata where not operationally necessary; apply approved access and retention controls. | Security owner approves log classes, retention, access, deletion/exception treatment and verification of external sinks. |
+| Backups and restore | The connected organization is on Free. Supabase documents that Free projects do not receive downloadable automatic database backups. The repository has a manual logical-backup helper, but it excludes managed Auth/Storage schemas, Storage object bytes, Edge Function source/config, secrets and hosting/DNS; a current successful run, off-device copy, expiry and restore replay were not verified. | Inventory every manual and off-device copy; explicitly protect omitted Auth, Storage, function, secret and hosting assets; approve expiry and replay closure tombstones after restore. | Infrastructure/security owner verifies inventory, actual backup timestamps/copies, retention, restore procedure and replay tests. |
 | Completion claims | Current evidence cannot prove immediate physical deletion from all downstream copies. | Issue a per-category receipt with completed, pending, retained, not-applicable and unverified states. Use “account access closed” separately from “all data erased”. | Product/privacy owner approves customer wording; test all partial/failure states. |
+
+### 2.1 Production operational evidence observed on 13 December 2026
+
+The production Supabase project was reported `ACTIVE_HEALTHY` in `us-west-2`, on PostgreSQL `17.11.0.018`. The connected organization reports the **Free** plan.
+
+A read-only unified-log query used the provider's default rolling 24-hour window. It returned 1,995 records across these 11 sources; per-source first/last timestamps are UTC:
+
+| Log source | Events | First observed (UTC) | Last observed (UTC) |
+|---|---:|---|---|
+| auth_audit_logs | 22 | 2026-12-12 14:36:04 | 2026-12-13 13:06:45 |
+| auth_logs | 250 | 2026-12-12 14:36:04 | 2026-12-13 13:14:24 |
+| edge_logs | 562 | 2026-12-12 14:36:03 | 2026-12-13 13:14:24 |
+| function_edge_logs | 521 | 2026-12-12 14:36:04 | 2026-12-13 13:14:25 |
+| function_logs | 357 | 2026-12-12 14:36:04 | 2026-12-13 13:15:36 |
+| pgbouncer_logs | 104 | 2026-12-12 14:40:57 | 2026-12-13 13:46:27 |
+| postgres_logs | 89 | 2026-12-12 14:38:31 | 2026-12-13 13:18:32 |
+| realtime_logs | 7 | 2026-12-12 17:32:45 | 2026-12-12 20:05:42 |
+| storage_logs | 11 | 2026-12-12 17:32:40 | 2026-12-12 20:05:43 |
+| supavisor_logs | 2 | 2026-12-13 02:30:53 | 2026-12-13 02:30:54 |
+| workflow_run_logs | 70 | 2026-12-12 17:32:30 | 2026-12-12 20:05:43 |
+
+The query inspected **attribute names and counts only**, not log messages or field values. The observed names include authentication actor/user identifiers; gateway request IP, user-agent, URL/path and `request.search`; authenticated-user and JWT subject/session references; function execution/request IDs; Postgres query/session identifiers; and Storage request/tenant metadata. This establishes that the log streams contain privacy-relevant metadata fields, not that learner prompts or transcript bodies were logged. Actual values, exact logging configuration, access controls, log drains outside Supabase, and downstream sink deletion were not inspected.
+
+Supabase's current documentation lists 1-day API/database log retention for Free projects. Its usage guide warns that Free-plan retention can be reduced to 1 hour in a degraded state after a log-query allowance overage; the project's current usage/degraded state was not inspected. The observed rolling-window snapshot is not proof of complete provider-side deletion or of retention in other systems.
+
+### 2.2 Backup evidence and omissions
+
+The connected organization reports the Free plan. Supabase's current backup guide states that automatic daily backups are provided on Pro, Team and Enterprise plans, and recommends manual CLI exports for Free projects. The repository's `scripts/backup-supabase-free-tier.sh` creates private logical dumps of custom roles, application-managed schema and application-managed table data, and checksum files. It expressly excludes Supabase-managed Auth and Storage schemas, Storage object bytes, extension-created schemas, Edge Function source/configuration, project secrets, Auth provider settings, DNS and hosting files.
+
+The helper's existence and passing mocked CI test do not prove that a current production backup has been executed, copied off-device, encrypted elsewhere, or assigned an approved expiry. It is a **partial logical backup**, not a complete platform backup. A deletion workflow must separately inventory and protect every excluded category and every copy.
+
+**Official provider references (checked 13 December 2026):**
+- [Supabase Logs in Studio — plan-based retention](https://supabase.com/docs/guides/observability/logs)
+- [Supabase Manage Logs Query usage — degraded-state behavior](https://supabase.com/docs/guides/platform/manage-your-usage/logs-query)
+- [Supabase Database Backups — Free-plan manual export guidance](https://supabase.com/docs/guides/platform/backups)
+- [Supabase Free-plan backup FAQ](https://supabase.com/kb/faqs/platform/free-plan-backups)
 
 ### Retention is a policy input, not an engineering guess
 
