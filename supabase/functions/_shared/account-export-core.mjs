@@ -268,8 +268,9 @@ export async function buildAccountExportArchive(input = {}) {
   // Identity is projected from the verified principal row. Credential and
   // request-controlled identity fields are never accepted into this object.
   if (!principalRead.ok || principals.length !== 1) {
+    const identityStatus = principalRead.ok ? "failed" : resultStateToStatus(principalRead.state);
     statuses.set("auth_identity", sourceStatus(
-      "auth_identity", "required_owner_data", resultStateToStatus(principalRead.state), 0,
+      "auth_identity", "required_owner_data", identityStatus, 0,
       "Exactly one authenticated principal record is required."
     ));
     payload.authIdentity = null;
@@ -375,10 +376,13 @@ export async function buildAccountExportArchive(input = {}) {
   } : { submissions: [], items: [], audit: [] };
   payload.resourceContributions = contributions;
   const contributionCount = contributions.submissions.length + contributions.items.length + contributions.audit.length;
+  const contributionReadStatus = isRecord(contributionResult) && contributionResult.state === "loaded"
+    ? "invalid"
+    : contributionResult?.state;
   statuses.set("resource_contribution_submission", contributionLoaded
     ? sourceStatus("resource_contribution_submission", "required_owner_data", "completed", contributionCount)
     : sourceStatus("resource_contribution_submission", "required_owner_data",
-      resultStateToStatus(contributionResult?.state), 0,
+      resultStateToStatus(contributionReadStatus), 0,
       "Complete owner-scoped contribution submissions, items and audit records were not all available."));
 
   const deviceResult = sourceResults.parent_managed_device_state;
