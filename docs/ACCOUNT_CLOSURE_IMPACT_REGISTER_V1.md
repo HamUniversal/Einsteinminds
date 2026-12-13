@@ -9,7 +9,7 @@
 
 This register records what the current production and isolated R42 staging database catalogs say would happen to rows when a Supabase Auth user is deleted. It is deliberately separate from the narrow R42 delete_learning_record operation.
 
-The inventory is a point-in-time catalog observation, not proof that all copies of a person's data are deleted. It does not inspect personal content. Production had 17 application tables, all 17 with RLS enabled; staging had 19 application tables, all 19 with RLS enabled. Neither project had a custom trigger on auth.users in the catalog snapshot. Production had no Supabase Storage buckets; staging had one private r42-staging-callback bucket configured with a 1-byte upload limit.
+The inventory is a point-in-time catalog observation, not proof that all copies of a person's data are deleted. It does not inspect personal content. Production had 17 application tables, all 17 with RLS enabled; staging had 19 application tables, all 19 with RLS enabled. Neither project had a custom trigger on auth.users in the catalog snapshot. Production had no Supabase Storage buckets; staging had one private r42-staging-callback bucket configured with a 1-byte upload limit and zero objects at the inspection snapshot. That point-in-time count does not establish future or external object disposition.
 
 Production did not contain the R42 learning-evidence, consent or assessment-session tables at this observation. Those objects exist only in isolated staging.
 
@@ -33,7 +33,7 @@ In staging, public.learning_record_eligibility_events.reviewer_user_id reference
 
 ### Tenant authority records have indirect cascade effects
 
-In staging, deleting an Auth user cascades to its private learning_principal_refs mapping. That mapping is referenced by tenant role grants and learner relationships, which then cascade. Operator membership also cascades. Tenant authority event attribution and retention require a separate review; no conclusion about that audit is inferred from the current foreign keys.
+In staging, deleting an Auth user cascades to its private learning_principal_refs mapping. That mapping is referenced by tenant role grants and learner relationships, which then cascade. Operator membership also cascades. The tenant_authority_events table stores actor_ref and subject_ref as opaque strings without a direct auth.users foreign key. Their principal mapping and post-account-closure audit attribution require separate review; no retention conclusion is inferred from the current foreign keys.
 
 ## 3. Account-owned production dependencies
 
