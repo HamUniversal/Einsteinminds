@@ -105,6 +105,8 @@ assert.equal(register.externalProcessorFlows.length, 6);
 const flow = id => register.externalProcessorFlows.find(x => x.flowId === id);
 assert.ok(flow("agent-groq-chat-completions").endpointOrRoute.includes("api.groq.com/openai/v1"));
 assert.equal(flow("agent-groq-chat-completions").sourceTrackedInRepository, true);
+assert.equal(flow("agent-groq-chat-completions").sourceSha256, "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c");
+assert.equal(reg.applicationPathFindings.agentProductionSourceParity.includes("exact content matches"), true);
 assert.ok(flow("agent-cloudflare-workers-ai-optional").activationOrGate.includes("EINSTEIN_GPU_ENABLED"));
 assert.equal(flow("agent-cloudflare-workers-ai-optional").retentionStatus, "not_verified");
 assert.equal(flow("production-resource-search").deployedFunctionVersion, 43);
