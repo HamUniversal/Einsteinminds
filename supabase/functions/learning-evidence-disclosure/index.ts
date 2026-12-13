@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
     }
     const input = body as Record<string, unknown>;
     const action = safeText(input.action, 24).toLowerCase();
-    if (!["status", "grant", "withdraw", "prepare"].includes(action)) {
+    if (!["notice", "status", "grant", "withdraw", "prepare"].includes(action)) {
       return fail("Unsupported disclosure action.", "INVALID_ACTION", 400, origin, requestId);
     }
 
@@ -127,6 +127,24 @@ Deno.serve(async (req: Request) => {
     const tenantRef = safeText(input.tenant_ref);
     if (!OPAQUE_PATTERN.test(tenantRef)) {
       return fail("A valid tenant reference is required.", "INVALID_TENANT_REF", 400, origin, requestId);
+    }
+
+    if (action === "notice") {
+      if (Object.keys(input).some(key => !["action", "tenant_ref"].includes(key))) {
+        return fail("Unsupported request fields.", "INVALID_REQUEST_FIELDS", 400, origin, requestId);
+      }
+      const { data, error } = await serviceDb.rpc("get_learning_evidence_disclosure_notice_v1", {
+        p_tenant_ref: tenantRef,
+      });
+      if (error) {
+        console.error("Disclosure notice lookup failed", { requestId, code: error.code });
+        return fail("The approved disclosure notice could not be verified.", "DISCLOSURE_NOTICE_FAILED", 503, origin, requestId);
+      }
+      const notice = data && typeof data === "object" ? data as Record<string, unknown> : {};
+      if (notice.ok !== true) {
+        return response({ ok: false, notice: null, reason_code: notice.reason_code || "NO_APPROVED_DISCLOSURE_NOTICE" }, 404, origin, requestId);
+      }
+      return response({ ok: true, notice }, 200, origin, requestId);
     }
 
     if (action === "status") {
