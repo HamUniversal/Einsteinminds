@@ -112,7 +112,7 @@ INSERT INTO public.institutional_access_requests (
 ), (
   '20000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002',
   'FOREIGN_ORGANIZATION_SENTINEL', 'foreign@example.invalid', 'admin', 99,
-  'FOREIGN_REQUEST_SENTINEL', true, 'pending', now()
+  'FOREIGN_REQUEST_SENTINEL', true, 'submitted', now()
 );
 
 INSERT INTO public.provider_directory_submissions (
