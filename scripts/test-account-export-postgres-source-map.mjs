@@ -45,7 +45,10 @@ const owner = "synthetic-owner-a";
 const foreign = "synthetic-owner-b";
 const usageSpec = getPostgresAccountExportReadSpec("ask_usage");
 assert.equal(usageSpec.schema, "private");
-assert.equal(usageSpec.accessMode, "service_only_rpc_or_direct_database");
+assert.equal(usageSpec.accessMode, "service_only_rpc");
+assert.equal(usageSpec.rpcName, "account_export_ask_usage_page_v1");
+assert.deepEqual(usageSpec.selectColumns, ["user_id", "usage_date", "prompts_used", "updated_at"]);
+assert.deepEqual(usageSpec.orderBy, ["user_id", "usage_date"]);
 
 const profileSpec = getPostgresAccountExportReadSpec("profile");
 assert.equal(profileSpec.table, "profiles");
