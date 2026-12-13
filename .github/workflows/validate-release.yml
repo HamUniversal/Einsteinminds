@@ -304,6 +304,12 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-account-export-snapshot-v1.sql
+      - name: Validate production-derived account-export source fixture constraints, RLS and grants
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-export-source-fixture-parity.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
         run: |
           set -euo pipefail
