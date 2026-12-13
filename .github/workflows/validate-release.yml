@@ -141,6 +141,11 @@ jobs:
             cat supabase/r42/learning_evidence_consent_provenance.sql > "$provenance_migration_file"
           fi
           sleep 1
+          supabase migration new r42_learning_record_deletion
+          deletion_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_learning_record_deletion.sql' -print -quit)"
+          test -n "$deletion_migration_file"
+          cat supabase/r42/learning_record_deletion.sql > "$deletion_migration_file"
+          sleep 1
           supabase migration new r42_security_definer_rpc_fixtures
           fixtures_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_fixtures.sql' -print -quit)"
           test -n "$fixtures_migration_file"
@@ -202,6 +207,12 @@ jobs:
             echo "R42_LOCAL_NOTICE_SHA256=$NOTICE_HASH"
             echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
+      - name: Validate R42 learning-record deletion RPC ACL and security settings
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-learning-record-deletion-acl.sql
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
         run: |
           set -euo pipefail
