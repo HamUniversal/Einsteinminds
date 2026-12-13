@@ -82,12 +82,32 @@
     if (!packId || !packVersion || !competency || typeof competency !== "object"
       || typeof competency.competencyId !== "string") return false;
 
-    const outcome = ["correct", "partial", "incorrect"].includes(item.observation.outcome)
-      ? item.observation.outcome : "";
-    const support = ["none", "cue", "hint", "scaffold", "worked_example", "full_solution", "unknown"]
-      .includes(item.observation.supportLevel) ? item.observation.supportLevel : "";
-    const independence = ["independent", "supported", "unknown"].includes(item.observation.independence)
-      ? item.observation.independence : "";
+    const outcomeLabels = {
+      correct: "edu.resultCorrect",
+      partial: "edu.resultPartial",
+      incorrect: "edu.resultIncorrect"
+    };
+    const supportLabels = {
+      none: "edu.supportNone",
+      cue: "edu.supportCue",
+      hint: "edu.supportHint",
+      scaffold: "edu.supportScaffold",
+      worked_example: "edu.supportWorked",
+      full_solution: "edu.supportFull",
+      unknown: "edu.supportUnknown"
+    };
+    const independenceLabels = {
+      independent: "edu.independent",
+      supported: "edu.supported",
+      unknown: "edu.independenceUnknown"
+    };
+    const hasLabel = (map, value) => Object.prototype.hasOwnProperty.call(map, value);
+    const outcome = hasLabel(outcomeLabels, item.observation.outcome)
+      ? t(outcomeLabels[item.observation.outcome]) : "";
+    const support = hasLabel(supportLabels, item.observation.supportLevel)
+      ? t(supportLabels[item.observation.supportLevel]) : "";
+    const independence = hasLabel(independenceLabels, item.observation.independence)
+      ? t(independenceLabels[item.observation.independence]) : "";
     if (!outcome || !support || !independence) return false;
 
     const article = document.createElement("article");
