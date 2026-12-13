@@ -1539,9 +1539,6 @@ Object.assign(STR, {
     "Ask Einstein na Einstein Tutor hutumia mipangilio ya AI inayosimamiwa na seva. Usiweke wala kuhifadhi funguo za API za mtoa huduma kwenye ukurasa huu wa mipangilio."
   ],
 
-,
-
-
 });
 
 function t(key, vars) {
