@@ -19,6 +19,7 @@ on:
       - architecture/track-live-directory-edge-source-20261213
       - architecture/account-export-coverage-matrix-20261213
       - architecture/account-export-synthetic-contract-tests-20261213
+      - architecture/account-export-core-synthetic-20261214
   workflow_dispatch:
 
 permissions:
