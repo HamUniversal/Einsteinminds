@@ -1261,7 +1261,7 @@ const STR2 = {
   "edu.outcome":["Outcome","Resultado","Résultat","Ergebnis","Esito","Resultado","Результат","Sonuç","النتيجة","结果","結果","결과","परिणाम","Matokeo"],
   "edu.support":["Support","Ayuda","Aide","Unterstützung","Supporto","Apoio","Поддержка","Destek","الدعم","支持程度","支援","도움 수준","सहायता","Usaidizi"],
   "edu.independence":["Independence","Autonomía","Autonomie","Selbstständigkeit","Autonomia","Autonomia","Самостоятельность","Bağımsızlık","الاستقلالية","独立程度","自立度","독립성","स्वतंत्रता","Kujitegemea"],
-  "edu.notProvided":["Not provided","No disponible","Non fourni","Nicht angegeben","Non fornito","Não fornecido","Не указано","Belirtilmedi","غير متوفر","未提供","未提供","제공되지 않음","उपलब्ध नहीं","Haijatolewa"]
+  "edu.notProvided":["Not provided","No disponible","Non fourni","Nicht angegeben","Non fornito","Não fornecido","Не указано","Belirtilmedi","غير متوفر","未提供","未提供","제공되지 않음","उपलब्ध नहीं","Haijatolewa"],
   "edu.resultCorrect":["Correct","Correcto","Correct","Richtig","Corretto","Correto","Верно","Doğru","صحيح","正确","正解","정답","सही","Sahihi"],
   "edu.resultPartial":["Partially correct","Parcialmente correcto","Partiellement correct","Teilweise richtig","Parzialmente corretto","Parcialmente correto","Частично верно","Kısmen doğru","صحيح جزئيًا","部分正确","一部正解","부분 정답","आंशिक रूप से सही","Sahihi kwa sehemu"],
   "edu.resultIncorrect":["Incorrect","Incorrecto","Incorrect","Falsch","Errato","Incorreto","Неверно","Yanlış","غير صحيح","错误","不正解","오답","गलत","Si sahihi"],
