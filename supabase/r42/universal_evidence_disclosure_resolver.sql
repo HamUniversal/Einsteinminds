@@ -204,7 +204,7 @@ create table if not exists private.learning_evidence_purpose_policy_mappings (
   purpose_id text not null
     check (purpose_id = 'institutional-learning-evidence-disclosure'),
   policy_version text not null
-    check (policy_version ~ '^[0-9]+\\.[0-9]+\\.[0-9]+$'),
+    check (policy_version ~ '^[0-9]+[.][0-9]+[.][0-9]+$'),
   notice_sha256 text not null
     check (notice_sha256 ~ '^[0-9a-f]{64}$'),
   notice_text text not null
