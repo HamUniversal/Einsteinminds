@@ -418,6 +418,16 @@ after insert on public.learning_evidence_events
 for each row
 execute function private.capture_tutor_policy_provenance();
 
+-- Trigger functions are not callable through browser roles.
+revoke all on function private.clear_tutor_policy_on_assessment_reissue()
+  from public, anon, authenticated;
+revoke all on function private.capture_tutor_policy_provenance()
+  from public, anon, authenticated;
+grant execute on function private.clear_tutor_policy_on_assessment_reissue()
+  to service_role;
+grant execute on function private.capture_tutor_policy_provenance()
+  to service_role;
+
 alter table private.learning_evidence_identity_refs enable row level security;
 alter table private.learning_evidence_disclosure_events enable row level security;
 alter table private.learning_evidence_domain_packs enable row level security;
