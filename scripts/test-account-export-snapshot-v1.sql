@@ -86,7 +86,7 @@ INSERT INTO public.user_entitlements (
   user_id, plan_key, billing_cycle, status, starts_at, expires_at, source, note, updated_at, created_by
 ) VALUES (
   'a0000000-0000-4000-8000-000000000001', 'free', 'monthly', 'active',
-  now(), NULL, 'synthetic', 'own entitlement', now(),
+  now(), NULL, 'synthetic', 'ADMIN_PRIVATE_ENTITLEMENT_NOTE_SENTINEL', now(),
   'b0000000-0000-4000-8000-000000000002'
 );
 
@@ -207,13 +207,13 @@ BEGIN
   IF (v_sources->'resource_contribution_submission'->'audit'->0) ? 'actor_id'
     OR (v_sources->'resource_contribution_submission'->'audit'->0) ? 'note'
     OR (v_sources->'provider_directory_submission'->'records'->0) ? 'reviewed_by'
-    OR (v_sources->'entitlements'->'records'->0) ? 'created_by' THEN
+    OR (v_sources->'entitlements'->'records'->0) ? 'created_by'\n    OR (v_sources->'entitlements'->'records'->0) ? 'note' THEN
     RAISE EXCEPTION 'Third-party identity or free-form audit notes were returned';
   END IF;
 
   v_text := v_snapshot::text;
   IF v_text LIKE '%FOREIGN_%_SENTINEL%'
-    OR v_text LIKE '%REVIEWER_NOTE_SENTINEL%' THEN
+    OR v_text LIKE '%REVIEWER_NOTE_SENTINEL%'\n    OR v_text LIKE '%ADMIN_PRIVATE_ENTITLEMENT_NOTE_SENTINEL%' THEN
     RAISE EXCEPTION 'Foreign or reviewer content leaked into the snapshot';
   END IF;
 END
