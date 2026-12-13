@@ -11,6 +11,8 @@
  * processor, logging, backup and billing policy gates are approved.
  */
 
+const CLIENT_WORKSPACE_STRING_LENGTH_LIMIT = 430000;
+
 const SOURCE_IDS = Object.freeze([
   "auth_identity",
   "profile",
@@ -172,7 +174,7 @@ function validateRequest(request) {
   return { exportRequestId, generatedAt };
 }
 
-function readRows(sourceResults, sourceId, required = true) {
+function readRows(sourceResults, sourceId) {
   const result = sourceResults[sourceId];
   if (!isRecord(result)) {
     return { ok: false, state: "missing", rows: [] };
@@ -233,6 +235,11 @@ function staticSourceStatus(sourceId) {
  */
 export async function buildAccountExportArchive(input = {}) {
   if (!isRecord(input)) throw new Error("An export input object is required.");
+  const supportedInputKeys = new Set(["authContext", "request", "sourceResults"]);
+  const unsupportedInputKeys = Object.keys(input).filter(key => !supportedInputKeys.has(key));
+  if (unsupportedInputKeys.length) {
+    throw new Error("Unsupported export option: " + unsupportedInputKeys.join(", "));
+  }
   const authContext = input.authContext;
   if (!isRecord(authContext) || authContext.verified !== true) {
     throw new Error("A verified server-side Auth context is required.");
@@ -246,12 +253,7 @@ export async function buildAccountExportArchive(input = {}) {
     throw new Error("Unsupported account-export source: " + unsupportedSources.join(", "));
   }
 
-  const workspaceLimit = Number.isInteger(input.clientWorkspaceStringLengthLimit)
-    ? input.clientWorkspaceStringLengthLimit
-    : 430000;
-  if (workspaceLimit < 1 || workspaceLimit > 2000000) {
-    throw new Error("clientWorkspaceStringLengthLimit is outside the supported safety range.");
-  }
+  const workspaceLimit = CLIENT_WORKSPACE_STRING_LENGTH_LIMIT;
 
   const principalRead = readRows(sourceResults, "auth_identity");
   const principals = principalRead.ok
@@ -380,7 +382,7 @@ export async function buildAccountExportArchive(input = {}) {
       "Complete owner-scoped contribution submissions, items and audit records were not all available."));
 
   const deviceResult = sourceResults.parent_managed_device_state;
-  const deviceRead = readRows(sourceResults, "parent_managed_device_state", false);
+  const deviceRead = readRows(sourceResults, "parent_managed_device_state");
   const deviceRecords = deviceRead.ok
     ? deviceRead.rows.filter(row => isRecord(row) && row.ownerSubject === subject)
     : [];
