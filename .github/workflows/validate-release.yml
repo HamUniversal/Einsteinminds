@@ -92,6 +92,8 @@ jobs:
         run: node scripts/test-ask-math-renderer.cjs
       - name: Test universal learning kernel contracts
         run: node scripts/test-universal-learning-contracts.mjs
+      - name: Test fail-closed R42 to Universal evidence adapter
+        run: node scripts/test-r42-universal-evidence-adapter.mjs
       - name: Validate English reading and vocabulary domain pack
         run: node scripts/test-english-domain-pack.mjs
       - name: Validate mathematics fractions technical domain pack
