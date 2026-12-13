@@ -129,6 +129,7 @@ assert.equal(learningEvidenceSource.scope, "staging_only");
 assert.equal(learningEvidenceSource.status, "not_applicable");
 assert.match(learningEvidenceSource.disclosure, /absent from the production application catalog/i);
 assert.match(learningEvidenceSource.disclosure, /gated off in the production frontend/i);
+assert.match(learningEvidenceSource.disclosure, /eligibility sources/i);
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("runtime_logs:")));
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("external_ai_processors:")));
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("storage_and_backups:")));
