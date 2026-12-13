@@ -50,6 +50,8 @@ const required = [
   "supabase/functions/_shared/account-export-postgres-source-map.mjs",
   "scripts/test-account-export-postgres-source-map.mjs",
   "docs/ACCOUNT_EXPORT_PREVIEW_ADAPTER_V1.md",
+  "supabase/r42/account_export_private_ask_usage_rpc.sql",
+  "scripts/test-account-export-private-ask-usage-rpc.sql",
   "supabase/functions/_shared/account-export-preview-handler.mjs",
   "supabase/functions/account-export-preview/index.ts",
   "scripts/test-account-export-preview-adapter.mjs",
