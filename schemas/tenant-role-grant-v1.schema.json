@@ -178,7 +178,39 @@
           ],
           "format": "date-time"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "verificationRef": {
+                "$ref": "#/$defs/opaqueRef"
+              },
+              "verifiedByRef": {
+                "$ref": "#/$defs/opaqueRef"
+              },
+              "verifiedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      ]
     },
     "policyVersion": {
       "type": "string",
