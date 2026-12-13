@@ -206,6 +206,14 @@ BEGIN
     END IF;
   END LOOP;
 
+  IF NOT has_sequence_privilege('service_role','public.resource_contribution_audit_id_seq','USAGE')
+    OR NOT has_sequence_privilege('service_role','public.resource_contribution_audit_id_seq','SELECT')
+    OR NOT has_sequence_privilege('service_role','public.resource_contribution_audit_id_seq','UPDATE')
+    OR has_sequence_privilege('authenticated','public.resource_contribution_audit_id_seq','USAGE')
+    OR has_sequence_privilege('anon','public.resource_contribution_audit_id_seq','USAGE') THEN
+    RAISE EXCEPTION 'Audit identity sequence grants do not match the observed production boundary';
+  END IF;
+
   IF has_table_privilege('anon','public.institutional_access_requests','SELECT')
     OR has_table_privilege('anon','public.institutional_access_requests','INSERT')
     OR NOT has_table_privilege('authenticated','public.institutional_access_requests','SELECT')
