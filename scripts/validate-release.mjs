@@ -53,6 +53,7 @@ const required = [
   "supabase/r42/account_export_private_ask_usage_rpc.sql",
   "scripts/test-account-export-private-ask-usage-rpc.sql",
   "supabase/r42/account_export_snapshot_v1.sql",
+  "supabase/r42/account_export_staging_source_parity.sql",
   "scripts/test-account-export-snapshot-v1.sql",
   "scripts/test-account-export-source-fixture-parity.sql",
   "supabase/functions/_shared/account-export-preview-handler.mjs",
