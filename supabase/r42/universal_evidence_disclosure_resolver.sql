@@ -926,7 +926,8 @@ begin
     and v_consent->>'decision' = 'granted'
     and coalesce((v_disclosure->>'isLatest')::boolean, false)
     and v_disclosure->>'decision' = 'granted'
-    and coalesce((v_authority->>'allowed')::boolean, false)
+    and v_authority->>'decision' = 'allowed'
+    and coalesce((v_authority->>'current')::boolean, false)
     and v_identity is not null
     and v_pack is not null
     and v_crosswalk is not null
