@@ -1274,7 +1274,31 @@ const STR2 = {
   "edu.supportUnknown":["Unknown","Desconocido","Inconnu","Unbekannt","Sconosciuto","Desconhecido","Неизвестно","Bilinmiyor","غير معروف","未知","不明","알 수 없음","अज्ञात","Haijulikani"],
   "edu.independent":["Independent","Independiente","Autonome","Selbstständig","Autonomo","Independente","Самостоятельно","Bağımsız","مستقل","独立完成","自立","독립적","स्वतंत्र","Kwa kujitegemea"],
   "edu.supported":["Supported","Con apoyo","Avec aide","Mit Unterstützung","Con supporto","Com apoio","С поддержкой","Destekle","بدعم","有支持","支援あり","도움 받음","सहायता के साथ","Kwa msaada"],
-  "edu.independenceUnknown":["Unknown","Desconocida","Inconnue","Unbekannt","Sconosciuta","Desconhecida","Неизвестно","Bilinmiyor","غير معروفة","未知","不明","알 수 없음","अज्ञात","Haijulikani"]
+  "edu.independenceUnknown":["Unknown","Desconocida","Inconnue","Unbekannt","Sconosciuta","Desconhecida","Неизвестно","Bilinmiyor","غير معروفة","未知","不明","알 수 없음","अज्ञात","Haijulikani"],
+  "r42.disclosureTitle":["Institutional sharing","Uso compartido con instituciones","Partage avec un établissement","Freigabe für Einrichtungen","Condivisione con istituzioni","Partilha com instituições","Передача данных учреждениям","Kurumla paylaşım","المشاركة مع المؤسسة","机构共享","教育機関との共有","기관 공유","संस्था के साथ साझा करना","Kushiriki na taasisi"],
+  "r42.disclosureIntro":["Review the exact notice from an institution before sharing any learning evidence. Each institution requires a separate choice.","Lee el aviso exacto de una institución antes de compartir evidencias de aprendizaje. Cada institución requiere una decisión independiente.","Consultez l’avis exact d’un établissement avant de partager des éléments d’apprentissage. Chaque établissement nécessite un choix distinct.","Lesen Sie den genauen Hinweis einer Einrichtung, bevor Sie Lernnachweise freigeben. Für jede Einrichtung ist eine separate Entscheidung erforderlich.","Esamina l’informativa esatta di un istituto prima di condividere evidenze di apprendimento. Ogni istituto richiede una scelta separata.","Leia o aviso exato de uma instituição antes de partilhar evidências de aprendizagem. Cada instituição exige uma decisão separada.","Прочитайте точное уведомление учреждения перед передачей учебных данных. Для каждого учреждения требуется отдельное решение.","Öğrenme kanıtlarını paylaşmadan önce kurumun tam bildirimini inceleyin. Her kurum için ayrı bir seçim gerekir.","راجع الإشعار الدقيق للمؤسسة قبل مشاركة أي أدلة تعلّم. يتطلب كل مؤسسة اختيارًا منفصلًا.","共享任何学习证据前，请先查看机构的完整通知。每个机构都需要单独选择。","学習記録を共有する前に、教育機関の正式な通知を確認してください。共有先ごとに個別の選択が必要です。","학습 근거를 공유하기 전에 기관의 정확한 고지를 확인하세요. 기관마다 별도로 선택해야 합니다.","सीखने के प्रमाण साझा करने से पहले संस्था की सटीक सूचना पढ़ें। हर संस्था के लिए अलग निर्णय आवश्यक है।","Kagua taarifa kamili ya taasisi kabla ya kushiriki ushahidi wowote wa kujifunza. Kila taasisi inahitaji chaguo tofauti."],
+  "r42.disclosurePrivacy":["Enter only the opaque institution reference supplied by that institution. Do not enter a learner’s name, email, student number, or other personal identifier.","Introduce únicamente la referencia opaca proporcionada por la institución. No introduzcas el nombre, correo, número de estudiante ni otro identificador personal.","Saisissez uniquement la référence opaque fournie par l’établissement. N’indiquez pas le nom, l’e-mail, le numéro d’étudiant ni aucun identifiant personnel.","Geben Sie nur die von der Einrichtung bereitgestellte undurchsichtige Referenz ein. Keine Namen, E-Mail-Adressen, Schülernummern oder andere persönliche Kennungen eingeben.","Inserisci solo il riferimento opaco fornito dall’istituto. Non inserire nome, e-mail, numero dello studente o altri identificatori personali.","Introduza apenas a referência opaca fornecida pela instituição. Não introduza nome, e-mail, número de aluno ou outro identificador pessoal.","Введите только непрозрачную ссылку, предоставленную учреждением. Не вводите имя, электронную почту, номер ученика или другие персональные данные.","Yalnızca kurumun sağladığı opak referansı girin. Öğrencinin adını, e-postasını, numarasını veya başka kişisel bilgileri girmeyin.","أدخل المرجع غير المحدِّد للهوية الذي توفره المؤسسة فقط. لا تُدخل اسم المتعلّم أو بريده أو رقمه أو أي معرّف شخصي.","仅输入机构提供的不可识别身份的引用值。请勿输入学习者姓名、电子邮件、学号或其他个人身份信息。","教育機関から提供された不透明な参照値のみを入力してください。氏名、メールアドレス、学生番号などの個人識別情報は入力しないでください。","기관에서 제공한 불투명 참조값만 입력하세요. 학습자의 이름, 이메일, 학생 번호 등 개인 식별 정보는 입력하지 마세요.","केवल संस्था द्वारा दिया गया अस्पष्ट संदर्भ दर्ज करें। शिक्षार्थी का नाम, ईमेल, विद्यार्थी संख्या या अन्य व्यक्तिगत पहचानकर्ता न डालें।","Weka tu rejeleo lisilotambulisha lililotolewa na taasisi hiyo. Usiweke jina, barua pepe, nambari ya mwanafunzi au kitambulisho kingine cha kibinafsi."],
+  "r42.institutionRef":["Institution reference","Referencia de la institución","Référence de l’établissement","Einrichtungsreferenz","Riferimento dell’istituto","Referência da instituição","Ссылка учреждения","Kurum referansı","مرجع المؤسسة","机构引用值","教育機関の参照値","기관 참조값","संस्था संदर्भ","Rejeleo la taasisi"],
+  "r42.institutionPlaceholder":["Institution-provided opaque reference","Referencia opaca proporcionada por la institución","Référence opaque fournie par l’établissement","Von der Einrichtung bereitgestellte undurchsichtige Referenz","Riferimento opaco fornito dall’istituto","Referência opaca fornecida pela instituição","Непрозрачная ссылка от учреждения","Kurumun sağladığı opak referans","مرجع غير محدد للهوية توفره المؤسسة","机构提供的不可识别身份的引用值","教育機関から提供された不透明な参照値","기관에서 제공한 불투명 참조값","संस्था द्वारा दिया गया अस्पष्ट संदर्भ","Rejeleo lisilotambulisha lililotolewa na taasisi"],
+  "r42.checkNotice":["Check institution notice","Consultar aviso de la institución","Vérifier l’avis de l’établissement","Hinweis der Einrichtung prüfen","Verifica informativa dell’istituto","Verificar aviso da instituição","Проверить уведомление учреждения","Kurum bildirimini kontrol et","التحقق من إشعار المؤسسة","查看机构通知","教育機関の通知を確認","기관 고지 확인","संस्था की सूचना जाँचें","Kagua taarifa ya taasisi"],
+  "r42.loading":["Checking…","Comprobando…","Vérification…","Wird geprüft…","Verifica…","A verificar…","Проверка…","Kontrol ediliyor…","جارٍ التحقق…","正在检查…","確認中…","확인 중…","जाँच हो रही है…","Inakagua…"],
+  "r42.approvedNotice":["Current approved notice","Aviso aprobado vigente","Avis approuvé en vigueur","Aktueller genehmigter Hinweis","Informativa approvata attuale","Aviso aprovado atual","Текущее утверждённое уведомление","Güncel onaylı bildirim","الإشعار المعتمد الحالي","当前已批准的通知","現在有効な承認済み通知","현재 승인된 고지","वर्तमान स्वीकृत सूचना","Taarifa iliyoidhinishwa ya sasa"],
+  "r42.policyVersion":["Policy version","Versión de la política","Version de la politique","Richtlinienversion","Versione della norma","Versão da política","Версия политики","Politika sürümü","إصدار السياسة","政策版本","ポリシーバージョン","정책 버전","नीति संस्करण","Toleo la sera"],
+  "r42.shareWithInstitution":["Share with this institution","Compartir con esta institución","Partager avec cet établissement","Mit dieser Einrichtung teilen","Condividi con questo istituto","Partilhar com esta instituição","Поделиться с этим учреждением","Bu kurumla paylaş","المشاركة مع هذه المؤسسة","与此机构共享","この教育機関と共有","이 기관과 공유","इस संस्था के साथ साझा करें","Shiriki na taasisi hii"],
+  "r42.withdrawInstitutionShare":["Withdraw sharing","Retirar el permiso para compartir","Retirer le partage","Freigabe widerrufen","Revoca condivisione","Retirar partilha","Отозвать разрешение","Paylaşımı geri çek","سحب المشاركة","撤回共享","共有を撤回","공유 철회","साझाकरण वापस लें","Ondoa ruhusa ya kushiriki"],
+  "r42.sharedStatus":["Learning evidence is currently shared with this institution.","Las evidencias de aprendizaje se comparten actualmente con esta institución.","Les éléments d’apprentissage sont actuellement partagés avec cet établissement.","Lernnachweise werden derzeit mit dieser Einrichtung geteilt.","Le evidenze di apprendimento sono attualmente condivise con questo istituto.","As evidências de aprendizagem são atualmente partilhadas com esta instituição.","Учебные данные сейчас передаются этому учреждению.","Öğrenme kanıtları şu anda bu kurumla paylaşılıyor.","تتم مشاركة أدلة التعلّم حاليًا مع هذه المؤسسة.","学习证据目前已与此机构共享。","学習記録は現在この教育機関と共有されています。","학습 근거가 현재 이 기관과 공유되고 있습니다.","सीखने के प्रमाण अभी इस संस्था के साथ साझा किए जा रहे हैं।","Ushahidi wa kujifunza unashirikiwa na taasisi hii kwa sasa."],
+  "r42.withdrawnStatus":["Sharing with this institution has been withdrawn.","Se ha retirado el permiso para compartir con esta institución.","Le partage avec cet établissement a été retiré.","Die Freigabe für diese Einrichtung wurde widerrufen.","La condivisione con questo istituto è stata revocata.","A partilha com esta instituição foi retirada.","Разрешение на передачу данных этому учреждению отозвано.","Bu kurumla paylaşım geri çekildi.","تم سحب المشاركة مع هذه المؤسسة.","已撤回与此机构的共享。","この教育機関との共有は撤回されました。","이 기관과의 공유가 철회되었습니다.","इस संस्था के साथ साझा करने की अनुमति वापस ले ली गई है।","Ruhusa ya kushiriki na taasisi hii imeondolewa."],
+  "r42.notSharedStatus":["No active sharing decision is recorded for this institution.","No hay ninguna decisión activa de compartir registrada para esta institución.","Aucune décision de partage active n’est enregistrée pour cet établissement.","Für diese Einrichtung ist keine aktive Freigabeentscheidung hinterlegt.","Non è registrata alcuna decisione di condivisione attiva per questo istituto.","Não existe qualquer decisão ativa de partilha registada para esta instituição.","Для этого учреждения нет действующего решения о передаче данных.","Bu kurum için etkin bir paylaşım kararı kaydedilmemiş.","لا يوجد قرار مشاركة نشط مسجل لهذه المؤسسة.","此机构目前没有记录有效的共享决定。","この教育機関について有効な共有決定は記録されていません。","이 기관에 대해 활성화된 공유 결정이 기록되어 있지 않습니다.","इस संस्था के लिए साझा करने का कोई सक्रिय निर्णय दर्ज नहीं है।","Hakuna uamuzi hai wa kushiriki uliorekodiwa kwa taasisi hii."],
+  "r42.collectionRequired":["Enable your optional learning record first. Sharing with this institution remains off until you separately approve the notice below.","Primero activa tu registro de aprendizaje opcional. El uso compartido con esta institución seguirá desactivado hasta que apruebes por separado el aviso siguiente.","Activez d’abord votre dossier d’apprentissage facultatif. Le partage avec cet établissement reste désactivé jusqu’à l’approbation distincte de l’avis ci-dessous.","Aktivieren Sie zuerst Ihr optionales Lernprotokoll. Die Freigabe für diese Einrichtung bleibt deaktiviert, bis Sie den folgenden Hinweis separat bestätigen.","Attiva prima il tuo registro di apprendimento facoltativo. La condivisione con questo istituto resta disattivata finché non approvi separatamente l’informativa seguente.","Ative primeiro o seu registo de aprendizagem opcional. A partilha com esta instituição permanece desativada até aprovar separadamente o aviso abaixo.","Сначала включите необязательную запись обучения. Передача данных этому учреждению останется выключенной, пока вы отдельно не подтвердите уведомление ниже.","Önce isteğe bağlı öğrenme kaydınızı etkinleştirin. Aşağıdaki bildirimi ayrıca onaylayana kadar bu kurumla paylaşım kapalı kalır.","فعّل سجل التعلّم الاختياري أولًا. ستظل المشاركة مع هذه المؤسسة متوقفة حتى توافق بشكل منفصل على الإشعار أدناه.","请先启用可选学习记录。在单独同意下方通知之前，与此机构的共享将保持关闭。","まず任意の学習記録を有効にしてください。以下の通知に個別に同意するまで、この教育機関との共有はオフのままです。","먼저 선택적 학습 기록을 활성화하세요. 아래 고지에 별도로 동의하기 전까지 이 기관과의 공유는 꺼져 있습니다.","पहले अपना वैकल्पिक सीखने का रिकॉर्ड सक्षम करें। नीचे दी गई सूचना को अलग से स्वीकार करने तक इस संस्था के साथ साझा करना बंद रहेगा।","Washa kwanza rekodi yako ya hiari ya kujifunza. Kushiriki na taasisi hii kutabaki kuzimwa hadi ukubali taarifa iliyo hapa chini kando."],
+  "r42.readAgree":["I have read this institution’s notice and agree to share my eligible learning evidence for the stated purpose.","He leído el aviso de esta institución y acepto compartir mis evidencias de aprendizaje aptas para el propósito indicado.","J’ai lu l’avis de cet établissement et j’accepte de partager mes éléments d’apprentissage admissibles pour la finalité indiquée.","Ich habe den Hinweis dieser Einrichtung gelesen und stimme zu, meine zulässigen Lernnachweise für den angegebenen Zweck freizugeben.","Ho letto l’informativa di questo istituto e acconsento a condividere le mie evidenze di apprendimento idonee per lo scopo dichiarato.","Li o aviso desta instituição e concordo em partilhar as minhas evidências de aprendizagem elegíveis para a finalidade indicada.","Я прочитал(а) уведомление учреждения и согласен(на) передавать подходящие учебные данные для указанной цели.","Bu kurumun bildirimini okudum ve uygun öğrenme kanıtlarımı belirtilen amaç için paylaşmayı kabul ediyorum.","قرأت إشعار هذه المؤسسة وأوافق على مشاركة أدلة التعلّم المؤهلة للغرض المحدد.","我已阅读此机构的通知，并同意为所述目的共享符合条件的学习证据。","この教育機関の通知を読み、記載された目的のために対象となる学習記録を共有することに同意します。","이 기관의 고지를 읽었으며 명시된 목적을 위해 적격 학습 근거를 공유하는 데 동의합니다.","मैंने इस संस्था की सूचना पढ़ ली है और बताए गए उद्देश्य के लिए पात्र सीखने के प्रमाण साझा करने की सहमति देता/देती हूँ।","Nimesoma taarifa ya taasisi hii na ninakubali kushiriki ushahidi wangu unaostahili wa kujifunza kwa madhumuni yaliyotajwa."],
+  "r42.noNotice":["No approved notice is currently available for this institution. Sharing remains off.","Esta institución no tiene actualmente un aviso aprobado disponible. El uso compartido permanece desactivado.","Aucun avis approuvé n’est actuellement disponible pour cet établissement. Le partage reste désactivé.","Für diese Einrichtung ist derzeit kein genehmigter Hinweis verfügbar. Die Freigabe bleibt deaktiviert.","Al momento non è disponibile alcuna informativa approvata per questo istituto. La condivisione resta disattivata.","Não existe atualmente um aviso aprovado disponível para esta instituição. A partilha permanece desativada.","Для этого учреждения сейчас нет утверждённого уведомления. Передача данных отключена.","Bu kurum için şu anda onaylanmış bir bildirim yok. Paylaşım kapalı kalır.","لا يتوفر حاليًا إشعار معتمد لهذه المؤسسة. تظل المشاركة متوقفة.","此机构目前没有可用的已批准通知。共享保持关闭。","この教育機関について現在利用できる承認済み通知はありません。共有はオフのままです。","이 기관에 대해 현재 승인된 고지가 없습니다. 공유는 꺼진 상태로 유지됩니다.","इस संस्था के लिए अभी कोई स्वीकृत सूचना उपलब्ध नहीं है। साझा करना बंद रहेगा।","Hakuna taarifa iliyoidhinishwa inayopatikana kwa taasisi hii kwa sasa. Kushiriki kumezimwa."],
+  "r42.invalidRef":["Enter a valid institution reference (3–160 characters).","Introduce una referencia válida de la institución (3–160 caracteres).","Saisissez une référence d’établissement valide (3 à 160 caractères).","Geben Sie eine gültige Einrichtungsreferenz ein (3–160 Zeichen).","Inserisci un riferimento valido dell’istituto (3–160 caratteri).","Introduza uma referência válida da instituição (3–160 caracteres).","Введите действительную ссылку учреждения (от 3 до 160 символов).","Geçerli bir kurum referansı girin (3–160 karakter).","أدخل مرجعًا صالحًا للمؤسسة (من 3 إلى 160 حرفًا).","请输入有效的机构引用值（3–160 个字符）。","有効な教育機関の参照値を入力してください（3～160文字）。","유효한 기관 참조값을 입력하세요(3~160자).","मान्य संस्था संदर्भ दर्ज करें (3–160 अक्षर)।","Weka rejeleo halali la taasisi (herufi 3–160)."],
+  "r42.loadError":["The institution notice or sharing status could not be verified. Check the reference and try again.","No se pudo verificar el aviso o el estado de uso compartido. Comprueba la referencia e inténtalo de nuevo.","Impossible de vérifier l’avis ou l’état du partage de l’établissement. Vérifiez la référence et réessayez.","Der Hinweis oder Freigabestatus der Einrichtung konnte nicht überprüft werden. Prüfen Sie die Referenz und versuchen Sie es erneut.","Impossibile verificare l’informativa o lo stato di condivisione dell’istituto. Controlla il riferimento e riprova.","Não foi possível verificar o aviso ou o estado de partilha da instituição. Verifique a referência e tente novamente.","Не удалось проверить уведомление или статус передачи данных учреждения. Проверьте ссылку и повторите попытку.","Kurum bildirimi veya paylaşım durumu doğrulanamadı. Referansı kontrol edip tekrar deneyin.","تعذّر التحقق من إشعار المؤسسة أو حالة المشاركة. تحقق من المرجع وحاول مرة أخرى.","无法核验机构通知或共享状态。请检查引用值后重试。","教育機関の通知または共有状態を確認できませんでした。参照値を確認して再試行してください。","기관 고지 또는 공유 상태를 확인할 수 없습니다. 참조값을 확인한 후 다시 시도하세요.","संस्था की सूचना या साझा स्थिति सत्यापित नहीं हो सकी। संदर्भ जाँचकर फिर प्रयास करें।","Haikuweza kuthibitisha taarifa au hali ya kushiriki ya taasisi. Kagua rejeleo kisha ujaribu tena."],
+  "r42.shareSuccess":["Sharing permission was recorded for this institution.","Se registró el permiso para compartir con esta institución.","L’autorisation de partage avec cet établissement a été enregistrée.","Die Freigabe für diese Einrichtung wurde gespeichert.","L’autorizzazione alla condivisione con questo istituto è stata registrata.","A autorização para partilhar com esta instituição foi registada.","Разрешение на передачу данных этому учреждению записано.","Bu kurumla paylaşım izni kaydedildi.","تم تسجيل إذن المشاركة مع هذه المؤسسة.","已记录与此机构共享的许可。","この教育機関との共有許可を記録しました。","이 기관과의 공유 권한이 기록되었습니다.","इस संस्था के साथ साझा करने की अनुमति दर्ज की गई।","Ruhusa ya kushiriki na taasisi hii imerekodiwa."],
+  "r42.withdrawSuccess":["Sharing permission for this institution was withdrawn.","Se retiró el permiso para compartir con esta institución.","L’autorisation de partage avec cet établissement a été retirée.","Die Freigabe für diese Einrichtung wurde widerrufen.","L’autorizzazione alla condivisione con questo istituto è stata revocata.","A autorização para partilhar com esta instituição foi retirada.","Разрешение на передачу данных этому учреждению отозвано.","Bu kurumla paylaşım izni geri çekildi.","تم سحب إذن المشاركة مع هذه المؤسسة.","已撤回与此机构共享的许可。","この教育機関との共有許可を撤回しました。","이 기관과의 공유 권한이 철회되었습니다.","इस संस्था के साथ साझा करने की अनुमति वापस ले ली गई।","Ruhusa ya kushiriki na taasisi hii imeondolewa."],
+  "r42.actionError":["The sharing decision could not be confirmed. No new sharing is shown as active; check the status and retry.","No se pudo confirmar la decisión de compartir. No se muestra ningún uso compartido nuevo como activo; comprueba el estado y vuelve a intentarlo.","La décision de partage n’a pas pu être confirmée. Aucun nouveau partage n’est indiqué comme actif ; vérifiez l’état et réessayez.","Die Freigabeentscheidung konnte nicht bestätigt werden. Es wird keine neue Freigabe als aktiv angezeigt; prüfen Sie den Status und versuchen Sie es erneut.","Non è stato possibile confermare la decisione di condivisione. Nessuna nuova condivisione viene mostrata come attiva; verifica lo stato e riprova.","Não foi possível confirmar a decisão de partilha. Nenhuma nova partilha é apresentada como ativa; verifique o estado e tente novamente.","Не удалось подтвердить решение о передаче данных. Новая передача не отображается как активная; проверьте статус и повторите попытку.","Paylaşım kararı doğrulanamadı. Yeni paylaşım etkin olarak gösterilmiyor; durumu kontrol edip tekrar deneyin.","تعذّر تأكيد قرار المشاركة. لن تظهر أي مشاركة جديدة على أنها نشطة؛ تحقق من الحالة وحاول مرة أخرى.","无法确认共享决定。不会将新的共享显示为已启用；请检查状态并重试。","共有の決定を確認できませんでした。新しい共有は有効として表示されません。状態を確認して再試行してください。","공유 결정을 확인할 수 없습니다. 새 공유는 활성 상태로 표시되지 않습니다. 상태를 확인하고 다시 시도하세요.","साझा करने का निर्णय पुष्टि नहीं हो सका। नया साझा सक्रिय नहीं दिखाया जाएगा; स्थिति जाँचें और फिर प्रयास करें।","Haikuweza kuthibitisha uamuzi wa kushiriki. Hakuna ushiriki mpya utakaoonyeshwa kuwa hai; kagua hali kisha ujaribu tena."],
+  "r42.confirmWithdraw":["Turning off sharing stops future disclosure of eligible learning evidence to this institution. It does not delete records already received by the institution.","Desactivar el uso compartido detiene la divulgación futura de evidencias aptas a esta institución. No elimina los registros que la institución ya haya recibido.","La désactivation du partage arrête toute divulgation future d’éléments admissibles à cet établissement. Elle ne supprime pas les dossiers déjà reçus par l’établissement.","Durch das Beenden der Freigabe wird die künftige Weitergabe geeigneter Lernnachweise an diese Einrichtung gestoppt. Bereits von der Einrichtung erhaltene Daten werden dadurch nicht gelöscht.","Disattivare la condivisione interrompe la futura divulgazione di evidenze idonee a questo istituto. Non elimina i dati già ricevuti dall’istituto.","Desativar a partilha impede futuras divulgações de evidências elegíveis a esta instituição. Não elimina os registos já recebidos pela instituição.","Отключение передачи данных прекращает их дальнейшую передачу этому учреждению. Оно не удаляет записи, уже полученные учреждением.","Paylaşımı kapatmak, uygun öğrenme kanıtlarının bu kuruma gelecekte açıklanmasını durdurur. Kurumun daha önce aldığı kayıtları silmez.","يؤدي إيقاف المشاركة إلى منع الكشف مستقبلًا عن أدلة التعلّم المؤهلة لهذه المؤسسة. ولا يحذف السجلات التي تلقتها المؤسسة بالفعل.","关闭共享会阻止今后向此机构披露符合条件的学习证据，但不会删除机构已收到的记录。","共有を停止すると、この教育機関への対象学習記録の今後の開示が止まります。教育機関が既に受け取った記録は削除されません。","공유를 끄면 이 기관에 적격 학습 근거가 더 이상 공개되지 않습니다. 기관이 이미 받은 기록은 삭제되지 않습니다.","साझाकरण बंद करने से इस संस्था को पात्र सीखने के प्रमाण का भविष्य में खुलासा रुक जाएगा। संस्था द्वारा पहले प्राप्त रिकॉर्ड इससे हटेंगे नहीं।","Kuzima kushiriki kutazuia ufichuzi wa baadaye wa ushahidi unaostahili kwa taasisi hii. Hakuondoi rekodi ambazo taasisi tayari imepokea."],
+
 };
 Object.assign(STR, STR2);
 Object.assign(STR, {
@@ -1812,6 +1836,11 @@ let emR42Consent = {
 let emR42Summary = null, emR42Review = null;
 let emR42ConsentPromise = null, emR42SummaryPromise = null, emR42ReviewPromise = null;
 let emR42SummaryAt = 0, emR42ReviewAt = 0, emR42MasteryToggleBound = false;
+let emR42DisclosureRequestSeq = 0;
+let emR42Disclosure = {
+  tenantRef: "", notice: null, decision: "none",
+  loading: false, unavailable: false, noApprovedNotice: false
+};
 
 function emR42ResetLocalState() {
   emR42Consent = {
@@ -1823,6 +1852,10 @@ function emR42ResetLocalState() {
   emR42SummaryAt = 0; emR42ReviewAt = 0;
   const block = $("#askR42EvidenceBlock"); if (block) block.remove();
   const slot = $("#r42ConsentSettingsPanel"); if (slot) slot.replaceChildren();
+  emR42DisclosureRequestSeq++;
+  emR42Disclosure = { tenantRef: "", notice: null, decision: "none", loading: false, unavailable: false, noApprovedNotice: false };
+  const disclosureSlot = $("#r42DisclosureSettingsPanel");
+  if (disclosureSlot) disclosureSlot.replaceChildren();
 }
 function emR42IsSupervised() {
   return !!(state.user && (
@@ -1839,27 +1872,32 @@ async function emR42Invoke(functionName, body, idempotencyKey) {
   if (error) {
     let detail = error.message || "The optional learning-record service is unavailable.";
     let code = "";
+    let reasonCode = "";
     try {
       const context = error.context;
       if (context && typeof context.json === "function") {
         const payload = await context.json();
         if (payload && payload.error) detail = payload.error;
         if (payload && payload.code) code = payload.code;
+        if (payload && payload.reason_code) reasonCode = payload.reason_code;
       }
     } catch (_) {}
     const wrapped = new Error(detail);
     wrapped.code = code;
+    wrapped.reasonCode = reasonCode;
     throw wrapped;
   }
   if (!data || data.ok !== true) {
     const wrapped = new Error((data && data.error) || "The learning-record service returned an invalid response.");
     wrapped.code = data && data.code || "INVALID_RECORD_RESPONSE";
+    wrapped.reasonCode = data && data.reason_code || "";
     throw wrapped;
   }
   return data;
 }
 function emR42RefreshVisiblePanels() {
   emR42RenderConsentSettings();
+  emR42RenderTenantDisclosureSettings();
   if (state.route === "ask") {
     paintAskMastery();
     const panel = $("#askMasteryPanel");
@@ -2088,6 +2126,295 @@ function emR42RenderConsentSettings() {
     }, "btn-soft");
     actions.appendChild(disable); p.appendChild(actions);
   }
+  host.appendChild(p);
+}
+const EM_R42_TENANT_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$/;
+const EM_R42_SEMVER_PATTERN = /^\d+\.\d+\.\d+$/;
+const EM_R42_SHA256_PATTERN = /^[a-f0-9]{64}$/;
+
+async function emR42LoadTenantDisclosure(rawTenantRef) {
+  if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised()) return;
+  const tenantRef = String(rawTenantRef || "").trim();
+  if (!EM_R42_TENANT_REF_PATTERN.test(tenantRef)) {
+    emR42Disclosure = { tenantRef, notice: null, decision: "none", loading: false, unavailable: true, noApprovedNotice: false };
+    emR42RenderTenantDisclosureSettings();
+    return;
+  }
+  const requestId = ++emR42DisclosureRequestSeq;
+  const userId = String(state.user.userId || "");
+  emR42Disclosure = { tenantRef, notice: null, decision: "none", loading: true, unavailable: false, noApprovedNotice: false };
+  emR42RenderTenantDisclosureSettings();
+  let verifiedDecision = "none";
+  try {
+    // Notice and status are independent: a missing/expired notice must never
+    // prevent the learner from withdrawing an already-active institution grant.
+    const [noticeResult, statusResult] = await Promise.allSettled([
+      emR42Invoke("learning-evidence-disclosure", { action: "notice", tenant_ref: tenantRef }),
+      emR42Invoke("learning-evidence-disclosure", { action: "status", tenant_ref: tenantRef })
+    ]);
+    if (requestId !== emR42DisclosureRequestSeq || !isSigned()
+      || !state.user || String(state.user.userId || "") !== userId
+      || emR42IsSupervised() || state.route !== "settings" || state.settingsTab !== "data") return;
+    if (statusResult.status !== "fulfilled") throw statusResult.reason;
+    const statusResponse = statusResult.value;
+    const disclosure = statusResponse && statusResponse.disclosure && typeof statusResponse.disclosure === "object"
+      ? statusResponse.disclosure : null;
+    if (!disclosure || !["none", "granted", "withdrawn"].includes(String(disclosure.decision || "none"))) {
+      throw new Error("Institution disclosure status failed validation.");
+    }
+    const decision = String(disclosure.decision || "none");
+    verifiedDecision = decision;
+
+    if (noticeResult.status !== "fulfilled") {
+      const noticeError = noticeResult.reason;
+      if (noticeError && noticeError.reasonCode === "no_approved_disclosure_notice") {
+        emR42Disclosure = {
+          tenantRef, notice: null, decision, loading: false, unavailable: false, noApprovedNotice: true
+        };
+        emR42RenderTenantDisclosureSettings();
+        return;
+      }
+      throw noticeError;
+    }
+
+    const noticeResponse = noticeResult.value;
+    const notice = noticeResponse && noticeResponse.notice && typeof noticeResponse.notice === "object"
+      ? noticeResponse.notice : null;
+    if (!notice || notice.tenantRef !== tenantRef
+      || notice.purposeId !== "institutional-learning-evidence-disclosure"
+      || !EM_R42_TENANT_REF_PATTERN.test(String(notice.sourcePolicyRef || ""))
+      || !EM_R42_SEMVER_PATTERN.test(String(notice.policyVersion || ""))
+      || !EM_R42_SHA256_PATTERN.test(String(notice.noticeSha256 || ""))
+      || typeof notice.noticeText !== "string" || notice.noticeText.length < 1 || notice.noticeText.length > 20000) {
+      throw new Error("Institution disclosure notice failed validation.");
+    }
+    emR42Disclosure = {
+      tenantRef,
+      notice: {
+        tenantRef,
+        purposeId: notice.purposeId,
+        sourcePolicyRef: notice.sourcePolicyRef,
+        policyVersion: notice.policyVersion,
+        noticeSha256: notice.noticeSha256,
+        noticeText: notice.noticeText
+      },
+      decision,
+      loading: false,
+      unavailable: false,
+      noApprovedNotice: false
+    };
+  } catch (_) {
+    if (requestId !== emR42DisclosureRequestSeq || !isSigned()
+      || !state.user || String(state.user.userId || "") !== userId
+      || state.route !== "settings" || state.settingsTab !== "data") return;
+    emR42Disclosure = {
+      tenantRef, notice: null, decision: verifiedDecision, loading: false, unavailable: true,
+      noApprovedNotice: false
+    };
+  }
+  emR42RenderTenantDisclosureSettings();
+}
+
+async function emR42ChangeTenantDisclosure(action) {
+  if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised()) {
+    throw new Error("Institutional sharing is not currently available.");
+  }
+  const current = emR42Disclosure;
+  if (!current || !EM_R42_TENANT_REF_PATTERN.test(String(current.tenantRef || ""))) {
+    throw new Error("A valid institution reference is required.");
+  }
+  if (action === "grant") {
+    if (!emR42Consent.enabled) throw new Error("Your optional learning record must be enabled first.");
+    if (!current.notice || current.decision === "granted") throw new Error("The current institution notice must be checked first.");
+  } else if (action === "withdraw") {
+    if (current.decision !== "granted") throw new Error("No active sharing decision is recorded for this institution.");
+  } else {
+    throw new Error("Unsupported institutional sharing action.");
+  }
+
+  const tenantRef = current.tenantRef;
+  const body = action === "grant"
+    ? {
+        action: "grant",
+        tenant_ref: tenantRef,
+        policy_ref: current.notice.sourcePolicyRef,
+        policy_version: current.notice.policyVersion,
+        notice_sha256: current.notice.noticeSha256
+      }
+    : { action: "withdraw", tenant_ref: tenantRef };
+  await emR42Invoke("learning-evidence-disclosure", body, crypto.randomUUID());
+  await emR42LoadTenantDisclosure(tenantRef);
+  if (emR42Disclosure.unavailable || emR42Disclosure.decision !== (action === "grant" ? "granted" : "withdrawn")) {
+    throw new Error("The institutional sharing status could not be confirmed.");
+  }
+}
+
+function emR42AppendTenantWithdrawControl(parent) {
+  const withdraw = pillBtn(t("r42.withdrawInstitutionShare"), () => {
+    const body = el("div", "small muted");
+    body.textContent = t("r42.confirmWithdraw");
+    openModal({
+      title: t("r42.withdrawInstitutionShare"),
+      size: "slim",
+      body,
+      foot: [
+        { label: t("common.cancel"), cls: "btn-ghost", onClick: close => close() },
+        "spacer",
+        { label: t("r42.withdrawInstitutionShare"), cls: "btn-danger", onClick: async close => {
+          withdraw.disabled = true;
+          try {
+            await emR42ChangeTenantDisclosure("withdraw");
+            close();
+            toast(t("r42.withdrawSuccess"), "check");
+          } catch (_) {
+            toast(t("r42.actionError"), "info");
+          } finally {
+            emR42RenderTenantDisclosureSettings();
+          }
+        } }
+      ]
+    });
+  }, "btn-soft");
+  parent.appendChild(withdraw);
+}
+
+function emR42RenderTenantDisclosureSettings() {
+  const host = $("#r42DisclosureSettingsPanel");
+  if (!host) return;
+  host.replaceChildren();
+  if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised()) return;
+
+  const p = panel("r42.disclosureTitle");
+  const intro = el("p", "small muted");
+  intro.textContent = t("r42.disclosureIntro");
+  p.appendChild(intro);
+  const privacy = el("p", "small muted");
+  privacy.textContent = t("r42.disclosurePrivacy");
+  p.appendChild(privacy);
+
+  const form = document.createElement("form");
+  form.noValidate = true;
+  const label = el("label", "small");
+  label.textContent = t("r42.institutionRef");
+  label.htmlFor = "r42InstitutionRef";
+  const row = el("div", "flexrow");
+  row.style.alignItems = "stretch";
+  const input = el("input", "input");
+  input.id = "r42InstitutionRef";
+  input.type = "text";
+  input.maxLength = 160;
+  input.autocomplete = "off";
+  input.autocapitalize = "off";
+  input.spellcheck = false;
+  input.placeholder = t("r42.institutionPlaceholder");
+  input.value = emR42Disclosure.tenantRef || "";
+  input.setAttribute("aria-label", t("r42.institutionRef"));
+  input.style.flex = "1 1 16rem";
+  const check = pillBtn(emR42Disclosure.loading ? t("r42.loading") : t("r42.checkNotice"), () => {
+    void emR42LoadTenantDisclosure(input.value);
+  }, "btn-soft");
+  check.type = "button";
+  check.disabled = emR42Disclosure.loading;
+  row.append(input, check);
+  form.append(label, row);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!check.disabled) void emR42LoadTenantDisclosure(input.value);
+  });
+  input.addEventListener("input", () => {
+    const nextTenantRef = input.value.trim();
+    if (nextTenantRef !== emR42Disclosure.tenantRef) {
+      emR42DisclosureRequestSeq++;
+      emR42Disclosure = {
+        tenantRef: nextTenantRef, notice: null, decision: "none",
+        loading: false, unavailable: false, noApprovedNotice: false
+      };
+      const result = $("#r42DisclosureResult");
+      if (result) result.replaceChildren();
+      check.disabled = false;
+      check.textContent = t("r42.checkNotice");
+    }
+  });
+  p.appendChild(form);
+
+  const result = el("div");
+  result.id = "r42DisclosureResult";
+  result.style.marginTop = ".85rem";
+  if (emR42Disclosure.loading) {
+    result.textContent = t("r42.loading");
+  } else if (emR42Disclosure.unavailable || emR42Disclosure.noApprovedNotice) {
+    result.textContent = !EM_R42_TENANT_REF_PATTERN.test(String(emR42Disclosure.tenantRef || ""))
+      ? t("r42.invalidRef")
+      : emR42Disclosure.noApprovedNotice ? t("r42.noNotice") : t("r42.loadError");
+    if (emR42Disclosure.decision === "granted") {
+      const active = el("p", "small");
+      active.textContent = t("r42.sharedStatus");
+      result.appendChild(active);
+      emR42AppendTenantWithdrawControl(result);
+    } else if (emR42Disclosure.decision === "withdrawn") {
+      const inactive = el("p", "small muted");
+      inactive.textContent = t("r42.withdrawnStatus");
+      result.appendChild(inactive);
+    }
+  } else if (emR42Disclosure.notice) {
+    const noticeTitle = el("div", "micro eyebrow");
+    noticeTitle.textContent = t("r42.approvedNotice");
+    result.appendChild(noticeTitle);
+    const version = el("p", "small muted");
+    version.textContent = t("r42.policyVersion") + ": " + emR42Disclosure.notice.policyVersion;
+    result.appendChild(version);
+    const noticeBox = el("div", "notice");
+    const noticeText = el("div", "small");
+    noticeText.style.whiteSpace = "pre-wrap";
+    noticeText.textContent = emR42Disclosure.notice.noticeText;
+    noticeBox.appendChild(noticeText);
+    result.appendChild(noticeBox);
+
+    if (emR42Disclosure.decision === "granted") {
+      const active = el("p", "small");
+      active.textContent = t("r42.sharedStatus");
+      result.appendChild(active);
+      emR42AppendTenantWithdrawControl(result);
+    } else {
+      const status = el("p", "small muted");
+      status.textContent = emR42Disclosure.decision === "withdrawn"
+        ? t("r42.withdrawnStatus") : t("r42.notSharedStatus");
+      result.appendChild(status);
+      if (!emR42Consent.enabled) {
+        const required = el("p", "small muted");
+        required.textContent = t("r42.collectionRequired");
+        result.appendChild(required);
+      }
+      const agreeRow = el("label", "setrow");
+      agreeRow.style.alignItems = "flex-start";
+      const checkbox = el("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = false;
+      checkbox.style.marginTop = ".25rem";
+      const agreement = el("span", "sr-body");
+      agreement.textContent = t("r42.readAgree");
+      agreeRow.append(checkbox, agreement);
+      result.appendChild(agreeRow);
+      const grant = pillBtn(t("r42.shareWithInstitution"), async () => {
+        if (!checkbox.checked || !emR42Consent.enabled) return;
+        grant.disabled = true;
+        try {
+          await emR42ChangeTenantDisclosure("grant");
+          toast(t("r42.shareSuccess"), "check");
+        } catch (_) {
+          toast(t("r42.actionError"), "info");
+        } finally {
+          emR42RenderTenantDisclosureSettings();
+        }
+      }, "btn-accent");
+      grant.disabled = !emR42Consent.enabled;
+      checkbox.addEventListener("change", () => {
+        grant.disabled = !checkbox.checked || !emR42Consent.enabled;
+      });
+      result.appendChild(grant);
+    }
+  }
+  p.appendChild(result);
   host.appendChild(p);
 }
 function emR42BindMasteryToggle() {
@@ -3391,6 +3718,12 @@ function go(route, opts) {
 }
 function render() {
   const r = state.route;
+  if (r !== "settings" || state.settingsTab !== "data") {
+    if (emR42Disclosure.tenantRef || emR42Disclosure.notice || emR42Disclosure.loading) {
+      emR42DisclosureRequestSeq++;
+      emR42Disclosure = { tenantRef: "", notice: null, decision: "none", loading: false, unavailable: false, noApprovedNotice: false };
+    }
+  }
   $$(".page").forEach(p => p.classList.toggle("on", p.getAttribute("data-page") === r));
   $$(".nav-item[data-route]").forEach(b => b.classList.toggle("on", b.getAttribute("data-route") === r));
   switch (r) {
@@ -12104,6 +12437,10 @@ function openDbPicker(onAdd) {
 /* --------------------------------------------------------- 23. Settings */
 const SET_TABS = ["account", "appearance", "notifications", "language", "data"];
 function renderSettings() {
+  if (state.settingsTab !== "data" && (emR42Disclosure.tenantRef || emR42Disclosure.notice || emR42Disclosure.loading)) {
+    emR42DisclosureRequestSeq++;
+    emR42Disclosure = { tenantRef: "", notice: null, decision: "none", loading: false, unavailable: false, noApprovedNotice: false };
+  }
   const nav = $("#setNav"); if (!nav) return;
   nav.innerHTML = "";
   const addTab = (key, label) => {
@@ -12696,8 +13033,13 @@ const SAMPLE_CSV = "name,url,description,categories,access,level\n" +
 function paintSettingsData(host) {
   const consentSlot = el("div"); consentSlot.id = "r42ConsentSettingsPanel";
   host.appendChild(consentSlot);
+  const disclosureSlot = el("div"); disclosureSlot.id = "r42DisclosureSettingsPanel";
+  host.appendChild(disclosureSlot);
   if (isSigned() && !emR42IsSupervised()) {
-    void emR42RefreshConsent(true).then(() => emR42RenderConsentSettings());
+    void emR42RefreshConsent(true).then(() => {
+      emR42RenderConsentSettings();
+      emR42RenderTenantDisclosureSettings();
+    });
   }
   const p = panel("set.import", canImport() ? "" : "err.unauthorised");
   const mode = importMode();
