@@ -1,6 +1,6 @@
 # Account Export Postgres Source Map v1
 
-**Status:** Source-only mapping and synthetic schema/row tests. No live adapter or export endpoint.  
+**Status:** Source-only mapping, service-only Ask-usage RPC, and synthetic schema/row tests. The preview adapter is not deployed.  
 **Observed schema:** 14 December 2026, production project schema metadata only.  
 **Parent:** account-export orchestration contract v1.  
 **Schema snapshot:** governance/account-export-postgres-schema-snapshot-v1.json.
@@ -50,9 +50,11 @@ Other fields are explicitly projected from the observed schema. The projector ne
 
 ## Query and pagination requirements
 
-For direct-owner sources, the adapter must apply the physical owner predicate on every page (for example, .eq(spec.ownerColumn, ownerSubject)) and retain RLS as defense in depth. For contribution children, it must use .in(spec.relatedSubmissionColumn, relatedSubmissionIds); an empty ID list must resolve to an empty result, never an unfiltered table read. Apply the stable orderBy columns in the map before translating the orchestration cursor into a page/range. The required source columns and stable ordering keys are checked against the committed schema snapshot.
+For direct-owner sources, the adapter must apply the physical owner predicate on every page (for example, .eq(spec.ownerColumn, ownerSubject)) and retain RLS as defense in depth. For contribution children, it must use .in(spec.relatedSubmissionColumn, relatedSubmissionIds); an empty ID list must resolve to an empty result, never an unfiltered table read. Apply the stable orderBy columns in the map before translating the orchestration cursor into a page/range. For Ask usage, use only the exact mapped RPC name and pass p_user_id from verified Auth plus the bounded offset/limit; never substitute a generic RPC name from request input. The required source columns and stable ordering keys are checked against the committed schema snapshot.
 
-Supabase's current JavaScript query documentation shows owner filtering with .eq(), selected-column queries, ordering, and limits; see https://supabase.com/docs/guides/api/sql-to-api. However, the Ask-usage table is in the private schema. Supabase documents that public is exposed by default and custom schemas require explicit exposure and grants; a private schema is not automatically reachable through the Data API. See https://supabase.com/docs/guides/api/using-custom-schemas and https://supabase.com/docs/guides/api/securing-your-api. This project's private-schema Data API exposure was not inspected. Do not expose private solely for export. A future adapter must use a narrowly scoped service_role-only RPC or an approved direct-database path, preserving explicit user_id filtering and RLS; no such path is implemented here. The adapter itself remains future work and must be tested against isolated synthetic records before it can read production data.
+Supabase's current JavaScript query documentation shows owner filtering with .eq(), selected-column queries, ordering, and limits; see https://supabase.com/docs/guides/api/sql-to-api. The Ask-usage table is in the private schema and is not queried directly through the Data API. Instead, supabase/r42/account_export_private_ask_usage_rpc.sql defines public.account_export_ask_usage_page_v1 as a SECURITY INVOKER function over the single private table. Its fixed SQL query requires the verified user UUID, enforces a 1–250 page limit, uses the stable (user_id, usage_date) key order, and takes an integer offset. EXECUTE is revoked from PUBLIC, anon and authenticated and granted only to service_role; service_role receives only private-schema USAGE and SELECT on this table. The private schema is not exposed to PostgREST. The Edge Function calls this exact RPC only after server-side Auth verification and sends verifiedAuthUser.id as p_user_id.
+
+This is a source-only migration and isolated-test fixture. It has not been applied to the hosted staging or production database. Do not describe the hosted database as having this RPC until a separately authorized migration is applied and verified. Each SQL/REST page is still an independent request, so the preview forces every archive receipt to incomplete until a transactionally consistent snapshot and current-device reconciliation are available.
 
 ## Synthetic acceptance
 
@@ -65,7 +67,9 @@ scripts/test-account-export-postgres-source-map.mjs verifies that:
 5. Foreign submission IDs cause the entire child projection to fail closed.
 6. Third-party created_by, reviewed_by, actor_id, and free-form audit notes are not selected or projected.
 7. The projection is allowlist-based and does not forward extra database columns.
+8. Ask usage is read only through the exact service_role-only RPC; ACL tests prove anon/authenticated/PUBLIC cannot execute it and that the function remains SECURITY INVOKER.
+9. The private schema remains unexposed; CI verifies only the disposable local function and synthetic fixture rows.
 
 ## Release boundary
 
-This increment is documentation, schema metadata, pure mapping code, and synthetic tests only. It does not create a Supabase client, execute a live query, read Auth or learner records, create an Edge Function, add a route, run a migration, change a secret or feature flag, deploy, or delete any account data. Account-wide export remains unavailable until a real adapter, current-device handoff, policy approvals, lifecycle and retention gates, and isolated end-to-end tests are complete.
+This increment adds a source-tracked SQL RPC and local CI migration fixture to the prior documentation, schema metadata, mapping code and synthetic tests. The hosted database is unchanged: no staging or production migration was run, no secret or feature flag changed, no Edge Function was deployed, and no learner rows were read or modified. Account-wide export remains unavailable until the approved hosted rollout, point-in-time snapshot design, current-device handoff, policy approvals, lifecycle and retention gates, and isolated end-to-end tests are complete.
