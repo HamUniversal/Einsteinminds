@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync("index.html", "utf8");
 const ui = readFileSync("educator-evidence-ui.js", "utf8");
+const app = readFileSync("einsteinminds-app.js", "utf8");
 
 const assessmentStart = html.indexOf('<section class="page" id="page-assessment"');
 const focusStart = html.indexOf('<!-- ---------- FOCUS ---------- -->', assessmentStart);
