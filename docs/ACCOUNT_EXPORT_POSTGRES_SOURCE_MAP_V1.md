@@ -39,6 +39,7 @@ The orchestration contract now represents these child reads with ownerField: nul
 These physical columns exist but are deliberately excluded from the select/projection allowlist:
 
 - user_entitlements.created_by — administrator/creator Auth reference.
+- user_entitlements.note — free-form internal entitlement/grant note; not part of the user-facing entitlement summary and deliberately excluded from the export projection.
 - provider_directory_submissions.reviewed_by — reviewer Auth reference.
 - resource_contribution_submissions.reviewed_by — reviewer Auth reference.
 - resource_contribution_audit.actor_id — audit actor Auth reference.
