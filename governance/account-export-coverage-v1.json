@@ -1,0 +1,696 @@
+{
+  "schemaVersion": "1.0.0",
+  "matrixId": "account-export-coverage",
+  "observedAt": "2026-12-13",
+  "status": "incomplete",
+  "evidenceScope": {
+    "sourceRepository": "HamUniversal/Einsteinminds",
+    "clientSource": {
+      "path": "einsteinminds-app.js",
+      "gitBlobSha": "d9a4cfe363de6fde85129165878bf5857f99308b"
+    },
+    "production": {
+      "projectRef": "fxxjainrhtdezyzbqynn",
+      "applicationSchemas": [
+        "public",
+        "private"
+      ],
+      "applicationTables": 17,
+      "rlsEnabledTables": 17,
+      "r42LearningTablesPresent": false,
+      "tenantGovernanceTablesPresent": false,
+      "ageAssuranceTablesPresent": false,
+      "storageBuckets": []
+    },
+    "staging": {
+      "projectRef": "ndbqwonnbxhrcgzhnulb",
+      "applicationSchemas": [
+        "public",
+        "private"
+      ],
+      "applicationTables": 19,
+      "rlsEnabledTables": 19,
+      "r42LearningTablesPresent": true,
+      "tenantGovernanceTablesPresent": true,
+      "ageAssuranceTablesPresent": true,
+      "storageBuckets": [
+        {
+          "name": "r42-staging-callback",
+          "public": false,
+          "objectCountAtInspection": 0
+        }
+      ]
+    },
+    "productionApplicationTables": [
+      "public.profiles",
+      "public.resource_categories",
+      "public.resources",
+      "public.resource_category_links",
+      "public.resource_sources",
+      "public.resource_verification_evidence",
+      "public.resource_outbound_events",
+      "public.paypal_subscriptions",
+      "public.paypal_webhook_events",
+      "public.user_workspaces",
+      "public.institutional_access_requests",
+      "private.ask_usage_daily",
+      "public.user_entitlements",
+      "public.resource_contribution_submissions",
+      "public.resource_contribution_audit",
+      "public.provider_directory_submissions",
+      "public.resource_contribution_items"
+    ],
+    "stagingApplicationTables": [
+      "public.user_entitlements",
+      "public.paypal_subscriptions",
+      "private.ask_usage_daily",
+      "public.learning_evidence_events",
+      "public.learning_record_consent_events",
+      "public.learning_assessment_sessions",
+      "public.profiles",
+      "public.user_workspaces",
+      "public.learning_record_eligibility_events",
+      "public.kid_age_assurance_sessions",
+      "public.kid_age_assurance_events",
+      "public.kid_age_assurance_revocations",
+      "private.learning_principal_refs",
+      "private.tenant_registry",
+      "private.tenant_hierarchy_links",
+      "private.tenant_role_grants",
+      "private.learner_relationships",
+      "private.tenant_authority_events",
+      "private.tenant_authority_operators"
+    ]
+  },
+  "deployedApiEvidence": {
+    "platformApi": {
+      "slug": "platform-api",
+      "version": 24,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "sourceSha256": "b38a00dafbd36312fcacc869c37870f18f4c29c867399c9b84d1aad7a47c0a73",
+      "trackedInRepository": false,
+      "observedActions": [
+        "provider_directory",
+        "summary",
+        "workspace_save",
+        "profile_save",
+        "contribution_submit",
+        "contribution_mine",
+        "contribution_queue",
+        "contribution_audit",
+        "contribution_review",
+        "contribution_undo",
+        "provider_submit",
+        "provider_mine",
+        "provider_queue",
+        "provider_review"
+      ],
+      "accountExportActionPresent": false
+    },
+    "paypalSubscriptions": {
+      "slug": "paypal-subscriptions",
+      "version": 30,
+      "status": "ACTIVE",
+      "verifyJwt": true,
+      "sourceSha256": "eb87b3ba8d741571f477351ca266420f40873fdcf2dc181820c96bff968deac6",
+      "trackedInRepository": false,
+      "observedUserActions": [
+        "create",
+        "sync",
+        "cancel",
+        "status"
+      ]
+    },
+    "paypalWebhook": {
+      "slug": "paypal-webhook",
+      "version": 27,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "sourceSha256": "52baa00bcb6c03fc1f47f14ed9274803bda6a70b269f7141dfdde539479ddafc",
+      "trackedInRepository": false,
+      "accountScopedLedger": false
+    }
+  },
+  "workspacePersistence": {
+    "cloudRow": "public.user_workspaces.state",
+    "cloudSummaryReturnsWorkspace": true,
+    "cloudPayload": {
+      "clears": [
+        "chat",
+        "tutor.active_state",
+        "accounts"
+      ],
+      "redacts": [
+        "provider.key",
+        "user.email",
+        "user.userId",
+        "user.isAdmin"
+      ],
+      "retainsOtherStateFieldsUnlessAccountTypeRuleApplies": true,
+      "parentManagedCloudWhitelist": [
+        "lang",
+        "theme",
+        "tsize",
+        "sbMin",
+        "uiDefaultsVersion",
+        "tsMig",
+        "onboarded",
+        "domains",
+        "lastDomain"
+      ]
+    },
+    "localStorageKey": "einsteinminds.pure.v1",
+    "ordinarySaveExcludesSignedInUserContent": true,
+    "parentManagedLocalStorageKeyPattern": "einsteinminds.parent-local.<userId>",
+    "parentManagedLocalStateDeviceOnly": true,
+    "clientWorkspaceStringLengthLimit": 430000,
+    "serverWorkspaceStringLengthLimit": 450000,
+    "parentManagedCloudCopyIsRestricted": true,
+    "unsyncedStateRisk": "Normal signed-in save strips account content from the ordinary local store while cloud sync is asynchronous; a failed or oversized save can leave the latest in-memory state absent from the last cloud snapshot. A cloud-only export must not claim completeness."
+  },
+  "existingFeatureExports": [
+    {
+      "id": "ask_selected_thread",
+      "feature": "Ask conversation",
+      "format": [
+        "JSON"
+      ],
+      "scope": "One owner-selected thread with sanitized messages, tutor snapshot, title and timestamps.",
+      "completeness": "partial",
+      "source": "einsteinminds-app.js::askExportActiveThread"
+    },
+    {
+      "id": "journal_selected_note",
+      "feature": "Journal note",
+      "format": [
+        "TXT",
+        "Markdown",
+        "HTML"
+      ],
+      "scope": "One selected note at a time.",
+      "completeness": "partial",
+      "source": "einsteinminds-app.js::ntExport"
+    },
+    {
+      "id": "saved_resources",
+      "feature": "Saved resources",
+      "format": [
+        "CSV"
+      ],
+      "scope": "Saved rows with name, URL, description, access and level.",
+      "completeness": "partial",
+      "source": "einsteinminds-app.js::exportSaved"
+    },
+    {
+      "id": "analytics_aggregate",
+      "feature": "Analytics",
+      "format": [
+        "CSV"
+      ],
+      "scope": "Aggregate metrics for visits, saved count, goals, game levels, assessment banks, referral earnings, prompts and domain counts.",
+      "completeness": "aggregate_only",
+      "source": "einsteinminds-app.js::paintAnalytics"
+    },
+    {
+      "id": "current_cv",
+      "feature": "Current CV",
+      "format": [
+        "JSON"
+      ],
+      "scope": "The current structured CV document only.",
+      "completeness": "partial",
+      "source": "einsteinminds-app.js::paintCV"
+    },
+    {
+      "id": "selected_cv_text",
+      "feature": "CV text",
+      "format": [
+        "TXT"
+      ],
+      "scope": "One selected CV text document.",
+      "completeness": "partial",
+      "source": "einsteinminds-app.js::openCVEditor"
+    },
+    {
+      "id": "single_booking",
+      "feature": "Booking/session",
+      "format": [
+        "ICS"
+      ],
+      "scope": "One selected booking/session event per file.",
+      "completeness": "partial",
+      "source": "einsteinminds-app.js::downloadIcs"
+    }
+  ],
+  "sources": [
+    {
+      "id": "auth_identity",
+      "category": "identity",
+      "sourceObjects": [
+        "auth.users",
+        "auth.identities",
+        "auth.mfa_factors",
+        "auth.mfa_recovery_code_sets",
+        "auth.oauth_authorizations",
+        "auth.oauth_consents",
+        "auth.sessions",
+        "auth.one_time_tokens",
+        "auth.webauthn_credentials"
+      ],
+      "environment": "production",
+      "ownerScope": "authenticated_account",
+      "coverageStatus": "partial",
+      "currentExportIds": [],
+      "existingCoverage": "The signed-in client and platform summary expose email, email verification and limited user/profile metadata; there is no complete Auth export.",
+      "requiredTreatment": "Include own email, verification state, approved user metadata and permitted identity-provider labels. Exclude credential and session material.",
+      "exclude": [
+        "password hashes",
+        "access and refresh tokens",
+        "session secrets",
+        "MFA seeds and recovery codes",
+        "one-time tokens",
+        "OAuth bearer tokens",
+        "private WebAuthn material"
+      ]
+    },
+    {
+      "id": "profile",
+      "category": "profile",
+      "sourceObjects": [
+        "public.profiles"
+      ],
+      "environment": "production",
+      "ownerScope": "user_id_or_profile_id_equals_authenticated_user",
+      "coverageStatus": "not_exported",
+      "currentExportIds": [],
+      "existingCoverage": "platform-api summary returns display_name and profile_save updates display_name; no profile export UI/action.",
+      "requiredTreatment": "Include the authenticated user's display_name and creation timestamp."
+    },
+    {
+      "id": "cloud_workspace",
+      "category": "workspace",
+      "sourceObjects": [
+        "public.user_workspaces.state"
+      ],
+      "environment": "production",
+      "ownerScope": "user_id_equals_authenticated_user",
+      "coverageStatus": "partial",
+      "currentExportIds": [
+        "ask_selected_thread",
+        "journal_selected_note",
+        "saved_resources",
+        "analytics_aggregate",
+        "current_cv",
+        "selected_cv_text",
+        "single_booking"
+      ],
+      "existingCoverage": "Authenticated platform-api summary returns the workspace JSONB. No consolidated archive, source manifest or checksum receipt exists.",
+      "requiredTreatment": "Use a versioned field allowlist covering the user's own state.user and top-level workspace sections. Include all Ask threads, notes/folders, goals, journal, saved/history, learning progress, CV documents, assessment/focus/game state, wellbeing/referral/mastery, bookings and other account-owned sections that are present.",
+      "exclude": [
+        "provider.key",
+        "service/API credentials",
+        "user identifiers duplicated as internal control data",
+        "other users' personal data",
+        "global shared catalogue rows"
+      ]
+    },
+    {
+      "id": "parent_managed_device_state",
+      "category": "device_local_workspace",
+      "sourceObjects": [
+        "browser localStorage:einsteinminds.parent-local.<userId>"
+      ],
+      "environment": "device",
+      "ownerScope": "current_authenticated_parent_managed_learner_device",
+      "coverageStatus": "device_only",
+      "currentExportIds": [],
+      "existingCoverage": "Parent-managed cloud workspace is deliberately restricted to preferences/domains; full learner state is kept in a user-specific localStorage key on the device.",
+      "requiredTreatment": "Require an explicit on-device archive step and mark the export incomplete when the originating device is unavailable."
+    },
+    {
+      "id": "ordinary_device_preferences",
+      "category": "device_preferences",
+      "sourceObjects": [
+        "browser localStorage:einsteinminds.pure.v1"
+      ],
+      "environment": "device",
+      "ownerScope": "current_browser_device",
+      "coverageStatus": "partial",
+      "currentExportIds": [],
+      "existingCoverage": "Ordinary local save keeps device preferences and guestSaved state but deliberately strips most signed-in user content.",
+      "requiredTreatment": "Include relevant language/theme/text-size/accessibility preferences and identify guest-saved items separately from signed-in account data."
+    },
+    {
+      "id": "ask_usage",
+      "category": "usage",
+      "sourceObjects": [
+        "private.ask_usage_daily"
+      ],
+      "environment": "production",
+      "ownerScope": "user_id_equals_authenticated_user",
+      "coverageStatus": "not_exported",
+      "currentExportIds": [
+        "analytics_aggregate"
+      ],
+      "existingCoverage": "platform-api summary returns current-date quota only; database stores per-user daily usage rows.",
+      "requiredTreatment": "Include all permitted daily counts for the user, not just the current-day summary."
+    },
+    {
+      "id": "entitlements",
+      "category": "billing_entitlement",
+      "sourceObjects": [
+        "public.user_entitlements"
+      ],
+      "environment": "production",
+      "ownerScope": "user_id_equals_authenticated_user",
+      "coverageStatus": "partial",
+      "currentExportIds": [],
+      "existingCoverage": "Server entitlement logic returns current plan/billing state but no full entitlement history or source/note rows.",
+      "requiredTreatment": "Include the user's own plan, billing cycle, status and effective dates. Minimize created_by references to other accounts."
+    },
+    {
+      "id": "paypal_subscription_metadata",
+      "category": "billing",
+      "sourceObjects": [
+        "public.paypal_subscriptions"
+      ],
+      "environment": "production",
+      "ownerScope": "user_id_equals_authenticated_user",
+      "coverageStatus": "partial",
+      "currentExportIds": [],
+      "existingCoverage": "paypal-subscriptions status action returns a limited current subscription summary; no full PayPal data export is available through Einstein Minds.",
+      "requiredTreatment": "Include local subscription reference, plan, status, payer email, next billing time, cancellation requested time and creation time. Clearly distinguish this local metadata from the provider's own payment and transaction records.",
+      "exclude": [
+        "payment instruments",
+        "card/bank credentials",
+        "other customers' provider records"
+      ]
+    },
+    {
+      "id": "institutional_access_request",
+      "category": "institutional_request",
+      "sourceObjects": [
+        "public.institutional_access_requests"
+      ],
+      "environment": "production",
+      "ownerScope": "user_id_equals_authenticated_user",
+      "coverageStatus": "not_exported",
+      "currentExportIds": [],
+      "existingCoverage": "The root SPA inserts a request tied to the signed-in user; no read/export path was found.",
+      "requiredTreatment": "Include the user's own organization name, contact email/role, estimated seats, message, consent-to-contact, status and timestamps."
+    },
+    {
+      "id": "provider_directory_submission",
+      "category": "provider_application",
+      "sourceObjects": [
+        "public.provider_directory_submissions"
+      ],
+      "environment": "production",
+      "ownerScope": "owner_id_equals_authenticated_user",
+      "coverageStatus": "partial",
+      "currentExportIds": [],
+      "existingCoverage": "provider_mine returns selected summary fields and omits some submitted content such as biography, languages, subjects and learning stages.",
+      "requiredTreatment": "Include the user's full submitted provider profile and review status/notes/timestamps; exclude other applicants' rows."
+    },
+    {
+      "id": "resource_contribution_submission",
+      "category": "resource_contribution",
+      "sourceObjects": [
+        "public.resource_contribution_submissions",
+        "public.resource_contribution_items",
+        "public.resource_contribution_audit"
+      ],
+      "environment": "production",
+      "ownerScope": "contributor_id_equals_authenticated_user_and_submission_id",
+      "coverageStatus": "partial",
+      "currentExportIds": [],
+      "existingCoverage": "contribution_mine returns submission headers but not the submitted records JSON or complete own submission audit. resource_contribution_items links accepted submissions to shared catalogue objects.",
+      "requiredTreatment": "Include the user's original records JSON, submission metadata, items created from that submission and own review/audit events. Redact other users' identities and unrelated shared catalogue content."
+    },
+    {
+      "id": "tenant_relationships",
+      "category": "tenant_governance",
+      "sourceObjects": [
+        "private.learning_principal_refs",
+        "private.tenant_role_grants",
+        "private.learner_relationships",
+        "private.tenant_authority_events",
+        "private.tenant_authority_operators",
+        "private.tenant_registry",
+        "private.tenant_hierarchy_links"
+      ],
+      "environment": "staging_only",
+      "ownerScope": "authenticated_principal_ref_or_operator_ref",
+      "coverageStatus": "staging_only",
+      "currentExportIds": [],
+      "existingCoverage": "These governance tables were observed in staging and absent in the production application catalog; no export path exists.",
+      "requiredTreatment": "After approved production migration, include only the user's own principal, role grants, relationships and own actor/subject events. Redact other learners and shared tenant membership data."
+    },
+    {
+      "id": "learning_evidence_and_consent",
+      "category": "learning_record",
+      "sourceObjects": [
+        "public.learning_evidence_events",
+        "public.learning_assessment_sessions",
+        "public.learning_record_consent_events",
+        "public.learning_record_eligibility_events"
+      ],
+      "environment": "staging_only",
+      "ownerScope": "user_id_equals_authenticated_user",
+      "coverageStatus": "staging_only",
+      "currentExportIds": [],
+      "existingCoverage": "R42 evidence, assessment, consent and eligibility tables were staging-only at inspection; the production client gate is false.",
+      "requiredTreatment": "After policy approval and production rollout, include the learner's own evidence, assessment session metadata, consent history and eligibility history with event sequence and provenance. Do not export another account's reviewer content.",
+      "exclude": [
+        "other learners' answers and identities",
+        "secret question content if not in the user's own assessment record"
+      ]
+    },
+    {
+      "id": "age_assurance_records",
+      "category": "age_assurance",
+      "sourceObjects": [
+        "public.kid_age_assurance_sessions",
+        "public.kid_age_assurance_events",
+        "public.kid_age_assurance_revocations"
+      ],
+      "environment": "staging_only",
+      "ownerScope": "user_id_or_verified_session_link",
+      "coverageStatus": "staging_only",
+      "currentExportIds": [],
+      "existingCoverage": "Age-assurance session/event tables were present only in staging at the observed catalog snapshot; no root SPA or platform-api export route was found.",
+      "requiredTreatment": "Treat as a separately governed sensitive category. Export only approved own-session metadata; resolve revocation rows through a verified owned-session relationship."
+    },
+    {
+      "id": "shared_catalogue",
+      "category": "shared_catalogue",
+      "sourceObjects": [
+        "public.resources",
+        "public.resource_categories",
+        "public.resource_category_links",
+        "public.resource_sources",
+        "public.resource_verification_evidence"
+      ],
+      "environment": "production",
+      "ownerScope": "shared_non_personal",
+      "coverageStatus": "shared_not_personal",
+      "currentExportIds": [
+        "saved_resources"
+      ],
+      "existingCoverage": "Shared catalogue tables are not account-owned; the Saved CSV contains only a user's saved references.",
+      "requiredTreatment": "Do not export the full catalogue as personal data. Include only user-saved references or user-owned contribution metadata."
+    },
+    {
+      "id": "outbound_events",
+      "category": "operational_telemetry",
+      "sourceObjects": [
+        "public.resource_outbound_events"
+      ],
+      "environment": "production",
+      "ownerScope": "no_user_foreign_key",
+      "coverageStatus": "unattributable",
+      "currentExportIds": [],
+      "existingCoverage": "Table has no user/Auth foreign key; browser workspace stores a separate limited visit history.",
+      "requiredTreatment": "Do not attribute global outbound event rows to an individual. Include only the account's own saved workspace history."
+    },
+    {
+      "id": "paypal_webhook_ledger",
+      "category": "billing_operations",
+      "sourceObjects": [
+        "public.paypal_webhook_events"
+      ],
+      "environment": "production",
+      "ownerScope": "shared_ledger_without_user_foreign_key",
+      "coverageStatus": "shared_not_personal",
+      "currentExportIds": [],
+      "existingCoverage": "Shared webhook ledger has event_id, event_type and processed_at but no user/Auth foreign key.",
+      "requiredTreatment": "Exclude the global webhook ledger. Include only authenticated user's linked subscription metadata and provider-approved records."
+    },
+    {
+      "id": "managed_auth_security_artifacts",
+      "category": "security_credentials",
+      "sourceObjects": [
+        "auth.mfa_factors",
+        "auth.mfa_recovery_code_sets",
+        "auth.oauth_authorizations",
+        "auth.oauth_consents",
+        "auth.one_time_tokens",
+        "auth.sessions",
+        "auth.webauthn_challenges",
+        "auth.webauthn_credentials"
+      ],
+      "environment": "production",
+      "ownerScope": "managed_auth_internal",
+      "coverageStatus": "credential_excluded",
+      "currentExportIds": [],
+      "existingCoverage": "Auth records are managed by Supabase and are not part of the app workspace export.",
+      "requiredTreatment": "Exclude secret credential/session material by design; disclose that credentials are not part of the portable archive."
+    },
+    {
+      "id": "runtime_logs",
+      "category": "logs_and_telemetry",
+      "sourceObjects": [
+        "Supabase unified log streams",
+        "external logging sinks not inventoried"
+      ],
+      "environment": "external",
+      "ownerScope": "provider_or_system_scope",
+      "coverageStatus": "not_verified",
+      "currentExportIds": [],
+      "existingCoverage": "No account export or verified per-user log retrieval path. The logging snapshot exposed metadata key names only; individual values were not read.",
+      "requiredTreatment": "Keep outside the default archive until an approved, owner-scoped process exists. Do not include system-wide logs or other users' data."
+    },
+    {
+      "id": "external_ai_processors",
+      "category": "external_processor",
+      "sourceObjects": [
+        "active LLM inference route",
+        "optional Cloudflare Workers AI route"
+      ],
+      "environment": "external",
+      "ownerScope": "processor_account_scope",
+      "coverageStatus": "external_unavailable",
+      "currentExportIds": [],
+      "existingCoverage": "Provider-side prompt/response export, retention and deletion contracts remain unverified.",
+      "requiredTreatment": "Disclose processor categories and unverified provider-held copies; do not represent them as included or deleted."
+    },
+    {
+      "id": "storage_and_backups",
+      "category": "storage_and_backup",
+      "sourceObjects": [
+        "Supabase Storage catalog",
+        "manual Supabase CLI logical backup helper",
+        "off-device copies not verified"
+      ],
+      "environment": "external",
+      "ownerScope": "project_or_device_scope",
+      "coverageStatus": "not_verified",
+      "currentExportIds": [],
+      "existingCoverage": "No production Supabase Storage bucket was observed. Manual backup helper excludes Auth/Storage schemas, Storage object bytes, functions/config, secrets and hosting/DNS.",
+      "requiredTreatment": "Do not package whole-project backups as an account export. Inventory any later object store and disclose backup copies/omissions."
+    }
+  ],
+  "crossCuttingRisks": [
+    {
+      "id": "cloud_device_divergence",
+      "severity": "critical",
+      "description": "Client schedules workspace save asynchronously and uses a 430000 JavaScript string-length limit; deployed API rejects over 450000. Ordinary local save intentionally removes most signed-in content. A cloud-only export may omit unsynced in-memory changes.",
+      "requiredControl": "Export must reconcile client memory with the cloud snapshot and fail closed when current state cannot be captured."
+    },
+    {
+      "id": "workspace_schema_drift",
+      "severity": "high",
+      "description": "The workspace is a flexible JSONB state document whose shape evolves with the SPA; no versioned account-export schema/manifest is in place.",
+      "requiredControl": "Use a versioned explicit category/field allowlist and preserve unknown-field detection."
+    },
+    {
+      "id": "parent_local_only",
+      "severity": "critical",
+      "description": "Parent-managed learner state is stored in browser localStorage and intentionally not uploaded to user_workspaces.",
+      "requiredControl": "Require a same-device export step or mark the result incomplete."
+    },
+    {
+      "id": "third_party_data_leakage",
+      "severity": "critical",
+      "description": "Tenant relationships, submission audits and shared events can include other people or shared institutional data.",
+      "requiredControl": "Owner/tenant-scoped queries and redaction tests for other-party fields."
+    }
+  ],
+  "archiveContract": {
+    "format": "manifest-driven archive",
+    "manifestRequired": [
+      "export_request_id",
+      "account_scope",
+      "generated_at",
+      "schema_version",
+      "included_categories",
+      "excluded_categories",
+      "per_source_status",
+      "item_counts",
+      "sha256_checksums"
+    ],
+    "categoryStatuses": [
+      "completed",
+      "pending",
+      "retained",
+      "not_applicable",
+      "unverified",
+      "failed"
+    ],
+    "identitySource": "verified_auth_context_only",
+    "requiredTests": [
+      "cross_user_isolation",
+      "cross_tenant_redaction",
+      "device_state_reconciliation",
+      "oversized_workspace_failure",
+      "submission_payload_completeness",
+      "source_completeness",
+      "secret_redaction",
+      "partial_receipt_accuracy"
+    ]
+  },
+  "prohibitedExportFields": [
+    "passwords",
+    "password_hashes",
+    "access_tokens",
+    "refresh_tokens",
+    "session_secrets",
+    "one_time_tokens",
+    "mfa_seeds",
+    "mfa_recovery_codes",
+    "oauth_bearer_tokens",
+    "private_webauthn_material",
+    "api_keys",
+    "provider_keys",
+    "service_role_credentials",
+    "internal_environment_secrets",
+    "other_users_personal_data",
+    "global_system_logs",
+    "full_shared_resource_catalogue"
+  ],
+  "releaseGates": [
+    "no_source_category_is_silently_omitted",
+    "all_production_owner_scoped_tables_have_explicit_export_mappings",
+    "account_identity_is_server_derived",
+    "cloud_and_current_device_state_are_reconciled",
+    "parent_managed_device_state_is_exported_or_receipt_is_incomplete",
+    "provider_and_contribution_exports_include_full_own_payloads",
+    "third_party_and_tenant_data_are_redacted",
+    "secrets_and_auth_credentials_are_never_exported",
+    "oversized_or_unsynced_state_cannot_receive_complete_receipt",
+    "external_processor_logs_and_backup_exclusions_are_disclosed",
+    "staging_only_sources_are_not_claimed_as_production_data",
+    "synthetic_cross_owner_integration_tests_pass"
+  ],
+  "explicitNonActions": [
+    "no_account_export_endpoint",
+    "no_user_data_download",
+    "no_production_or_staging_data_modification",
+    "no_schema_migration",
+    "no_auth_or_billing_changes",
+    "no_deployment",
+    "no_feature_activation",
+    "no_account_deletion"
+  ]
+}
