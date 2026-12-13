@@ -241,8 +241,6 @@ begin
 end
 $migration$;
 
--- Exact Tutor policy snapshot
-
 -- Stable event references are pseudonymous per institution. The raw source UUID
 -- remains private and the same source event receives a different UUID in each tenant.
 create table if not exists private.learning_evidence_tenant_event_refs (
@@ -260,7 +258,8 @@ create table if not exists private.learning_evidence_tenant_event_refs (
 );
 create index if not exists learning_evidence_tenant_event_refs_user_idx
   on private.learning_evidence_tenant_event_refs(tenant_ref, user_id, created_at desc);
- attached to the active assessment and copied to the event atomically.
+
+-- Exact Tutor policy snapshot attached to the active assessment and copied to the event atomically.
 create table if not exists private.learning_evidence_tutor_policy_provenance (
   event_id uuid primary key,
   user_id uuid not null,
