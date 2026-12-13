@@ -733,6 +733,7 @@ declare
   v_authority jsonb;
   v_projection_event_id uuid;
   v_projection_execution_ref uuid;
+  v_projection_checks jsonb;
   v_crosswalk_count integer;
 begin
   if p_user_id is null or p_event_id is null
@@ -922,23 +923,46 @@ begin
   from private.learning_evidence_tutor_policy_provenance t
   where t.event_id = v_event.id and t.user_id = p_user_id;
 
+  -- Capture individual fail-closed proof checks for internal diagnostics.
+  -- These fields are returned only to the service-role Edge Function and are
+  -- never serialized into learner or educator responses.
+  v_projection_checks := jsonb_build_object(
+    'consentLatest', coalesce((v_consent->>'isLatest')::boolean, false),
+    'consentSelf', v_consent->>'actor_type' = 'self',
+    'consentGranted', v_consent->>'decision' = 'granted',
+    'consentPurpose', v_consent->>'purpose' = 'longitudinal_learning_evidence',
+    'consentPolicy', v_consent->>'consent_policy_version' = 'r42-learning-record-v1',
+    'consentPrecedesEvent', coalesce(
+      (v_consent->>'created_at')::timestamptz <= v_event.occurred_at, false
+    ),
+    'disclosureLatest', coalesce((v_disclosure->>'isLatest')::boolean, false),
+    'disclosureGranted', v_disclosure->>'decision' = 'granted',
+    'authorityAllowed', v_authority->>'decision' = 'allowed',
+    'authorityCurrent', coalesce((v_authority->>'current')::boolean, false),
+    'identityActive', v_identity->>'status' = 'active',
+    'domainPackPresent', v_pack is not null,
+    'crosswalkPresent', v_crosswalk is not null,
+    'purposePolicyPresent', v_policy is not null,
+    'tutorProvenancePresent', v_tutor is not null
+  );
+
   -- Generate/read a stable random event reference only when every independent
   -- sharing, authority, curriculum and Tutor-provenance proof is present.
-  if coalesce((v_consent->>'isLatest')::boolean, false)
-    and v_consent->>'actor_type' = 'self'
-    and v_consent->>'decision' = 'granted'
-    and v_consent->>'purpose' = 'longitudinal_learning_evidence'
-    and v_consent->>'consent_policy_version' = 'r42-learning-record-v1'
-    and (v_consent->>'created_at')::timestamptz <= v_event.occurred_at
-    and coalesce((v_disclosure->>'isLatest')::boolean, false)
-    and v_disclosure->>'decision' = 'granted'
-    and v_authority->>'decision' = 'allowed'
-    and coalesce((v_authority->>'current')::boolean, false)
-    and v_identity->>'status' = 'active'
-    and v_pack is not null
-    and v_crosswalk is not null
-    and v_policy is not null
-    and v_tutor is not null then
+  if coalesce((v_projection_checks->>'consentLatest')::boolean, false)
+    and coalesce((v_projection_checks->>'consentSelf')::boolean, false)
+    and coalesce((v_projection_checks->>'consentGranted')::boolean, false)
+    and coalesce((v_projection_checks->>'consentPurpose')::boolean, false)
+    and coalesce((v_projection_checks->>'consentPolicy')::boolean, false)
+    and coalesce((v_projection_checks->>'consentPrecedesEvent')::boolean, false)
+    and coalesce((v_projection_checks->>'disclosureLatest')::boolean, false)
+    and coalesce((v_projection_checks->>'disclosureGranted')::boolean, false)
+    and coalesce((v_projection_checks->>'authorityAllowed')::boolean, false)
+    and coalesce((v_projection_checks->>'authorityCurrent')::boolean, false)
+    and coalesce((v_projection_checks->>'identityActive')::boolean, false)
+    and coalesce((v_projection_checks->>'domainPackPresent')::boolean, false)
+    and coalesce((v_projection_checks->>'crosswalkPresent')::boolean, false)
+    and coalesce((v_projection_checks->>'purposePolicyPresent')::boolean, false)
+    and coalesce((v_projection_checks->>'tutorProvenancePresent')::boolean, false) then
     insert into private.learning_evidence_tenant_event_refs(
       user_id, tenant_ref, source_event_id
     ) values (
@@ -968,6 +992,7 @@ begin
     'ok', true, 'found', true,
     'sourceEvent', to_jsonb(v_event),
     'projectionEventId', v_projection_event_id,
+    'projectionChecks', v_projection_checks,
     'consentDecision', v_consent,
     'identityMapping', v_identity,
     'tenantDisclosure', v_disclosure,
