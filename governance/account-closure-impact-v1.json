@@ -21,7 +21,8 @@
         {
           "name": "r42-staging-callback",
           "public": false,
-          "fileSizeLimitBytes": 1
+          "fileSizeLimitBytes": 1,
+          "objectCountAtInspection": 0
         }
       ],
       "r42EvidenceTablesPresent": true
@@ -303,7 +304,7 @@
     "AI-provider prompt/response retention, training-use, region, deletion requests and downstream processors.",
     "PayPal subscription cancellation and payment-record retention before local account deletion.",
     "Objects in storage buckets and any external object stores; bucket metadata alone does not prove object disposition.",
-    "Tenant authority event actor attribution and post-account-closure audit retention."
+    "Tenant authority events contain actor_ref and subject_ref opaque strings without a direct auth.users foreign key; principal mapping, audit retention and post-account-closure attribution remain unverified."
   ],
   "requiredAccountClosureSequence": [
     "Block new account sessions and new account-scoped processing.",
