@@ -57,7 +57,7 @@ function checksum(value) {
 }
 
 function ownedRows(rows, key, subject) {
-  return rows.filter(row => row[key] === subject).map(sanitize);
+  return rows.filter(row => row[key] === subject).map(row => sanitize(row));
 }
 
 function safeRelationshipProjection(row) {
