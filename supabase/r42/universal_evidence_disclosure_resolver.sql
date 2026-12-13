@@ -452,6 +452,7 @@ grant execute on function private.capture_tutor_policy_provenance()
   to service_role;
 
 alter table private.learning_evidence_identity_refs enable row level security;
+alter table private.learning_evidence_tenant_event_refs enable row level security;
 alter table private.learning_evidence_disclosure_events enable row level security;
 alter table private.learning_evidence_domain_packs enable row level security;
 alter table private.learning_evidence_competency_crosswalks enable row level security;
@@ -461,6 +462,7 @@ alter table private.learning_evidence_tutor_policy_provenance enable row level s
 revoke all on schema private from public, anon, authenticated;
 grant usage on schema private to service_role;
 revoke all on private.learning_evidence_identity_refs from public, anon, authenticated;
+revoke all on private.learning_evidence_tenant_event_refs from public, anon, authenticated;
 revoke all on private.learning_evidence_disclosure_events from public, anon, authenticated;
 revoke all on private.learning_evidence_domain_packs from public, anon, authenticated;
 revoke all on private.learning_evidence_competency_crosswalks from public, anon, authenticated;
@@ -468,6 +470,7 @@ revoke all on private.learning_evidence_purpose_policy_mappings from public, ano
 revoke all on private.learning_evidence_tutor_policy_provenance from public, anon, authenticated;
 
 grant select, insert, update on private.learning_evidence_identity_refs to service_role;
+grant select, insert on private.learning_evidence_tenant_event_refs to service_role;
 grant select, insert on private.learning_evidence_disclosure_events to service_role;
 grant select, insert, update on private.learning_evidence_domain_packs to service_role;
 grant select, insert, update on private.learning_evidence_competency_crosswalks to service_role;
@@ -475,7 +478,8 @@ grant select, insert, update on private.learning_evidence_purpose_policy_mapping
 grant select, insert on private.learning_evidence_tutor_policy_provenance to service_role;
 
 revoke update, delete, truncate, references, trigger on private.learning_evidence_tenant_event_refs from service_role;
- revoke update, delete, truncate, references, trigger on private.learning_evidence_disclosure_events from service_role;
+ revoke update, delete, truncate, references, trigger on private.learning_evidence_tenant_event_refs from service_role;
+revoke update, delete, truncate, references, trigger on private.learning_evidence_disclosure_events from service_role;
 revoke update, delete, truncate, references, trigger on private.learning_evidence_tutor_policy_provenance from service_role;
 grant usage, select on sequence private.learning_evidence_disclosure_events_event_sequence_seq to service_role;
 
