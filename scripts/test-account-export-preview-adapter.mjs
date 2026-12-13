@@ -315,7 +315,13 @@ for (const forbidden of ["remove@example.invalid", foreign, "DO_NOT_EXPORT"]) {
 const parentDeviceResponse = await makeHandler({ accountType: "parent_managed_learner" })(request({
   body: JSON.stringify({
     deviceSnapshot: {
-      workspaceState: { learnerNotes: [{ id: "parent-device-note", body: "Current supervised learner state" }] },
+      workspaceState: {
+        learnerNotes: [{ id: "parent-device-note", body: "Current supervised learner state" }],
+        queue: [{ contributor: "Other Person", email: "other-person@example.invalid" }],
+        chats: { "dm:Other Person": [{ from: "Other Person", text: "private message" }] },
+        user: { email: "owner@example.invalid", userId: owner, isAdmin: true, displayName: "Learner" },
+        space: { autoTr: true, groups: { "group-a": { members: ["Other Person"] } } },
+      },
       preferences: { lang: "en", theme: "dark", tsize: "M", sbMin: true, uiDefaultsVersion: 1 },
       revision: "device-rev-parent",
     },
@@ -324,8 +330,20 @@ const parentDeviceResponse = await makeHandler({ accountType: "parent_managed_le
 assert.equal(parentDeviceResponse.status, 200);
 const parentDevice = await parentDeviceResponse.json();
 assert.equal(parentDevice.archive.manifest.status, "incomplete");
-assert.equal(parentDevice.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "completed");
-assert.equal(parentDevice.archive.payload.workspace.device.parentLocalState.learnerNotes[0].body, "Current supervised learner state");
+assert.equal(parentDevice.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "unverified");
+const parentDeviceState = parentDevice.archive.payload.workspace.device.parentLocalState;
+assert.equal(parentDeviceState.learnerNotes[0].body, "Current supervised learner state");
+assert.equal(parentDeviceState.queue, undefined);
+assert.equal(parentDeviceState.chats, undefined);
+assert.equal(parentDeviceState.user.email, undefined);
+assert.equal(parentDeviceState.user.userId, undefined);
+assert.equal(parentDeviceState.user.isAdmin, undefined);
+assert.equal(parentDeviceState.user.displayName, "Learner");
+assert.equal(parentDeviceState.space.groups, undefined);
+assert.equal(parentDeviceState.space.autoTr, true);
+assert.ok(parentDevice.archive.payload.workspace.excludedMixedScopeSections.includes("queue"));
+assert.ok(parentDevice.archive.payload.workspace.excludedMixedScopeSections.includes("chats"));
+assert.ok(parentDevice.archive.payload.workspace.excludedMixedScopeSections.includes("space.groups"));
 
 // Current SPA accounts use user_metadata.account_type values such as
 // adult_parent_guardian_educator. User metadata does not grant access; Auth UID
