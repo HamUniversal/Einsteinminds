@@ -647,6 +647,8 @@ assert.ok(consentProvenanceMigration.includes("v_session.consent_event_id"), "Th
 assert.ok(consentProvenanceMigration.includes("v_existing_event.consent_event_id is distinct from v_session.consent_event_id"), "RPC idempotency also protects consent provenance.");
 assert.ok(evidenceSource.includes("consent_event_id: assessment.consent_event_id"), "The server evidence builder propagates the assessment's exact consent ID.");
 assert.ok(recordFunction.includes("id,consent_event_id,thread_id"), "Authorized learner record reads include the event-level consent reference.");
+assert.ok(recordFunction.includes('"delete_record"'), "Existing learner-requested record deletion remains available.");
+assert.ok(recordFunction.includes("DELETE MY LEARNING RECORD"), "The exact deletion confirmation safeguard is preserved.");
 assert.ok(schemaProposal.includes("grant select, insert on public.learning_evidence_events to service_role"));
 assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_evidence_events from service_role"));
 assert.ok(schemaProposal.includes("revoke update, delete, truncate, references, trigger on public.learning_record_consent_events from service_role"));
