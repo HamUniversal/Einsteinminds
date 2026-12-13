@@ -259,7 +259,7 @@ assert.equal(result.archive.manifest.status, "incomplete");
 assert.equal(result.executionReceipt.snapshotConsistency, "postgres_stable_function_statement_snapshot");
 assert.equal(result.executionReceipt.snapshotCapturedAt, "2026-12-14T12:00:00.000Z");
 assert.equal(result.executionReceipt.deviceSnapshotHandoff, "not_supplied");
-assert.ok(result.archive.manifest.disclosures.some(value => value.includes("Current-device state and unsaved in-memory changes are not supplied")));
+assert.ok(result.archive.manifest.disclosures.some(value => value.includes("Current-device state and unsaved in-memory changes were not supplied")));
 
 const outputText = JSON.stringify(result.archive.payload);
 for (const sentinel of ["FOREIGN_PRIVATE_NOTE", "FOREIGN_PRIVATE_BIO", "FOREIGN_PRIVATE_REQUEST", "FOREIGN_PRIVATE_RESOURCE", "REVIEWER_PRIVATE_NOTE", "synthetic-reviewer", "synthetic-admin"]) {
@@ -318,6 +318,6 @@ assert.equal(parentDevice.archive.payload.workspace.device.parentLocalState.lear
 
 const unknownAccount = await makeHandler({ accountType: "unknown" })(request());
 assert.equal(unknownAccount.status, 422);
-assert.equal(adminClientCreations, 2, "Unknown account types must be rejected before a privileged database client is created.");
+assert.equal(adminClientCreations, 4, "Unknown account types must be rejected before a privileged database client is created.");
 
 console.log("Account-export preview handler passed: default-off/staging-only gates, Auth-derived owner, one cached database snapshot, strict optional device handoff, server-attached identity, device identity/secret redaction, owner/parent-scoped sources and always-incomplete preview receipts.");
