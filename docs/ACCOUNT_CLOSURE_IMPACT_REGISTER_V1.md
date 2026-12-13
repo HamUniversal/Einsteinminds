@@ -1,0 +1,72 @@
+# Account Closure Impact Register v1
+
+**Status:** Partial, read-only engineering inventory. Not an account-deletion implementation, retention approval, or legal determination.
+**Observed:** 13 December 2026
+**Machine-readable register:** governance/account-closure-impact-v1.json
+**Schema:** schemas/account-closure-impact-v1.schema.json
+
+## 1. Purpose and boundary
+
+This register records what the current production and isolated R42 staging database catalogs say would happen to rows when a Supabase Auth user is deleted. It is deliberately separate from the narrow R42 delete_learning_record operation.
+
+The inventory is a point-in-time catalog observation, not proof that all copies of a person's data are deleted. It does not inspect personal content. Production had 17 application tables, all 17 with RLS enabled; staging had 19 application tables, all 19 with RLS enabled. Neither project had a custom trigger on auth.users in the catalog snapshot. Production had no Supabase Storage buckets; staging had one private r42-staging-callback bucket configured with a 1-byte upload limit.
+
+Production did not contain the R42 learning-evidence, consent or assessment-session tables at this observation. Those objects exist only in isolated staging.
+
+## 2. Critical findings
+
+### Workspace deletion is a database cascade, not a complete erasure workflow
+
+public.user_workspaces.user_id references auth.users with ON DELETE CASCADE in both projects. The workspace stores JSONB state; the existing workspace contract includes Ask-thread and tutor state. An Auth deletion therefore removes that database row. It does not remove downloaded exports, other devices, logs, backups, AI-provider copies or objects outside that row.
+
+### PayPal cancellation must be reconciled before local account deletion
+
+public.paypal_subscriptions.user_id uses ON DELETE CASCADE in both projects. Deleting the Auth account removes Einstein Minds' local subscription reference. That database cascade does not call PayPal, cancel a subscription, refund a payment or establish the provider-side disposition. A full closure process must resolve the provider subscription first and retain any required payment records under a separately approved policy.
+
+### R42 consent audit is not retained across full Auth deletion
+
+In staging, public.learning_record_consent_events references auth.users through both user_id and actor_user_id, each with ON DELETE CASCADE. The narrow PR #113 deletion routine preserves the consent ledger while the Auth account still exists; a subsequent full Auth deletion removes those consent events. Do not describe that ledger as retained after account closure.
+
+### Eligibility reviewer references can block Auth deletion
+
+In staging, public.learning_record_eligibility_events.reviewer_user_id references auth.users with NO ACTION. Deleting an account that is still referenced as a reviewer can fail. The reviewer attribution needs an approved disposition—such as an independently retained opaque actor reference or another reviewed policy—before a full deletion route is implemented. Do not silently drop the attribution or change the constraint for convenience.
+
+### Tenant authority records have indirect cascade effects
+
+In staging, deleting an Auth user cascades to its private learning_principal_refs mapping. That mapping is referenced by tenant role grants and learner relationships, which then cascade. Operator membership also cascades. Tenant authority event attribution and retention require a separate review; no conclusion about that audit is inferred from the current foreign keys.
+
+## 3. Account-owned production dependencies
+
+The production catalog shows Auth-linked cascades for daily Ask usage, the workspace, profile, institutional access requests, PayPal subscription references, entitlements, provider submissions and resource-contribution submissions. Some reviewer/actor columns use SET NULL, preserving the parent submission/audit row while removing direct actor attribution.
+
+The machine-readable register records each observed table, column and delete action. This is a catalog map, not an approval to run those cascades.
+
+## 4. Current account deletion path
+
+The classic workspace has a disabled Delete My Account affordance; its handler reports that Auth deletion is not configured. Repository code search did not locate an application Auth-admin deletion handler. The current root SPA's end-to-end account-deletion path has not been certified by this inventory. Manual dashboard administration is outside this source search.
+
+No custom auth.users delete trigger was found in either database. Therefore, no platform-owned trigger currently coordinates billing, tenant roles, learner data, exports, downstream providers or backup expiry as part of Auth deletion.
+
+## 5. Required closure sequence
+
+Before a future account deletion can be considered complete, the system must:
+
+1. Block new sessions and account-scoped processing.
+2. Resolve active billing with the provider before deleting the local subscription reference.
+3. Resolve tenant roles, learner relationships and authority-event attribution.
+4. Apply separately approved retention/deletion rules to workspace, evidence, consent, eligibility and audit records.
+5. Delete or de-identify primary database and object-storage data according to the approved scope.
+6. Obtain or verify downstream-processor disposition and inspect actual operational log sinks.
+7. Record backup expiry and inaccessible retained copies without promising immediate physical deletion from backups.
+8. Return a scoped completion receipt identifying completed, pending and retained categories.
+
+## 6. Hard release gates
+
+- Resolve the staging eligibility-reviewer NO ACTION reference with a tested, approved disposition.
+- Decide whether consent and eligibility audit must survive full account closure; the current staging foreign keys cascade them.
+- Verify provider-side subscription cancellation before local Auth deletion.
+- Reconcile workspace downloads, logs, storage objects, backups and downstream processors.
+- Assign no retention duration or legal exception until the applicable policy and owner are approved.
+- Keep account deletion unavailable as a self-service operation until the complete authenticated, idempotent, cross-system workflow and rollback/receipt semantics pass tests.
+
+**Decision:** No account deletion implementation is authorized by this inventory. It documents verified dependencies and prevents the narrow R42 evidence deletion operation from being mistaken for complete account erasure.
