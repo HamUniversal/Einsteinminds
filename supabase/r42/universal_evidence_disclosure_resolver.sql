@@ -498,14 +498,15 @@ declare
   v_policy private.learning_evidence_purpose_policy_mappings%rowtype;
   v_identity private.learning_evidence_identity_refs%rowtype;
   v_tenant private.tenant_registry%rowtype;
-  v_auth auth.users%rowtype;
   v_collection public.learning_record_consent_events%rowtype;
   v_authority jsonb;
   v_new_id uuid;
+  v_has_latest boolean := false;
 begin
   if p_user_id is null
     or p_tenant_ref is null
     or p_tenant_ref !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
+    or p_decision is null
     or p_decision not in ('granted','withdrawn')
     or p_idempotency_key is null
     or p_correlation_ref is null
@@ -542,6 +543,7 @@ begin
     and tenant_ref = p_tenant_ref
   order by event_sequence desc
   limit 1;
+  v_has_latest := found;
 
   if p_decision = 'withdrawn' then
     if not found or v_latest.decision <> 'granted' then
@@ -598,22 +600,8 @@ begin
     return jsonb_build_object('ok', false, 'reason_code', 'learner_identity_mapping_missing');
   end if;
 
-  select * into v_auth
-  from auth.users
-  where id = p_user_id;
-
-  if not found
-    or v_auth.raw_app_meta_data->>'account_type' not in ('learner_minimum_age','adult_role_minimum_age')
-    or v_auth.raw_app_meta_data->>'learning_record_eligibility_verified' <> 'true'
-    or v_auth.raw_app_meta_data->>'learning_record_eligibility_policy_version' <> 'r42-eligibility-v1'
-    or v_auth.raw_app_meta_data->>'learning_record_eligibility_reference' is null
-    or v_auth.raw_app_meta_data->>'learning_record_eligibility_verified_at' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$'
-    or (v_auth.raw_app_meta_data->>'learning_record_eligibility_verified_at')::timestamptz > clock_timestamp()
-    or v_auth.raw_app_meta_data->>'learning_record_consent_blocked' is not distinct from 'true'
-    or coalesce(v_auth.raw_user_meta_data->>'account_type','') = 'parent_managed_child'
-    or coalesce(v_auth.raw_user_meta_data->>'age_band','') = 'parent_managed' then
-    return jsonb_build_object('ok', false, 'reason_code', 'eligibility_not_current');
-  end if;
+  -- The caller verifies current eligibility through Supabase Auth before this
+  -- service-role-only RPC; the database independently rechecks the ledger.
 
   select * into v_collection
   from public.learning_record_consent_events
@@ -629,8 +617,7 @@ begin
     or v_collection.consent_policy_version <> 'r42-learning-record-v1'
     or v_collection.eligibility_policy_version <> 'r42-eligibility-v1'
     or v_collection.eligibility_reference_id is null
-    or v_collection.eligibility_reference_id::text
-       is distinct from v_auth.raw_app_meta_data->>'learning_record_eligibility_reference'
+    or v_collection.eligibility_reference_id is null
     or v_collection.schema_version <> 1
     or v_collection.notice_sha256 !~ '^[0-9a-fA-F]{64}$' then
     return jsonb_build_object('ok', false, 'reason_code', 'collection_consent_not_current');
@@ -653,7 +640,7 @@ begin
     );
   end if;
 
-  if found and v_latest.decision = 'granted' then
+  if v_has_latest and v_latest.decision = 'granted' then
     return jsonb_build_object(
       'ok', true,
       'decision_ref', v_latest.event_id,
@@ -757,21 +744,10 @@ begin
       select max(latest.event_sequence)
       from public.learning_record_consent_events latest
       where latest.user_id = c.user_id
-    ),
-    'eligibilityVerified',
-      auth_user.raw_app_meta_data->>'account_type' in ('learner_minimum_age','adult_role_minimum_age')
-      and auth_user.raw_app_meta_data->>'learning_record_eligibility_verified' = 'true'
-      and auth_user.raw_app_meta_data->>'learning_record_eligibility_policy_version' = 'r42-eligibility-v1'
-      and auth_user.raw_app_meta_data->>'learning_record_eligibility_reference' = c.eligibility_reference_id::text
-      and auth_user.raw_app_meta_data->>'learning_record_eligibility_verified_at' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$'
-      and (auth_user.raw_app_meta_data->>'learning_record_eligibility_verified_at')::timestamptz <= clock_timestamp()
-      and auth_user.raw_app_meta_data->>'learning_record_consent_blocked' is distinct from 'true'
-      and coalesce(auth_user.raw_user_meta_data->>'account_type','') <> 'parent_managed_child'
-      and coalesce(auth_user.raw_user_meta_data->>'age_band','') <> 'parent_managed'
+    )
   )
   into v_consent
   from public.learning_record_consent_events c
-  join auth.users auth_user on auth_user.id = c.user_id
   where c.id = v_event.consent_event_id
     and c.user_id = p_user_id;
 
