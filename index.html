@@ -1574,24 +1574,24 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
 
       <section class="educator-evidence-panel" id="educatorEvidencePanel" hidden aria-labelledby="educatorEvidenceTitle">
         <div class="edu-evidence-heading">
-          <div class="micro eyebrow">Educator workspace</div>
-          <h2 id="educatorEvidenceTitle">Assigned learner evidence</h2>
-          <p>Read-only evidence shared for one learner in one institution. Access is verified for this exact assignment on every request. Withdrawn or unshared evidence is not shown.</p>
-          <p class="edu-evidence-privacy">Use only the opaque references provided by your institution. Do not enter a learner's name, email, student number, or other personal identifier.</p>
+          <div class="micro eyebrow" data-i18n="edu.eyebrow"></div>
+          <h2 id="educatorEvidenceTitle" data-i18n="edu.title"></h2>
+          <p data-i18n="edu.description"></p>
+          <p class="edu-evidence-privacy" data-i18n="edu.privacy"></p>
         </div>
         <form id="educatorEvidenceForm" novalidate>
           <div class="edu-evidence-fields">
             <div class="field">
-              <label for="eduTenantRef">Tenant reference</label>
-              <input class="input" id="eduTenantRef" name="tenant_ref" type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="Institution-provided reference">
+              <label for="eduTenantRef" data-i18n="edu.tenant"></label>
+              <input class="input" id="eduTenantRef" name="tenant_ref" type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" required data-i18n-ph="edu.tenantPlaceholder">
             </div>
             <div class="field">
-              <label for="eduLearnerRef">Assigned learner reference</label>
-              <input class="input" id="eduLearnerRef" name="learner_ref" type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="Pseudonymous learner reference">
+              <label for="eduLearnerRef" data-i18n="edu.learner"></label>
+              <input class="input" id="eduLearnerRef" name="learner_ref" type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" required data-i18n-ph="edu.learnerPlaceholder">
             </div>
           </div>
           <div class="edu-evidence-actions">
-            <button class="btn btn-primary" id="eduEvidenceSubmit" type="submit">View shared evidence</button>
+            <button class="btn btn-primary" id="eduEvidenceSubmit" type="submit" data-i18n="edu.view">View shared evidence</button>
             <span class="small muted" id="eduEvidenceStatus" role="status" aria-live="polite"></span>
           </div>
         </form>
