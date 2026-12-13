@@ -36,7 +36,7 @@ The machine-readable register tracks twelve flows. Their important distinctions 
 | Tutor/model request | Production current | Server-side Agent with configured AI provider; vendor retention and logging need inventory |
 | Resource discovery | Production current | Directory/search metadata; query logging and personalization need review |
 | Institutional access requests | Production current | Request/contact workflow only; not a verified tenant or roster |
-| R42 evidence and assessment sessions | Staging only | No production collection; current rows have user ownership and no tenant reference |
+| R42 evidence and assessment sessions | Staging only | In isolated staging, all 18 existing evidence events are now linked to their exact same-learner prior self-consent grant; `learning-record` v18 exposes the event reference. No production collection; tenant scope and canonical competency mapping remain missing |
 | R42 consent and eligibility ledgers | Staging only | Current path is self-only; no guardian authority flow |
 | R42 tenant authority foundation | Staging only | Six private server-only tables; empty and not connected to a provisioning or request-authorization service |
 | Domain-pack schemas/manifests | Source only | Not published as production curriculum or learner evidence |

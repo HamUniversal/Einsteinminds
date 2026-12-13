@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "registryVersion": "1.1.0",
+  "registryVersion": "1.2.0",
   "asOf": "2026-12-13",
   "inventoryStatus": "partial",
   "flows": [
@@ -220,9 +220,10 @@
         "Authenticated user UUID in staging",
         "thread/path/subject/concept keys",
         "outcome, independence, support level and event timestamps",
-        "assessment fingerprints and attempt key"
+        "assessment fingerprints and attempt key",
+        "immutable evidence-event consent_event_id linked to the same learner's consent ledger row"
       ],
-      "authorizationBoundary": "Staging user ownership and consent/eligibility gates; no tenantRef/tenant membership field in the current R42 event row.",
+      "authorizationBoundary": "Staging user ownership and consent/eligibility gates; each appended evidence event stores the exact consent_event_id with a composite same-user foreign key; no tenantRef/tenant membership field exists in R42.",
       "tenantBoundary": "staging_user_scoped",
       "thirdPartyProcessing": "supabase_service",
       "retention": {
@@ -244,8 +245,9 @@
       },
       "knownGaps": [
         "Production EM_R42_LEARNING_RECORDS_ENABLED remains false; do not describe R42 learner evidence as enabled in production.",
-        "The event row has no tenant reference, framework/competency crosswalk or immutable consent-event reference.",
-        "Do not export raw auth.users UUID as a portable learner identifier; use a purpose-specific pseudonymous mapping."
+        "Do not export raw auth.users UUID as a portable learner identifier; use a purpose-specific pseudonymous mapping.",
+        "The canonical Universal Learning Evidence envelope still needs a reviewed mapping from consent_event_id to purposeScope.decisionRef; no canonical adapter is implemented.",
+        "The R42 event row still has no tenant reference or verified institutional tenant authority; it remains self-consent and user scoped."
       ]
     },
     {
