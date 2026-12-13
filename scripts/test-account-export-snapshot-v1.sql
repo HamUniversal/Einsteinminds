@@ -121,7 +121,7 @@ INSERT INTO public.provider_directory_submissions (
 ) VALUES (
   '30000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001',
   'Own Provider', 'educator', 'https://example.invalid', 'Own biography',
-  '["English"]'::jsonb, '["Math"]'::jsonb, '["primary"]'::jsonb,
+  ARRAY['English']::text[], ARRAY['Math']::text[], ARRAY['primary']::text[],
   'pending', 'own note', NULL, 'b0000000-0000-4000-8000-000000000002', now(), now()
 );
 
