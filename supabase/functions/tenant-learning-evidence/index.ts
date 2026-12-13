@@ -247,6 +247,48 @@ Deno.serve(async (req: Request) => {
       if (prepared.status === "ready" && prepared.event) items.push(prepared.event);
     }
 
+    // Revalidate all mutable permissions immediately before delivery so a
+    // teacher revocation or learner withdrawal during a multi-event read wins.
+    const { data: finalLearnerData, error: finalLearnerError } =
+      await serviceDb.auth.admin.getUserById(learner.id);
+    if (finalLearnerError || !finalLearnerData?.user
+      || !hasTrustedLearningRecordEligibility(finalLearnerData.user)) {
+      return emptyResult(origin, requestId);
+    }
+    const finalConsent = await getLatestLearningRecordConsent(serviceDb, finalLearnerData.user);
+    if (finalConsent.error) {
+      console.error("Final learner consent recheck failed", { requestId, code: finalConsent.error.code });
+      return fail("The learner's latest sharing permission could not be verified.", "LEARNER_CONSENT_UNAVAILABLE", 503, origin, requestId);
+    }
+    if (!finalConsent.enabled) return emptyResult(origin, requestId);
+
+    const [finalDisclosure, finalAuthority] = await Promise.all([
+      serviceDb.rpc("get_learning_evidence_disclosure_status_v1", {
+        p_user_id: learner.id,
+        p_tenant_ref: tenantRef,
+      }),
+      serviceDb.rpc("authorize_tenant_capability_v1", {
+        p_subject_user_id: actorUserId,
+        p_tenant_ref: tenantRef,
+        p_capability: "learning.evidence.read.assigned",
+        p_scope_type: "learner",
+        p_resource_ref: learnerRef,
+        p_correlation_ref: requestId,
+      }),
+    ]);
+    if (finalDisclosure.error || finalAuthority.error) {
+      console.error("Final assigned evidence permission recheck failed", {
+        requestId,
+        disclosureCode: finalDisclosure.error?.code,
+        authorityCode: finalAuthority.error?.code,
+      });
+      return fail("The latest assigned-evidence permissions could not be verified.", "FINAL_AUTHORIZATION_UNAVAILABLE", 503, origin, requestId);
+    }
+    if (finalDisclosure.data?.decision !== "granted") return emptyResult(origin, requestId);
+    if (finalAuthority.data?.allowed !== true) {
+      return response({ ok: false, error: "The requested learner is not available to this account.", code: "LEARNER_NOT_ACCESSIBLE" }, 404, origin, requestId);
+    }
+
     return response({
       ok: true,
       schema_version: "1.1.0",
