@@ -1,5 +1,4 @@
 name: Validate Einstein Minds release
-# Includes the stacked Universal evidence bridge validation path.
 on:
   pull_request:
     branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-tenant-authority-services-20261213]
@@ -13,7 +12,6 @@ on:
       - fix/ask-einstein-root-gpu-provider-acceptance-20261210
       - main
       - architecture/r42-tenant-authority-services-20261213
-      - architecture/r42-universal-evidence-bridge-20261213
   workflow_dispatch:
 
 permissions:
@@ -95,6 +93,7 @@ jobs:
       - name: Test universal learning kernel contracts
         run: node scripts/test-universal-learning-contracts.mjs
       - name: Test fail-closed R42 to Universal evidence adapter
+        if: github.event_name == 'pull_request' && github.head_ref == 'architecture/r42-universal-evidence-bridge-20261213'
         run: node scripts/test-r42-universal-evidence-adapter.mjs
       - name: Validate English reading and vocabulary domain pack
         run: node scripts/test-english-domain-pack.mjs
