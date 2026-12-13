@@ -204,7 +204,10 @@
         "submissionId": "synthetic-contribution-a",
         "eventId": "synthetic-audit-a",
         "event": "submitted",
-        "at": "2026-12-10T00:00:00.000Z"
+        "at": "2026-12-10T00:00:00.000Z",
+        "reviewerName": "Third Party Reviewer",
+        "reviewerEmail": "reviewer@example.invalid",
+        "reviewerUserId": "synthetic-reviewer"
       },
       {
         "contributorId": "synthetic-user-b",
@@ -230,6 +233,22 @@
           "status": "approved",
           "reviewerName": "Third Party Reviewer"
         }
+      }
+    ],
+    "contributionItems": [
+      {
+        "contributorId": "synthetic-user-a",
+        "submissionId": "synthetic-contribution-a",
+        "itemId": "synthetic-item-a",
+        "title": "Synthetic contribution item A",
+        "description": "Owner item A"
+      },
+      {
+        "contributorId": "synthetic-user-b",
+        "submissionId": "synthetic-contribution-b",
+        "itemId": "synthetic-item-b",
+        "title": "Private contribution item B",
+        "description": "Private item B"
       }
     ]
   },
