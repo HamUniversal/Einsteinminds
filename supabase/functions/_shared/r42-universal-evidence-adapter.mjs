@@ -191,6 +191,7 @@ export function prepareR42UniversalEvidenceEvent(input) {
     reasons.push("purpose_policy_mapping_missing");
   } else if (purposePolicy.status !== "approved"
     || purposePolicy.sourcePolicyRef !== disclosure?.policy_ref
+    || purposePolicy.tenantRef !== authority?.tenantRef
     || purposePolicy.purposeId !== "institutional-learning-evidence-disclosure"
     || purposePolicy.policyVersion !== disclosure?.policy_version
     || purposePolicy.noticeSha256 !== disclosure?.notice_sha256
