@@ -2194,8 +2194,8 @@ async function emBuildAccountExportDeviceSnapshot(client) {
   let workspaceState;
 
   if (parentManaged) {
-    // The server-controlled account type selects the device-only source.
-    // The SPA's older local label must agree; otherwise fail closed.
+    // Auth-returned metadata may only select the more restrictive device-only source.
+    // The SPA's restored parent-local label and verified user ID must agree; otherwise fail closed.
     if (state.user.accountType !== "parent_managed_child") {
       throw new Error("The account type does not match the restored parent-managed device workspace.");
     }
@@ -2212,8 +2212,6 @@ async function emBuildAccountExportDeviceSnapshot(client) {
     // the active Ask thread into its normal thread record.
     askSyncActiveThread();
     workspaceState = JSON.parse(JSON.stringify(state));
-  } else {
-    throw new Error("This account type is not eligible for a device snapshot.");
   }
 
   if (!workspaceState || typeof workspaceState !== "object" || Array.isArray(workspaceState)) {
