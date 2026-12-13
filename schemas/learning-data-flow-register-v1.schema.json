@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://einsteinminds.com/schemas/learning-data-flow-register-v1.schema.json",
+  "title": "Einstein Minds Learning Data Flow Register v1",
+  "description": "Versioned inventory of current, staging, source-only and planned data flows. Retention periods must not be guessed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "registryVersion",
+    "asOf",
+    "inventoryStatus",
+    "flows"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "registryVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "asOf": {
+      "type": "string",
+      "format": "date"
+    },
+    "inventoryStatus": {
+      "enum": [
+        "partial",
+        "review_required",
+        "approved"
+      ]
+    },
+    "flows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/flow"
+      }
+    }
+  },
+  "$defs": {
+    "flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "flowId",
+        "state",
+        "dataCategory",
+        "source",
+        "destination",
+        "purpose",
+        "dataSubjects",
+        "dataClasses",
+        "authorizationBoundary",
+        "tenantBoundary",
+        "thirdPartyProcessing",
+        "retention",
+        "deletionCoverage",
+        "knownGaps"
+      ],
+      "properties": {
+        "flowId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{2,100}$"
+        },
+        "state": {
+          "enum": [
+            "production_current",
+            "staging_only",
+            "source_only",
+            "not_implemented"
+          ]
+        },
+        "dataCategory": {
+          "enum": [
+            "identity_account",
+            "learner_workspace",
+            "ai_request_content",
+            "resource_directory",
+            "institutional_request",
+            "learning_evidence",
+            "consent_authority",
+            "source_artifact",
+            "institutional_interoperability",
+            "export_backup",
+            "security_telemetry"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "dataSubjects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "learner",
+              "account_holder",
+              "educator",
+              "guardian",
+              "institution_admin",
+              "general_public",
+              "not_applicable"
+            ]
+          }
+        },
+        "dataClasses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        },
+        "authorizationBoundary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "tenantBoundary": {
+          "enum": [
+            "user_owner_scoped",
+            "not_tenant_scoped",
+            "staging_user_scoped",
+            "future_tenant_scoped",
+            "not_applicable",
+            "not_verified"
+          ]
+        },
+        "thirdPartyProcessing": {
+          "enum": [
+            "supabase_service",
+            "configured_ai_provider",
+            "unknown",
+            "none_known",
+            "not_applicable",
+            "future"
+          ]
+        },
+        "retention": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "policyRef",
+            "duration",
+            "trigger",
+            "notes"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "not_verified",
+                "not_approved",
+                "future_design",
+                "not_applicable",
+                "approved"
+              ]
+            },
+            "policyRef": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 160
+            },
+            "duration": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 120
+            },
+            "trigger": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 160
+            },
+            "notes": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        },
+        "deletionCoverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "primaryStore",
+            "derivedData",
+            "objectStorage",
+            "caches",
+            "exports",
+            "operationalLogs",
+            "backups",
+            "processors"
+          ],
+          "properties": {
+            "primaryStore": {
+              "enum": [
+                "verified",
+                "not_verified",
+                "not_assessed",
+                "not_applicable"
+              ]
+            },
+            "derivedData": {
+              "enum": [
+                "verified",
+                "not_verified",
+                "not_assessed",
+                "not_applicable"
+              ]
+            },
+            "objectStorage": {
+              "enum": [
+                "verified",
+                "not_verified",
+                "not_assessed",
+                "not_applicable"
+              ]
+            },
+            "caches": {
+              "enum": [
+                "verified",
+                "not_verified",
+                "not_assessed",
+                "not_applicable"
+              ]
+            },
+            "exports": {
+              "enum": [
+                "verified",
+                "not_verified",
+                "not_assessed",
+                "not_applicable"
+              ]
+            },
+            "operationalLogs": {
+              "enum": [
+                "verified",
+                "not_verified",
+                "not_assessed",
+                "not_applicable"
+              ]
+            },
+            "backups": {
+              "enum": [
+                "verified",
+                "not_verified",
+                "not_assessed",
+                "not_applicable"
+              ]
+            },
+            "processors": {
+              "enum": [
+                "verified",
+                "not_verified",
+                "not_assessed",
+                "not_applicable"
+              ]
+            }
+          }
+        },
+        "knownGaps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "production_current",
+                  "staging_only"
+                ]
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "retention": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "not_verified",
+                      "not_approved"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "retention": {
+                "properties": {
+                  "status": {
+                    "const": "approved"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "retention"
+            ]
+          },
+          "then": {
+            "properties": {
+              "retention": {
+                "properties": {
+                  "policyRef": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "duration": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "trigger": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

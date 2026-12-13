@@ -1,7 +1,7 @@
 name: Validate Einstein Minds release
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213]
   push:
     branches:
       - hardening/r42-function-execute-defaults
@@ -93,6 +93,8 @@ jobs:
         run: node scripts/test-english-domain-pack.mjs
       - name: Validate mathematics fractions technical domain pack
         run: node scripts/test-math-fractions-domain-pack.mjs
+      - name: Validate institutional tenancy and data governance contracts
+        run: node scripts/test-tenant-governance-contracts.mjs
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Home, Ask, Settings, Focus and 14-language product upgrade

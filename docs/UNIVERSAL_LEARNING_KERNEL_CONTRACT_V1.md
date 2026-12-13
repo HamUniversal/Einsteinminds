@@ -133,13 +133,22 @@ The current R42 SQL, consent proposal and evidence-provenance work remain separa
 1. English reading and academic vocabulary: `domain-packs/english-reading-vocabulary/0.1.0.json` contains 60 original competency records (Grades 3–5 plus six conditional adult ESL A2 candidates). It remains draft-only: framework mappings are unreviewed, rights are pending, safety is not reviewed, evaluation has not run, and no governance approvals are recorded.
 2. Mathematics fractions: `domain-packs/math-fractions-technical-benchmark/0.1.0.json` contains nine narrow competency records to test cross-domain contract portability. It has no external framework mappings and remains draft-only with rights, safety, evaluation and governance gates open.
 
+**Completed as source-only architecture contracts — 13 December 2026:**
+
+3. Institutional tenancy and authority: versioned tenant-registry, role-grant and learner-relationship contracts plus a least-privilege authority model. They are source-only and are not deployed or enforced by the application.
+4. Data governance: a machine-readable 11-flow inventory distinguishes production-current, R42 staging-only, repository source-only and not-implemented flows. Retention durations remain unapproved/unverified where no authoritative schedule was found.
+5. R42 interoperability: the field-level mapping is documented. A lossless adapter is blocked by missing immutable per-event consent provenance, tenant references, competency/domain-pack mapping and exact policy-version provenance.
+
 **Next execution gates:**
 
-3. Define tenant, relationship and role authority, plus the data-flow and retention map, before any institutional or longitudinal learner evidence is stored.
-4. Reconcile the canonical v1 evidence-event envelope with the R42 storage/event shape through an explicit, loss-aware adapter and documented version lifecycle. Do not silently discard tenant, pack, competency, provenance, purpose or assessment fields.
-5. Run the consent and evidence pipeline in an isolated environment with authenticated roles, negative tenant-isolation tests, withdrawal tests, and export/correction/deletion drills using synthetic users only.
-6. Only then propose a separately reviewed, opt-in production release. Production R42 collection remains disabled until that release is independently authorized and all required gates pass.
+6. Define and approve policy ownership, identity verification, tenant closure, guardian authority, jurisdiction and the retention schedule with the responsible stakeholders.
+7. Implement tenant registry, verified grant provisioning and RLS boundaries only in an isolated environment; prove negative tenant-isolation, expiry/revocation, multiple-membership and service-principal tests with synthetic identities.
+8. Reconcile the canonical v1 evidence-event envelope with the R42 storage/event shape through an additive, loss-aware migration and adapter. Do not silently discard tenant, pack, competency, provenance, purpose or assessment fields.
+9. Run the consent and evidence pipeline in isolated staging with withdrawal, export, correction, deletion and backup-expiry drills.
+10. Only then propose a separately reviewed, opt-in production release. Production R42 collection remains disabled until that release is independently authorized and all required gates pass.
 
-Both draft packs have deterministic structural validation in release CI. A passing structural test does not establish curriculum alignment, assessment validity, content rights, safety approval, learning efficacy or readiness for a learner pilot.
+Both domain packs, the tenant/role/relationship contracts and the data-flow register are engineering artifacts, not proof of curriculum approval, legal compliance, institutional authorization, retention approval, assessment validity, safety approval, learner efficacy or production readiness.
+
+**North-star rule:** one shared kernel, many reviewed domain packs; evidence before inference; policy before prompt; interoperability instead of replacement.
 
 **North-star rule:** one shared kernel, many reviewed domain packs; evidence before inference; policy before prompt; interoperability instead of replacement.

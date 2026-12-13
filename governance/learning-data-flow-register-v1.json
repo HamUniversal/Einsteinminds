@@ -1,0 +1,459 @@
+{
+  "schemaVersion": "1.0.0",
+  "registryVersion": "1.0.0",
+  "asOf": "2026-12-13",
+  "inventoryStatus": "partial",
+  "flows": [
+    {
+      "flowId": "supabase-auth-identity",
+      "state": "production_current",
+      "dataCategory": "identity_account",
+      "source": "Einstein Minds sign-in and account flows",
+      "destination": "Supabase Auth and server-validated JWTs",
+      "purpose": "Authenticate an account and validate a session.",
+      "dataSubjects": [
+        "account_holder",
+        "learner"
+      ],
+      "dataClasses": [
+        "Auth user identifier",
+        "account email and authentication/session data"
+      ],
+      "authorizationBoundary": "Supabase Auth authenticates the caller; JWT subject does not confer an institutional role.",
+      "tenantBoundary": "not_tenant_scoped",
+      "thirdPartyProcessing": "supabase_service",
+      "retention": {
+        "status": "not_verified",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention duration is asserted in this inventory; obtain owner, privacy and jurisdiction review before assigning one."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_verified",
+        "derivedData": "not_verified",
+        "objectStorage": "not_assessed",
+        "caches": "not_assessed",
+        "exports": "not_verified",
+        "operationalLogs": "not_assessed",
+        "backups": "not_verified",
+        "processors": "not_assessed"
+      },
+      "knownGaps": [
+        "Exact identity-data inventory, vendor processing terms, log exposure, account-closure behavior and backup lifecycle require verification."
+      ]
+    },
+    {
+      "flowId": "learner-workspace-and-ask-threads",
+      "state": "production_current",
+      "dataCategory": "learner_workspace",
+      "source": "Authenticated root application",
+      "destination": "public.user_workspaces (user-owned workspace state)",
+      "purpose": "Save and restore each account's application workspace and supported Ask-thread continuity.",
+      "dataSubjects": [
+        "account_holder",
+        "learner"
+      ],
+      "dataClasses": [
+        "Workspace state",
+        "Ask threads and tutor state",
+        "Conversation content supplied in supported sessions"
+      ],
+      "authorizationBoundary": "Existing user-owned row/RLS boundary; this is not an institutional tenant membership or a cross-user learner record.",
+      "tenantBoundary": "user_owner_scoped",
+      "thirdPartyProcessing": "supabase_service",
+      "retention": {
+        "status": "not_verified",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention duration is asserted in this inventory; obtain owner, privacy and jurisdiction review before assigning one."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_verified",
+        "derivedData": "not_verified",
+        "objectStorage": "not_assessed",
+        "caches": "not_assessed",
+        "exports": "not_verified",
+        "operationalLogs": "not_assessed",
+        "backups": "not_verified",
+        "processors": "not_assessed"
+      },
+      "knownGaps": [
+        "Verify the exact production row policies and all backup/export/deletion paths against the deployed schema.",
+        "Parent-managed child synchronization intentionally excludes Ask transcripts and tutor records; preserve this boundary.",
+        "Do not treat an institutional access-request row as a tenant or roster membership."
+      ]
+    },
+    {
+      "flowId": "tutor-request-provider-processing",
+      "state": "production_current",
+      "dataCategory": "ai_request_content",
+      "source": "Authenticated browser request to the existing Agent Edge Function",
+      "destination": "Server-side Agent and the currently configured AI provider",
+      "purpose": "Generate the learner-requested response using bounded request context and the active Tutor/Ask policies.",
+      "dataSubjects": [
+        "account_holder",
+        "learner"
+      ],
+      "dataClasses": [
+        "Learner prompt",
+        "bounded supplied conversation context",
+        "Tutor state and request metadata as applicable"
+      ],
+      "authorizationBoundary": "Authenticated JWT and server-side user/entitlement/quota checks; no tenant authorization model currently exists.",
+      "tenantBoundary": "not_tenant_scoped",
+      "thirdPartyProcessing": "configured_ai_provider",
+      "retention": {
+        "status": "not_verified",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention duration is asserted in this inventory; obtain owner, privacy and jurisdiction review before assigning one."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_verified",
+        "derivedData": "not_verified",
+        "objectStorage": "not_assessed",
+        "caches": "not_assessed",
+        "exports": "not_verified",
+        "operationalLogs": "not_assessed",
+        "backups": "not_verified",
+        "processors": "not_assessed"
+      },
+      "knownGaps": [
+        "Inventory each configured provider's data-processing, prompt-retention, training-use, region and deletion terms before school data is sent.",
+        "Verify runtime logs and provider fallback paths; this register does not claim that prompt content is never retained."
+      ]
+    },
+    {
+      "flowId": "resource-directory-discovery",
+      "state": "production_current",
+      "dataCategory": "resource_directory",
+      "source": "Explore/resource directory UI and resource-search path",
+      "destination": "Supabase resource catalogue and approved provider metadata gateways",
+      "purpose": "Find and display educational resources and provider metadata.",
+      "dataSubjects": [
+        "learner",
+        "account_holder",
+        "general_public"
+      ],
+      "dataClasses": [
+        "Search terms",
+        "resource identifiers and metadata",
+        "provider/source references"
+      ],
+      "authorizationBoundary": "Resource visibility and outbound controls are not equivalent to tenant-level permissions.",
+      "tenantBoundary": "not_tenant_scoped",
+      "thirdPartyProcessing": "unknown",
+      "retention": {
+        "status": "not_verified",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention duration is asserted in this inventory; obtain owner, privacy and jurisdiction review before assigning one."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_verified",
+        "derivedData": "not_verified",
+        "objectStorage": "not_assessed",
+        "caches": "not_assessed",
+        "exports": "not_verified",
+        "operationalLogs": "not_assessed",
+        "backups": "not_verified",
+        "processors": "not_assessed"
+      },
+      "knownGaps": [
+        "Audit query logging and any account-specific recommendation inputs before tenant-scoped personalization is introduced."
+      ]
+    },
+    {
+      "flowId": "institutional-access-requests",
+      "state": "production_current",
+      "dataCategory": "institutional_request",
+      "source": "Institutional access/contact request UI",
+      "destination": "Existing institutional access-request storage and support workflow",
+      "purpose": "Receive a request for institutional information or contact.",
+      "dataSubjects": [
+        "account_holder",
+        "institution_admin"
+      ],
+      "dataClasses": [
+        "Organisation/contact request details",
+        "request status and timestamps"
+      ],
+      "authorizationBoundary": "A request record is not a verified tenant, membership, roster, SSO relationship or permission grant.",
+      "tenantBoundary": "not_tenant_scoped",
+      "thirdPartyProcessing": "unknown",
+      "retention": {
+        "status": "not_verified",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention duration is asserted in this inventory; obtain owner, privacy and jurisdiction review before assigning one."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_verified",
+        "derivedData": "not_verified",
+        "objectStorage": "not_assessed",
+        "caches": "not_assessed",
+        "exports": "not_verified",
+        "operationalLogs": "not_assessed",
+        "backups": "not_verified",
+        "processors": "not_assessed"
+      },
+      "knownGaps": [
+        "Verify exact field inventory, authorized support readers, status transitions and retention before converting any request into a tenant."
+      ]
+    },
+    {
+      "flowId": "r42-staging-learning-evidence",
+      "state": "staging_only",
+      "dataCategory": "learning_evidence",
+      "source": "Isolated Einstein Minds R42 staging Agent and authenticated assessment lifecycle",
+      "destination": "EinsteinMinds-R42-Staging: public.learning_evidence_events and public.learning_assessment_sessions",
+      "purpose": "Optional longitudinal evidence and server-owned assessment lifecycle in isolated staging only.",
+      "dataSubjects": [
+        "learner"
+      ],
+      "dataClasses": [
+        "Authenticated user UUID in staging",
+        "thread/path/subject/concept keys",
+        "outcome, independence, support level and event timestamps",
+        "assessment fingerprints and attempt key"
+      ],
+      "authorizationBoundary": "Staging user ownership and consent/eligibility gates; no tenantRef/tenant membership field in the current R42 event row.",
+      "tenantBoundary": "staging_user_scoped",
+      "thirdPartyProcessing": "supabase_service",
+      "retention": {
+        "status": "not_approved",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention duration is asserted in this inventory; obtain owner, privacy and jurisdiction review before assigning one."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_verified",
+        "derivedData": "not_verified",
+        "objectStorage": "not_assessed",
+        "caches": "not_assessed",
+        "exports": "not_verified",
+        "operationalLogs": "not_assessed",
+        "backups": "not_verified",
+        "processors": "not_assessed"
+      },
+      "knownGaps": [
+        "Production EM_R42_LEARNING_RECORDS_ENABLED remains false; do not describe R42 learner evidence as enabled in production.",
+        "The event row has no tenant reference, framework/competency crosswalk or immutable consent-event reference.",
+        "Do not export raw auth.users UUID as a portable learner identifier; use a purpose-specific pseudonymous mapping."
+      ]
+    },
+    {
+      "flowId": "r42-staging-consent-eligibility",
+      "state": "staging_only",
+      "dataCategory": "consent_authority",
+      "source": "Authenticated staging consent and eligibility workflows",
+      "destination": "EinsteinMinds-R42-Staging consent and eligibility event ledgers",
+      "purpose": "Record a server-verified eligibility decision and an explicit, purpose-specific self-consent decision for the staging feature.",
+      "dataSubjects": [
+        "learner"
+      ],
+      "dataClasses": [
+        "Consent decision and policy version",
+        "notice hash",
+        "eligibility policy/reference",
+        "actor and event sequence"
+      ],
+      "authorizationBoundary": "Separate append-only server ledgers; user-editable metadata cannot grant eligibility or consent; current staging path is self-only.",
+      "tenantBoundary": "staging_user_scoped",
+      "thirdPartyProcessing": "supabase_service",
+      "retention": {
+        "status": "not_approved",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention duration is asserted in this inventory; obtain owner, privacy and jurisdiction review before assigning one."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_verified",
+        "derivedData": "not_verified",
+        "objectStorage": "not_assessed",
+        "caches": "not_assessed",
+        "exports": "not_verified",
+        "operationalLogs": "not_assessed",
+        "backups": "not_verified",
+        "processors": "not_assessed"
+      },
+      "knownGaps": [
+        "No guardian/child consent authority is established by the current R42 flow.",
+        "The consent event must remain the source of truth; a deny marker is only a fail-closed control, not consent.",
+        "Retention, legal audit exception and account-closure handling remain policy gates."
+      ]
+    },
+    {
+      "flowId": "source-only-domain-packs-and-contracts",
+      "state": "source_only",
+      "dataCategory": "source_artifact",
+      "source": "Version-controlled Einstein Minds repository",
+      "destination": "Protected schemas/, domain-packs/ and docs/ source assets",
+      "purpose": "Define versioned domain and evidence contracts for reviewed future adapters.",
+      "dataSubjects": [
+        "not_applicable"
+      ],
+      "dataClasses": [
+        "Schema definitions",
+        "draft competency metadata",
+        "policy and validation source"
+      ],
+      "authorizationBoundary": "Repository access controls; source-only artifacts are not published learner data or live curriculum assignments.",
+      "tenantBoundary": "not_applicable",
+      "thirdPartyProcessing": "none_known",
+      "retention": {
+        "status": "not_applicable",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention duration is asserted in this inventory; obtain owner, privacy and jurisdiction review before assigning one."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_applicable",
+        "derivedData": "not_applicable",
+        "objectStorage": "not_applicable",
+        "caches": "not_applicable",
+        "exports": "not_applicable",
+        "operationalLogs": "not_assessed",
+        "backups": "not_assessed",
+        "processors": "not_applicable"
+      },
+      "knownGaps": [
+        "The English and mathematics packs remain draft-only; source validation is not curriculum approval or runtime activation."
+      ]
+    },
+    {
+      "flowId": "institutional-interoperability-adapters",
+      "state": "not_implemented",
+      "dataCategory": "institutional_interoperability",
+      "source": "No connector currently authorized by this architecture milestone",
+      "destination": "Future tenant-scoped LTI, OneRoster, CASE, Caliper and credential adapters",
+      "purpose": "Future secure roster, launch, competency-framework, activity-event and learner-controlled credential exchange.",
+      "dataSubjects": [
+        "learner",
+        "educator",
+        "institution_admin"
+      ],
+      "dataClasses": [
+        "External identifiers",
+        "roster/membership metadata",
+        "competency mappings",
+        "activity events and approved outcomes"
+      ],
+      "authorizationBoundary": "Must be tenant-scoped, purpose-limited, idempotent and separately authorized per connector and operation.",
+      "tenantBoundary": "future_tenant_scoped",
+      "thirdPartyProcessing": "future",
+      "retention": {
+        "status": "future_design",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention duration is asserted in this inventory; obtain owner, privacy and jurisdiction review before assigning one."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_verified",
+        "derivedData": "not_verified",
+        "objectStorage": "not_assessed",
+        "caches": "not_assessed",
+        "exports": "not_verified",
+        "operationalLogs": "not_assessed",
+        "backups": "not_verified",
+        "processors": "not_assessed"
+      },
+      "knownGaps": [
+        "No connector, roster sync, grade passback, credential issuance or standards conformance is implemented by this milestone.",
+        "Conformance may be claimed only after the actual specification and certification requirements are met."
+      ]
+    },
+    {
+      "flowId": "workspace-export-and-backup",
+      "state": "production_current",
+      "dataCategory": "export_backup",
+      "source": "Existing owner-controlled Settings and conversation backup flows",
+      "destination": "Account-scoped export/import artifacts and browser download locations",
+      "purpose": "Allow the existing supported owner-only conversation backup and selected data import/export tasks.",
+      "dataSubjects": [
+        "account_holder",
+        "learner"
+      ],
+      "dataClasses": [
+        "Conversation transcript backup where supported",
+        "user-selected import/export file content"
+      ],
+      "authorizationBoundary": "Existing owner-only flows; not a complete platform backup, institutional export or universal learner-record export.",
+      "tenantBoundary": "user_owner_scoped",
+      "thirdPartyProcessing": "unknown",
+      "retention": {
+        "status": "not_verified",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention duration is asserted in this inventory; obtain owner, privacy and jurisdiction review before assigning one."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_verified",
+        "derivedData": "not_verified",
+        "objectStorage": "not_assessed",
+        "caches": "not_assessed",
+        "exports": "not_verified",
+        "operationalLogs": "not_assessed",
+        "backups": "not_verified",
+        "processors": "not_assessed"
+      },
+      "knownGaps": [
+        "Reconcile scope across workspaces, learning evidence, consent records, logs, object storage and external processors before describing this as a complete data export.",
+        "Import and export are separate capabilities; settings import is not Ask attachment upload."
+      ]
+    },
+    {
+      "flowId": "platform-operational-telemetry",
+      "state": "production_current",
+      "dataCategory": "security_telemetry",
+      "source": "Hostinger runtime, Supabase services and application/Edge Function logging",
+      "destination": "Configured operational log and monitoring sinks (exact sink inventory pending)",
+      "purpose": "Diagnose reliability, security events and service health.",
+      "dataSubjects": [
+        "account_holder",
+        "learner",
+        "educator",
+        "institution_admin"
+      ],
+      "dataClasses": [
+        "Request IDs and status metadata",
+        "authentication/security events",
+        "function/runtime diagnostics"
+      ],
+      "authorizationBoundary": "Privileged operational access only; log minimization and content redaction must be independently confirmed.",
+      "tenantBoundary": "not_verified",
+      "thirdPartyProcessing": "unknown",
+      "retention": {
+        "status": "not_verified",
+        "policyRef": null,
+        "duration": null,
+        "trigger": null,
+        "notes": "No approved retention duration is asserted in this inventory; obtain owner, privacy and jurisdiction review before assigning one."
+      },
+      "deletionCoverage": {
+        "primaryStore": "not_verified",
+        "derivedData": "not_verified",
+        "objectStorage": "not_assessed",
+        "caches": "not_assessed",
+        "exports": "not_verified",
+        "operationalLogs": "not_assessed",
+        "backups": "not_verified",
+        "processors": "not_assessed"
+      },
+      "knownGaps": [
+        "Complete a field-by-field log inventory; confirm whether prompts, responses, direct identifiers, tokens or tenant IDs can enter any sink.",
+        "Confirm log retention, backup replication, staff access, incident hold and deletion behavior before any institutional pilot."
+      ]
+    }
+  ]
+}
