@@ -25,7 +25,7 @@ const tables = {
     { user_id: foreign, state: { notes: [{ id: "private-note", body: "FOREIGN_PRIVATE_NOTE" }] }, created_at: "2026-12-14T00:00:00Z", updated_at: "2026-12-14T00:00:00Z" },
   ],
   user_entitlements: [
-    { user_id: owner, plan_key: "free", billing_cycle: "monthly", status: "active", starts_at: "2026-12-01T00:00:00Z", expires_at: null, source: "synthetic", note: "own entitlement", created_by: "synthetic-admin" },
+    { user_id: owner, plan_key: "free", billing_cycle: "monthly", status: "active", starts_at: "2026-12-01T00:00:00Z", expires_at: null, source: "synthetic", note: "ADMIN_PRIVATE_ENTITLEMENT_NOTE_SENTINEL", created_by: "synthetic-admin" },
     { user_id: foreign, plan_key: "pro", billing_cycle: "yearly", status: "active", starts_at: "2026-11-01T00:00:00Z", expires_at: null, source: "synthetic", note: "foreign entitlement" },
   ],
   paypal_subscriptions: [
@@ -273,7 +273,7 @@ assert.equal(result.executionReceipt.deviceSnapshotHandoff, "not_supplied");
 assert.ok(result.archive.manifest.disclosures.some(value => value.includes("Current-device state and unsaved in-memory changes were not supplied")));
 
 const outputText = JSON.stringify(result.archive.payload);
-for (const sentinel of ["FOREIGN_PRIVATE_NOTE", "FOREIGN_PRIVATE_BIO", "FOREIGN_PRIVATE_REQUEST", "FOREIGN_PRIVATE_RESOURCE", "REVIEWER_PRIVATE_NOTE", "synthetic-reviewer", "synthetic-admin"]) {
+for (const sentinel of ["FOREIGN_PRIVATE_NOTE", "FOREIGN_PRIVATE_BIO", "FOREIGN_PRIVATE_REQUEST", "FOREIGN_PRIVATE_RESOURCE", "REVIEWER_PRIVATE_NOTE", "ADMIN_PRIVATE_ENTITLEMENT_NOTE_SENTINEL", "synthetic-reviewer", "synthetic-admin"]) {
   assert.equal(outputText.includes(sentinel), false, "Private or third-party data must not enter the archive: " + sentinel);
 }
 
