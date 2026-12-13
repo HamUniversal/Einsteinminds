@@ -93,7 +93,7 @@ create table if not exists private.learning_evidence_disclosure_events (
   source_policy_ref text not null
     check (source_policy_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'),
   policy_version text not null
-    check (policy_version ~ '^[0-9]+\.[0-9]+\.[0-9]+$'),
+    check (policy_version ~ '^[0-9]+[.][0-9]+[.][0-9]+$'),
   notice_sha256 text not null
     check (notice_sha256 ~ '^[0-9a-f]{64}$'),
   idempotency_key uuid not null,
