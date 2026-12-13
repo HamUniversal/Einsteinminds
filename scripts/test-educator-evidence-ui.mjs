@@ -28,6 +28,8 @@ const requiredUiFragments = [
   'learner_ref: learnerRef',
   'const PAGE_LIMIT = 25',
   'let requestSequence = 0;',
+  'let activeUserId = null;',
+  'const accountChanged = currentUserId !== activeUserId;',
   'requestSequence++;',
   'activeRequest !== requestSequence || !educatorUser() || state.route !== "assessment"',
   'limit: PAGE_LIMIT',
