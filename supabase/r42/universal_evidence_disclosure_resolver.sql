@@ -863,12 +863,15 @@ begin
   select jsonb_build_object(
     'status', m.status, 'sourcePolicyRef', m.source_policy_ref,
     'purposeId', m.purpose_id, 'policyVersion', m.policy_version,
+    'noticeSha256', m.notice_sha256,
     'reviewRef', m.review_ref, 'approvedAt', m.approved_at, 'effectiveFrom', m.effective_from
   )
   into v_policy
   from private.learning_evidence_purpose_policy_mappings m
   where m.source_policy_ref = v_disclosure->>'policy_ref'
     and m.purpose_id = 'institutional-learning-evidence-disclosure'
+    and m.policy_version = v_disclosure->>'policy_version'
+    and m.notice_sha256 = v_disclosure->>'notice_sha256'
     and m.status = 'approved'
     and m.approved_at <= (v_disclosure->>'created_at')::timestamptz
     and m.effective_from <= (v_disclosure->>'created_at')::timestamptz;
