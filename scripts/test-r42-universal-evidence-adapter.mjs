@@ -120,8 +120,22 @@ function completeInput(overrides = {}) {
       decision: "allowed",
       current: true,
       tenantRef: "tenant-pseudonym-001",
-      decisionRef: "authority-decision-001",
+      decisionRef: "44444444-4444-4444-8444-444444444444",
       authorityRef: "tenant-role-grant-001"
+    },
+    tenantDisclosure: {
+      id: "44444444-4444-4444-8444-444444444444",
+      user_id: sourceEvent.user_id,
+      tenant_ref: "tenant-pseudonym-001",
+      actor_user_id: sourceEvent.user_id,
+      actor_type: "self",
+      decision: "granted",
+      purpose: "institutional-learning-evidence-disclosure",
+      policy_ref: "r42-institution-disclosure-v1",
+      policy_version: "1.0.0",
+      notice_sha256: "d".repeat(64),
+      created_at: "2026-12-13T17:30:00.000Z",
+      isLatest: true
     },
     domainPack: pack,
     competencyMapping: {
@@ -141,8 +155,8 @@ function completeInput(overrides = {}) {
     },
     purposePolicyMapping: {
       status: "approved",
-      sourcePolicyRef: "r42-learning-record-v1",
-      purposeId: "longitudinal-learning-evidence",
+      sourcePolicyRef: "r42-institution-disclosure-v1",
+      purposeId: "institutional-learning-evidence-disclosure",
       policyVersion: "1.0.0",
       reviewRef: "purpose-policy-review-001",
       approvedAt: "2026-12-13T10:00:00.000Z",
@@ -151,8 +165,8 @@ function completeInput(overrides = {}) {
     tutorProvenance: {
       verified: true,
       source: "tutor",
-      policyVersion: "3.0.0",
-      policyRef: "ask-einstein-tutor-policy",
+      policyVersion: "52.0.0",
+      policyRef: "tutor-policy-r52-adaptive-cadence",
       executionRef: "tutor-execution-trace-001"
     },
     ...overrides
@@ -161,13 +175,13 @@ function completeInput(overrides = {}) {
 
 const ready = prepareR42UniversalEvidenceEvent(completeInput());
 assert.equal(ready.status, "ready");
-assert.equal(ready.adapterVersion, "0.1.0");
+assert.equal(ready.adapterVersion, "0.2.0");
 assert.equal(ready.event.schemaVersion, "1.1.0");
 assert.equal(validateLearningEvidenceEvent(ready.event).valid, true);
 assert.equal(ready.event.eventType, "observation");
-assert.equal(ready.event.purposeScope.decisionRef, sourceEvent.consent_event_id);
-assert.equal(ready.event.purposeScope.policyRef, "r42-learning-record-v1");
-assert.equal(ready.event.provenance.policyRef, "ask-einstein-tutor-policy");
+assert.equal(ready.event.purposeScope.decisionRef, "44444444-4444-4444-8444-444444444444");
+assert.equal(ready.event.purposeScope.policyRef, "r42-institution-disclosure-v1");
+assert.equal(ready.event.provenance.policyRef, "tutor-policy-r52-adaptive-cadence");
 assert.equal(ready.event.tenantRef, "tenant-pseudonym-001");
 assert.deepEqual(ready.event.competencyRefs, [{
   framework: "em-internal",
@@ -186,6 +200,25 @@ for (const forbidden of [
 ]) {
   assert.equal(serialized.includes(forbidden), false, "Canonical event must not expose " + forbidden);
 }
+
+const withdrawnDisclosure = completeInput();
+withdrawnDisclosure.tenantDisclosure.decision = "withdrawn";
+assert.equal(prepareR42UniversalEvidenceEvent(withdrawnDisclosure).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(withdrawnDisclosure).reasonCodes.includes("tenant_disclosure_not_current_same_subject_or_prior"));
+
+const disclosureAfterEvent = completeInput();
+disclosureAfterEvent.tenantDisclosure.created_at = "2026-12-13T18:30:00.000Z";
+assert.equal(prepareR42UniversalEvidenceEvent(disclosureAfterEvent).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(disclosureAfterEvent).reasonCodes.includes("tenant_disclosure_not_current_same_subject_or_prior"));
+
+const disclosureForAnotherTenant = completeInput();
+disclosureForAnotherTenant.tenantDisclosure.tenant_ref = "tenant-another-school";
+assert.equal(prepareR42UniversalEvidenceEvent(disclosureForAnotherTenant).status, "held");
+
+const missingDisclosure = completeInput();
+missingDisclosure.tenantDisclosure = null;
+assert.equal(prepareR42UniversalEvidenceEvent(missingDisclosure).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(missingDisclosure).reasonCodes.includes("tenant_disclosure_decision_missing"));
 
 const noAuthority = prepareR42UniversalEvidenceEvent(completeInput({ tenantAuthority: null }));
 assert.equal(noAuthority.status, "held");
