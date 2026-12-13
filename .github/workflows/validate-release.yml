@@ -1,7 +1,7 @@
 name: Validate Einstein Minds release
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-tenant-authority-services-20261213]
   push:
     branches:
       - hardening/r42-function-execute-defaults
@@ -11,6 +11,7 @@ on:
       - fix/ask-einstein-edge-apikey-header-20261210
       - fix/ask-einstein-root-gpu-provider-acceptance-20261210
       - main
+      - architecture/r42-tenant-authority-services-20261213
   workflow_dispatch:
 
 permissions:
@@ -61,6 +62,8 @@ jobs:
         run: deno check --no-config supabase/functions/learning-record/index.ts
       - name: Type-check Ask Einstein consent Edge Function
         run: deno check --no-config supabase/functions/learning-record-consent/index.ts
+      - name: Type-check isolated tenant authority Edge Function
+        run: deno check --no-config supabase/functions/tenant-authority/index.ts
       - name: Check trusted Agent admin authorization helper
         run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
       - name: Type-check explicit-emotion Tutor response guard
@@ -89,6 +92,9 @@ jobs:
         run: node scripts/test-ask-math-renderer.cjs
       - name: Test universal learning kernel contracts
         run: node scripts/test-universal-learning-contracts.mjs
+      - name: Test fail-closed R42 to Universal evidence adapter
+        if: github.event_name == 'pull_request' && github.head_ref == 'architecture/r42-universal-evidence-bridge-20261213'
+        run: node scripts/test-r42-universal-evidence-adapter.mjs
       - name: Validate English reading and vocabulary domain pack
         run: node scripts/test-english-domain-pack.mjs
       - name: Validate mathematics fractions technical domain pack
@@ -140,6 +146,11 @@ jobs:
             test -n "$provenance_migration_file"
             cat supabase/r42/learning_evidence_consent_provenance.sql > "$provenance_migration_file"
           fi
+          sleep 1
+          supabase migration new r42_tenant_authority_services_preview
+          authority_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_tenant_authority_services_preview.sql' -print -quit)"
+          test -n "$authority_migration_file"
+          cat supabase/r42/tenant_authority_services.sql > "$authority_migration_file"
           sleep 1
           supabase migration new r42_security_definer_rpc_fixtures
           fixtures_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_fixtures.sql' -print -quit)"
@@ -199,9 +210,16 @@ jobs:
             echo "SUPABASE_LOCAL_URL=$API_URL"
             echo "SUPABASE_LOCAL_ANON_KEY=$ANON_KEY"
             echo "SUPABASE_LOCAL_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "SUPABASE_LOCAL_DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres"
             echo "R42_LOCAL_NOTICE_SHA256=$NOTICE_HASH"
             echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
+      - name: Validate isolated tenant authority RLS and RPC grants
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-tenant-authority-acl.sql
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
         run: |
           set -euo pipefail
@@ -214,7 +232,7 @@ jobs:
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
           # so the mock provider can receive the CI-only provider bearer token without a Supabase JWT.
           nohup supabase functions serve --no-verify-jwt --env-file supabase/functions/.env > /tmp/r42-edge-functions.log 2>&1 &
-          for slug in learning-record-consent agent agent-tutor-preview; do
+          for slug in learning-record-consent agent agent-tutor-preview tenant-authority; do
             ready=false
             for attempt in $(seq 1 90); do
               code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
@@ -236,10 +254,18 @@ jobs:
             cat /tmp/r42-edge-functions.log
             exit 1
           }
+          node scripts/test-tenant-authority-supabase-local.mjs || {
+            cat /tmp/r42-edge-functions.log
+            exit 1
+          }
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/verify-tenant-authority-audit.sql
         env:
           SUPABASE_LOCAL_URL: ${{ env.SUPABASE_LOCAL_URL }}
           SUPABASE_LOCAL_ANON_KEY: ${{ env.SUPABASE_LOCAL_ANON_KEY }}
           SUPABASE_LOCAL_SERVICE_ROLE_KEY: ${{ env.SUPABASE_LOCAL_SERVICE_ROLE_KEY }}
+          SUPABASE_LOCAL_DB_URL: ${{ env.SUPABASE_LOCAL_DB_URL }}
           R42_LOCAL_NOTICE_SHA256: ${{ env.R42_LOCAL_NOTICE_SHA256 }}
           R42_LOCAL_NOTICE_TEXT: ${{ env.R42_LOCAL_NOTICE_TEXT }}
       - name: Stop isolated local Supabase stack

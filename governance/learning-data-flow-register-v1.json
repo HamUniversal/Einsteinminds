@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "registryVersion": "1.2.0",
+  "registryVersion": "1.3.0",
   "asOf": "2026-12-13",
   "inventoryStatus": "partial",
   "flows": [
@@ -461,9 +461,9 @@
       "flowId": "r42-staging-tenant-authority",
       "state": "staging_only",
       "dataCategory": "institutional_authority",
-      "source": "Isolated R42 staging database; no learner-facing provisioning endpoint is connected",
-      "destination": "Einsteinminds-R42-Staging private schema: opaque principal references, tenant registry, hierarchy links, role grants, learner relationships and authority-event journal",
-      "purpose": "Prepare server-only institutional identity and scoped authority registries for separately reviewed future provisioning and authorization services.",
+      "source": "Isolated Einsteinminds-R42-Staging database and tenant-authority Edge Function v1 deployed with verify_jwt=true; application routes do not yet consume the authority decisions.",
+      "destination": "Private schema: opaque principal references, tenant registry, hierarchy links, role grants, learner relationships, append-only authority journal, and the proposed empty operator registry.",
+      "purpose": "Prepare server-only institutional identity, dual-control tenant verification, explicit scoped role grants and transactional request-time authority decisions. The service is a decision primitive and is not yet wired into existing learner-data routes.",
       "dataSubjects": [
         "account_holder",
         "institution_admin",
@@ -471,14 +471,14 @@
         "guardian"
       ],
       "dataClasses": [
-        "Opaque platform principal references",
-        "Institution type, jurisdiction and verification metadata",
+        "Opaque platform principal and operator references",
+        "Institution type, jurisdiction, verification and lifecycle metadata",
         "Explicit expiring role grants and capability scopes",
-        "Organisation hierarchy links",
-        "Verified guardian/legal/support relationship metadata",
-        "Minimal authority-event metadata"
+        "Organisation hierarchy links without inherited authority",
+        "Verified guardian/legal/support relationship metadata kept separate from permissions",
+        "Minimal transactional authority decision metadata"
       ],
-      "authorizationBoundary": "RLS enabled on each private table; no anon/authenticated table privileges; service-role access only. No real tenant or relationship records are seeded, and no application route or provisioning service is connected.",
+      "authorizationBoundary": "RLS enabled on all seven private tenancy/authority tables; anon/authenticated have no private schema usage, table access or authority RPC execution; service_role alone may execute the invoker-rights authority functions. The hosted operator registry, tenant registry, grants, principal refs, learner relationships and authority journal are empty. No existing learning-record/Tutor route calls the authority decision endpoint.",
       "tenantBoundary": "staging_system_scoped",
       "thirdPartyProcessing": "supabase_service",
       "retention": {
@@ -499,11 +499,14 @@
         "processors": "not_assessed"
       },
       "knownGaps": [
-        "Staging registry tables are empty; no real tenant, membership, relationship or authority record has been provisioned.",
-        "No tenant-provisioning API, identity-provider integration, roster connector or request-time tenant authorization path is implemented.",
-        "The append-only event journal is not yet wired to a transactional authority-event writer, so it is not complete audit coverage.",
-        "Retention, deletion, backup expiry and jurisdictional requirements have not been approved.",
-        "Guardian relationships do not confer learner-record access or consent; parent-managed child records remain disabled."
+        "Hosted staging tenancy foundation remains empty; no real tenant, operator, membership, relationship or authority record has been provisioned.",
+        "No external identity-provider, signed-roster, SSO, LTI, OneRoster, CASE or Caliper integration exists.",
+        "The authorization decision endpoint is not yet wired into existing learner-record, Tutor, workspace or export routes, and tenant-scoped RLS predicates are not applied to those existing learner-data paths.",
+        "The service does not yet provide operator-management UI or a controlled hosted operator-bootstrap workflow.",
+        "Guardian relationships do not confer learner-record access or consent; parent-managed child records remain disabled.",
+        "Retention, deletion, backup expiry, processor and jurisdictional requirements have not been approved.",
+        "The tenant-authority service is deployed in staging but no controlled operator bootstrap process is approved; the operator registry remains empty.",
+        "The Edge Function is not integrated into existing learner-record, Tutor, workspace or export routes, and tenant-scoped database predicates are not applied to those learner-data paths."
       ]
     }
   ]
