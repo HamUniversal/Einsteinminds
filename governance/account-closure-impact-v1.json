@@ -458,7 +458,35 @@
     "note": "This inventory does not rule out manual Supabase administration or provider-side retention.",
     "rootConversationExport": "owner_only_selected_thread_json",
     "rootConversationExportScope": "One selected Ask thread: sanitized messages, tutor state, title and timestamps; not a complete workspace/account archive.",
-    "rootConversationImport": "imports_as_new_conversation"
+    "rootConversationImport": "imports_as_new_conversation",
+    "rootConsolidatedAccountExport": "not_found_in_reviewed_root_spa_source",
+    "rootFeatureScopedExports": [
+      {
+        "feature": "Ask conversation",
+        "format": "JSON",
+        "scope": "One owner-selected conversation; sanitized messages, tutor state, title and timestamps."
+      },
+      {
+        "feature": "Notes",
+        "format": "TXT, Markdown or HTML",
+        "scope": "One selected note."
+      },
+      {
+        "feature": "Saved resources",
+        "format": "CSV",
+        "scope": "Saved resource rows only."
+      },
+      {
+        "feature": "Analytics",
+        "format": "CSV",
+        "scope": "Selected aggregate activity metrics and domain counts."
+      },
+      {
+        "feature": "CV builder",
+        "format": "JSON",
+        "scope": "The CV document only."
+      }
+    ]
   },
   "unverifiedDispositions": [
     "Supabase Auth internal records, recovery artifacts and platform-managed backups beyond the inspected foreign keys.",
