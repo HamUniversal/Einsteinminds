@@ -159,6 +159,20 @@ function assertHttp(result, expected, label) {
     label + " expected HTTP " + expected + " but received " + result.response.status + ": " + JSON.stringify(result.data));
 }
 
+const deletionPreflight = await jsonRequest("/functions/v1/learning-record", {
+  method: "OPTIONS",
+  headers: {
+    Origin: "http://localhost:8888",
+    "Access-Control-Request-Method": "POST",
+    "Access-Control-Request-Headers": "authorization,content-type,idempotency-key",
+  },
+});
+assertHttp(deletionPreflight, 200, "Learning-record deletion CORS preflight");
+const allowedHeaders = (deletionPreflight.response.headers.get("Access-Control-Allow-Headers") || "")
+  .toLowerCase().split(",").map(value => value.trim());
+assert.ok(allowedHeaders.includes("idempotency-key"),
+  "Browser preflight must permit the deletion Idempotency-Key header.");
+
 const owner = await createTestUser("owner");
 const other = await createTestUser("other");
 const forgedMetadata = await createTestUser("forged-user-metadata", {
@@ -725,10 +739,12 @@ const neighborGrant = await consent(deletionNeighbor, "grant", randomUUID());
 assertHttp(deletionGrant, 200, "Deletion-scope consent grant");
 assertHttp(neighborGrant, 200, "Deletion-neighbor consent grant");
 await insertEvidence(deletionUser.id, {
+  consentEventId: await latestConsentEventId(deletionUser.id),
   concept: "Deletion scope owner event",
   question: "Deletion-scope owner test question",
 });
 await insertEvidence(deletionNeighbor.id, {
+  consentEventId: await latestConsentEventId(deletionNeighbor.id),
   concept: "Deletion scope neighbor event",
   question: "Deletion-scope neighbor test question",
 });
