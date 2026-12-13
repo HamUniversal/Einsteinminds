@@ -151,7 +151,7 @@ Deno.serve(async (req: Request) => {
       if (Object.keys(input).some(key => !allowedKeys.includes(key))) {
         return fail("Unsupported request fields.", "INVALID_REQUEST_FIELDS", 400, origin, requestId);
       }
-      const idempotencyKey = (req.headers.get("Idempotency-Key") || safeText(input.idempotency_key, 36)).trim();
+      const idempotencyKey = (req.headers.get("Idempotency-Key") || "").trim();
       if (!UUID_PATTERN.test(idempotencyKey)) {
         return fail("A valid Idempotency-Key is required.", "IDEMPOTENCY_KEY_REQUIRED", 400, origin, requestId);
       }
