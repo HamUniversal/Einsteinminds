@@ -17,6 +17,7 @@ declare
     'public.get_learning_evidence_disclosure_status_v1(uuid,text)'::regprocedure,
     'public.get_learning_evidence_disclosure_notice_v1(text)'::regprocedure,
     'public.resolve_r42_universal_evidence_inputs_v1(uuid,uuid,text)'::regprocedure,
+    'public.resolve_tenant_assigned_evidence_sources_v1(uuid,text,text,integer)'::regprocedure,
     'public.issue_learning_assessment_v2(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid,text,text,text)'::regprocedure,
     'private.clear_tutor_policy_on_assessment_reissue()'::regprocedure,
     'private.capture_tutor_policy_provenance()'::regprocedure
