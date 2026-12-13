@@ -18,7 +18,8 @@
     "engineeringInvariants",
     "releaseGates",
     "prohibitedClaims",
-    "explicitNonActions"
+    "explicitNonActions",
+    "operationalEvidence"
   ],
   "properties": {
     "schemaVersion": {
@@ -122,6 +123,212 @@
       "items": {
         "type": "string",
         "minLength": 1
+      }
+    },
+    "operationalEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observedAt",
+        "productionProject",
+        "organizationPlan",
+        "logs",
+        "backup"
+      ],
+      "properties": {
+        "observedAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "productionProject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "region",
+            "databaseVersion"
+          ],
+          "properties": {
+            "status": {
+              "const": "ACTIVE_HEALTHY"
+            },
+            "region": {
+              "type": "string"
+            },
+            "databaseVersion": {
+              "type": "string"
+            }
+          }
+        },
+        "organizationPlan": {
+          "const": "free"
+        },
+        "logs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "querySource",
+            "queryWindow",
+            "observedRangeUtc",
+            "totalEvents",
+            "sourceCounts",
+            "observedAttributeNameGroups",
+            "individualLogValuesRead",
+            "nominalDocumentedFreePlanRetentionDays",
+            "degradedQueryBudgetState",
+            "nonSupabaseLogSinks",
+            "downstreamLogDeletion",
+            "documentationUrls"
+          ],
+          "properties": {
+            "querySource": {
+              "type": "string"
+            },
+            "queryWindow": {
+              "const": "rolling_24_hours"
+            },
+            "observedRangeUtc": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "first",
+                "last"
+              ],
+              "properties": {
+                "first": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "last": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            },
+            "totalEvents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sourceCounts": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source",
+                  "eventCount"
+                ],
+                "properties": {
+                  "source": {
+                    "type": "string"
+                  },
+                  "eventCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "observedAttributeNameGroups": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "individualLogValuesRead": {
+              "const": false
+            },
+            "nominalDocumentedFreePlanRetentionDays": {
+              "type": "integer",
+              "const": 1
+            },
+            "degradedQueryBudgetState": {
+              "enum": [
+                "not_checked",
+                "normal",
+                "degraded"
+              ]
+            },
+            "nonSupabaseLogSinks": {
+              "enum": [
+                "not_verified",
+                "verified"
+              ]
+            },
+            "downstreamLogDeletion": {
+              "enum": [
+                "not_verified",
+                "verified"
+              ]
+            },
+            "documentationUrls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          }
+        },
+        "backup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "documentedFreePlanAutomatedDailyBackups",
+            "helperScript",
+            "includes",
+            "excludes",
+            "latestSuccessfulRunVerified",
+            "offDeviceCopyVerified",
+            "expiryPolicyVerified",
+            "restoreTombstoneReplayVerified",
+            "documentationUrls"
+          ],
+          "properties": {
+            "documentedFreePlanAutomatedDailyBackups": {
+              "const": false
+            },
+            "helperScript": {
+              "type": "string"
+            },
+            "includes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "excludes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "latestSuccessfulRunVerified": {
+              "const": false
+            },
+            "offDeviceCopyVerified": {
+              "const": false
+            },
+            "expiryPolicyVerified": {
+              "const": false
+            },
+            "restoreTombstoneReplayVerified": {
+              "const": false
+            },
+            "documentationUrls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          }
+        }
       }
     }
   },
