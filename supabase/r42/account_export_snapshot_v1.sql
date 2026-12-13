@@ -56,7 +56,7 @@ BEGIN
         SELECT jsonb_agg(to_jsonb(rows) ORDER BY rows.user_id)
         FROM (
           SELECT user_id, plan_key, billing_cycle, status, starts_at,
-                 expires_at, source, note, updated_at
+                 expires_at, source, updated_at
           FROM public.user_entitlements WHERE user_id = p_user_id
           ORDER BY user_id LIMIT v_query_limit
         ) AS rows
