@@ -10,7 +10,8 @@
       "rlsEnabledTables": 17,
       "customAuthUserDeleteTriggers": 0,
       "storageBuckets": [],
-      "r42EvidenceTablesPresent": false
+      "r42EvidenceTablesPresent": false,
+      "applicationSchemaScope": "public/private application schemas only; Supabase-managed auth/storage schemas inventoried separately."
     },
     "staging": {
       "projectLabel": "Einsteinminds-R42-Staging",
@@ -25,9 +26,9 @@
           "objectCountAtInspection": 0
         }
       ],
-      "r42EvidenceTablesPresent": true
-    },
-    "applicationSchemaScope": "Application table counts cover public/private schemas only; Supabase-managed auth/storage schemas are inventoried separately."
+      "r42EvidenceTablesPresent": true,
+      "applicationSchemaScope": "public/private application schemas only; Supabase-managed auth/storage schemas inventoried separately."
+    }
   },
   "authUserDeleteDependencies": [
     {
