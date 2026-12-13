@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const app = readFileSync("einsteinminds-app.js", "utf8");
-const html = readFileSync("index.html", "utf8");
 
-assert.match(app, /const EM_R42_LEARNING_RECORDS_ENABLED = false;/,
+assert.ok(app.includes("const EM_R42_LEARNING_RECORDS_ENABLED = false;"),
   "The master R42 learning-record switch must remain disabled");
 
 const start = app.indexOf("const EM_R42_TENANT_REF_PATTERN");
@@ -15,6 +14,8 @@ const disclosure = app.slice(start, end);
 for (const fragment of [
   'emR42Invoke("learning-evidence-disclosure", { action: "notice", tenant_ref: tenantRef })',
   'emR42Invoke("learning-evidence-disclosure", { action: "status", tenant_ref: tenantRef })',
+  'Promise.allSettled([',
+  'noticeError.reasonCode === "no_approved_disclosure_notice"',
   'action: "grant"',
   'policy_ref: current.notice.sourcePolicyRef',
   'policy_version: current.notice.policyVersion',
@@ -29,14 +30,16 @@ for (const fragment of [
   'if (!checkbox.checked || !emR42Consent.enabled) return',
   'grant.disabled = !emR42Consent.enabled',
   'emR42DisclosureRequestSeq++',
-  'state.route !== "settings" || state.settingsTab !== "data"'
+  'state.route !== "settings" || state.settingsTab !== "data"',
+  'if (emR42Disclosure.decision === "granted")',
+  'emR42AppendTenantWithdrawControl(result)'
 ]) {
   assert.ok(disclosure.includes(fragment), "Missing disclosure safety contract: " + fragment);
 }
 
-assert.match(app, /const EM_R42_TENANT_REF_PATTERN = \/\^\[A-Za-z0-9\]\[A-Za-z0-9\._:-\]\{2,159\}\$\//);
-assert.match(app, /const EM_R42_SEMVER_PATTERN = \/\^\\d\+\\\.\\d\+\\\.\\d\+\$\//);
-assert.match(app, /const EM_R42_SHA256_PATTERN = \/\^\[a-f0-9\]\{64\}\$\//);
+assert.ok(app.includes('const EM_R42_TENANT_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$/;'));
+assert.ok(app.includes('const EM_R42_SEMVER_PATTERN = /^\\d+\\.\\d+\\.\\d+$/;'));
+assert.ok(app.includes('const EM_R42_SHA256_PATTERN = /^[a-f0-9]{64}$/;'));
 
 const settingsStart = app.indexOf("function paintSettingsData(host)");
 const settingsEnd = app.indexOf("function ", settingsStart + 20);
@@ -71,4 +74,4 @@ for (const key of translationKeys) {
   assert.ok(values.every(value => typeof value === "string" && value.trim()), key + " translations must be complete");
 }
 
-console.log("PASS R42 tenant disclosure UI: master switch remains off, exact institution notice/status, separate grant/withdraw, explicit collection consent gate, no local persistence/learner lookup/export, and 23 complete 14-language strings");
+console.log("PASS R42 tenant disclosure UI: master switch remains off, exact institution notice/status, separate grant/withdraw (including when notice is unavailable), explicit collection consent gate, no local persistence/learner lookup/export, and 23 complete 14-language strings");
