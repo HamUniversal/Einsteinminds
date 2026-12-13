@@ -191,6 +191,8 @@ export function prepareR42UniversalEvidenceEvent(input) {
   } else if (purposePolicy.status !== "approved"
     || purposePolicy.sourcePolicyRef !== disclosure?.policy_ref
     || purposePolicy.purposeId !== "institutional-learning-evidence-disclosure"
+    || purposePolicy.policyVersion !== disclosure?.policy_version
+    || purposePolicy.noticeSha256 !== disclosure?.notice_sha256
     || !SEMVER.test(purposePolicy.policyVersion || "")
     || !isOpaqueRef(purposePolicy.reviewRef)
     || !isDateTime(purposePolicy.approvedAt)
