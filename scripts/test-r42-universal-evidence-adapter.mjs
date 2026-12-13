@@ -181,6 +181,8 @@ const ready = prepareR42UniversalEvidenceEvent(completeInput());
 assert.equal(ready.status, "ready");
 assert.equal(ready.adapterVersion, "0.2.0");
 assert.equal(ready.event.schemaVersion, "1.1.0");
+assert.equal(ready.event.eventId, "55555555-5555-4555-8555-555555555555");
+assert.notEqual(ready.event.eventId, sourceEvent.id);
 assert.equal(validateLearningEvidenceEvent(ready.event).valid, true);
 assert.equal(ready.event.eventType, "observation");
 assert.equal(ready.event.purposeScope.decisionRef, "44444444-4444-4444-8444-444444444444");
@@ -197,6 +199,7 @@ assert.deepEqual(ready.event.competencyRefs, [{
 const serialized = JSON.stringify(ready.event);
 for (const forbidden of [
   sourceEvent.user_id,
+  sourceEvent.id,
   sourceEvent.thread_id,
   sourceEvent.attempt_key,
   sourceEvent.assessment_key,
