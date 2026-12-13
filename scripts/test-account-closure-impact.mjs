@@ -101,5 +101,12 @@ assert.equal(register.applicationPathFindings.rootConversationExport, "owner_onl
 assert.ok(register.applicationPathFindings.rootConversationExportScope.includes("not a complete workspace/account archive"));
 assert.equal(register.applicationPathFindings.rootConversationImport, "imports_as_new_conversation");
 assert.ok(doc.includes("not a full workspace/account export"));
+assert.equal(register.applicationPathFindings.rootConsolidatedAccountExport, "not_found_in_reviewed_root_spa_source");
+assert.ok(register.applicationPathFindings.rootFeatureScopedExports.some(x => x.feature === "Ask conversation" && x.format === "JSON"));
+assert.ok(register.applicationPathFindings.rootFeatureScopedExports.some(x => x.feature === "Notes" && x.format === "TXT, Markdown or HTML"));
+assert.ok(register.applicationPathFindings.rootFeatureScopedExports.some(x => x.feature === "Saved resources" && x.format === "CSV"));
+assert.ok(register.applicationPathFindings.rootFeatureScopedExports.some(x => x.feature === "Analytics" && x.format === "CSV"));
+assert.ok(register.applicationPathFindings.rootFeatureScopedExports.some(x => x.feature === "CV builder" && x.format === "JSON"));
+assert.ok(doc.includes("No consolidated account-wide export was located"));
 
 console.log("Account-closure impact contract passed: production/staging catalog scope, Auth cascades, reviewer blocker, consent-audit cascade, provider billing boundary, read-only inventory and incomplete external dispositions.");
