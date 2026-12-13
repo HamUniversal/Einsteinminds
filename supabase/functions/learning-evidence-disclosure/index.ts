@@ -322,15 +322,6 @@ Deno.serve(async (req: Request) => {
       }, 200, origin, requestId);
     }
 
-    if (typeof data.projectionEventId !== "string" || !UUID_PATTERN.test(data.projectionEventId)) {
-      console.error("Tenant-scoped projection ID gate failed", {
-        requestId,
-        checks: data.projectionChecks && typeof data.projectionChecks === "object"
-          ? data.projectionChecks
-          : null,
-      });
-    }
-
     const prepared = prepareR42UniversalEvidenceEvent({
       projectionEventId: data.projectionEventId,
       sourceEvent: data.sourceEvent,
