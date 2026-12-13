@@ -537,6 +537,7 @@ assert.equal(educatorRead.data.schema_version, "1.1.0");
 assert.equal(educatorRead.data.items.length, 1);
 assert.equal(educatorRead.data.items[0].tenantRef, tenantRef);
 assert.equal(educatorRead.data.items[0].learnerRef, learnerRef);
+assert.equal(educatorRead.data.items[0].eventId, prepared.data.event.eventId, "Repeated reads within one tenant must preserve the same canonical event ID.");
 const educatorCanonical = JSON.stringify(educatorRead.data.items[0]);
 assert.notEqual(educatorRead.data.items[0].eventId, eventId);
 for (const prohibited of [learner.id, eventId, threadId, "Equivalent fractions"]) {
