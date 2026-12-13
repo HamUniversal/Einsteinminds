@@ -213,8 +213,8 @@ jobs:
       - name: Validate isolated tenant authority RLS and RPC grants
         run: |
           set -euo pipefail
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \\
-            --no-psqlrc --set ON_ERROR_STOP=1 \\
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-tenant-authority-acl.sql
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
         run: |
@@ -254,8 +254,8 @@ jobs:
             cat /tmp/r42-edge-functions.log
             exit 1
           }
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \\
-            --no-psqlrc --set ON_ERROR_STOP=1 \\
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/verify-tenant-authority-audit.sql
         env:
           SUPABASE_LOCAL_URL: ${{ env.SUPABASE_LOCAL_URL }}
