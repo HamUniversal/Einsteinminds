@@ -11,6 +11,7 @@ on:
       - fix/ask-einstein-edge-apikey-header-20261210
       - fix/ask-einstein-root-gpu-provider-acceptance-20261210
       - main
+      - architecture/r42-tenant-authority-services-20261213
   workflow_dispatch:
 
 permissions:
