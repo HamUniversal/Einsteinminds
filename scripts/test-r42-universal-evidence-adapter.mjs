@@ -157,6 +157,7 @@ function completeInput(overrides = {}) {
     purposePolicyMapping: {
       status: "approved",
       sourcePolicyRef: "r42-institution-disclosure-v1",
+      tenantRef: "tenant-pseudonym-001",
       purposeId: "institutional-learning-evidence-disclosure",
       policyVersion: "1.0.0",
       noticeSha256: "d".repeat(64),
@@ -226,6 +227,11 @@ const missingDisclosure = completeInput();
 missingDisclosure.tenantDisclosure = null;
 assert.equal(prepareR42UniversalEvidenceEvent(missingDisclosure).status, "held");
 assert.ok(prepareR42UniversalEvidenceEvent(missingDisclosure).reasonCodes.includes("tenant_disclosure_decision_missing"));
+
+const purposePolicyForWrongTenant = completeInput();
+purposePolicyForWrongTenant.purposePolicyMapping.tenantRef = "tenant-another-school";
+assert.equal(prepareR42UniversalEvidenceEvent(purposePolicyForWrongTenant).status, "held");
+assert.ok(prepareR42UniversalEvidenceEvent(purposePolicyForWrongTenant).reasonCodes.includes("purpose_policy_mapping_unapproved_or_mismatched"));
 
 const changedPolicyVersion = completeInput();
 changedPolicyVersion.purposePolicyMapping.policyVersion = "2.0.0";
