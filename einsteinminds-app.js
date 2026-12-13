@@ -12972,8 +12972,13 @@ const SAMPLE_CSV = "name,url,description,categories,access,level\n" +
 function paintSettingsData(host) {
   const consentSlot = el("div"); consentSlot.id = "r42ConsentSettingsPanel";
   host.appendChild(consentSlot);
+  const disclosureSlot = el("div"); disclosureSlot.id = "r42DisclosureSettingsPanel";
+  host.appendChild(disclosureSlot);
   if (isSigned() && !emR42IsSupervised()) {
-    void emR42RefreshConsent(true).then(() => emR42RenderConsentSettings());
+    void emR42RefreshConsent(true).then(() => {
+      emR42RenderConsentSettings();
+      emR42RenderTenantDisclosureSettings();
+    });
   }
   const p = panel("set.import", canImport() ? "" : "err.unauthorised");
   const mode = importMode();
