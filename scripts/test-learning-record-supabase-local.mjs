@@ -443,7 +443,7 @@ async function agentTurn(threadId, prompt, history = [], tutorState = null) {
 
 async function readAgentSession(threadId, user = agentOwner) {
   const result = await jsonRequest(
-    "/rest/v1/learning_assessment_sessions?select=assessment_id,thread_id,subject_area,concept_key,concept,question_sha256,support_seen,status,request_lock_token&user_id=eq."
+    "/rest/v1/learning_assessment_sessions?select=assessment_id,consent_event_id,thread_id,subject_area,concept_key,concept,question_sha256,support_seen,status,request_lock_token&user_id=eq."
       + encodeURIComponent(user.id) + "&thread_id=eq." + encodeURIComponent(threadId),
     { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
   );
@@ -457,7 +457,7 @@ async function readAgentEvidence(assessmentId, user = agentOwner) {
     .update("r42-tutor-assessment|" + user.id + "|" + assessmentId)
     .digest("hex");
   const result = await jsonRequest(
-    "/rest/v1/learning_evidence_events?select=id,thread_id,outcome,independence,independence_basis,support_level,attempt_key&user_id=eq."
+    "/rest/v1/learning_evidence_events?select=id,consent_event_id,thread_id,outcome,independence,independence_basis,support_level,attempt_key&user_id=eq."
       + encodeURIComponent(user.id) + "&attempt_key=eq." + encodeURIComponent(attemptKey),
     { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
   );
@@ -492,6 +492,8 @@ assert.equal(independentEvidence[0].outcome, "correct");
 assert.equal(independentEvidence[0].independence, "independent");
 assert.equal(independentEvidence[0].independence_basis, "server_assessment_lifecycle");
 assert.equal(independentEvidence[0].support_level, "none");
+assert.equal(independentEvidence[0].consent_event_id, independentPending.consent_event_id,
+  "Persisted evidence must retain the exact immutable consent event captured by the assessment.");
 const independentCompleted = await readAgentSession(independentThread);
 assert.equal(independentCompleted.status, "completed");
 assert.equal(independentCompleted.request_lock_token, null);
@@ -582,6 +584,8 @@ assert.equal(supportedEvidence[0].outcome, "correct");
 assert.equal(supportedEvidence[0].independence, "supported");
 assert.equal(supportedEvidence[0].independence_basis, "unknown");
 assert.equal(supportedEvidence[0].support_level, "unknown");
+assert.equal(supportedEvidence[0].consent_event_id, supportedAfterHint.consent_event_id,
+  "A supported retry must keep the exact consent event associated with that assessment.");
 
 // A first tutor check requested as a hint is supported from the outset.
 const firstHintThread = "agent-first-hint-" + randomUUID();
