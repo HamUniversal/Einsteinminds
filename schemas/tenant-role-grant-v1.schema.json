@@ -148,7 +148,7 @@
             "verified_admin_invitation",
             "manual_review",
             "trusted_service_registration",
-            "null"
+            null
           ]
         },
         "verificationRef": {
