@@ -35,6 +35,8 @@ for (const environment of ["production", "staging"]) {
 }
 assert.equal(register.evidenceScope.production.applicationTables, 17);
 assert.equal(register.evidenceScope.staging.applicationTables, 19);
+assert.ok(register.evidenceScope.production.applicationSchemaScope.includes("public/private"));
+assert.ok(register.evidenceScope.staging.applicationSchemaScope.includes("public/private"));
 assert.equal(register.evidenceScope.production.r42EvidenceTablesPresent, false);
 assert.equal(register.evidenceScope.staging.r42EvidenceTablesPresent, true);
 assert.deepEqual(register.evidenceScope.production.storageBuckets, []);
@@ -58,6 +60,10 @@ assert.equal(dependency("staging", "paypal_subscriptions", "user_id")?.onDelete,
 assert.equal(dependency("staging", "learning_record_consent_events", "user_id")?.onDelete, "CASCADE");
 assert.equal(dependency("staging", "learning_record_consent_events", "actor_user_id")?.onDelete, "CASCADE");
 assert.equal(dependency("staging", "learning_record_eligibility_events", "reviewer_user_id")?.onDelete, "NO ACTION");
+assert.equal(dependency("production", "identities", "user_id")?.schema, "auth");
+assert.equal(dependency("staging", "mfa_factors", "user_id")?.onDelete, "CASCADE");
+assert.equal(dependency("production", "scim_users", "user_id")?.onDelete, "SET NULL");
+assert.equal(dependency("staging", "webauthn_credentials", "user_id")?.onDelete, "CASCADE");
 
 assert.ok(register.indirectDependencies.some(x =>
   x.parentObject === "private.learning_principal_refs" &&
@@ -87,6 +93,8 @@ assert.ok(doc.includes("does not call PayPal"));
 assert.ok(doc.includes("R42 consent audit is not retained"));
 assert.ok(doc.includes("Eligibility reviewer references can block Auth deletion"));
 assert.ok(doc.includes("No custom auth.users delete trigger"));
+assert.ok(doc.includes("Supabase-managed Auth dependencies"));
+
 assert.ok(doc.includes("actor_ref and subject_ref"));
 assert.ok(doc.includes("No account deletion implementation is authorized"));
 assert.equal(register.applicationPathFindings.rootConversationExport, "owner_only_selected_thread_json");
