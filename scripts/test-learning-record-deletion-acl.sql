@@ -19,7 +19,8 @@ begin
     raise exception 'delete_learning_record must be SECURITY DEFINER';
   end if;
 
-  if coalesce((select p.proconfig::text from pg_proc p where p.oid = v_function), '') not like '%search_path=""%' then
+  if not coalesce((select p.proconfig from pg_proc p where p.oid = v_function), '{}'::text[])
+       @> array['search_path=""']::text[] then
     raise exception 'delete_learning_record must set an empty search_path';
   end if;
 
