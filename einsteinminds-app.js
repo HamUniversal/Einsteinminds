@@ -1839,7 +1839,7 @@ let emR42SummaryAt = 0, emR42ReviewAt = 0, emR42MasteryToggleBound = false;
 let emR42DisclosureRequestSeq = 0;
 let emR42Disclosure = {
   tenantRef: "", notice: null, decision: "none",
-  loading: false, unavailable: false
+  loading: false, unavailable: false, noApprovedNotice: false
 };
 
 function emR42ResetLocalState() {
@@ -1853,7 +1853,7 @@ function emR42ResetLocalState() {
   const block = $("#askR42EvidenceBlock"); if (block) block.remove();
   const slot = $("#r42ConsentSettingsPanel"); if (slot) slot.replaceChildren();
   emR42DisclosureRequestSeq++;
-  emR42Disclosure = { tenantRef: "", notice: null, decision: "none", loading: false, unavailable: false };
+  emR42Disclosure = { tenantRef: "", notice: null, decision: "none", loading: false, unavailable: false, noApprovedNotice: false };
   const disclosureSlot = $("#r42DisclosureSettingsPanel");
   if (disclosureSlot) disclosureSlot.replaceChildren();
 }
@@ -1872,21 +1872,25 @@ async function emR42Invoke(functionName, body, idempotencyKey) {
   if (error) {
     let detail = error.message || "The optional learning-record service is unavailable.";
     let code = "";
+    let reasonCode = "";
     try {
       const context = error.context;
       if (context && typeof context.json === "function") {
         const payload = await context.json();
         if (payload && payload.error) detail = payload.error;
         if (payload && payload.code) code = payload.code;
+        if (payload && payload.reason_code) reasonCode = payload.reason_code;
       }
     } catch (_) {}
     const wrapped = new Error(detail);
     wrapped.code = code;
+    wrapped.reasonCode = reasonCode;
     throw wrapped;
   }
   if (!data || data.ok !== true) {
     const wrapped = new Error((data && data.error) || "The learning-record service returned an invalid response.");
     wrapped.code = data && data.code || "INVALID_RECORD_RESPONSE";
+    wrapped.reasonCode = data && data.reason_code || "";
     throw wrapped;
   }
   return data;
@@ -2176,10 +2180,13 @@ async function emR42LoadTenantDisclosure(rawTenantRef) {
       loading: false,
       unavailable: false
     };
-  } catch (_) {
+  } catch (error) {
     if (requestId !== emR42DisclosureRequestSeq || !isSigned()
       || !state.user || String(state.user.userId || "") !== userId) return;
-    emR42Disclosure = { tenantRef, notice: null, decision: "none", loading: false, unavailable: true };
+    emR42Disclosure = {
+      tenantRef, notice: null, decision: "none", loading: false, unavailable: true,
+      noApprovedNotice: Boolean(error && error.reasonCode === "no_approved_disclosure_notice")
+    };
   }
   emR42RenderTenantDisclosureSettings();
 }
@@ -2264,7 +2271,7 @@ function emR42RenderTenantDisclosureSettings() {
     const nextTenantRef = input.value.trim();
     if (nextTenantRef !== emR42Disclosure.tenantRef) {
       emR42DisclosureRequestSeq++;
-      emR42Disclosure = { tenantRef: nextTenantRef, notice: null, decision: "none", loading: false, unavailable: false };
+      emR42Disclosure = { tenantRef: nextTenantRef, notice: null, decision: "none", loading: false, unavailable: false, noApprovedNotice: false };
       const result = $("#r42DisclosureResult");
       if (result) result.replaceChildren();
     }
@@ -2277,8 +2284,9 @@ function emR42RenderTenantDisclosureSettings() {
   if (emR42Disclosure.loading) {
     result.textContent = t("r42.loading");
   } else if (emR42Disclosure.unavailable) {
-    result.textContent = EM_R42_TENANT_REF_PATTERN.test(String(emR42Disclosure.tenantRef || ""))
-      ? t("r42.loadError") : t("r42.invalidRef");
+    result.textContent = !EM_R42_TENANT_REF_PATTERN.test(String(emR42Disclosure.tenantRef || ""))
+      ? t("r42.invalidRef")
+      : emR42Disclosure.noApprovedNotice ? t("r42.noNotice") : t("r42.loadError");
   } else if (emR42Disclosure.notice) {
     const noticeTitle = el("div", "micro eyebrow");
     noticeTitle.textContent = t("r42.approvedNotice");
