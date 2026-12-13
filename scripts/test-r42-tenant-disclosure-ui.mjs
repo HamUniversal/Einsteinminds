@@ -15,7 +15,7 @@ for (const fragment of [
   'emR42Invoke("learning-evidence-disclosure", { action: "notice", tenant_ref: tenantRef })',
   'emR42Invoke("learning-evidence-disclosure", { action: "status", tenant_ref: tenantRef })',
   'Promise.allSettled([',
-  'noticeError.reasonCode === "no_approved_disclosure_notice"',
+  'String(noticeError.reasonCode || "").toUpperCase() === "NO_APPROVED_DISCLOSURE_NOTICE"',
   'action: "grant"',
   'policy_ref: current.notice.sourcePolicyRef',
   'policy_version: current.notice.policyVersion',
