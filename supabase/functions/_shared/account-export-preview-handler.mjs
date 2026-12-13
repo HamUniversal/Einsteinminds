@@ -79,13 +79,63 @@ function isLocalSupabase(url) {
 }
 
 function createPostgresSourceGateway(adminClient) {
+  let snapshotPromise = null;
+  let snapshotOwner = null;
+  let snapshotMetadata = null;
+
+  async function getSnapshot(ownerSubject) {
+    if (snapshotOwner !== null && snapshotOwner !== ownerSubject) {
+      throw new Error("snapshot_owner_mismatch");
+    }
+    if (!snapshotPromise) {
+      snapshotOwner = ownerSubject;
+      snapshotPromise = (async () => {
+        const { data, error } = await adminClient.rpc("account_export_snapshot_v1", {
+          p_user_id: ownerSubject,
+        });
+        if (error || !isRecord(data) || !isRecord(data.snapshot) || !isRecord(data.sources)) {
+          throw new Error("snapshot_query_failed");
+        }
+        if (data.snapshot.owner_subject !== ownerSubject
+          || data.snapshot.consistency !== "postgres_stable_function_statement_snapshot"
+          || typeof data.snapshot.captured_at !== "string"
+          || !Number.isFinite(Date.parse(data.snapshot.captured_at))) {
+          throw new Error("invalid_snapshot_receipt");
+        }
+        snapshotMetadata = {
+          ownerSubject,
+          capturedAt: data.snapshot.captured_at,
+          consistency: data.snapshot.consistency,
+        };
+        return data.sources;
+      })();
+    }
+    return snapshotPromise;
+  }
+
   return {
+    getSnapshotMetadata() {
+      return snapshotMetadata ? { ...snapshotMetadata } : null;
+    },
+
     async readPage(query) {
       const spec = getPostgresAccountExportReadSpec(query.sourceId, query.collection);
       if (query.pageSize !== 250) throw new Error("invalid_page_size");
-
       if (typeof query.ownerSubject !== "string" || !query.ownerSubject.trim()) {
         throw new Error("invalid_owner_subject");
+      }
+      if (spec.filterMode === "owner_eq" && query.ownerField !== spec.ownerField) {
+        throw new Error("owner_field_mismatch");
+      }
+      if (spec.filterMode === "submission_id_in") {
+        if (query.ownerField !== null) throw new Error("child_owner_field_must_be_null");
+        const ids = query.relatedSubmissionIds;
+        if (!Array.isArray(ids) || ids.length === 0
+          || ids.length > MAX_SUBMISSION_SCOPE
+          || new Set(ids).size !== ids.length
+          || ids.some(id => typeof id !== "string" || !id.trim())) {
+          throw new Error("submission_scope_invalid");
+        }
       }
 
       let offset = 0;
@@ -99,80 +149,28 @@ function createPostgresSourceGateway(adminClient) {
         throw new Error("invalid_cursor");
       }
 
-      if (spec.schema === "private") {
-        if (spec.sourceId !== "ask_usage"
-          || spec.collection !== "records"
-          || spec.table !== "ask_usage_daily"
-          || spec.accessMode !== "service_only_rpc"
-          || spec.rpcName !== "account_export_ask_usage_page_v1"
-          || query.ownerField !== spec.ownerField) {
-          throw new Error("unsupported_private_source");
-        }
-        const { data, error } = await adminClient.rpc(spec.rpcName, {
-          p_user_id: query.ownerSubject,
-          p_offset: offset,
-          p_limit: query.pageSize,
-        });
-        if (error || !Array.isArray(data)) throw new Error("source_query_failed");
-        const records = projectPostgresAccountExportRows({
-          sourceId: query.sourceId,
-          collection: query.collection,
-          rows: data,
-          ownerSubject: query.ownerSubject,
-        });
-        return {
-          records,
-          nextCursor: data.length === query.pageSize
-            ? String(offset + data.length)
-            : null,
-        };
-      }
+      const snapshot = await getSnapshot(query.ownerSubject);
+      const source = snapshot[query.sourceId];
+      if (!isRecord(source)) throw new Error("snapshot_source_missing");
+      const rows = query.sourceId === "resource_contribution_submission"
+        ? source[query.collection]
+        : source.records;
+      if (!Array.isArray(rows)) throw new Error("snapshot_collection_missing");
+      if (rows.length > 5000) throw new Error("snapshot_collection_limit_exceeded");
 
-      if (spec.schema !== "public") throw new Error("unsupported_source_schema");
-
-      let builder = adminClient
-        .from(spec.table)
-        .select(spec.selectColumns.join(","));
-
-      if (spec.filterMode === "owner_eq") {
-        if (query.ownerField !== spec.ownerField) throw new Error("owner_field_mismatch");
-        builder = builder.eq(spec.ownerColumn, query.ownerSubject);
-      } else if (spec.filterMode === "submission_id_in") {
-        if (query.ownerField !== null) throw new Error("child_owner_field_must_be_null");
-        const ids = query.relatedSubmissionIds;
-        if (!Array.isArray(ids) || ids.length === 0) {
-          throw new Error("submission_scope_required");
-        }
-        if (ids.length > MAX_SUBMISSION_SCOPE
-          || new Set(ids).size !== ids.length
-          || ids.some(id => typeof id !== "string" || !id.trim())) {
-          throw new Error("submission_scope_invalid");
-        }
-        builder = builder.in(spec.relatedSubmissionColumn, ids);
-      } else {
-        throw new Error("unsupported_source_filter");
-      }
-
-      for (const column of spec.orderBy) {
-        builder = builder.order(column, { ascending: true });
-      }
-      builder = builder.range(offset, offset + query.pageSize - 1);
-
-      const { data, error } = await builder;
-      if (error || !Array.isArray(data)) throw new Error("source_query_failed");
-
+      const pageRows = rows.slice(offset, offset + query.pageSize);
       const records = projectPostgresAccountExportRows({
         sourceId: query.sourceId,
         collection: query.collection,
-        rows: data,
+        rows: pageRows,
         ownerSubject: query.ownerSubject,
         relatedSubmissionIds: query.relatedSubmissionIds,
       });
 
       return {
         records,
-        nextCursor: data.length === query.pageSize
-          ? String(offset + data.length)
+        nextCursor: offset + pageRows.length < rows.length
+          ? String(offset + pageRows.length)
           : null,
       };
     },
@@ -264,36 +262,43 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
       // owner or parent-submission filters.
       const adminClient = createAdminClient(url, serviceRoleKey);
       const generatedAt = now().toISOString();
+      const sourceGateway = createPostgresSourceGateway(adminClient);
       const result = await buildAccountExportFromGateways({
         authGateway: {
           async getVerifiedUser() {
             return verifiedUser;
           },
         },
-        sourceGateway: createPostgresSourceGateway(adminClient),
+        sourceGateway,
         request: {
           exportRequestId: randomUUID(),
           generatedAt,
         },
       });
 
-      // Independent PostgREST/RPC page calls do not share one database snapshot.
-      // Never issue a complete archive receipt until snapshot consistency and
-      // current-device reconciliation are implemented and verified.
-      const snapshotConsistency = "not_established_independent_database_reads";
-      const snapshotDisclosure = "Snapshot consistency is not established: sources are read in independent database requests. This preview is therefore always incomplete.";
+      const snapshotMetadata = sourceGateway.getSnapshotMetadata();
+      if (!snapshotMetadata || snapshotMetadata.ownerSubject !== verifiedUser.id) {
+        throw new Error("database_snapshot_receipt_missing");
+      }
+
+      // Server sources now share one PostgreSQL STABLE-function statement
+      // snapshot. Browser-local and unsaved in-memory state is still not handed
+      // off, so this preview must never issue a complete archive receipt.
+      const deviceDisclosure = "Current-device state and unsaved in-memory changes are not supplied or reconciled. The server snapshot alone is not a complete account archive.";
       result.archive.manifest.status = "incomplete";
       result.archive.manifest.disclosures = [
-        ...new Set([...(result.archive.manifest.disclosures || []), snapshotDisclosure]),
+        ...new Set([...(result.archive.manifest.disclosures || []), deviceDisclosure]),
       ];
-      result.executionReceipt.snapshotConsistency = snapshotConsistency;
+      result.executionReceipt.snapshotConsistency = snapshotMetadata.consistency;
+      result.executionReceipt.snapshotCapturedAt = snapshotMetadata.capturedAt;
+      result.executionReceipt.deviceSnapshotHandoff = "not_supplied";
 
       return reply({
         preview: true,
         deployable: false,
         archive: result.archive,
         executionReceipt: result.executionReceipt,
-        notice: "Preview only. The archive is always marked incomplete because independent reads do not establish one point-in-time snapshot. Parent-managed current-device state is not supplied. No data was written or deleted.",
+        notice: "Preview only. Server-side sources share one database statement snapshot, but current-device and unsaved in-memory state are not supplied. The archive remains incomplete. No data was written or deleted.",
       }, 200, origin);
     } catch {
       return reply({ error: "The preview could not be generated." }, 500, origin);
