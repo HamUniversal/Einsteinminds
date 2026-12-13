@@ -27,8 +27,7 @@ insert into public.learning_record_consent_events (
     'r42-learning-record-v1',repeat('c',64),'r42-eligibility-v1',
     '33333333-3333-4333-8333-333333333333',
     'dddddddd-dddd-4ddd-8ddd-dddddddddddd',1
-  ),
-;
+  );
 
 -- Evidence must point to the exact consent grant belonging to the same user.
 insert into public.learning_evidence_events (
