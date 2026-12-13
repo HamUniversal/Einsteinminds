@@ -17,6 +17,7 @@
 
   const OPAQUE_REF = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$/;
   const PAGE_LIMIT = 25;
+  let requestSequence = 0;
 
   function educatorUser() {
     return typeof state !== "undefined" && state && state.user
@@ -27,7 +28,10 @@
   function syncVisibility() {
     const visible = Boolean(educatorUser());
     panel.hidden = !visible;
-    if (!visible) {
+    if (!visible || state.route !== "assessment") {
+      // Invalidate in-flight responses and clear learner-specific data whenever
+      // the account changes or the educator leaves the Assessments page.
+      requestSequence++;
       form.reset();
       results.replaceChildren();
       status.textContent = "";
@@ -150,6 +154,7 @@
     }
 
     results.replaceChildren();
+    const activeRequest = ++requestSequence;
     setStatus(t("edu.checking"), "neutral");
     submit.disabled = true;
     submit.textContent = t("edu.loading");
@@ -167,6 +172,7 @@
       if (!data || data.ok !== true || data.schema_version !== "1.1.0" || !Array.isArray(data.items)) {
         throw new Error("The evidence response could not be verified.");
       }
+      if (activeRequest !== requestSequence || !educatorUser() || state.route !== "assessment") return;
 
       const displayed = data.items.reduce((count, item) =>
         renderRecord(item, tenantRef, learnerRef) ? count + 1 : count, 0);
@@ -176,11 +182,15 @@
         setStatus(t(displayed === 1 ? "edu.oneRecord" : "edu.manyRecords", { count: displayed }), "success");
       }
     } catch (_error) {
-      results.replaceChildren();
-      setStatus(t("edu.accessError"), "error");
+      if (activeRequest === requestSequence && educatorUser() && state.route === "assessment") {
+        results.replaceChildren();
+        setStatus(t("edu.accessError"), "error");
+      }
     } finally {
-      submit.disabled = false;
-      submit.textContent = t("edu.view");
+      if (activeRequest === requestSequence && educatorUser() && state.route === "assessment") {
+        submit.disabled = false;
+        submit.textContent = t("edu.view");
+      }
     }
   });
 })();
