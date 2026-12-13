@@ -180,7 +180,7 @@ const retentionDoc=readText("docs/LEARNING_DATA_FLOW_RETENTION_REGISTER_V1.md");
 const mappingDoc=readText("docs/R42_TO_UNIVERSAL_EVIDENCE_MAPPING_V1.md");
 assert.ok(tenancyDoc.includes("Parent/child tenant links") && tenancyDoc.includes("never automatically inherits"));
 assert.ok(tenancyDoc.includes("A relationship record contains **no capability list and no consent flag**"));
-assert.ok(tenancyDoc.includes("Parent-managed child records stay disabled"));
+assert.ok(tenancyDoc.includes("parent-managed child records stay disabled"));
 assert.ok(retentionDoc.includes("No retention duration has been invented in v1."));
 assert.ok(retentionDoc.includes("EM_R42_LEARNING_RECORDS_ENABLED = false"));
 assert.ok(mappingDoc.includes("Historical-link blocker"));
