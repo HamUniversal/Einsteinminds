@@ -27,6 +27,10 @@ function allowedOrigin(origin: string | null): boolean {
     return false;
   }
 }
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
 function response(
   data: Record<string, unknown>,
   status: number,
@@ -185,6 +189,27 @@ Deno.serve(async (req: Request) => {
         if (!OPAQUE_PATTERN.test(policyRef) || !SEMVER_PATTERN.test(policyVersion)
           || !SHA256_PATTERN.test(noticeSha256)) {
           return fail("The disclosure policy reference is invalid.", "INVALID_DISCLOSURE_POLICY", 400, origin, requestId);
+        }
+        const { data: approvedNoticeData, error: approvedNoticeError } = await serviceDb.rpc(
+          "get_learning_evidence_disclosure_notice_v1",
+          { p_tenant_ref: tenantRef },
+        );
+        if (approvedNoticeError) {
+          return fail("The approved disclosure notice could not be verified.", "DISCLOSURE_NOTICE_FAILED", 503, origin, requestId);
+        }
+        const approvedNotice = approvedNoticeData && typeof approvedNoticeData === "object"
+          ? approvedNoticeData as Record<string, unknown>
+          : {};
+        const approvedNoticeText = safeText(approvedNotice.noticeText, 20000);
+        const calculatedNoticeHash = approvedNoticeText
+          ? await sha256Hex(approvedNoticeText)
+          : "";
+        if (approvedNotice.ok !== true
+          || approvedNotice.sourcePolicyRef !== policyRef
+          || approvedNotice.policyVersion !== policyVersion
+          || approvedNotice.noticeSha256 !== noticeSha256
+          || calculatedNoticeHash !== noticeSha256) {
+          return fail("The grant must match the exact current approved notice shown to the learner.", "DISCLOSURE_NOTICE_MISMATCH", 409, origin, requestId);
         }
         const consentState = await getLatestLearningRecordConsent(serviceDb, freshUser);
         if (!consentState.enabled) {
