@@ -159,6 +159,49 @@ assert.equal(
   "Unknown device-only learner content is retained for review rather than silently dropped."
 );
 
+// Mixed-scope workspace sections are omitted, while owned learning data and
+// harmless settings remain. The manifest stays incomplete until all other
+// nested workspace structures are version-validated.
+const mixedScopeFixture = structuredClone(fixture);
+const mixedCloud = mixedScopeFixture.records.workspaces.find(
+  row => row.userId === fixture.authenticatedContext.subject
+).state;
+Object.assign(mixedCloud, {
+  accounts: { linked: { email: "other-person@example.invalid" } },
+  audit: [{ at: 1, by: "External Reviewer", text: "reviewed another user's record" }],
+  bookings: [{ person: "Tutor Example", date: "2026-12-14", note: "private appointment note" }],
+  chat: [{ role: "user", text: "legacy duplicate" }],
+  chats: { "dm:Other Person": [{ from: "Other Person", text: "private message" }] },
+  connections: { "Other Person": { status: "connected", at: 1 } },
+  notifications: [{ from: "Other Person", message: "private alert" }],
+  queue: [{ contributor: "Other Person", email: "other-person@example.invalid", rows: [{ email: "other-person@example.invalid" }] }],
+  referral: { code: "OWN-CODE", ledger: [{ email: "referred-person@example.invalid" }], pending: ["referred-person@example.invalid"] },
+  space: { autoTr: true, groups: { "group-1": { members: ["Other Person"] } } },
+  user: { email: "owner@example.invalid", userId: "synthetic-user-a", isAdmin: true, displayName: "Synthetic learner" },
+  askThreads: [{ id: "thread-owned", messages: [{ role: "user", text: "my learning question" }] }],
+});
+const mixedScopeArchive = await buildAccountExportArchive(makeInput({ sourceFixture: mixedScopeFixture }));
+assert.equal(mixedScopeArchive.manifest.status, "incomplete");
+const mixedCloudOut = mixedScopeArchive.payload.workspace.cloud.state;
+for (const key of ["accounts", "audit", "bookings", "chat", "chats", "connections", "notifications", "queue"]) {
+  assert.equal(mixedCloudOut[key], undefined, "Mixed-scope section must be omitted: " + key);
+}
+assert.equal(mixedCloudOut.space.groups, undefined);
+assert.equal(mixedCloudOut.space.autoTr, true, "Non-personal space preference should be retained.");
+assert.equal(mixedCloudOut.referral.ledger, undefined);
+assert.equal(mixedCloudOut.referral.pending, undefined);
+assert.equal(mixedCloudOut.referral.code, "OWN-CODE", "The account owner's referral code may be retained.");
+assert.equal(mixedCloudOut.user.email, undefined);
+assert.equal(mixedCloudOut.user.userId, undefined);
+assert.equal(mixedCloudOut.user.isAdmin, undefined);
+assert.equal(mixedCloudOut.user.displayName, "Synthetic learner");
+assert.equal(mixedCloudOut.askThreads[0].messages[0].text, "my learning question");
+assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("queue"));
+assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("audit"));
+assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("space.groups"));
+assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("referral.ledger"));
+assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("user.email"));
+
 const tampered = structuredClone(archive);
 tampered.payload.profile.displayName = "Changed after manifest";
 assert.equal(await verifyAccountExportArchive(tampered), false, "Payload changes must invalidate checksums.");
