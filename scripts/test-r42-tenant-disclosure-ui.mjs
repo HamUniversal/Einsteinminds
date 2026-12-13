@@ -60,7 +60,7 @@ const translationKeys = [
   "r42.institutionRef", "r42.institutionPlaceholder", "r42.checkNotice",
   "r42.loading", "r42.approvedNotice", "r42.policyVersion",
   "r42.shareWithInstitution", "r42.withdrawInstitutionShare",
-  "r42.sharedStatus", "r42.withdrawnStatus", "r42.notSharedStatus",
+  "r42.sharedStatus", "r42.collectionOff", "r42.withdrawnStatus", "r42.notSharedStatus",
   "r42.collectionRequired", "r42.readAgree", "r42.noNotice",
   "r42.invalidRef", "r42.loadError", "r42.shareSuccess",
   "r42.withdrawSuccess", "r42.actionError", "r42.confirmWithdraw"
