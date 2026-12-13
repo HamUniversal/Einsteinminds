@@ -9,11 +9,15 @@
 
 This register records what the current production and isolated R42 staging database catalogs say would happen to rows when a Supabase Auth user is deleted. It is deliberately separate from the narrow R42 delete_learning_record operation.
 
-The inventory is a point-in-time catalog observation, not proof that all copies of a person's data are deleted. It does not inspect personal content. Production had 17 application tables, all 17 with RLS enabled; staging had 19 application tables, all 19 with RLS enabled. Neither project had a custom trigger on auth.users in the catalog snapshot. Production had no Supabase Storage buckets; staging had one private r42-staging-callback bucket configured with a 1-byte upload limit and zero objects at the inspection snapshot. That point-in-time count does not establish future or external object disposition.
+The inventory is a point-in-time catalog observation, not proof that all copies of a person's data are deleted. It does not inspect personal content. The 17/19 application-table counts cover only the application public/private schemas; Supabase-managed Auth tables are tracked separately in the machine-readable dependency map. Production had 17 application tables, all 17 with RLS enabled; staging had 19 application tables, all 19 with RLS enabled. Neither project had a custom trigger on auth.users in the catalog snapshot. Production had no Supabase Storage buckets; staging had one private r42-staging-callback bucket configured with a 1-byte upload limit and zero objects at the inspection snapshot. That point-in-time count does not establish future or external object disposition.
 
 Production did not contain the R42 learning-evidence, consent or assessment-session tables at this observation. Those objects exist only in isolated staging.
 
-## 2. Critical findings
+## 2. Supabase-managed Auth dependencies
+
+The catalog separately shows account deletion cascading to Supabase Auth identities, MFA factors/recovery-code sets, OAuth authorizations/consents, one-time tokens, sessions and WebAuthn challenges/credentials in both environments. The SCIM user reference is set to null rather than deleting the SCIM row. These are managed identity records, not part of the public/private application-table counts.
+
+## 3. Critical findings
 
 ### Workspace deletion is a database cascade, not a complete erasure workflow
 
@@ -35,19 +39,19 @@ In staging, public.learning_record_eligibility_events.reviewer_user_id reference
 
 In staging, deleting an Auth user cascades to its private learning_principal_refs mapping. That mapping is referenced by tenant role grants and learner relationships, which then cascade. Operator membership also cascades. The tenant_authority_events table stores actor_ref and subject_ref as opaque strings without a direct auth.users foreign key. Their principal mapping and post-account-closure audit attribution require separate review; no retention conclusion is inferred from the current foreign keys.
 
-## 3. Account-owned production dependencies
+## 4. Account-owned production dependencies
 
 The production catalog shows Auth-linked cascades for daily Ask usage, the workspace, profile, institutional access requests, PayPal subscription references, entitlements, provider submissions and resource-contribution submissions. Some reviewer/actor columns use SET NULL, preserving the parent submission/audit row while removing direct actor attribution.
 
 The machine-readable register records each observed table, column and delete action. This is a catalog map, not an approval to run those cascades.
 
-## 4. Current account deletion path
+## 5. Current account deletion path
 
 The classic workspace has a disabled Delete My Account affordance; its handler reports that Auth deletion is not configured. Repository code search did not locate an application Auth-admin deletion handler. The current root SPA's end-to-end account-deletion path has not been certified by this inventory. Manual dashboard administration is outside this source search. The root Ask interface does provide owner-only export of one selected conversation as JSON (sanitized messages, tutor state, title and timestamps), and imports it as a new conversation. This is not a full workspace/account export.
 
 No custom auth.users delete trigger was found in either database. Therefore, no platform-owned trigger currently coordinates billing, tenant roles, learner data, exports, downstream providers or backup expiry as part of Auth deletion.
 
-## 5. Required closure sequence
+## 6. Required closure sequence
 
 Before a future account deletion can be considered complete, the system must:
 
@@ -60,7 +64,7 @@ Before a future account deletion can be considered complete, the system must:
 7. Record backup expiry and inaccessible retained copies without promising immediate physical deletion from backups.
 8. Return a scoped completion receipt identifying completed, pending and retained categories.
 
-## 6. Hard release gates
+## 7. Hard release gates
 
 - Resolve the staging eligibility-reviewer NO ACTION reference with a tested, approved disposition.
 - Decide whether consent and eligibility audit must survive full account closure; the current staging foreign keys cascade them.
