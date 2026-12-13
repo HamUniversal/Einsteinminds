@@ -156,11 +156,11 @@ Deno.serve(async (req: Request) => {
       if (notice.ok !== true) {
         return response({ ok: false, notice: null, reason_code: notice.reason_code || "NO_APPROVED_DISCLOSURE_NOTICE" }, 404, origin, requestId);
       }
-      const noticeText = safeText(notice.noticeText, 20000);
+      const noticeText = typeof notice.noticeText === "string" ? notice.noticeText : "";
       const noticeHash = safeText(notice.noticeSha256, 64).toLowerCase();
       if (!OPAQUE_PATTERN.test(safeText(notice.sourcePolicyRef))
         || !SEMVER_PATTERN.test(safeText(notice.policyVersion, 24))
-        || !noticeText || !SHA256_PATTERN.test(noticeHash)
+        || noticeText.length < 1 || noticeText.length > 20000 || !SHA256_PATTERN.test(noticeHash)
         || await sha256Hex(noticeText) !== noticeHash) {
         console.error("Approved disclosure notice failed integrity verification", { requestId });
         return fail("The approved disclosure notice failed its integrity check.", "DISCLOSURE_NOTICE_INTEGRITY_FAILED", 503, origin, requestId);
@@ -217,8 +217,10 @@ Deno.serve(async (req: Request) => {
         const approvedNotice = approvedNoticeData && typeof approvedNoticeData === "object"
           ? approvedNoticeData as Record<string, unknown>
           : {};
-        const approvedNoticeText = safeText(approvedNotice.noticeText, 20000);
-        const calculatedNoticeHash = approvedNoticeText
+        const approvedNoticeText = typeof approvedNotice.noticeText === "string"
+          ? approvedNotice.noticeText
+          : "";
+        const calculatedNoticeHash = approvedNoticeText.length >= 1 && approvedNoticeText.length <= 20000
           ? await sha256Hex(approvedNoticeText)
           : "";
         if (approvedNotice.ok !== true
@@ -304,9 +306,12 @@ Deno.serve(async (req: Request) => {
     const resolvedDisclosure = data.tenantDisclosure && typeof data.tenantDisclosure === "object"
       ? data.tenantDisclosure as Record<string, unknown>
       : {};
-    const resolvedNoticeText = safeText(resolvedPolicy.noticeText, 20000);
+    const resolvedNoticeText = typeof resolvedPolicy.noticeText === "string"
+      ? resolvedPolicy.noticeText
+      : "";
     const resolvedNoticeHash = safeText(resolvedPolicy.noticeSha256, 64).toLowerCase();
-    if (!resolvedNoticeText || !SHA256_PATTERN.test(resolvedNoticeHash)
+    if (resolvedNoticeText.length < 1 || resolvedNoticeText.length > 20000
+      || !SHA256_PATTERN.test(resolvedNoticeHash)
       || resolvedNoticeHash !== safeText(resolvedDisclosure.notice_sha256, 64).toLowerCase()
       || await sha256Hex(resolvedNoticeText) !== resolvedNoticeHash) {
       return response({
