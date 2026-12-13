@@ -87,14 +87,40 @@ function createFakeAdminClient() {
     },
     rpc(name, args) {
       calls.push({ type: "rpc", name, args });
-      if (name !== "account_export_ask_usage_page_v1") {
+      if (name !== "account_export_snapshot_v1") {
         return Promise.resolve({ data: null, error: { message: "unexpected_rpc" } });
       }
-      const rows = [...tables.ask_usage_daily]
-        .filter(row => row.user_id === args.p_user_id)
-        .sort((a, b) => a.usage_date.localeCompare(b.usage_date));
+      const ownerRows = (table, field) => (tables[table] || [])
+        .filter(row => row[field] === args.p_user_id);
+      const submissions = ownerRows("resource_contribution_submissions", "contributor_id");
+      const submissionIds = new Set(submissions.map(row => row.id));
       return Promise.resolve({
-        data: rows.slice(args.p_offset, args.p_offset + args.p_limit),
+        data: {
+          snapshot: {
+            owner_subject: args.p_user_id,
+            captured_at: "2026-12-14T12:00:00.000Z",
+            consistency: "postgres_stable_function_statement_snapshot",
+          },
+          sources: {
+            profile: { records: ownerRows("profiles", "id") },
+            cloud_workspace: { records: ownerRows("user_workspaces", "user_id") },
+            ask_usage: {
+              records: ownerRows("ask_usage_daily", "user_id")
+                .sort((a, b) => a.usage_date.localeCompare(b.usage_date)),
+            },
+            entitlements: { records: ownerRows("user_entitlements", "user_id") },
+            paypal_subscription_metadata: { records: ownerRows("paypal_subscriptions", "user_id") },
+            institutional_access_request: { records: ownerRows("institutional_access_requests", "user_id") },
+            provider_directory_submission: { records: ownerRows("provider_directory_submissions", "owner_id") },
+            resource_contribution_submission: {
+              submissions,
+              items: (tables.resource_contribution_items || [])
+                .filter(row => submissionIds.has(row.submission_id)),
+              audit: (tables.resource_contribution_audit || [])
+                .filter(row => submissionIds.has(row.submission_id)),
+            },
+          },
+        },
         error: null,
       });
     },
@@ -197,29 +223,15 @@ assert.deepEqual(result.archive.payload.askUsage.map(row => row.id), [
   owner + ":2026-12-12", owner + ":2026-12-13",
 ]);
 assert.equal(result.archive.payload.askUsage.some(row => row.userId === foreign), false);
-const askUsageRpc = calls.find(call => call.type === "rpc" && call.name === "account_export_ask_usage_page_v1");
-assert.deepEqual(askUsageRpc.args, { p_user_id: owner, p_offset: 0, p_limit: 250 });
-assert.equal(calls.some(call => call.type === "from" && call.table === "ask_usage_daily"), false);
+const snapshotCallsAfterFirstExport = calls.filter(call => call.type === "rpc" && call.name === "account_export_snapshot_v1");
+assert.equal(snapshotCallsAfterFirstExport.length, 1, "Every source and page must reuse one database snapshot RPC.");
+assert.deepEqual(snapshotCallsAfterFirstExport[0].args, { p_user_id: owner });
+assert.equal(calls.some(call => call.type === "from"), false, "The preview must not issue separate PostgREST table reads.");
 assert.equal(result.archive.manifest.status, "incomplete");
-assert.equal(result.executionReceipt.snapshotConsistency, "not_established_independent_database_reads");
-assert.ok(result.archive.manifest.disclosures.some(value => value.includes("Snapshot consistency is not established")));
-
-for (const table of ["profiles", "user_workspaces", "user_entitlements", "paypal_subscriptions", "institutional_access_requests", "provider_directory_submissions", "resource_contribution_submissions"]) {
-  assert.ok(calls.some(call => call.type === "query"
-    && call.table === table
-    && call.filters.some(filter => filter.type === "eq" && filter.value === owner)),
-  "Every direct-owner source must include the verified Auth owner filter: " + table);
-}
-for (const table of ["resource_contribution_items", "resource_contribution_audit"]) {
-  const query = calls.find(call => call.type === "query" && call.table === table);
-  assert.ok(query, "Owned contribution child table should be queried: " + table);
-  assert.ok(query.filters.some(filter => filter.type === "in"
-    && filter.column === "submission_id"
-    && filter.values.length === 1
-    && filter.values[0] === "submission-a"),
-  "Contribution child query must use only the authenticated owner's submission IDs: " + table);
-}
-assert.equal(calls.some(call => call.type === "query" && call.filters.some(filter => filter.value === foreign)), false);
+assert.equal(result.executionReceipt.snapshotConsistency, "postgres_stable_function_statement_snapshot");
+assert.equal(result.executionReceipt.snapshotCapturedAt, "2026-12-14T12:00:00.000Z");
+assert.equal(result.executionReceipt.deviceSnapshotHandoff, "not_supplied");
+assert.ok(result.archive.manifest.disclosures.some(value => value.includes("Current-device state and unsaved in-memory changes are not supplied")));
 
 const outputText = JSON.stringify(result.archive.payload);
 for (const sentinel of ["FOREIGN_PRIVATE_NOTE", "FOREIGN_PRIVATE_BIO", "FOREIGN_PRIVATE_REQUEST", "FOREIGN_PRIVATE_RESOURCE", "REVIEWER_PRIVATE_NOTE", "synthetic-reviewer", "synthetic-admin"]) {
@@ -236,4 +248,4 @@ const unknownAccount = await makeHandler({ accountType: "unknown" })(request());
 assert.equal(unknownAccount.status, 422);
 assert.equal(adminClientCreations, 2, "Unknown account types must be rejected before a privileged database client is created.");
 
-console.log("Account-export preview handler passed: default-off and staging-only gates, server-side Auth verification, request identity rejection, exact physical owner filters, parent-scoped child tables, third-party exclusion, private-schema fail-closed behavior and parent-managed device completeness.");
+console.log("Account-export preview handler passed: default-off and staging-only gates, server-side Auth verification, request identity rejection, one cached owner-bound snapshot for all sources and pages, owner/parent-scoped data, third-party exclusion and an incomplete receipt until current-device handoff.");
