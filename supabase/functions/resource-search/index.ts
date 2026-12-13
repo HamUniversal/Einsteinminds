@@ -151,8 +151,8 @@ Deno.serve(async (req:Request)=>{
 
   if(resourceIds||resourceUrls){
    const jobs=[];
-   if(resourceIds?.length){const base=await baseQuery();if(base)jobs.push(base.query.in("id",resourceIds).limit(500));}
-   if(resourceUrls?.length){const base=await baseQuery();if(base)jobs.push(base.query.in("canonical_url",resourceUrls).limit(500));}
+   if(resourceIds?.length){const base=await baseQuery();if(!base)return reply({error:"Invalid catalogue search request"},400,origin);jobs.push(base.query.in("id",resourceIds).limit(500));}
+   if(resourceUrls?.length){const base=await baseQuery();if(!base)return reply({error:"Invalid catalogue search request"},400,origin);jobs.push(base.query.in("canonical_url",resourceUrls).limit(500));}
    const results=await Promise.all(jobs);
    if(results.some(result=>result.error)){console.error("saved-resource query error",results.find(result=>result.error)?.error?.message);return reply({error:"Saved resource search failed"},503,origin);}
    const unique=new Map();
@@ -222,7 +222,7 @@ Deno.serve(async (req:Request)=>{
   const searchText=keywordQuery(q);
   if(q&&!searchText)return reply({items:[],total:0,page,page_size:pageSize,match_type:"none"},200,origin);
   const baseSearch=await baseQuery(searchText);
-  if(!baseSearch)return reply({items:[],total:0,page,page_size:pageSize,match_type:"none"},200,origin);
+  if(!baseSearch)return reply({error:"Invalid catalogue search request"},400,origin);
   let query=baseSearch.query;
   if(requestedId)query=query.eq("id",requestedId);
   if(sort==="name_desc")query=query.order("name",{ascending:false});
@@ -236,7 +236,8 @@ Deno.serve(async (req:Request)=>{
     const fallback=subjectFallback(q);
     if(fallback){
       const relatedBase=await baseQuery("",fallback.slug);
-      const relatedQuery=relatedBase?.query;
+      if(!relatedBase)return reply({error:"Invalid catalogue search request"},400,origin);
+      const relatedQuery=relatedBase.query;
       if(relatedQuery){
         const {data:related,error:relatedError}=await relatedQuery.order("name",{ascending:true}).limit(48);
         if(relatedError){console.error("resource-search related-category query error",relatedError.message);return reply({error:"Related catalogue search failed"},503,origin);}
