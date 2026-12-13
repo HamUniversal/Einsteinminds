@@ -21,6 +21,27 @@ for (const required of schema.required) {
   assert.ok(Object.hasOwn(contract, required), "Lifecycle decision contract is missing " + required);
 }
 assert.equal(contract.policyDecisions.length, 9);
+assert.ok(contract.operationalEvidence, "Operational evidence snapshot is required.");
+assert.equal(contract.operationalEvidence.organizationPlan, "free");
+assert.equal(contract.operationalEvidence.productionProject.status, "ACTIVE_HEALTHY");
+assert.equal(contract.operationalEvidence.logs.individualLogValuesRead, false);
+assert.equal(contract.operationalEvidence.logs.totalEvents, 1995);
+assert.equal(contract.operationalEvidence.logs.sourceCounts.length, 11);
+assert.equal(contract.operationalEvidence.logs.sourceCounts.reduce((sum, item) => sum + item.eventCount, 0), 1995);
+assert.ok(contract.operationalEvidence.logs.observedAttributeNameGroups.gatewayAndFunctionRequests.includes("request.search"));
+assert.ok(contract.operationalEvidence.logs.observedAttributeNameGroups.gatewayAndFunctionRequests.includes("request.sb.jwt.authorization.payload.subject"));
+assert.equal(contract.operationalEvidence.logs.nominalDocumentedFreePlanRetentionDays, 1);
+assert.equal(contract.operationalEvidence.logs.degradedQueryBudgetState, "not_checked");
+assert.equal(contract.operationalEvidence.backup.documentedFreePlanAutomatedDailyBackups, false);
+assert.equal(contract.operationalEvidence.backup.latestSuccessfulRunVerified, false);
+assert.ok(contract.operationalEvidence.backup.excludes.includes("Supabase-managed auth schema"));
+assert.ok(contract.operationalEvidence.backup.excludes.includes("Storage object bytes"));
+assert.equal(contract.operationalEvidence.backup.offDeviceCopyVerified, false);
+assert.equal(contract.operationalEvidence.backup.restoreTombstoneReplayVerified, false);
+const logDecision = contract.policyDecisions.find(x => x.id === "logs_and_telemetry");
+const backupDecision = contract.policyDecisions.find(x => x.id === "backups_and_restore");
+assert.ok(logDecision.evidence.includes("1,995 events across 11 sources"));
+assert.ok(backupDecision.evidence.includes("Free projects"));
 assert.equal(new Set(contract.policyDecisions.map(x => x.id)).size, contract.policyDecisions.length);
 
 for (const decision of contract.policyDecisions) {
@@ -76,5 +97,11 @@ assert.match(doc, /restore.*tombstone/i);
 assert.match(doc, /closed_with_receipt/);
 assert.match(doc, /Account deletion remains unavailable/);
 assert.match(doc, /authorization to delete accounts/i);
+assert.match(doc, /1,995 records across these 11 sources/);
+assert.match(doc, /request\.search/);
+assert.match(doc, /no individual values were read/i);
+assert.match(doc, /Free projects do not receive downloadable automatic database backups/i);
+assert.match(doc, /scripts\/backup-supabase-free-tier\.sh/);
+assert.match(doc, /Supabase-managed Auth and Storage schemas/);
 
 console.log("Account-closure lifecycle contract passed: nine approval-gated decisions, no invented retention durations, tested state/receipt contract, idempotency, provider/billing boundaries, restore suppression and explicit no-production-action boundary.");
