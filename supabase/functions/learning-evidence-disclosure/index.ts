@@ -148,7 +148,16 @@ Deno.serve(async (req: Request) => {
       if (notice.ok !== true) {
         return response({ ok: false, notice: null, reason_code: notice.reason_code || "NO_APPROVED_DISCLOSURE_NOTICE" }, 404, origin, requestId);
       }
-      return response({ ok: true, notice }, 200, origin, requestId);
+      const noticeText = safeText(notice.noticeText, 20000);
+      const noticeHash = safeText(notice.noticeSha256, 64).toLowerCase();
+      if (!OPAQUE_PATTERN.test(safeText(notice.sourcePolicyRef))
+        || !SEMVER_PATTERN.test(safeText(notice.policyVersion, 24))
+        || !noticeText || !SHA256_PATTERN.test(noticeHash)
+        || await sha256Hex(noticeText) !== noticeHash) {
+        console.error("Approved disclosure notice failed integrity verification", { requestId });
+        return fail("The approved disclosure notice failed its integrity check.", "DISCLOSURE_NOTICE_INTEGRITY_FAILED", 503, origin, requestId);
+      }
+      return response({ ok: true, notice: { ...notice, noticeText, noticeSha256: noticeHash } }, 200, origin, requestId);
     }
 
     if (action === "status") {
