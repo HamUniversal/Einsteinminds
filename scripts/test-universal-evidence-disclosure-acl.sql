@@ -5,6 +5,7 @@ declare
   v_table text;
   v_tables text[] := array[
     'learning_evidence_identity_refs',
+    'learning_evidence_tenant_event_refs',
     'learning_evidence_disclosure_events',
     'learning_evidence_domain_packs',
     'learning_evidence_competency_crosswalks',
@@ -49,6 +50,7 @@ begin
   end if;
 
   foreach v_table in array array[
+    'learning_evidence_tenant_event_refs',
     'learning_evidence_disclosure_events',
     'learning_evidence_tutor_policy_provenance'
   ] loop
@@ -104,6 +106,8 @@ begin
 
   select count(*) into v_count from private.learning_evidence_identity_refs;
   if v_count <> 0 then raise exception 'Local migration must not seed identity mappings'; end if;
+  select count(*) into v_count from private.learning_evidence_tenant_event_refs;
+  if v_count <> 0 then raise exception 'Local migration must not seed tenant projection event references'; end if;
   select count(*) into v_count from private.learning_evidence_disclosure_events;
   if v_count <> 0 then raise exception 'Local migration must not seed disclosure decisions'; end if;
   select count(*) into v_count from private.learning_evidence_domain_packs;
