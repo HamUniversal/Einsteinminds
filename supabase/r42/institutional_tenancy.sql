@@ -57,8 +57,8 @@ create table if not exists private.tenant_registry (
     verification_status <> 'verified'
     or (
       verification_method is not null
-      and verification_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
-      and verified_by_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
+      and verification_ref IS NOT NULL AND verification_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
+      and verified_by_ref IS NOT NULL AND verified_by_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
       and verified_at is not null
     )
   ),
@@ -232,8 +232,8 @@ create table if not exists private.tenant_role_grants (
     verification_status <> 'verified'
     or (
       verification_method is not null
-      and verification_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
-      and verified_by_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
+      and verification_ref IS NOT NULL AND verification_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
+      and verified_by_ref IS NOT NULL AND verified_by_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
       and verified_at is not null
     )
   ),
@@ -322,8 +322,8 @@ create table if not exists private.learner_relationships (
     verification_status <> 'verified'
     or (
       verification_method is not null
-      and verification_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
-      and verified_by_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
+      and verification_ref IS NOT NULL AND verification_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
+      and verified_by_ref IS NOT NULL AND verified_by_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
       and verified_at is not null
     )
   ),
