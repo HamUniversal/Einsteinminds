@@ -13,6 +13,9 @@ const required = [
   "scripts/test-ask-math-renderer.cjs",
   "schemas/learning-domain-pack-v1.schema.json",
   "schemas/learning-evidence-event-v1.schema.json",
+  "schemas/learning-evidence-event-v1.1.schema.json",
+  "supabase/functions/_shared/r42-universal-evidence-adapter.mjs",
+  "scripts/test-r42-universal-evidence-adapter.mjs",
   "supabase/functions/_shared/universal-learning-contracts.mjs",
   "scripts/test-universal-learning-contracts.mjs",
   "domain-packs/english-reading-vocabulary/0.1.0.json",
@@ -113,7 +116,7 @@ function checkInlineScripts(file, html) {
 }
 if (root) checkInlineScripts("index.html", root);
 if (classic) checkInlineScripts("classic/index.html", classic);
-for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "scripts/test-english-domain-pack.mjs"]) {
+for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/r42-universal-evidence-adapter.mjs", "scripts/test-r42-universal-evidence-adapter.mjs", "scripts/test-english-domain-pack.mjs"]) {
   if (!fs.existsSync(file)) continue;
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) fail.push(`JavaScript syntax failure in ${file}: ${result.stderr || result.stdout}`);
