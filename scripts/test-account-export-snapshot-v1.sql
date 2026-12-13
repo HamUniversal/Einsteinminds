@@ -156,13 +156,13 @@ INSERT INTO public.resource_contribution_items (
 );
 
 INSERT INTO public.resource_contribution_audit (
-  id, submission_id, actor_id, action, note, affected_count, created_at
+  submission_id, actor_id, action, note, affected_count, created_at
 ) VALUES (
-  '70000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001',
+  '40000000-0000-4000-8000-000000000001',
   'b0000000-0000-4000-8000-000000000002', 'submitted', 'REVIEWER_NOTE_SENTINEL', 1, now()
 ), (
-  '70000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000002',
-  NULL, 'approved', 'FOREIGN_REVIEWER_SENTINEL', 1, now()
+  '40000000-0000-4000-8000-000000000002',
+  NULL, 'accepted', 'FOREIGN_REVIEWER_SENTINEL', 1, now()
 );
 
 SET LOCAL ROLE service_role;
