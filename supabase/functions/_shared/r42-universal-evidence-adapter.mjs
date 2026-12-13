@@ -3,7 +3,7 @@ import {
   validateLearningEvidenceEvent,
 } from "./universal-learning-contracts.mjs";
 
-export const R42_UNIVERSAL_EVIDENCE_ADAPTER_VERSION = "0.1.0";
+export const R42_UNIVERSAL_EVIDENCE_ADAPTER_VERSION = "0.2.0";
 
 const OPAQUE_REF = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -49,6 +49,7 @@ export function prepareR42UniversalEvidenceEvent(input) {
   const consent = input?.consentDecision;
   const identity = input?.identityMapping;
   const authority = input?.tenantAuthority;
+  const disclosure = input?.tenantDisclosure;
   const pack = input?.domainPack;
   const competency = input?.competencyMapping;
   const purposePolicy = input?.purposePolicyMapping;
@@ -114,8 +115,26 @@ export function prepareR42UniversalEvidenceEvent(input) {
     || authority.current !== true
     || !isOpaqueRef(authority.tenantRef)
     || !isOpaqueRef(authority.decisionRef)
-    || !isOpaqueRef(authority.authorityRef)) {
+    || !isOpaqueRef(authority.authorityRef)
+    || authority.decisionRef !== disclosure?.id) {
     reasons.push("tenant_authority_decision_unverified_or_mismatched");
+  }
+
+  if (!isRecord(disclosure)) {
+    reasons.push("tenant_disclosure_decision_missing");
+  } else if (disclosure.user_id !== sourceEvent.user_id
+    || disclosure.actor_user_id !== sourceEvent.user_id
+    || disclosure.actor_type !== "self"
+    || disclosure.decision !== "granted"
+    || disclosure.purpose !== "institutional-learning-evidence-disclosure"
+    || disclosure.tenant_ref !== authority?.tenantRef
+    || disclosure.isLatest !== true
+    || !UUID.test(disclosure.id || "")
+    || !isOpaqueRef(disclosure.policy_ref)
+    || !SEMVER.test(disclosure.policy_version || "")
+    || !/^[a-f0-9]{64}$/.test(disclosure.notice_sha256 || "")
+    || !occurredBy(disclosure.created_at, sourceEvent.occurred_at)) {
+    reasons.push("tenant_disclosure_not_current_same_subject_or_prior");
   }
 
   let packValid = false;
@@ -170,8 +189,8 @@ export function prepareR42UniversalEvidenceEvent(input) {
   if (!isRecord(purposePolicy)) {
     reasons.push("purpose_policy_mapping_missing");
   } else if (purposePolicy.status !== "approved"
-    || purposePolicy.sourcePolicyRef !== consent?.consent_policy_version
-    || purposePolicy.purposeId !== "longitudinal-learning-evidence"
+    || purposePolicy.sourcePolicyRef !== disclosure?.policy_ref
+    || purposePolicy.purposeId !== "institutional-learning-evidence-disclosure"
     || !SEMVER.test(purposePolicy.policyVersion || "")
     || !isOpaqueRef(purposePolicy.reviewRef)
     || !isDateTime(purposePolicy.approvedAt)
@@ -220,9 +239,9 @@ export function prepareR42UniversalEvidenceEvent(input) {
     },
     purposeScope: {
       purposeId: purposePolicy.purposeId,
-      decisionRef: consent.id,
+      decisionRef: disclosure.id,
       policyVersion: purposePolicy.policyVersion,
-      policyRef: consent.consent_policy_version,
+      policyRef: disclosure.policy_ref,
       authorityRef: authority.authorityRef,
     },
   };
