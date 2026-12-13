@@ -254,3 +254,6 @@ GRANT ALL ON TABLE
   public.resource_contribution_items,
   public.resource_contribution_audit
 TO service_role;
+GRANT USAGE, SELECT, UPDATE ON SEQUENCE
+  public.resource_contribution_audit_id_seq
+TO service_role;
