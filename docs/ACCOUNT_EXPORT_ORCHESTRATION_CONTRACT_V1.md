@@ -1,0 +1,87 @@
+# Account-export orchestration contract v1
+
+**Status:** source-only architecture and synthetic contract tests.  
+**Date:** 2026-12-14.  
+**Parent:** account-export core v1.  
+**Production status:** not connected to an Edge Function, route, database, browser storage API or deployment.
+
+## Purpose
+
+The reusable account-export core already accepts an authenticated subject and injected source results. This layer defines the next boundary: how a future server handler may obtain a verified Auth identity, fetch owner-scoped source pages, reconcile the current device snapshot, and pass only complete source results to the core.
+
+The module is deliberately adapter-injected. Its tests use in-memory synthetic fixtures only. No Supabase client is created, no network request is made, and no production or staging rows are queried.
+
+## Required adapter contracts
+
+### Auth gateway
+
+The auth gateway method getVerifiedUser() must return a user object only after server-side Supabase Auth getUser() has verified the bearer token presented on the incoming request. A future Edge Function must not derive identity from a request body, query parameter, client-supplied user ID, user-editable metadata, or an unverified local session.
+
+The orchestration layer derives the owner subject from the returned user.id. It rejects a missing/empty subject and does not begin source reads until Auth verification succeeds. The exported account type is taken only from the server-controlled app_metadata.account_type value; user_metadata is ignored for identity and account-type decisions.
+
+This gateway is a trust boundary, not a cryptographic verifier implemented by this module. A future handler must implement it correctly and test invalid, expired, missing and cross-user bearer tokens.
+
+### Source gateway
+
+The source gateway method readPage(query) receives a server-derived ownerSubject, an explicit ownerField, a fixed page size, and an opaque cursor. A production adapter must enforce the supplied owner predicate in its database query and retain RLS as defense in depth. Merely receiving an owner filter does not prove that an adapter applied it.
+
+| Source | Owner field | Collection |
+|---|---|---|
+| profile | userId | records |
+| cloud_workspace | userId | records |
+| ask_usage | userId | records |
+| entitlements | userId | records |
+| paypal_subscription_metadata | userId | records |
+| institutional_access_request | userId | records |
+| provider_directory_submission | ownerId | records |
+| resource_contribution_submission | contributorId | submissions, items, audit |
+
+For contribution items and audit, the adapter also receives the IDs of the authenticated user's own submissions. The production query must constrain both contributor ownership and the related submission IDs. The orchestration layer rejects returned rows whose contributor or submission relationship does not match.
+
+### Pagination and fail-closed rules
+
+- Page size is fixed at 250; callers cannot override it.
+- At most 1,000 pages may be read per collection.
+- A page must contain a records array and a nextCursor that is either a non-empty string or null.
+- A collection is complete only when nextCursor is null.
+- Repeated cursors, empty pages with a continuation cursor, oversized pages, duplicate identifiable records, malformed pages, adapter errors, foreign-owner rows and out-of-scope contribution rows fail the whole collection.
+- A partial collection is discarded. It is not passed to the core as a successful read.
+- The execution receipt reports page count, successful item count, whether partial data was discarded, and a non-sensitive error code. It does not disclose raw cursors, database error text or discarded records.
+
+If any one of the three contribution collections fails, the complete contribution source is marked failed and all three partial collections are discarded together.
+
+## Current-device boundary
+
+The device gateway method readCurrentDeviceState({ ownerSubject }) represents a same-device snapshot. The supplied snapshot must repeat the Auth-derived subject exactly. Parent-managed learner state is included only for the server-controlled parent-managed account type. If it is unavailable or belongs to a different subject, the core keeps the archive incomplete.
+
+The device snapshot is **not cryptographically attested** by this contract. A future client-to-server handoff must make that limitation explicit and must not interpret the subject field as proof that every item in local storage is authentic or complete. Ordinary device preferences remain conditional and do not silently replace signed-in cloud content.
+
+## Execution receipt
+
+buildAccountExportFromGateways() returns:
+
+- archive: the versioned manifest and owner-filtered payload produced by the existing core.
+- executionReceipt: adapter-level page/read status, fixed pagination limits, Auth identity-source label, archive status, and the device-attestation limitation.
+
+The execution receipt is a separate diagnostic sidecar, not a digital signature. It documents adapter execution but cannot prove that a future database adapter applied every predicate correctly, that RLS is configured correctly, or that an external processor/log/backup category is complete.
+
+## Synthetic validation
+
+The script scripts/test-account-export-orchestrator-synthetic.mjs exercises the actual orchestration module with reserved .invalid identities and in-memory adapters. It verifies:
+
+- Auth-derived identity overrides malicious user_metadata and caller-supplied account selectors are rejected before reads.
+- No source query runs when Auth verification fails.
+- Every source page receives the same server-derived owner subject and a fixed page size.
+- Multi-page reads complete only at a null cursor.
+- Contribution items and audit pages are bound to the authenticated user's own submission IDs.
+- Foreign-owner rows, repeated cursors, empty continuation pages and mid-stream adapter failures fail closed.
+- Partial records are discarded and represented by an incomplete archive status plus a read receipt.
+- A partial contribution read cannot produce a partial contribution payload.
+- Missing or mismatched parent-managed device state keeps the archive incomplete; standard accounts mark that source not applicable.
+- The output still satisfies the existing core's 21-source status and checksum contract.
+
+## Explicit non-actions and remaining gates
+
+This change does not implement a real Supabase adapter, create a client, add an Edge Function handler, expose an HTTP route, issue a download, query live user data, read localStorage, add a migration, alter secrets or feature flags, deploy, or change production/staging state.
+
+Before any live integration, the owner-scoped database mappings, actual Auth verification path, RLS behavior, device snapshot UX, source completeness, user-visible disclosures, unresolved retention/provider/log/backup policies and account-closure decisions must be reviewed and approved. The orchestration contract is not itself approval to access customer records.
