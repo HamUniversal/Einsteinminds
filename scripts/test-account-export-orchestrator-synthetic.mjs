@@ -160,7 +160,11 @@ assert.equal(result.executionReceipt.completenessScope, "application_controlled_
 assert.equal(result.executionReceipt.deviceSnapshotAttestation, "not_cryptographically_attested");
 assert.equal(await verifyAccountExportArchive(result.archive), true);
 assert.equal(result.archive.payload.authIdentity.subject, owner);
-assert.equal(result.archive.payload.authIdentity.accountType, "parent_managed_learner");
+assert.equal(
+  result.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
+  "completed",
+  "Server-controlled account type must require and include the parent-managed device snapshot."
+);
 assert.equal(result.archive.payload.askUsage.length, 2, "All pages must be collected before a source is complete.");
 assert.equal(result.archive.payload.resourceContributions.submissions.length, 1);
 assert.equal(result.archive.payload.resourceContributions.items.length, 1);
