@@ -37,6 +37,24 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+export function resolveAccountExportAccountType(user) {
+  const appMetadata = isRecord(user?.app_metadata) ? user.app_metadata : {};
+  const userMetadata = isRecord(user?.user_metadata) ? user.user_metadata : {};
+  const isParentManagedSignal = value => [
+    "parent_managed_child",
+    "parent_managed_learner",
+    "parent_managed",
+  ].includes(typeof value === "string" ? value.trim().toLowerCase() : "");
+  const parentManaged = isParentManagedSignal(appMetadata.account_type)
+    || isParentManagedSignal(userMetadata.account_type)
+    || isParentManagedSignal(appMetadata.age_band)
+    || isParentManagedSignal(userMetadata.age_band);
+
+  // Auth identity still controls ownership. User-editable metadata can only
+  // select the more restrictive device-local source; it cannot grant access.
+  return parentManaged ? "parent_managed_learner" : "standard";
+}
+
 function requireText(value, label, maximumLength = 180) {
   if (typeof value !== "string" || !value.trim() || value.length > maximumLength) {
     throw new Error(label + " must be a non-empty string within the length limit.");
@@ -66,10 +84,7 @@ function getAuthIdentity(user) {
     .filter(identity => isRecord(identity) && typeof identity.provider === "string")
     .map(identity => identity.provider))];
 
-  const accountType = appMetadata.account_type;
-  if (accountType !== "parent_managed_learner" && accountType !== "standard") {
-    throw new Error("A recognized server-controlled account type is required.");
-  }
+  const accountType = resolveAccountExportAccountType(user);
 
   return {
     subject: user.id,
