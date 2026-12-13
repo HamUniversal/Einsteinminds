@@ -1,4 +1,5 @@
 name: Validate Einstein Minds release
+# Includes the stacked Universal evidence bridge validation path.
 on:
   pull_request:
     branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-tenant-authority-services-20261213]
