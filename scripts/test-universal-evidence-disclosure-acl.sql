@@ -118,4 +118,4 @@ $test$;
 
 select 'PASS R42 disclosure registries are private, RLS-enabled, empty and least-privilege' as result;
 select 'PASS disclosure RPCs are service-role-only SECURITY INVOKER boundaries' as result;
-select 'PASS identity mapping supports one current purpose-specific key without destructive replacement' as result;
+select 'PASS identity mapping enforces one active key per learner, tenant and purpose without destructive replacement' as result;
