@@ -77,3 +77,19 @@ This increment adds a source-tracked STABLE snapshot RPC, disposable local fixtu
 The isolated R42 staging catalog currently contains only four of the nine mapped public tables. The five absent tables are institutional_access_requests, provider_directory_submissions, resource_contribution_submissions, resource_contribution_items and resource_contribution_audit. Do not apply the production-mapped snapshot RPC to that staging project until those source tables are provisioned and verified. CI uses disposable local fixtures for the missing tables; it does not change hosted staging.
 
 Account-wide export remains unavailable until the approved hosted rollout, current-device handoff, unsaved-state reconciliation, privacy/lifecycle approvals, retention gates and full integration tests are complete.
+
+## R42 staging dependency audit — 14 December 2026
+
+A second read-only catalog inspection of isolated project `ndbqwonnbxhrcgzhnulb` confirmed that its public schema has eleven application tables. Of the nine mapped public account-export sources, only four exist in staging: profiles, user_workspaces, user_entitlements and paypal_subscriptions. The other five named above are absent.
+
+The same inspection found that staging also lacks `public.resources` and `public.resource_categories`. Both are referenced by the production foreign keys on `public.resource_contribution_items`. Therefore, creating only the five absent export-source tables in hosted staging would not reproduce the production schema and would fail when those child-table constraints are added. Do not create placeholder catalogue tables, omit the foreign keys, or weaken the production delete actions to make the preview run.
+
+The production catalog metadata for these five source tables was checked without reading row values. All five have RLS enabled. Production access rules are materially different by table:
+
+- `institutional_access_requests` grants authenticated users only SELECT and INSERT. Its SELECT policy requires `auth.uid() = user_id`; its INSERT policy requires the same owner check and `consent_to_contact = true`. It has no authenticated UPDATE or DELETE grant.
+- `provider_directory_submissions`, `resource_contribution_submissions`, `resource_contribution_items` and `resource_contribution_audit` have no browser-role policies or grants. Keep them unavailable to anon/authenticated; the server-side snapshot's narrow service-role path is separate from the Data API.
+- The provider owner and contribution submitter references cascade on Auth-user deletion; reviewer/actor references use SET NULL. Contribution items cascade with their parent submission and the referenced resource/category. Contribution audit rows use SET NULL for their parent submission and actor references.
+
+The exact production table definitions also contain validated CHECK constraints and non-primary indexes. Those constraints, indexes, grants, policies and foreign-key delete actions must be preserved in any future staging-parity migration; a column-name-only fixture is insufficient.
+
+**Current decision:** do not run a hosted staging migration yet. The required next schema step is to provision or otherwise make available the complete, production-compatible resource catalogue dependencies and all five mapped source tables in an isolated staging environment, then compare columns, constraints, indexes, RLS policies and grants before executing the preview integration. Disposable CI fixtures remain the safe test path until that dependency set is complete. No production or staging schema was changed by this audit, and no application row data was queried.
