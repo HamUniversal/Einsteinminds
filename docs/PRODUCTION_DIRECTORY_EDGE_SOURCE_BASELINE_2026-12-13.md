@@ -31,7 +31,7 @@
 
 ## Release controls
 
-- The source files added here are the exact source snapshots retrieved from the production Supabase deployment on the observation date.
+- The initial source files were captured from the deployed production Supabase Edge Functions and their deployed SHA-256 hashes are preserved above. The tracked `resource-search` file includes a small source-only strict-TypeScript normalization: explicit callback parameter types and null checks that preserve the prior generic HTTP 400 behavior for missing categories. It does not change query scope, output schema or the deployed function. The tracked candidate is therefore not byte-identical to the live deployment; the recorded SHA-256 identifies the original deployed snapshot.
 - Keep the deployed version and SHA-256 metadata synchronized with any future approved deployment.
 - Any behavior change must go through Git review and CI before a separate deployment approval.
 - This PR does not deploy either function or change production function versions, gateway JWT settings, environment variables or data.
