@@ -80,6 +80,13 @@ function assertHttp(result, status, label) {
   assert.equal(result.response.status, status,
     label + " expected HTTP " + status + " but got " + result.response.status + ": " + JSON.stringify(result.data));
 }
+function canonicalJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return "[" + value.map(item => canonicalJson(item)).join(",") + "]";
+  return "{" + Object.keys(value).sort().map(key =>
+    JSON.stringify(key) + ":" + canonicalJson(value[key])
+  ).join(",") + "}";
+}
 function runSql(sql, vars = {}) {
   const args = [
     databaseUrl, "--no-psqlrc", "--set=ON_ERROR_STOP=1",
@@ -226,7 +233,7 @@ const pack = {
     })),
   },
 };
-const nowHash = createHash("sha256").update(JSON.stringify(pack)).digest("hex");
+const nowHash = createHash("sha256").update(canonicalJson(pack)).digest("hex");
 runSql(
   "insert into private.learning_evidence_domain_packs(pack_id,pack_version,pack_manifest,manifest_sha256,status,review_ref,approved_at,published_at) " +
   "values ('math-fractions-reviewed','1.0.0',:'pack_json'::jsonb,:'pack_hash','published','review:local-domain-pack',clock_timestamp()-interval '1 hour',clock_timestamp()-interval '1 hour'); " +
