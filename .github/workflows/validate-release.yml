@@ -116,6 +116,9 @@ jobs:
       - name: Validate account-wide export coverage matrix and safety gates
         if: hashFiles('scripts/test-account-export-coverage.mjs') != ''
         run: node scripts/test-account-export-coverage.mjs
+      - name: Type-check isolated account export core
+        if: hashFiles('supabase/functions/_shared/account-export-core.mjs') != ''
+        run: deno check --no-config supabase/functions/_shared/account-export-core.mjs
       - name: Validate synthetic account-export contract and archive manifest
         if: hashFiles('scripts/test-account-export-contract-synthetic.mjs') != ''
         run: node scripts/test-account-export-contract-synthetic.mjs
