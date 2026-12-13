@@ -88,12 +88,19 @@ function canonicalJson(value) {
   ).join(",") + "}";
 }
 function runSql(sql, vars = {}) {
+  // psql does not expand :name placeholders in -c/--command SQL. Perform
+  // explicit SQL-literal substitution here, escaping every embedded quote.
+  let statement = sql;
+  for (const [key, value] of Object.entries(vars)) {
+    assert.match(key, /^[A-Za-z_][A-Za-z0-9_]*$/, "Invalid SQL fixture variable name.");
+    const escaped = String(value).replaceAll("'", "''");
+    statement = statement.replaceAll(":'" + key + "'", "'" + escaped + "'");
+  }
+  assert.ok(!/:[A-Za-z_][A-Za-z0-9_]*/.test(statement), "Unresolved SQL fixture variable.");
   const args = [
     databaseUrl, "--no-psqlrc", "--set=ON_ERROR_STOP=1",
-    "-A", "-t",
+    "-A", "-t", "--command", statement,
   ];
-  for (const [key, value] of Object.entries(vars)) args.push("--set=" + key + "=" + String(value));
-  args.push("--command", sql);
   const result = spawnSync("psql", args, { encoding: "utf8" });
   assert.equal(result.status, 0, "Local SQL fixture failed: " + result.stderr + "\n" + result.stdout);
   return result.stdout.trim();
