@@ -15,6 +15,7 @@ declare
   v_functions regprocedure[] := array[
     'public.append_learning_evidence_disclosure_decision_v1(uuid,text,text,text,text,text,uuid,text)'::regprocedure,
     'public.get_learning_evidence_disclosure_status_v1(uuid,text)'::regprocedure,
+    'public.get_learning_evidence_disclosure_notice_v1(text)'::regprocedure,
     'public.resolve_r42_universal_evidence_inputs_v1(uuid,uuid,text)'::regprocedure,
     'public.issue_learning_assessment_v2(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid,text,text,text)'::regprocedure
   ];
