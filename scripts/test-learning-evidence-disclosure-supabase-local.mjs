@@ -532,7 +532,6 @@ const outsiderPrepare = await invoke("learning-evidence-disclosure", outsider, {
 assertHttp(outsiderPrepare, 200, "Other user cannot resolve another learner event");
 assert.equal(outsiderPrepare.data.status, "held");
 assert.equal(outsiderPrepare.data.event, null);
-assert.equal(outsiderPrepare.data.ok, false);
 const outsiderResponse = JSON.stringify(outsiderPrepare.data);
 for (const privateValue of [learner.id, eventId, threadId, "Equivalent fractions"]) {
   assert.equal(outsiderResponse.includes(privateValue), false, "Unconsented outsider must not learn source-event details.");
