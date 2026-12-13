@@ -212,11 +212,16 @@ BEGIN
 END
 $test$;
 
+-- Add overflow fixtures as the database owner. service_role remains SELECT-only.
+RESET ROLE;
+
 -- More than 5,000 rows must abort the entire snapshot, not return a truncated array.
 INSERT INTO private.ask_usage_daily (user_id, usage_date, prompts_used, updated_at)
 SELECT 'a0000000-0000-4000-8000-000000000001'::uuid,
        DATE '2000-01-01' + sequence_number, 1, now()
 FROM generate_series(1, 5001) AS sequence_number;
+
+SET LOCAL ROLE service_role;
 
 DO $test$
 BEGIN
