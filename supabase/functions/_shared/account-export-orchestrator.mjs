@@ -157,7 +157,13 @@ async function readCollection({ sourceGateway, sourceId, collection, ownerField,
         const identity = recordIdentity(row);
         if (identity && identities.has(identity)) throw new Error("duplicate_record");
         if (identity) identities.add(identity);
-        records.push(row);
+        // Child rows inherit normalized ownership only after passing the
+        // verified owner's parent-submission allowlist. No owner column is
+        // read from the physical contribution child table.
+        const normalizedRow = !ownerField && allowedSubmissionIds
+          ? { ...row, contributorId: ownerSubject }
+          : row;
+        records.push(normalizedRow);
       }
 
       pagesRead += 1;
