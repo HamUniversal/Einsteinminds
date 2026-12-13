@@ -230,7 +230,16 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      const prepared = prepareR42UniversalEvidenceEvent({
+      if (!data.projectionEventId) {
+      console.error("Tenant-scoped projection ID gate failed", {
+        requestId,
+        checks: data.projectionChecks && typeof data.projectionChecks === "object"
+          ? data.projectionChecks
+          : null,
+      });
+    }
+
+    const prepared = prepareR42UniversalEvidenceEvent({
       projectionEventId: data.projectionEventId,
         sourceEvent: data.sourceEvent,
         consentDecision: {
