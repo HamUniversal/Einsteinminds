@@ -36,8 +36,16 @@ function collectionRecords(sourceId, collection) {
     "institutional_access_request:records": records.institutionalRequests,
     "provider_directory_submission:records": records.providerSubmissions,
     "resource_contribution_submission:submissions": records.contributionSubmissions,
-    "resource_contribution_submission:items": records.contributionItems,
-    "resource_contribution_submission:audit": records.contributionAudit,
+    "resource_contribution_submission:items": records.contributionItems.map(row => {
+      const physicalRow = { ...row };
+      delete physicalRow.contributorId;
+      return physicalRow;
+    }),
+    "resource_contribution_submission:audit": records.contributionAudit.map(row => {
+      const physicalRow = { ...row };
+      delete physicalRow.contributorId;
+      return physicalRow;
+    }),
   };
   return map[sourceId + ":" + collection] || [];
 }
@@ -94,6 +102,9 @@ function makeGateways({
         rows = rows.filter(row => row[query.ownerField] === query.ownerSubject);
       } else if (!query.relatedSubmissionIds) {
         throw new Error("missing_parent_submission_scope");
+      } else {
+        assert.ok(rows.every(row => !Object.hasOwn(row, "contributorId")),
+          "Physical contribution child rows must not fabricate a contributor_id column.");
       }
       if (query.relatedSubmissionIds) {
         rows = rows.filter(row => query.relatedSubmissionIds.includes(row.submissionId));
