@@ -108,7 +108,7 @@ INSERT INTO public.institutional_access_requests (
   message, consent_to_contact, status, created_at
 ) VALUES (
   '20000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001',
-  'Own School', 'own-school@example.invalid', 'learner', 10, 'Own request', true, 'pending', now()
+  'Own School', 'own-school@example.invalid', 'learner', 10, 'Own request', true, 'submitted', now()
 ), (
   '20000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002',
   'FOREIGN_ORGANIZATION_SENTINEL', 'foreign@example.invalid', 'admin', 99,
@@ -137,6 +137,13 @@ INSERT INTO public.resource_contribution_submissions (
   'Foreign contribution', 'pending', '[{"title":"FOREIGN_CONTRIBUTION_SENTINEL"}]'::jsonb, 1,
   'foreign note', NULL, NULL, now(), now()
 );
+
+INSERT INTO public.resources (id) VALUES
+  ('50000000-0000-4000-8000-000000000001'),
+  ('50000000-0000-4000-8000-000000000002');
+INSERT INTO public.resource_categories (id) VALUES
+  ('60000000-0000-4000-8000-000000000001'),
+  ('60000000-0000-4000-8000-000000000002');
 
 INSERT INTO public.resource_contribution_items (
   submission_id, resource_id, category_id, created_resource, created_category_link, created_at
