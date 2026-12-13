@@ -2167,7 +2167,7 @@ async function emR42LoadTenantDisclosure(rawTenantRef) {
 
     if (noticeResult.status !== "fulfilled") {
       const noticeError = noticeResult.reason;
-      if (noticeError && noticeError.reasonCode === "no_approved_disclosure_notice") {
+      if (noticeError && String(noticeError.reasonCode || "").toUpperCase() === "NO_APPROVED_DISCLOSURE_NOTICE") {
         emR42Disclosure = {
           tenantRef, notice: null, decision, loading: false, unavailable: false, noApprovedNotice: true
         };
