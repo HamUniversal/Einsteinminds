@@ -29,8 +29,8 @@ const SOURCE_READS = Object.freeze([
 
 const CONTRIBUTION_COLLECTIONS = Object.freeze([
   { collection: "submissions", ownerField: "contributorId" },
-  { collection: "items", ownerField: "contributorId", requiresSubmissionIds: true },
-  { collection: "audit", ownerField: "contributorId", requiresSubmissionIds: true },
+  { collection: "items", ownerField: null, requiresSubmissionIds: true },
+  { collection: "audit", ownerField: null, requiresSubmissionIds: true },
 ]);
 
 function isRecord(value) {
@@ -107,6 +107,13 @@ async function readCollection({ sourceGateway, sourceId, collection, ownerField,
     };
   }
 
+  if (Array.isArray(relatedSubmissionIds) && relatedSubmissionIds.length === 0) {
+    return {
+      state: "loaded", records: [],
+      receipt: { sourceId, collection, status: "completed", pagesRead: 0, itemCount: 0, partialDataDiscarded: false },
+    };
+  }
+
   const records = [];
   const identities = new Set();
   const seenCursors = new Set();
@@ -138,7 +145,9 @@ async function readCollection({ sourceGateway, sourceId, collection, ownerField,
       if (page.records.length === 0 && page.nextCursor !== null) throw new Error("empty_page_with_cursor");
 
       for (const row of page.records) {
-        if (!isRecord(row) || row[ownerField] !== ownerSubject) throw new Error("owner_scope_violation");
+        if (!isRecord(row)) throw new Error("invalid_record");
+        if (ownerField && row[ownerField] !== ownerSubject) throw new Error("owner_scope_violation");
+        if (!ownerField && !allowedSubmissionIds) throw new Error("missing_source_scope");
         if (allowedSubmissionIds) {
           const submissionId = getSubmissionId(row);
           if (!submissionId || !allowedSubmissionIds.has(submissionId)) {
@@ -266,7 +275,9 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
  * Contract:
  * - authGateway.getVerifiedUser() returns the user obtained by server-side
  *   Supabase Auth getUser() verification for the incoming bearer token.
- * - sourceGateway.readPage() must apply ownerField=ownerSubject on every page;
+ * - sourceGateway.readPage() must apply ownerField=ownerSubject on direct-owner
+ *   sources. Contribution child collections have no physical owner column and
+ *   must instead filter submission_id to the owner-scoped parent ID set.
  *   RLS remains mandatory defense in depth.
  * - Device state is supplied only by the currently authenticated device and
  *   is not cryptographically attested by this contract.
