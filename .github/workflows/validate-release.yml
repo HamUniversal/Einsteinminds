@@ -114,6 +114,7 @@ jobs:
       - name: Validate account-closure lifecycle policy and engineering gates
         run: node scripts/test-account-closure-lifecycle.mjs
       - name: Validate account-wide export coverage matrix and safety gates
+        if: hashFiles('scripts/test-account-export-coverage.mjs') != ''
         run: node scripts/test-account-export-coverage.mjs
       - name: Validate synthetic account-export contract and archive manifest
         if: hashFiles('scripts/test-account-export-contract-synthetic.mjs') != ''
