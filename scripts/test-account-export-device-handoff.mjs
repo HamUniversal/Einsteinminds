@@ -26,7 +26,11 @@ function makeHarness({ state, accountType, sessionId, storeParentLocal = true } 
   const session = {
     user: {
       id: sessionId,
-      app_metadata: { account_type: accountType },
+      app_metadata: accountType === null ? {} : { account_type: accountType },
+      user_metadata: {
+        account_type: accountType === "parent_managed_learner" ? "parent_managed_child" : "adult_parent_guardian_educator",
+        age_band: accountType === "parent_managed_learner" ? "parent_managed" : "minimum_age_attested",
+      },
     },
   };
   const client = {
@@ -128,7 +132,7 @@ const parentState = {
 };
 const parent = makeHarness({
   state: parentState,
-  accountType: "parent_managed_learner",
+  accountType: null,
   sessionId: parentId,
 });
 const parentPreview = await parent.request();
