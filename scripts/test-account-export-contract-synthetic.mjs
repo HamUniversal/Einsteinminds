@@ -122,6 +122,13 @@ assert.equal(archive.payload.workspace.reconciliation, "cloud_and_current_device
 
 assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "tenant_relationships").status, "not_applicable",
   "Staging-only tenant data must not be represented as production export content.");
+const learningEvidenceSource = archive.manifest.perSourceStatus.find(
+  item => item.sourceId === "learning_evidence_and_consent"
+);
+assert.equal(learningEvidenceSource.scope, "staging_only");
+assert.equal(learningEvidenceSource.status, "not_applicable");
+assert.match(learningEvidenceSource.disclosure, /absent from the production application catalog/i);
+assert.match(learningEvidenceSource.disclosure, /gated off in the production frontend/i);
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("runtime_logs:")));
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("external_ai_processors:")));
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("storage_and_backups:")));
