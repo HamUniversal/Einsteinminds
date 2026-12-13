@@ -23,6 +23,14 @@ BEGIN
   IF NOT has_table_privilege('service_role', 'private.ask_usage_daily', 'SELECT') THEN
     RAISE EXCEPTION 'service_role lacks the required private table SELECT grant';
   END IF;
+  IF has_schema_privilege('anon', 'private', 'USAGE')
+    OR has_schema_privilege('authenticated', 'private', 'USAGE') THEN
+    RAISE EXCEPTION 'A browser role has private schema USAGE';
+  END IF;
+  IF has_table_privilege('anon', 'private.ask_usage_daily', 'SELECT')
+    OR has_table_privilege('authenticated', 'private.ask_usage_daily', 'SELECT') THEN
+    RAISE EXCEPTION 'A browser role can directly read private Ask usage';
+  END IF;
 
   SELECT p.prosecdef, p.proconfig
   INTO v_is_security_definer, v_config
