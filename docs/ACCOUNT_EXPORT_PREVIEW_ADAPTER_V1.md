@@ -48,3 +48,21 @@ A separate rollback-only integration test was then run against the hosted isolat
 ## Release boundary
 
 This remains a draft and must stay unmerged/un-deployed until the remaining account-export scope and product/privacy approvals are completed. It has no public UI, no staging feature flag or secrets were changed, and no schema was exposed through the Data API. The four schema/RPC migrations are installed only on isolated R42 staging; production is unchanged and no real learner/customer rows were queried. The preview returns an incomplete archive whenever sources cannot be verified; it never describes an incomplete archive as complete.
+
+## Blocking workspace nested-field schema gate — 14 December 2026
+
+The server-side PostgreSQL collections use explicit column projections, but the application workspace is a separate JSON document. The current SPA handoff clones the standard signed-in in-memory state (or the exact parent-local state), removes selected account-control fields and the provider key, and sends the remaining workspace object. The core recursively removes known credential and third-party identity key names. That recursive denylist is **not** a versioned nested-field allowlist: an unfamiliar future property can pass through.
+
+The default application state contains both fixed fields and open-ended data structures, including saved items, Ask threads, focus sessions, assessment maps, queue/audit collections, arcade and wellbeing state, referral ledger entries, connection/chat maps, space groups, and spelling dictionaries. Defaults do not define every nested record shape or every key added by later product features. An allowlist derived only from `DEFAULT_STATE` could silently omit legitimate learner-created content; a denylist alone cannot prove that unfamiliar nested content is safe.
+
+The core now marks `cloud_workspace` as `unverified` whenever it receives a workspace object that has not passed a versioned nested-field validator. A present parent-managed device snapshot and a present standard current-device workspace/preferences snapshot are also marked `unverified`. Therefore, even when all database reads and owner checks succeed, the core cannot generate a `complete` manifest. The handler retains its independent always-incomplete preview boundary.
+
+This is a deliberate fail-closed status gate, not a completed schema solution. Before any archive may be considered complete, a separate schema increment must:
+
+1. Inventory the actual persisted and exported fields from the SPA state writers/readers, including dynamic record maps and nested arrays.
+2. Define versioned allowlists for each supported workspace section and each nested record type.
+3. Preserve documented learner-authored content while rejecting or marking unknown fields unverified; do not silently drop unknown content.
+4. Add adversarial fixtures for future/unknown keys, credential-shaped keys, third-party identity fields, malformed nested records, and round-trip preservation of known learner data.
+5. Validate cloud workspace, standard current-device state, parent-managed device state, and preference substructures independently.
+
+Until that work is complete, the account-export preview remains incomplete, default-off, and undeployed. No schema/feature-flag/secret or production change is authorized by this draft.
