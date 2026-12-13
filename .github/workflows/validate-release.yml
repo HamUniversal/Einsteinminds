@@ -13,6 +13,7 @@ on:
       - main
       - architecture/r42-tenant-authority-services-20261213
       - architecture/r42-learning-evidence-disclosure-resolver-20261213
+      - architecture/r42-educator-assigned-evidence-ui-20261213
       - architecture/r42-tenant-assigned-evidence-read-20261213
   workflow_dispatch:
 
@@ -71,7 +72,6 @@ jobs:
       - name: Type-check educator assigned evidence Edge Function
         run: deno check --no-config supabase/functions/tenant-learning-evidence/index.ts
       - name: Test educator assigned-evidence UI privacy contract
-        if: github.event_name == 'pull_request' && github.head_ref == 'architecture/r42-educator-assigned-evidence-ui-20261213'
         run: node scripts/test-educator-evidence-ui.mjs
       - name: Check trusted Agent admin authorization helper
         run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
