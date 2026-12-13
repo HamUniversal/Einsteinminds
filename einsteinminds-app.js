@@ -2129,14 +2129,14 @@ function emR42RenderConsentSettings() {
   host.appendChild(p);
 }
 const EM_R42_TENANT_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$/;
-const EM_R42_SEMVER_PATTERN = /^\\d+\\.\\d+\\.\\d+$/;
+const EM_R42_SEMVER_PATTERN = /^\d+\.\d+\.\d+$/;
 const EM_R42_SHA256_PATTERN = /^[a-f0-9]{64}$/;
 
 async function emR42LoadTenantDisclosure(rawTenantRef) {
   if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised()) return;
   const tenantRef = String(rawTenantRef || "").trim();
   if (!EM_R42_TENANT_REF_PATTERN.test(tenantRef)) {
-    emR42Disclosure = { tenantRef, notice: null, decision: "none", loading: false, unavailable: true };
+    emR42Disclosure = { tenantRef, notice: null, decision: "none", loading: false, unavailable: true, noApprovedNotice: false };
     emR42RenderTenantDisclosureSettings();
     return;
   }
@@ -2151,7 +2151,7 @@ async function emR42LoadTenantDisclosure(rawTenantRef) {
     ]);
     if (requestId !== emR42DisclosureRequestSeq || !isSigned()
       || !state.user || String(state.user.userId || "") !== userId
-      || emR42IsSupervised()) return;
+      || emR42IsSupervised() || state.route !== "settings" || state.settingsTab !== "data") return;
 
     const notice = noticeResponse && noticeResponse.notice && typeof noticeResponse.notice === "object"
       ? noticeResponse.notice : null;
@@ -2182,7 +2182,8 @@ async function emR42LoadTenantDisclosure(rawTenantRef) {
     };
   } catch (error) {
     if (requestId !== emR42DisclosureRequestSeq || !isSigned()
-      || !state.user || String(state.user.userId || "") !== userId) return;
+      || !state.user || String(state.user.userId || "") !== userId
+      || state.route !== "settings" || state.settingsTab !== "data") return;
     emR42Disclosure = {
       tenantRef, notice: null, decision: "none", loading: false, unavailable: true,
       noApprovedNotice: Boolean(error && error.reasonCode === "no_approved_disclosure_notice")
@@ -2231,7 +2232,7 @@ function emR42RenderTenantDisclosureSettings() {
   host.replaceChildren();
   if (!EM_R42_LEARNING_RECORDS_ENABLED || !isSigned() || emR42IsSupervised()) return;
 
-  const p = panel("r42.disclosureTitle", "r42.disclosureIntro");
+  const p = panel("r42.disclosureTitle");
   const intro = el("p", "small muted");
   intro.textContent = t("r42.disclosureIntro");
   p.appendChild(intro);
@@ -2260,6 +2261,7 @@ function emR42RenderTenantDisclosureSettings() {
   const check = pillBtn(emR42Disclosure.loading ? t("r42.loading") : t("r42.checkNotice"), () => {
     void emR42LoadTenantDisclosure(input.value);
   }, "btn-soft");
+  check.type = "button";
   check.disabled = emR42Disclosure.loading;
   row.append(input, check);
   form.append(label, row);
@@ -2274,6 +2276,8 @@ function emR42RenderTenantDisclosureSettings() {
       emR42Disclosure = { tenantRef: nextTenantRef, notice: null, decision: "none", loading: false, unavailable: false, noApprovedNotice: false };
       const result = $("#r42DisclosureResult");
       if (result) result.replaceChildren();
+      check.disabled = false;
+      check.textContent = t("r42.checkNotice");
     }
   });
   p.appendChild(form);
@@ -3675,6 +3679,12 @@ function go(route, opts) {
 }
 function render() {
   const r = state.route;
+  if (r !== "settings" || state.settingsTab !== "data") {
+    if (emR42Disclosure.tenantRef || emR42Disclosure.notice || emR42Disclosure.loading) {
+      emR42DisclosureRequestSeq++;
+      emR42Disclosure = { tenantRef: "", notice: null, decision: "none", loading: false, unavailable: false, noApprovedNotice: false };
+    }
+  }
   $$(".page").forEach(p => p.classList.toggle("on", p.getAttribute("data-page") === r));
   $$(".nav-item[data-route]").forEach(b => b.classList.toggle("on", b.getAttribute("data-route") === r));
   switch (r) {
