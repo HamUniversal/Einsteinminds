@@ -477,6 +477,44 @@ export function inspectAccountExportWorkspaceV1(value) {
     else invalid("domains");
   }
 
+  // Top-level billing is the pricing-page cycle selector, not the
+  // authoritative account entitlement (the duplicated user.billing field is
+  // removed by the core and represented by the separate entitlement source).
+  if (Object.hasOwn(value, "billing")) {
+    if (value.billing === "monthly" || value.billing === "yearly") {
+      markValidated("billing");
+    } else {
+      invalid("billing");
+    }
+  } else {
+    markValidated("billing");
+  }
+
+  // The SPA currently forces the translation provider to the local phrasebook.
+  // The recursive core projection removes provider/API keys before validation.
+  if (Object.hasOwn(value, "provider")) {
+    const provider = value.provider;
+    const valid = hasOnlyKeys(provider, new Set(["name"]), "provider", unknown)
+      && provider.name === "none";
+    if (valid) markValidated("provider");
+    else invalid("provider");
+  } else {
+    markValidated("provider");
+  }
+
+  // Referral ledgers and pending incoming referrers are removed by the core.
+  // Only the bounded local invite-code field is retained in this workspace.
+  if (Object.hasOwn(value, "referral")) {
+    const referral = value.referral;
+    const valid = hasOnlyKeys(referral, new Set(["code"]), "referral", unknown)
+      && isString(referral.code, 40)
+      && (referral.code === "" || /^[A-Za-z0-9._-]{2,40}$/.test(referral.code));
+    if (valid) markValidated("referral");
+    else invalid("referral");
+  } else {
+    markValidated("referral");
+  }
+
   if (Object.hasOwn(value, "prompts")) {
     const item = value.prompts;
     const valid = hasOnlyKeys(item, new Set(["day", "used"]), "prompts", unknown)
@@ -1167,7 +1205,7 @@ export function inspectAccountExportWorkspaceV1(value) {
   // These sections have no complete v1 nested contract yet. Keep them explicitly
   // unverified instead of treating a successful top-level type check as coverage.
   for (const path of [
-    "referral", "provider", "domains", "guestSaved", "billing", "notifications",
+    "guestSaved", "notifications",
   ]) unverifiedPaths.add(path);
   return {
     schemaVersion: ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
