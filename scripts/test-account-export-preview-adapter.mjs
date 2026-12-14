@@ -252,6 +252,31 @@ const oversizedUtf8RequestBody = await makeHandler()(request({
 assert.equal(oversizedUtf8RequestBody.status, 413,
   "The complete UTF-8 request body must be bounded even when its UTF-16 length is smaller.");
 
+let oversizedStreamCancelled = false;
+const oversizedStreamChunk = new TextEncoder().encode("😀".repeat(80000));
+const oversizedStream = new ReadableStream({
+  pull(controller) {
+    controller.enqueue(oversizedStreamChunk);
+  },
+  cancel() {
+    oversizedStreamCancelled = true;
+  },
+});
+const authCreationsBeforeOversizedStream = authClientCreations;
+const oversizedStreamResponse = await makeHandler()({
+  method: "POST",
+  headers: new Headers({
+    Origin: "https://r42-staging-app.hostingersite.com",
+    Authorization: "Bearer valid-access-token",
+    "Content-Type": "application/json",
+  }),
+  body: oversizedStream,
+});
+assert.equal(oversizedStreamResponse.status, 413);
+assert.equal(oversizedStreamCancelled, true,
+  "An oversized request stream must be cancelled as soon as its byte budget is exceeded.");
+assert.equal(authClientCreations, authCreationsBeforeOversizedStream,
+  "Oversized request streams must be rejected before creating an Auth client.");
 
 const missingToken = await makeHandler()(request({ token: "" }));
 assert.equal(missingToken.status, 401);
