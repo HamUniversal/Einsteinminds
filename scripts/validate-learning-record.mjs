@@ -691,7 +691,7 @@ assert.ok(postgresRunner.includes("ON_ERROR_STOP=1"), "PostgreSQL harness errors
 assert.equal(previewAgentSource, agentSource, "The production and preview tutor entrypoints must remain byte-identical to prevent provenance drift.");
 assert.ok(workflowSource.includes("deno check --no-config supabase/functions/agent-tutor-preview/index.ts"), "CI must type-check the preview tutor endpoint.");
 assert.ok(localIntegration.includes('"agent-tutor-preview"'), "Local Supabase integration must exercise the preview tutor endpoint.");
-assert.ok(agentSource.includes('import { resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";'),
+assert.ok(agentSource.includes('import { getPrimaryProviderHostname, resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";'),
   "Agent and preview must use the shared primary-provider URL allowlist.");
 assert.ok(agentSource.includes('Deno.env.get("ALLOW_LOCAL_LLM_BASE_URL") === "true"'),
   "Only an explicitly enabled local mock provider may use HTTP.");
