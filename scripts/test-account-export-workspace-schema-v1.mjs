@@ -107,7 +107,7 @@ for (const path of ["user", "askThreads", "tutor", "assess", "user.notes", "user
   assert.ok(report.unverifiedPaths.includes(path), "Expected unverified path: " + path);
 }
 assert.equal(JSON.stringify(workspace), original, "Validation must never mutate or drop source content.");
-assert.equal(workspace.user.goals[0].title, "Learn fractions", "Unverified learner content remains intact.");
+assert.equal(workspace.user.goals[0].text, "Learn fractions", "Validated authored goal content remains intact.");
 
 const malformed = structuredClone(workspace);
 malformed.focus.sessions["2026-02-31"] = 4;
