@@ -268,7 +268,9 @@ function staticSourceStatus(sourceId) {
   if (scope === "staging_only") {
     const disclosure = sourceId === "learning_evidence_and_consent"
       ? "R42 evidence, assessment, consent and eligibility sources were present only in the observed staging catalog, absent from the production application catalog, and gated off in the production frontend. They are not represented as current production account data; reassess after an approved production migration and rollout."
-      : "This source was staging-only in the observed baseline and is not represented as production account data.";
+      : sourceId === "age_assurance_records"
+        ? "R42 k-ID age/family assurance sessions, webhook audit and verification-revocation records were present only in the observed staging catalog, absent from the production application catalog, and remain a separately governed sensitive category. They are not represented as current production account data."
+        : "This source was staging-only in the observed baseline and is not represented as production account data.";
     return sourceStatus(sourceId, scope, "not_applicable", 0, disclosure);
   }
   if (scope === "shared_nonpersonal") {
