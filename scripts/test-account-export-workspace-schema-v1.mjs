@@ -130,8 +130,16 @@ const workspace = {
         "languages", "volunteering", "publications", "honors"],
       updated: 1797250000000,
     },
-    notes: { folders: [], notes: [] },
-    journal: [{ at: 1797250000000, text: "Legacy journal remains unverified." }],
+    notes: {
+      folders: [{ id: "folder-a", name: "Learning notes" }],
+      notes: [{
+        id: "note-a", folder: "folder-a", title: "My fractions note",
+        html: "<div><h1>Fractions</h1><p>My own learning notes.</p></div>",
+        tags: ["math", "reflection"], pinned: true, locked: null,
+        created: 1797250000000, updated: 1797250001000,
+      }],
+    },
+    journal: [{ at: 1797250000000, text: "Legacy journal entry remains preserved." }],
   },
   activeAskThreadId: "thread-a",
   askThreads: [{
@@ -159,11 +167,12 @@ for (const path of [
   "arcade", "mastery", "bonus", "space.autoTr", "user.saved", "user.history",
   "user.goals", "user.learning", "user.assessItems", "user.cvs", "user.cv",
   "askThreads", "askThreads.messages", "askThreads.tutor", "activeAskThreadId", "tutor",
+  "user.notes.structure", "user.journal",
 ]) {
   assert.ok(report.validatedPaths.includes(path), "Expected validated path: " + path);
 }
 assert.ok(report.validatedPaths.includes("assess"));
-for (const path of ["user", "user.notes", "user.journal"]) {
+for (const path of ["user", "user.notes", "user.notes.content"]) {
   assert.ok(report.unverifiedPaths.includes(path), "Expected unverified path: " + path);
 }
 assert.equal(JSON.stringify(workspace), original, "Validation must never mutate or drop source content.");
@@ -179,6 +188,9 @@ malformed.user.learning[0].url = "javascript:alert(2)";
 malformed.user.assessItems[0].best = 101;
 malformed.assess.done.b_math = { F: 101 };
 malformed.user.cv.sections.experience[0].futureField = "unknown CV field";
+malformed.user.notes.notes[0].futureField = "unknown note field";
+malformed.user.notes.notes[0].locked = { salt: "test-salt", hash: "test-hash" };
+malformed.user.journal[0].futureField = "unknown journal field";
 malformed.askThreads[0].messages[1].sources[1].url = "javascript:alert(3)";
 malformed.askThreads[0].messages[1].futureField = "unknown assistant field";
 malformed.tutor.learningPath.modules[1].prerequisites = ["not-a-real-module"];
@@ -194,6 +206,10 @@ assert.ok(invalid.invalidPaths.includes("user.assessItems"));
 assert.ok(invalid.invalidPaths.includes("assess"));
 assert.ok(invalid.unverifiedPaths.includes("assess.done"));
 assert.ok(invalid.invalidPaths.includes("user.cv"));
+assert.ok(invalid.invalidPaths.includes("user.notes"));
+assert.ok(invalid.invalidPaths.includes("user.journal"));
+assert.ok(invalid.unknownPaths.includes("user.notes.notes[].futureField"));
+assert.ok(invalid.unknownPaths.includes("user.journal[].futureField"));
 assert.ok(invalid.invalidPaths.includes("askThreads[].messages"));
 assert.ok(invalid.invalidPaths.includes("tutor"));
 assert.ok(invalid.invalidPaths.includes("askThreads"));
@@ -247,4 +263,4 @@ const invalidRoot = inspectAccountExportWorkspaceV1([]);
 assert.equal(invalidRoot.complete, false);
 assert.deepEqual(invalidRoot.invalidPaths, ["workspace"]);
 
-console.log("Workspace schema v1 passed: traced preference, focus, wellbeing, game, mastery, assessment, goals, learning links, CVs, Ask/Tutor and resource-history validation; malformed-score and future-field reporting; bounded diagnostics; immutable source preservation; and explicit partial status.");
+console.log("Workspace schema v1 passed: traced preference, focus, wellbeing, game, mastery, assessment, goals, learning links, CVs, Ask/Tutor, note-envelope, legacy journal and resource-history validation; rich HTML remains unverified; malformed/unknown path reporting; immutable source preservation; and explicit partial status.");
