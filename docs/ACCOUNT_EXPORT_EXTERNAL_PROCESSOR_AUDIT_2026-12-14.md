@@ -82,3 +82,10 @@ A subsequent architecture-only change adds a shared primary-provider URL guard i
 **Deployment status:** this is an unreleased architecture candidate, not a production fix yet. Production remains on the previously inspected `agent` v86 / `agent-tutor-preview` v74 bundles, which still lack the source-enforced host allowlist. The production `LLM_BASE_URL` value was not inspected. Do not deploy the new guard until the current configured host is verified without exposing credentials. If it is not `api.groq.com`, stop and separately review a provider-specific adapter rather than allowing arbitrary HTTPS hosts.
 
 CI includes direct allowlist tests for lookalike domains, ports, credentials, query/fragment injection, redirect policy and the exact opt-in local mock exception. A dedicated `scripts/test-ai-provider-wiring.mjs` regression now checks every Agent fetch path individually: model discovery, health probe, normal Groq inference, optional Cloudflare inference, and the administrator GPU pilot/R2 paths, as well as admin gating and byte-identical Agent entrypoints. No live model request or production secret/routing change is made by those tests.
+
+
+## 7. Safe live-host verification path — 15 December 2026
+
+The candidate now extends the existing Agent `action: "health"` response with a sanitized `provider_host` field. It is evaluated only after the shared server-trusted administrator gate. It returns the parsed hostname only—even when the endpoint is rejected—and never returns URL credentials, custom port, path, query or fragment. A rejected URL is not contacted. The Ask provider-status UI displays that hostname next to the health result.
+
+This provides an operator-visible, read-only way to verify the configured destination after the candidate is deployed, without reading or displaying Edge Function secrets. Ordinary users continue to receive the existing administrator-required response and do not receive the hostname. It does not itself inspect current production configuration; the production functions remain on their previously verified v86/v74 bundles until a separately approved rollout.
