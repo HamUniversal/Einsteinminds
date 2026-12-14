@@ -176,7 +176,7 @@ assert.equal(report.status, "partial");
 assert.equal(report.complete, false);
 for (const path of [
   "preferences", "domains", "prompts", "preview", "session", "focus", "wellbeing",
-  "arcade", "mastery", "bonus", "billing", "referral", "provider", "domains", "space.autoTr", "user.saved", "user.history",
+  "arcade", "mastery", "bonus", "billing", "referral", "provider", "domains", "space", "space.autoTr", "user.saved", "user.history",
   "user.goals", "user.learning", "user.assessItems", "user.cvs", "user.cv",
   "askThreads", "askThreads.messages", "askThreads.tutor", "activeAskThreadId", "tutor",
   "user.notes.structure", "user.journal", "user.profile",
@@ -245,6 +245,7 @@ malformed.focus.sessions["2026-02-31"] = 4;
 malformed.domains = ["math", "math", "future-domain"];
 malformed.lastDomain = "unknown-domain";
 malformed.wellbeing.futureMoodField = "preserve me";
+malformed.space.groups = { classroom: { name: "Shared group", members: ["other-person"] } };
 malformed.billing = "weekly";
 malformed.provider = { name: "external", key: "PROVIDER_KEY_SENTINEL" };
 malformed.referral = { code: "x", pending: { code: "OTHER_PERSON_CODE" }, ledger: [] };
@@ -271,6 +272,8 @@ assert.ok(invalid.invalidPaths.includes("domains"));
 assert.ok(invalid.invalidPaths.includes("lastDomain"));
 assert.ok(invalid.unverifiedPaths.includes("preferences"));
 assert.ok(invalid.invalidPaths.includes("wellbeing"));
+assert.ok(invalid.invalidPaths.includes("space"));
+assert.ok(invalid.unverifiedPaths.includes("space"));
 assert.ok(invalid.invalidPaths.includes("billing"));
 assert.ok(invalid.invalidPaths.includes("provider"));
 assert.ok(invalid.invalidPaths.includes("referral"));
@@ -326,6 +329,8 @@ assert.ok(!nestedFutureReport.validatedPaths.includes("user"));
 const leanUser = { user: { name: "Lean Learner", role: "student" } };
 const leanUserBefore = JSON.stringify(leanUser);
 const leanUserReport = inspectAccountExportWorkspaceV1(leanUser);
+assert.ok(leanUserReport.validatedPaths.includes("space"),
+  "An absent optional non-personal space preference is a validated no-data state.");
 assert.ok(leanUserReport.validatedPaths.includes("user.profile"));
 assert.ok(leanUserReport.validatedPaths.includes("user.notes"));
 assert.ok(leanUserReport.validatedPaths.includes("user.notes.content"));
