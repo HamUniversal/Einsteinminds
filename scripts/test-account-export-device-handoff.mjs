@@ -77,7 +77,7 @@ function makeHarness({
       const thread = Array.isArray(state.askThreads)
         ? state.askThreads.find(item => item && item.id === state.activeAskThreadId)
         : null;
-      if (thread) thread.messages = Array.isArray(state.chat) ? structuredClone(state.chat) : [];
+      if (thread) thread.messages = Array.isArray(state.chat) ? JSON.parse(JSON.stringify(state.chat)) : [];
     },
     localStorage,
     console: { warn() {} },
