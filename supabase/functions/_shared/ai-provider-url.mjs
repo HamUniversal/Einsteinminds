@@ -37,12 +37,15 @@ export function resolvePrimaryProviderBaseUrl(configuredBase, allowLocalMock = f
   if (url.protocol !== "https:") {
     return { ok: false, base: "", provider: "", reason: "https_required" };
   }
-  if (url.hostname.toLowerCase() !== "api.groq.com") {
-    return { ok: false, base: "", provider: "", reason: "host_not_allowlisted" };
-  }
   const rawAuthority = candidate.match(/^https:\/\/([^/?#]+)/i)?.[1] || "";
   if (url.username || url.password || rawAuthority.includes("@")) {
     return { ok: false, base: "", provider: "", reason: "credentials_not_allowed" };
+  }
+  // Match the original authority exactly. URL parsing may discard embedded
+  // tabs/newlines and normalize unusual port spellings before hostname checks.
+  if (!/^api\.groq\.com(?::443)?$/i.test(rawAuthority)
+    || url.hostname.toLowerCase() !== "api.groq.com") {
+    return { ok: false, base: "", provider: "", reason: "host_not_allowlisted" };
   }
   if (url.port) {
     return { ok: false, base: "", provider: "", reason: "non_default_port_not_allowed" };
