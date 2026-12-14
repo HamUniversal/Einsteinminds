@@ -402,7 +402,7 @@ export async function buildAccountExportArchive(input = {}) {
       workspaceDisclosure = "Cloud workspace exceeds the client sync size limit; a complete receipt is blocked.";
     } else if (workspaceStatus === "completed") {
       workspaceStatus = "unverified";
-      workspaceDisclosure = "Workspace schema v1 validates only traced preference, focus, wellbeing, game-progress, saved-ID and resource-history structures; other workspace sections remain unverified.";
+      workspaceDisclosure = "Workspace schema v1 is deliberately partial. See workspace.schemaValidation for the exact validated, unverified, malformed and unknown paths for the cloud and device snapshots. Shape validation does not prove complete persistence, unsaved-state coverage, device provenance or full source coverage.";
     }
     const workspaceProjection = sanitizeWorkspaceState(row.state ?? null);
     for (const section of workspaceProjection.excludedSections) excludedWorkspaceSections.add(section);
