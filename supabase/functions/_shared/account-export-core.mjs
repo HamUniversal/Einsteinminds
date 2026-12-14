@@ -291,7 +291,7 @@ function staticSourceStatus(sourceId) {
   const scope = classifyStaticSource(sourceId);
   if (sourceId === "device_unscoped_resource_state") {
     return sourceStatus(sourceId, scope, "unverified", 0,
-      "The resource directory persists saved resource UUIDs in the browser-wide localStorage key `einsteinminds.resource-directory.saved.v1`, without a verified authenticated-account owner. The directory fetches resource metadata through the catalogue/search flow and keeps response data in a module-local in-memory cache; no authenticated-owner persisted metadata cache was verified. Exclude the browser-wide saved IDs because a shared device may contain guest or other-account activity. Do not attribute these entries to this account until a per-user source and isolation contract are verified.");
+      "The main app persists resource metadata in the browser-wide localStorage key `einsteinminds.saved-resource-cache.v1` (bounded to 400 entries), while the separate Classic resource-directory module stores saved resource UUIDs in `einsteinminds.resource-directory.saved.v1`. Neither key is scoped to or verified against an authenticated account; a shared device may contain guest or other-account activity. Exclude both keys and disclose their status as not verified. Do not attribute either to this account until per-user storage and shared-device isolation are implemented and tested.");
   }
   if (scope === "credential_exclusion") {
     return sourceStatus(sourceId, scope, "retained", 0,
