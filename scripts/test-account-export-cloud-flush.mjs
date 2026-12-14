@@ -170,10 +170,10 @@ assert.equal(manualSandbox.emCloudBusy, false);
 // Exercise the production debounce scheduler itself. A save request during an
 // in-flight write must queue exactly one follow-up with the newest payload.
 const scheduleStart = app.indexOf("function emScheduleCloudSave()");
-const scheduleEnd = app.indexOf("\\nfunction save()", scheduleStart);
+const scheduleEnd = app.indexOf("\nfunction save()", scheduleStart);
 assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart, "The production cloud scheduler must remain present.");
 const scheduleSource = app.slice(scheduleStart, scheduleEnd)
-  + "\\nglobalThis.__scheduleCloudSave = emScheduleCloudSave;";
+  + "\nglobalThis.__scheduleCloudSave = emScheduleCloudSave;";
 function schedulerHarness() {
   const timers = new Map();
   const requests = [];
