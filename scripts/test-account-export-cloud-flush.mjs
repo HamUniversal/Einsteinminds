@@ -72,10 +72,10 @@ assert.equal(unavailable.calls.payloadReads, 0);
 // Exercise the real workspace serializer with the real flush helper for
 // parent-managed learners. Only non-personal preferences may reach cloud storage.
 const payloadStart = app.indexOf("function emWorkspacePayload()");
-const payloadEnd = app.indexOf("\\nfunction ", payloadStart + 20);
+const payloadEnd = app.indexOf("\nfunction ", payloadStart + 20);
 assert.ok(payloadStart >= 0 && payloadEnd > payloadStart,
   "The production workspace payload serializer must remain present.");
-const parentSource = app.slice(payloadStart, payloadEnd) + "\\n" + source;
+const parentSource = app.slice(payloadStart, payloadEnd) + "\n" + source;
 const parentCalls = { platform: [], syncs: 0, cleared: [] };
 const parentState = {
   user: { userId: "synthetic-parent-managed-owner", accountType: "parent_managed_child", email: "private@example.invalid" },
@@ -103,7 +103,7 @@ const parentSandbox = {
   Date,
   JSON,
 };
-vm.runInNewContext(parentSource + "\\nglobalThis.__parentFlush = emFlushCloudBeforeSignOut;", parentSandbox, { timeout: 1000 });
+vm.runInNewContext(parentSource + "\nglobalThis.__parentFlush = emFlushCloudBeforeSignOut;", parentSandbox, { timeout: 1000 });
 await parentSandbox.__parentFlush();
 const parentCloudState = parentCalls.platform[0].args.state;
 const expectedParentCloudState = {
