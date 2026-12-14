@@ -83,7 +83,7 @@ The script scripts/test-account-export-orchestrator-synthetic.mjs exercises the 
 
 ## Explicit non-actions and remaining gates
 
-The preview handler and callable SPA device handoff exist in this draft branch, but the Edge Function remains undeployed and no visible export button or feature flag is active. The orchestration module itself still performs no network, database, browser-storage or filesystem I/O. Three schema/RPC migrations were applied only to isolated R42 staging; no production migration, flag/secret change, or account-row read/write was performed.
+The preview handler and callable SPA device handoff are present in the merged architecture branch. The Supabase Edge Function `account-export-preview` was deployed as version 1 to isolated R42 staging on 14 December 2026, with JWT verification enabled. The handler returns 404 unless `ACCOUNT_EXPORT_PREVIEW_ENABLED` is exactly `true` and rejects non-local projects other than the exact R42 staging project reference. This deployment did not set or change that flag or any secret; no visible export button or production route is active. The orchestration module itself still performs no network, database, browser-storage or filesystem I/O. Four schema/RPC migrations are installed only on isolated R42 staging; no production migration or account-row read/write was performed.
 
 Before any live integration, the owner-scoped database mappings, actual Auth verification path, RLS behavior, device snapshot UX, source completeness, user-visible disclosures, unresolved retention/provider/log/backup policies and account-closure decisions must be reviewed and approved. The orchestration contract is not itself approval to access customer records.
 
