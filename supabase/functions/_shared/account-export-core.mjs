@@ -1,14 +1,20 @@
+import {
+  ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
+  inspectAccountExportWorkspaceV1,
+} from "./account-export-workspace-schema-v1.mjs";
+
 /**
  * Account export core v1 — isolated, deterministic and I/O-free.
  *
  * This module does not authenticate requests, query Supabase, read device
- * storage, call providers, write files or create HTTP responses. A future
- * server handler must obtain authContext from verified server-side Auth,
- * fetch each source with owner-scoped queries, and pass those results here.
+ * storage, call providers, write files or create HTTP responses. The staging
+ * preview handler supplies authContext from Supabase Auth getUser() and
+ * owner-scoped source results through injected gateways.
  *
- * This core is not connected to an Edge Function or production route. Do not
- * wire it into a live export until the outstanding privacy, retention,
- * processor, logging, backup and billing policy gates are approved.
+ * This core is used only by the default-off, staging-only preview handler.
+ * Do not connect it to a production route or learner-facing export until the
+ * outstanding privacy, retention, processor, logging, backup and lifecycle
+ * policy gates are approved.
  */
 
 const CLIENT_WORKSPACE_STRING_LENGTH_LIMIT = 430000;
@@ -19,6 +25,7 @@ const SOURCE_IDS = Object.freeze([
   "cloud_workspace",
   "parent_managed_device_state",
   "ordinary_device_preferences",
+  "device_unscoped_resource_state",
   "ask_usage",
   "entitlements",
   "paypal_subscription_metadata",
@@ -53,6 +60,7 @@ const STATIC_SOURCE_SCOPES = Object.freeze({
   runtime_logs: "disclosed_exclusion",
   external_ai_processors: "disclosed_exclusion",
   storage_and_backups: "disclosed_exclusion",
+  device_unscoped_resource_state: "disclosed_exclusion",
 });
 
 const FORBIDDEN_KEYS = new Set([
@@ -96,6 +104,24 @@ const THIRD_PARTY_IDENTITY_KEYS = new Set([
   "tenantmemberidentity",
 ]);
 
+// These SPA sections are known to contain mixed-scope, operational, or other-person
+// records. Do not place them in an account-holder workspace preview until each has
+// an independently reviewed ownership and third-party minimization schema.
+const MIXED_SCOPE_WORKSPACE_KEYS = Object.freeze([
+  "accounts",
+  "audit",
+  "bookings",
+  "chat",
+  "chats",
+  "connections",
+  "guestSaved",
+  "notifications",
+  "queue",
+  "referral.ledger",
+  "referral.pending",
+  "space.groups",
+]);
+
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -131,6 +157,62 @@ function sanitize(value, parentPath = []) {
     clean[key] = sanitize(child, [...parentPath, key]);
   }
   return clean;
+}
+
+function sanitizeWorkspaceState(value) {
+  const clean = sanitize(value);
+  if (!isRecord(clean)) return { state: clean, excludedSections: [], excludedSensitivePaths: [] };
+
+  const excludedSections = [];
+  const excludedSensitivePaths = [];
+  for (const key of MIXED_SCOPE_WORKSPACE_KEYS) {
+    if (key === "space.groups" || key.startsWith("referral.")) continue;
+    if (Object.hasOwn(clean, key)) {
+      delete clean[key];
+      excludedSections.push(key);
+    }
+  }
+
+  if (isRecord(clean.user)) {
+    for (const key of ["email", "userId", "isAdmin", "plan", "billing", "_ntMig"]) {
+      if (Object.hasOwn(clean.user, key)) {
+        delete clean.user[key];
+        excludedSections.push("user." + key);
+      }
+    }
+  }
+  if (isRecord(clean.space) && Object.hasOwn(clean.space, "groups")) {
+    delete clean.space.groups;
+    excludedSections.push("space.groups");
+  }
+
+  // Portfolio note locks are local note-unlock metadata, not portable note
+  // content. The SPA stores a password-derived salt/hash pair at
+  // user.notes.notes[].locked. Keep each note and its content, but never put
+  // that verifier material in the account-export preview.
+  if (isRecord(clean.user) && isRecord(clean.user.notes)
+    && Array.isArray(clean.user.notes.notes)) {
+    for (const note of clean.user.notes.notes) {
+      if (isRecord(note) && Object.hasOwn(note, "locked") && note.locked !== null) {
+        delete note.locked;
+        excludedSensitivePaths.push("user.notes[].locked");
+      }
+    }
+  }
+  if (isRecord(clean.referral)) {
+    for (const key of ["ledger", "pending"]) {
+      if (Object.hasOwn(clean.referral, key)) {
+        delete clean.referral[key];
+        excludedSections.push("referral." + key);
+      }
+    }
+  }
+
+  return {
+    state: clean,
+    excludedSections: [...new Set(excludedSections)].sort(),
+    excludedSensitivePaths: [...new Set(excludedSensitivePaths)].sort(),
+  };
 }
 
 function canonicalize(value) {
@@ -207,13 +289,21 @@ function classifyStaticSource(sourceId) {
 
 function staticSourceStatus(sourceId) {
   const scope = classifyStaticSource(sourceId);
+  if (sourceId === "device_unscoped_resource_state") {
+    return sourceStatus(sourceId, scope, "unverified", 0,
+      "The main app persists resource metadata in the browser-wide localStorage key `einsteinminds.saved-resource-cache.v1` (bounded to 400 entries), while the separate Classic resource-directory module stores saved resource UUIDs in `einsteinminds.resource-directory.saved.v1`. Neither key is scoped to or verified against an authenticated account; a shared device may contain guest or other-account activity. Exclude both keys and disclose their status as not verified. Do not attribute either to this account until per-user storage and shared-device isolation are implemented and tested.");
+  }
   if (scope === "credential_exclusion") {
     return sourceStatus(sourceId, scope, "retained", 0,
       "Managed authentication and security credentials are deliberately excluded.");
   }
   if (scope === "staging_only") {
-    return sourceStatus(sourceId, scope, "not_applicable", 0,
-      "This source was staging-only in the observed baseline and is not represented as production account data.");
+    const disclosure = sourceId === "learning_evidence_and_consent"
+      ? "R42 evidence, assessment, consent and eligibility sources were present only in the observed staging catalog, absent from the production application catalog, and gated off in the production frontend. They are not represented as current production account data; reassess after an approved production migration and rollout."
+      : sourceId === "age_assurance_records"
+        ? "R42 k-ID age/family assurance sessions, webhook audit and verification-revocation records were present only in the observed staging catalog, absent from the production application catalog, and remain a separately governed sensitive category. They are not represented as current production account data."
+        : "This source was staging-only in the observed baseline and is not represented as production account data.";
+    return sourceStatus(sourceId, scope, "not_applicable", 0, disclosure);
   }
   if (scope === "shared_nonpersonal") {
     return sourceStatus(sourceId, scope, "not_applicable", 0,
@@ -297,6 +387,8 @@ export async function buildAccountExportArchive(input = {}) {
   let workspaceStatus = "completed";
   let workspaceDisclosure = "";
   let cloudWorkspace = null;
+  const excludedWorkspaceSections = new Set();
+  const excludedSensitiveWorkspacePaths = new Set();
   if (!workspaceRead.ok) {
     workspaceStatus = resultStateToStatus(workspaceRead.state);
     workspaceDisclosure = "The authenticated cloud workspace source was not completely read.";
@@ -314,10 +406,21 @@ export async function buildAccountExportArchive(input = {}) {
     if (workspaceStatus === "completed" && workspaceLength > workspaceLimit) {
       workspaceStatus = "failed";
       workspaceDisclosure = "Cloud workspace exceeds the client sync size limit; a complete receipt is blocked.";
+    } else if (workspaceStatus === "completed") {
+      workspaceStatus = "unverified";
+      workspaceDisclosure = "Workspace schema v1 is deliberately partial. See workspace.schemaValidation for the exact validated, unverified, malformed and unknown paths for the cloud and device snapshots. Shape validation does not prove complete persistence, unsaved-state coverage, device provenance or full source coverage.";
     }
-    cloudWorkspace = { revision: row.revision ?? null, state: sanitize(row.state ?? null) };
+    const workspaceProjection = sanitizeWorkspaceState(row.state ?? null);
+    for (const section of workspaceProjection.excludedSections) excludedWorkspaceSections.add(section);
+    for (const path of workspaceProjection.excludedSensitivePaths) excludedSensitiveWorkspacePaths.add(path);
+    cloudWorkspace = { revision: row.revision ?? null, state: workspaceProjection.state };
   }
-  payload.workspace = { cloud: cloudWorkspace, device: null, reconciliation: "device_snapshot_not_supplied" };
+  payload.workspace = {
+    cloud: cloudWorkspace,
+    device: null,
+    reconciliation: "device_snapshot_not_supplied",
+    excludedMixedScopeSections: [],
+  };
   statuses.set("cloud_workspace", sourceStatus(
     "cloud_workspace", "required_owner_data", workspaceStatus,
     cloudWorkspace ? 1 : 0, workspaceDisclosure
@@ -395,12 +498,18 @@ export async function buildAccountExportArchive(input = {}) {
   if (!parentManaged) {
     deviceStatus = sourceStatus("parent_managed_device_state", "conditional_device", "not_applicable", 0);
   } else if (deviceSnapshot && isRecord(deviceSnapshot.parentLocalState)) {
+    const deviceProjection = sanitizeWorkspaceState(deviceSnapshot.parentLocalState);
+    for (const section of deviceProjection.excludedSections) excludedWorkspaceSections.add(section);
+    for (const path of deviceProjection.excludedSensitivePaths) excludedSensitiveWorkspacePaths.add(path);
     payload.workspace.device = {
       revision: deviceSnapshot.revision ?? null,
-      parentLocalState: sanitize(deviceSnapshot.parentLocalState),
+      parentLocalState: deviceProjection.state,
     };
     payload.workspace.reconciliation = "cloud_and_current_device_snapshots_preserved_without_last_write_wins";
-    deviceStatus = sourceStatus("parent_managed_device_state", "conditional_device", "completed", 1);
+    deviceStatus = sourceStatus(
+      "parent_managed_device_state", "conditional_device", "unverified", 1,
+      "Parent-managed device workspace passed only the partial v1 schema; untraced learner sections remain unverified."
+    );
   } else {
     deviceStatus = sourceStatus("parent_managed_device_state", "conditional_device", "pending", 0,
       "Parent-managed device state was not contributed by the authenticated account device.");
@@ -411,16 +520,80 @@ export async function buildAccountExportArchive(input = {}) {
   const preferences = preferencesRead.ok
     ? preferencesRead.rows.filter(row => isRecord(row) && row.ownerSubject === subject)
     : [];
-  payload.devicePreferences = preferences.length === 1 ? sanitize(preferences[0].preferences ?? null) : null;
-  if (preferencesRead.ok) {
+  const devicePreferences = preferences.length === 1
+    ? sanitize(preferences[0].preferences ?? null)
+    : null;
+  if (isRecord(devicePreferences) && Object.hasOwn(devicePreferences, "guestSaved")) {
+    // guestSaved is shared browser-store state used only when no account is
+    // signed in; it is not attributable to this verified account.
+    delete devicePreferences.guestSaved;
+    excludedWorkspaceSections.add("guestSaved");
+  }
+  payload.devicePreferences = devicePreferences;
+  const currentDeviceProjection = !parentManaged && preferences.length === 1
+    && isRecord(preferences[0].currentWorkspaceState)
+    ? sanitizeWorkspaceState(preferences[0].currentWorkspaceState)
+    : null;
+  const currentWorkspaceState = currentDeviceProjection?.state ?? null;
+  for (const section of currentDeviceProjection?.excludedSections || []) excludedWorkspaceSections.add(section);
+  for (const path of currentDeviceProjection?.excludedSensitivePaths || []) excludedSensitiveWorkspacePaths.add(path);
+  if (currentWorkspaceState) {
+    payload.workspace.device = {
+      ...(isRecord(payload.workspace.device) ? payload.workspace.device : {}),
+      revision: preferences[0].revision ?? null,
+      currentWorkspaceState,
+    };
+    payload.workspace.reconciliation = "cloud_and_current_device_snapshots_preserved_without_last_write_wins";
+  }
+  payload.workspace.excludedMixedScopeSections = [...excludedWorkspaceSections].sort();
+  payload.workspace.excludedSensitivePaths = [...excludedSensitiveWorkspacePaths].sort();
+
+  // Versioned workspace validation is deliberately partial. The validator
+  // reports only writer-traced sections; it never mutates or drops payload
+  // fields. Unknown and unvalidated learner content remains visible for review
+  // but cannot upgrade the archive to complete.
+  const cloudWorkspaceSchema = inspectAccountExportWorkspaceV1(cloudWorkspace?.state ?? null);
+  // Validate the exact sanitized device projection that enters the payload.
+  // Never use the raw parent-local snapshot here: it may still contain
+  // password-derived note locks and cross-session guest-saved state removed above.
+  const deviceWorkspaceState = parentManaged
+    ? payload.workspace.device?.parentLocalState
+    : currentWorkspaceState;
+  const deviceWorkspaceSchema = isRecord(deviceWorkspaceState)
+    ? inspectAccountExportWorkspaceV1(deviceWorkspaceState)
+    : null;
+  payload.workspace.schemaValidation = {
+    schemaVersion: ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
+    status: "partial",
+    complete: false,
+    sources: {
+      cloud: cloudWorkspaceSchema,
+      device: deviceWorkspaceSchema || {
+        schemaVersion: ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
+        status: "not_supplied",
+        complete: false,
+        validatedPaths: [],
+        unverifiedPaths: ["workspace"],
+        unknownPaths: [],
+        unknownPathCount: 0,
+        invalidPaths: [],
+        invalidPathCount: 0,
+      },
+    },
+  };
+
+  const deviceWorkspacePresent = parentManaged
+    ? isRecord(deviceSnapshot?.parentLocalState)
+    : currentWorkspaceState !== null;
+  if (preferencesRead.ok && preferences.length === 1 && deviceWorkspacePresent) {
     statuses.set("ordinary_device_preferences", sourceStatus(
-      "ordinary_device_preferences", "conditional_device",
-      preferences.length === 1 ? "completed" : "not_applicable", preferences.length
+      "ordinary_device_preferences", "conditional_device", "unverified", 1,
+      "Current-device workspace passed only the partial v1 schema; untraced learner sections remain unverified."
     ));
   } else {
     statuses.set("ordinary_device_preferences", sourceStatus(
       "ordinary_device_preferences", "conditional_device", "unverified", 0,
-      "Device preference availability was not verified."
+      "Current-device workspace and preference snapshot were not both supplied or verified."
     ));
   }
 
@@ -433,7 +606,7 @@ export async function buildAccountExportArchive(input = {}) {
   const requiredComplete = perSourceStatus
     .filter(item => item.scope === "required_owner_data")
     .every(item => item.status === "completed");
-  const deviceComplete = !parentManaged || deviceStatus.status === "completed";
+  const deviceComplete = deviceWorkspacePresent && (!parentManaged || deviceStatus.status === "completed");
   const workspaceWithinLimit = workspaceStatus === "completed";
   const status = requiredComplete && deviceComplete && workspaceWithinLimit ? "complete" : "incomplete";
 
@@ -441,7 +614,10 @@ export async function buildAccountExportArchive(input = {}) {
     authIdentity: payload.authIdentity ? 1 : 0,
     profile: Array.isArray(payload.profile) ? payload.profile.length : payload.profile ? 1 : 0,
     workspace: payload.workspace.cloud ? 1 : 0,
-    parentManagedDeviceState: payload.workspace.device ? 1 : 0,
+    parentManagedDeviceState: isRecord(payload.workspace.device)
+      && isRecord(payload.workspace.device.parentLocalState) ? 1 : 0,
+    currentDeviceWorkspaceState: isRecord(payload.workspace.device)
+      && isRecord(payload.workspace.device.currentWorkspaceState) ? 1 : 0,
     devicePreferences: payload.devicePreferences ? 1 : 0,
     askUsage: payload.askUsage.length,
     entitlements: payload.entitlements.length,

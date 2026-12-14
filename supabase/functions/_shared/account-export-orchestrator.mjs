@@ -2,14 +2,15 @@
  * Account export orchestration contract v1 — injected adapters only.
  *
  * The module performs no network, database, browser-storage or filesystem I/O
- * itself. A future server handler must implement authGateway.getVerifiedUser()
- * with Supabase Auth getUser() for the request bearer token, and must implement
- * sourceGateway.readPage() with owner-scoped queries plus RLS. This module
- * derives every owner filter from the returned verified Auth user.
+ * itself. The staging preview handler supplies authGateway.getVerifiedUser()
+ * using Supabase Auth getUser() for the request bearer token and supplies
+ * sourceGateway.readPage() with owner-scoped reads. This module derives every
+ * owner filter from the returned verified Auth user.
  *
- * This is not connected to an Edge Function or production route. Do not wire
- * it to live sources until all lifecycle/privacy/retention policy gates are
- * approved. Synthetic tests use in-memory adapters only.
+ * This adapter is used only by the default-off, staging-only preview route.
+ * No production route or learner-facing export control is connected. Keep the
+ * gate disabled until lifecycle, privacy and retention approvals are complete.
+ * Synthetic tests continue to use in-memory adapters only.
  */
 
 import { buildAccountExportArchive } from "./account-export-core.mjs";
@@ -29,12 +30,30 @@ const SOURCE_READS = Object.freeze([
 
 const CONTRIBUTION_COLLECTIONS = Object.freeze([
   { collection: "submissions", ownerField: "contributorId" },
-  { collection: "items", ownerField: "contributorId", requiresSubmissionIds: true },
-  { collection: "audit", ownerField: "contributorId", requiresSubmissionIds: true },
+  { collection: "items", ownerField: null, requiresSubmissionIds: true },
+  { collection: "audit", ownerField: null, requiresSubmissionIds: true },
 ]);
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+export function resolveAccountExportAccountType(user) {
+  const appMetadata = isRecord(user?.app_metadata) ? user.app_metadata : {};
+  const userMetadata = isRecord(user?.user_metadata) ? user.user_metadata : {};
+  const isParentManagedSignal = value => [
+    "parent_managed_child",
+    "parent_managed_learner",
+    "parent_managed",
+  ].includes(typeof value === "string" ? value.trim().toLowerCase() : "");
+  const parentManaged = isParentManagedSignal(appMetadata.account_type)
+    || isParentManagedSignal(userMetadata.account_type)
+    || isParentManagedSignal(appMetadata.age_band)
+    || isParentManagedSignal(userMetadata.age_band);
+
+  // Auth identity still controls ownership. User-editable metadata can only
+  // select the more restrictive device-local source; it cannot grant access.
+  return parentManaged ? "parent_managed_learner" : "standard";
 }
 
 function requireText(value, label, maximumLength = 180) {
@@ -66,10 +85,7 @@ function getAuthIdentity(user) {
     .filter(identity => isRecord(identity) && typeof identity.provider === "string")
     .map(identity => identity.provider))];
 
-  const accountType = appMetadata.account_type;
-  if (accountType !== "parent_managed_learner" && accountType !== "standard") {
-    throw new Error("A recognized server-controlled account type is required.");
-  }
+  const accountType = resolveAccountExportAccountType(user);
 
   return {
     subject: user.id,
@@ -107,6 +123,13 @@ async function readCollection({ sourceGateway, sourceId, collection, ownerField,
     };
   }
 
+  if (Array.isArray(relatedSubmissionIds) && relatedSubmissionIds.length === 0) {
+    return {
+      state: "loaded", records: [],
+      receipt: { sourceId, collection, status: "completed", pagesRead: 0, itemCount: 0, partialDataDiscarded: false },
+    };
+  }
+
   const records = [];
   const identities = new Set();
   const seenCursors = new Set();
@@ -138,7 +161,9 @@ async function readCollection({ sourceGateway, sourceId, collection, ownerField,
       if (page.records.length === 0 && page.nextCursor !== null) throw new Error("empty_page_with_cursor");
 
       for (const row of page.records) {
-        if (!isRecord(row) || row[ownerField] !== ownerSubject) throw new Error("owner_scope_violation");
+        if (!isRecord(row)) throw new Error("invalid_record");
+        if (ownerField && row[ownerField] !== ownerSubject) throw new Error("owner_scope_violation");
+        if (!ownerField && !allowedSubmissionIds) throw new Error("missing_source_scope");
         if (allowedSubmissionIds) {
           const submissionId = getSubmissionId(row);
           if (!submissionId || !allowedSubmissionIds.has(submissionId)) {
@@ -148,7 +173,13 @@ async function readCollection({ sourceGateway, sourceId, collection, ownerField,
         const identity = recordIdentity(row);
         if (identity && identities.has(identity)) throw new Error("duplicate_record");
         if (identity) identities.add(identity);
-        records.push(row);
+        // Child rows inherit normalized ownership only after passing the
+        // verified owner's parent-submission allowlist. No owner column is
+        // read from the physical contribution child table.
+        const normalizedRow = !ownerField && allowedSubmissionIds
+          ? { ...row, contributorId: ownerSubject }
+          : row;
+        records.push(normalizedRow);
       }
 
       pagesRead += 1;
@@ -235,15 +266,23 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
           receipt.parentManagedState = "not_applicable_or_unavailable";
         }
 
+        const hasWorkspaceSnapshot = snapshot.kind === "parent_managed"
+          ? isRecord(snapshot.parentLocalState)
+          : isRecord(snapshot.currentWorkspaceState);
         if (isRecord(snapshot.ordinaryPreferences)) {
           results.ordinary_device_preferences = {
             state: "loaded",
             records: [{
               ownerSubject,
               preferences: snapshot.ordinaryPreferences,
+              ...(snapshot.kind !== "parent_managed" && isRecord(snapshot.currentWorkspaceState)
+                ? { currentWorkspaceState: snapshot.currentWorkspaceState }
+                : {}),
+              ...(typeof snapshot.revision === "string" ? { revision: snapshot.revision } : {}),
             }],
           };
-          receipt.ordinaryPreferences = "completed";
+          receipt.ordinaryPreferences = hasWorkspaceSnapshot
+            ? "completed" : "workspace_snapshot_missing";
         } else {
           results.ordinary_device_preferences = { state: "loaded", records: [] };
           receipt.ordinaryPreferences = "not_supplied";
@@ -266,7 +305,9 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
  * Contract:
  * - authGateway.getVerifiedUser() returns the user obtained by server-side
  *   Supabase Auth getUser() verification for the incoming bearer token.
- * - sourceGateway.readPage() must apply ownerField=ownerSubject on every page;
+ * - sourceGateway.readPage() must apply ownerField=ownerSubject on direct-owner
+ *   sources. Contribution child collections have no physical owner column and
+ *   must instead filter submission_id to the owner-scoped parent ID set.
  *   RLS remains mandatory defense in depth.
  * - Device state is supplied only by the currently authenticated device and
  *   is not cryptographically attested by this contract.
@@ -370,7 +411,7 @@ export async function buildAccountExportFromGateways(input = {}) {
     sourceId: "ordinary_device_preferences",
     collection: "current_device_preferences",
     status: device.receipt.ordinaryPreferences === "completed" ? "completed"
-      : device.receipt.ordinaryPreferences === "not_supplied" ? "unverified" : "failed",
+      : ["not_supplied", "workspace_snapshot_missing"].includes(device.receipt.ordinaryPreferences) ? "unverified" : "failed",
     pagesRead: 1,
     itemCount: sourceResults.ordinary_device_preferences.records.length,
     partialDataDiscarded: false,

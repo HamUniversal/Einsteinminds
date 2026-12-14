@@ -36,8 +36,16 @@ function collectionRecords(sourceId, collection) {
     "institutional_access_request:records": records.institutionalRequests,
     "provider_directory_submission:records": records.providerSubmissions,
     "resource_contribution_submission:submissions": records.contributionSubmissions,
-    "resource_contribution_submission:items": records.contributionItems,
-    "resource_contribution_submission:audit": records.contributionAudit,
+    "resource_contribution_submission:items": records.contributionItems.map(row => {
+      const physicalRow = { ...row };
+      delete physicalRow.contributorId;
+      return physicalRow;
+    }),
+    "resource_contribution_submission:audit": records.contributionAudit.map(row => {
+      const physicalRow = { ...row };
+      delete physicalRow.contributorId;
+      return physicalRow;
+    }),
   };
   return map[sourceId + ":" + collection] || [];
 }
@@ -46,6 +54,8 @@ function makeGateways({
   mode = "normal",
   deviceMode = "normal",
   accountType = "parent_managed_learner",
+  userAccountType = null,
+  userAgeBand = null,
   subject = owner,
 } = {}) {
   const calls = [];
@@ -59,8 +69,13 @@ function makeGateways({
         id: subject,
         email: "learner-a@example.invalid",
         identities: [{ provider: "email" }],
-        app_metadata: { account_type: accountType, providers: ["ignore-this-source"] },
-        user_metadata: { id: foreignOwner, subject: foreignOwner },
+        app_metadata: { ...(accountType === null ? {} : { account_type: accountType }), providers: ["ignore-this-source"] },
+        user_metadata: {
+          id: foreignOwner,
+          subject: foreignOwner,
+          ...(userAccountType ? { account_type: userAccountType } : {}),
+          ...(userAgeBand ? { age_band: userAgeBand } : {}),
+        },
       };
     },
   };
@@ -89,8 +104,15 @@ function makeGateways({
         return { records: [], nextCursor: "unexpected" };
       }
 
-      let rows = collectionRecords(query.sourceId, query.collection)
-        .filter(row => row[query.ownerField] === query.ownerSubject);
+      let rows = collectionRecords(query.sourceId, query.collection);
+      if (query.ownerField) {
+        rows = rows.filter(row => row[query.ownerField] === query.ownerSubject);
+      } else if (!query.relatedSubmissionIds) {
+        throw new Error("missing_parent_submission_scope");
+      } else {
+        assert.ok(rows.every(row => !Object.hasOwn(row, "contributorId")),
+          "Physical contribution child rows must not fabricate a contributor_id column.");
+      }
       if (query.relatedSubmissionIds) {
         rows = rows.filter(row => query.relatedSubmissionIds.includes(row.submissionId));
       }
@@ -113,6 +135,9 @@ function makeGateways({
     },
   };
 
+  const parentManagedByMetadata = accountType === "parent_managed_learner"
+    || ["parent_managed_child", "parent_managed_learner", "parent_managed"].includes(userAccountType)
+    || userAgeBand === "parent_managed";
   let deviceGateway;
   if (deviceMode !== "missing") {
     deviceGateway = {
@@ -124,11 +149,14 @@ function makeGateways({
             ownerSubject: foreignOwner,
           };
         }
-        if (accountType !== "parent_managed_learner") {
+        if (!parentManagedByMetadata) {
           return {
             ownerSubject: subject,
             kind: "standard",
             ordinaryPreferences: { theme: "dark", textSize: "M" },
+            currentWorkspaceState: {
+              notes: [{ id: "standard-device-note", body: "current standard workspace" }],
+            },
           };
         }
         return structuredClone(fixture.deviceSnapshots.availableParentManaged);
@@ -153,7 +181,8 @@ const result = await buildAccountExportFromGateways({
   request,
 });
 
-assert.equal(result.archive.manifest.status, "complete");
+assert.equal(result.archive.manifest.status, "incomplete",
+  "Complete database reads cannot override the unverified nested workspace schema.");
 assert.equal(result.archive.manifest.accountScope.subjectRef, owner);
 assert.equal(result.executionReceipt.identitySource, "server_verified_auth_gateway");
 assert.equal(result.executionReceipt.completenessScope, "application_controlled_account_data");
@@ -162,8 +191,13 @@ assert.equal(await verifyAccountExportArchive(result.archive), true);
 assert.equal(result.archive.payload.authIdentity.subject, owner);
 assert.equal(
   result.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
-  "completed",
-  "Server-controlled account type must require and include the parent-managed device snapshot."
+  "unverified",
+  "A present parent-managed device snapshot remains unverified until its nested schema is validated."
+);
+assert.equal(
+  result.archive.manifest.perSourceStatus.find(item => item.sourceId === "cloud_workspace").status,
+  "unverified",
+  "Cloud workspace JSON must not be treated as complete without a versioned nested allowlist."
 );
 assert.equal(result.archive.payload.askUsage.length, 2, "All pages must be collected before a source is complete.");
 assert.equal(result.archive.payload.resourceContributions.submissions.length, 1);
@@ -181,7 +215,7 @@ assert.equal(askUsageReads[0].status, "completed");
 assert.equal(askUsageReads[0].pagesRead, 2);
 assert.equal(askUsageReads[0].itemCount, 2);
 assert.ok(requestGateways.calls.every(call => call.ownerSubject === owner));
-assert.ok(requestGateways.calls.every(call => call.ownerField === "userId" || call.ownerField === "ownerId" || call.ownerField === "contributorId"));
+assert.ok(requestGateways.calls.every(call => call.ownerField === "userId" || call.ownerField === "ownerId" || call.ownerField === "contributorId" || call.ownerField === null));
 assert.ok(requestGateways.calls.every(call => call.cursor === null || typeof call.cursor === "string"));
 
 const contributionItemQuery = requestGateways.calls.find(
@@ -190,8 +224,14 @@ const contributionItemQuery = requestGateways.calls.find(
 const contributionAuditQuery = requestGateways.calls.find(
   call => call.sourceId === "resource_contribution_submission" && call.collection === "audit"
 );
+assert.equal(contributionItemQuery.ownerField, null, "Contribution items have no direct contributor_id owner column.");
+assert.equal(contributionAuditQuery.ownerField, null, "Contribution audit rows have no direct contributor_id owner column.");
 assert.deepEqual(contributionItemQuery.relatedSubmissionIds, ["synthetic-contribution-a"]);
 assert.deepEqual(contributionAuditQuery.relatedSubmissionIds, ["synthetic-contribution-a"]);
+assert.ok(result.archive.payload.resourceContributions.items.every(row => row.contributorId === owner),
+  "The normalized core owner field must be derived only after the parent-submission scope check.");
+assert.ok(result.archive.payload.resourceContributions.audit.every(row => row.contributorId === owner),
+  "Contribution audit owner fields must be normalized from verified Auth, not fetched from the physical table.");
 
 const partialGateways = makeGateways({ mode: "fail-after-first-page" });
 const partial = await buildAccountExportFromGateways({
@@ -284,14 +324,40 @@ const standard = await buildAccountExportFromGateways({
   deviceGateway: standardGateways.deviceGateway,
   request,
 });
-assert.equal(standard.archive.manifest.status, "complete");
+assert.equal(standard.archive.manifest.status, "incomplete",
+  "A complete standard-account read cannot bypass the nested workspace schema gate.");
+assert.equal(
+  standard.archive.payload.workspace.device.currentWorkspaceState.notes[0].body,
+  "current standard workspace"
+);
 assert.equal(
   standard.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
   "not_applicable"
 );
 assert.equal(
+  standard.archive.manifest.perSourceStatus.find(item => item.sourceId === "ordinary_device_preferences").status,
+  "unverified",
+  "A present current-device workspace still needs versioned nested-field validation."
+);
+assert.equal(
   standard.executionReceipt.sourceReads.find(item => item.sourceId === "parent_managed_device_state").status,
   "not_applicable"
+);
+
+const standardDeviceMissingGateways = makeGateways({
+  accountType: "standard",
+  deviceMode: "missing",
+});
+const standardDeviceMissing = await buildAccountExportFromGateways({
+  authGateway: standardDeviceMissingGateways.authGateway,
+  sourceGateway: standardDeviceMissingGateways.sourceGateway,
+  request,
+});
+assert.equal(standardDeviceMissing.archive.manifest.status, "incomplete");
+assert.equal(
+  standardDeviceMissing.archive.manifest.perSourceStatus.find(item => item.sourceId === "ordinary_device_preferences").status,
+  "unverified",
+  "A standard account without its current-device workspace snapshot must remain incomplete."
 );
 
 const authFailureGateways = makeGateways({ mode: "auth-error" });
@@ -318,20 +384,41 @@ await assert.rejects(
 );
 assert.equal(unverifiedUserGateways.calls.length, 0);
 
-const unknownAccountTypeGateways = makeGateways({ accountType: null });
-await assert.rejects(
-  buildAccountExportFromGateways({
-    authGateway: unknownAccountTypeGateways.authGateway,
-    sourceGateway: unknownAccountTypeGateways.sourceGateway,
-    deviceGateway: unknownAccountTypeGateways.deviceGateway,
-    request,
-  }),
-  /recognized server-controlled account type/
-);
+// Unknown/non-parent account metadata does not block export of the verified
+// owner's own data. It is classified as a standard account for device-source
+// completeness, not granted access to any additional owner scope.
+const unknownAccountTypeGateways = makeGateways({ accountType: "future_role_v2" });
+const unknownAccountType = await buildAccountExportFromGateways({
+  authGateway: unknownAccountTypeGateways.authGateway,
+  sourceGateway: unknownAccountTypeGateways.sourceGateway,
+  deviceGateway: unknownAccountTypeGateways.deviceGateway,
+  request,
+});
+assert.equal(unknownAccountType.archive.manifest.status, "incomplete",
+  "Unknown non-parent roles remain owner-scoped but cannot bypass workspace schema verification.");
+assert.equal(unknownAccountType.archive.manifest.accountScope.subjectRef, owner);
 assert.equal(
-  unknownAccountTypeGateways.calls.length,
-  0,
-  "An unknown account type must not bypass the parent-managed device completeness gate."
+  unknownAccountType.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
+  "not_applicable"
+);
+
+// The live SPA's parent_managed_child user_metadata signal selects the
+// parent-local source even where app_metadata.account_type is not populated.
+const parentUserMetadataGateways = makeGateways({
+  accountType: null,
+  userAccountType: "parent_managed_child",
+  userAgeBand: "parent_managed",
+  deviceMode: "missing",
+});
+const parentUserMetadata = await buildAccountExportFromGateways({
+  authGateway: parentUserMetadataGateways.authGateway,
+  sourceGateway: parentUserMetadataGateways.sourceGateway,
+  request,
+});
+assert.equal(parentUserMetadata.archive.manifest.status, "incomplete");
+assert.equal(
+  parentUserMetadata.archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
+  "pending"
 );
 
 const maliciousRequestGateways = makeGateways();
