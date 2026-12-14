@@ -445,8 +445,17 @@ export function inspectAccountExportWorkspaceV1(value) {
 
   if (Object.hasOwn(value, "askThreads")) {
     const threadKeys = new Set(["id", "title", "messages", "tutor", "createdAt", "updatedAt"]);
+    const collectionShape = Array.isArray(value.askThreads) && value.askThreads.length <= 2000;
+    let allThreadsValid = collectionShape;
+    let allMessagesValid = collectionShape;
+    let allTutorsValid = collectionShape;
     const valid = inspectRecordArray("askThreads", value.askThreads, (thread, threadPath) => {
-      if (!isRecord(thread)) return false;
+      if (!isRecord(thread)) {
+        allThreadsValid = false;
+        allMessagesValid = false;
+        allTutorsValid = false;
+        return false;
+      }
       const knownThread = hasOnlyKeys(thread, threadKeys, threadPath, unknown);
       const metadataValid = isString(thread.id, 180, 1)
         && isString(thread.title, 80)
@@ -503,18 +512,30 @@ export function inspectAccountExportWorkspaceV1(value) {
           }
         }
       }
-      if (!messagesValid) invalid(threadPath + ".messages");
-      if (!tutorValid) invalid(threadPath + ".tutor");
+      if (!messagesValid) {
+        allMessagesValid = false;
+        invalid(threadPath + ".messages");
+      }
+      if (!tutorValid) {
+        allTutorsValid = false;
+        invalid(threadPath + ".tutor");
+      }
+      if (!knownThread || !metadataValid || !messagesValid || !tutorValid) {
+        allThreadsValid = false;
+      }
       return knownThread && metadataValid && messagesValid && tutorValid;
     }, 2000);
-    if (valid) {
-      markValidated("askThreads.messages");
-      markValidated("askThreads.tutor");
-      markValidated("askThreads");
-    } else {
+
+    // Report nested subpaths independently: a future message field must not
+    // erase validation credit for a separately valid Tutor snapshot (and vice versa).
+    if (allMessagesValid && collectionShape) markValidated("askThreads.messages");
+    else unverifiedPaths.add("askThreads.messages");
+    if (allTutorsValid && collectionShape) markValidated("askThreads.tutor");
+    else unverifiedPaths.add("askThreads.tutor");
+
+    if (valid && allThreadsValid) markValidated("askThreads");
+    else {
       invalid("askThreads");
-      unverifiedPaths.add("askThreads.messages");
-      unverifiedPaths.add("askThreads.tutor");
       unverifiedPaths.add("askThreads");
     }
   }
