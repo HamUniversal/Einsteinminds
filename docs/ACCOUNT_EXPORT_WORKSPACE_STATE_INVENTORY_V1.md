@@ -286,3 +286,20 @@ A further SPA writer trace confirmed that rich Portfolio notes are stored under 
 The note-lock feature stores a password-derived `locked.salt` and `locked.hash` verifier pair in each note. Those values are not account content to disclose in a portable preview. The export projection now removes a non-null `locked` value from each `user.notes.notes[]` record in both cloud and current-device/parent-local snapshots, while preserving the note ID, title, HTML body, tags and other note fields. The sorted omission path `user.notes[].locked` is reported separately in `workspace.excludedSensitivePaths`; it is not conflated with mixed-scope third-party sections.
 
 Synthetic cloud and parent-managed device fixtures verify that both salt/hash sentinels are absent from the output while their note content remains intact. The note record itself remains unverified pending a complete rich-HTML, folder-reference, trash/deletion and nested-note round-trip schema. This omission is a deliberate security boundary; the preview does not claim the note's local unlock verifier is portable.
+
+
+## Additional writer-traced portfolio schemas — 14 December 2026
+
+The partial v1 workspace validator now recognizes the following additional SPA writer contracts without changing or filtering the underlying workspace:
+
+| Path | Writer-observed record contract | Validation boundary |
+|---|---|---|
+| `user.goals[]` | `id`, `text`, `done`, `at`, optional `preset`, `status` (`active`, `progress`, `completed`), `priority` (`high`, `med`, `low`), `target` date, `notes`, `archived`, and a legacy/optional numeric `progress`. | Validates known properties and types, including date format and percentage bounds. Unknown nested fields are reported and keep the path unverified. |
+| `user.learning[]` | `id`, `kind` (`db`, `game`, `web`), nullable `refId`, `name`, `url`, `note`, `icon`, `progress`, `status` (`notStarted`, `inProgress`, `completed`), `sessions`, nullable `lastPractised`, `note2`, and the runtime `_celebrated` flag. | Validates record variants from database/game and user-added web resources, URL protocols, progress bounds, counters and timestamps. |
+| `user.assessItems[]` | `id`, nullable `refId`, `name`, `url`, `icon`, `attempts`, nullable percentage `best`, nullable `lastPractised`, and `progress`. | Covers the user's assessment-library shortcuts only. It does not cover the separate dynamic `state.assess.done` answer/progress map. |
+| `user.cvs[]` | Text CV documents: `id`, `title`, `text`, `at`, and `role`. | Validates the saved text-document shape and bounded strings; content is preserved as user-authored text. |
+| `user.cv` | Structured CV: `profile` fields `name/headline/location/email/site/about`; fixed `sections` for experience, education, skills, projects, licenses, languages, volunteering, publications and honors; optional ordered section list; and update timestamp. CV entries contain `id/title/org/loc/start/end/desc/bullets/links`. | Validates known section names and entry variants, optional `__present` end marker, bullet/link arrays and timestamp. Unknown imported/custom CV fields are preserved but reported; they are not silently discarded. |
+
+The validator's unknown-path counter now includes nested unknown fields as well as unknown top-level workspace keys. Only the first 50 path names are emitted, while the count reflects all detected unknown paths. The source object is not mutated.
+
+The top-level `user` object remains explicitly unverified because it contains additional personal and legacy sections. In particular, `user.notes` (rich HTML, folder/trash state, note lock omission), legacy `user.journal[]`, avatars, imported profile documents, and future portfolio fields are still not marked complete. Dynamic Tutor messages and `state.assess.done` remain unverified. These validators are a partial schema report—not a claim that every field within `user` is fully safe or portable.
