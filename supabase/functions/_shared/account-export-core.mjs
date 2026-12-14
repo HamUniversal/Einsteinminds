@@ -171,7 +171,7 @@ function sanitizeWorkspaceState(value) {
   }
 
   if (isRecord(clean.user)) {
-    for (const key of ["email", "userId", "isAdmin"]) {
+    for (const key of ["email", "userId", "isAdmin", "plan", "billing", "_ntMig"]) {
       if (Object.hasOwn(clean.user, key)) {
         delete clean.user[key];
         excludedSections.push("user." + key);
