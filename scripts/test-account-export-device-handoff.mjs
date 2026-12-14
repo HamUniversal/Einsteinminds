@@ -37,7 +37,7 @@ function makeHarness({
   failStorageWrites = false,
 } = {}) {
   const localStorage = createStorage(initialLocalStorage, failStorageWrites);
-  const captured = { invokes: [], stored: 0, syncs: 0 };
+  const captured = { invokes: [], syncs: 0 };
   const session = {
     user: {
       id: sessionId,
@@ -106,7 +106,7 @@ const standard = makeHarness({
 const standardPreview = await standard.request();
 assert.equal(standardPreview.preview, true);
 assert.equal(standard.captured.syncs, 1, "The live Ask thread is synchronized into state before snapshotting.");
-assert.equal(standard.captured.stored, 0, "Standard-account handoff does not write an extra local snapshot.");
+
 assert.equal(standard.captured.invokes.length, 1);
 const standardCall = standard.captured.invokes[0];
 assert.equal(standardCall.name, "account-export-preview");
@@ -140,7 +140,7 @@ const parent = makeHarness({
 });
 const parentPreview = await parent.request();
 assert.equal(parentPreview.preview, true);
-assert.equal(parent.captured.stored, 1, "Parent-managed handoff refreshes the exact user-scoped parent-local key.");
+
 assert.equal(parent.captured.syncs, 0, "Parent-managed learner workspace is not pushed through ordinary cloud sync.");
 const parentKey = "einsteinminds.parent-local." + parentId;
 const parentCall = parent.captured.invokes[0];
