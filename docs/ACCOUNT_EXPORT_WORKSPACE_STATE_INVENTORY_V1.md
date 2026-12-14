@@ -88,7 +88,7 @@ The core now marks cloud workspace JSON, parent-managed device workspace JSON, a
 5. Add adversarial tests for unknown nested keys, secret-shaped values, third-party identity, malformed record types, dynamic map keys, and round-trip preservation of legitimate learner content.
 6. Permit a complete status only after cloud workspace, standard device state, parent-managed device state, and preference substructures all pass the server-side versioned validator.
 
-Until those steps are complete, this document must not be treated as an allowlist, and the export preview remains incomplete, default-off, and undeployed.
+Until those steps are complete, this document must not be treated as an allowlist. The Auth-verified preview handler was deployed on 14 December 2026 as `account-export-preview` v1 to isolated `Einsteinminds-R42-Staging` (`ndbqwonnbxhrcgzhnulb`). Supabase JWT verification is enabled; the handler also requires the explicit `ACCOUNT_EXPORT_PREVIEW_ENABLED=true` runtime gate and an exact staging-project match. This staging deployment does not turn the inventory into an allowlist or make any archive complete; no production route or learner-facing export control is connected.
 
 
 ## Source-reference and mutation scan supplement
