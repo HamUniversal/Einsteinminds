@@ -36,10 +36,14 @@ function harness({ ready = true, user = true, busy = false, timer = 17, saveErro
 const success = harness();
 await success.flush();
 assert.deepEqual(success.calls.cleared, [17], "The pending debounced cloud save must be cancelled before flushing.");
-assert.deepEqual(success.calls.platform, [{
-  action: "workspace_save",
-  args: { state: { notes: [{ id: "note-a", body: "current synthetic note" }] } },
-}]);
+assert.equal(
+  JSON.stringify(success.calls.platform),
+  JSON.stringify([{
+    action: "workspace_save",
+    args: { state: { notes: [{ id: "note-a", body: "current synthetic note" }] } },
+  }]),
+  "The cloud save must receive the current owner workspace payload."
+);
 assert.equal(success.calls.payloadReads, 1);
 assert.equal(success.sandbox.emCloudTimer, null);
 assert.equal(success.sandbox.emCloudBusy, false);
