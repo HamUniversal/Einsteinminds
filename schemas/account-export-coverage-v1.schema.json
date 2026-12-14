@@ -463,7 +463,8 @@
             "normalInferenceRoute",
             "optionalWorkersAI",
             "loggingReview",
-            "publicPolicySnapshot"
+            "publicPolicySnapshot",
+            "candidateSourceControls"
           ],
           "properties": {
             "observedAt": {
@@ -750,6 +751,75 @@
                       "const": false
                     }
                   }
+                }
+              },
+              "additionalProperties": false
+            },
+            "candidateSourceControls": {
+              "type": "object",
+              "required": [
+                "observedAt",
+                "status",
+                "primaryAllowedHost",
+                "requiredProtocol",
+                "requiredBasePath",
+                "rejectsCredentials",
+                "rejectsNonDefaultPorts",
+                "rejectsQueryAndFragment",
+                "providerRedirectPolicy",
+                "localMockException",
+                "localMockRequiresExplicitFlag",
+                "localMockExactUrlOnly",
+                "productionDeploymentVerified",
+                "productionDeploymentVersionRemains",
+                "activationGate"
+              ],
+              "properties": {
+                "observedAt": {
+                  "const": "2026-12-15"
+                },
+                "status": {
+                  "const": "implemented_in_unreleased_architecture_candidate"
+                },
+                "primaryAllowedHost": {
+                  "const": "api.groq.com"
+                },
+                "requiredProtocol": {
+                  "const": "https:"
+                },
+                "requiredBasePath": {
+                  "const": "/openai/v1"
+                },
+                "rejectsCredentials": {
+                  "const": true
+                },
+                "rejectsNonDefaultPorts": {
+                  "const": true
+                },
+                "rejectsQueryAndFragment": {
+                  "const": true
+                },
+                "providerRedirectPolicy": {
+                  "const": "error"
+                },
+                "localMockException": {
+                  "const": "http://kong:8000/functions/v1/mock-openai"
+                },
+                "localMockRequiresExplicitFlag": {
+                  "const": "ALLOW_LOCAL_LLM_BASE_URL=true"
+                },
+                "localMockExactUrlOnly": {
+                  "const": true
+                },
+                "productionDeploymentVerified": {
+                  "const": false
+                },
+                "productionDeploymentVersionRemains": {
+                  "const": "agent v86 and agent-tutor-preview v74"
+                },
+                "activationGate": {
+                  "type": "string",
+                  "minLength": 1
                 }
               },
               "additionalProperties": false
