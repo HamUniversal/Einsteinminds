@@ -56,8 +56,10 @@
         "productionRowsCopied": false,
         "snapshotRpcInstalled": true,
         "privateAskUsageSchemaExposed": false,
-        "previewEdgeFunctionDeployed": false,
-        "previewFeatureFlagEnabled": false
+        "previewEdgeFunctionDeployed": true,
+        "previewFeatureFlagEnabled": false,
+        "previewEdgeFunctionVersion": 2,
+        "previewEdgeFunctionVerifyJwt": true
       }
     },
     "productionApplicationTables": [
