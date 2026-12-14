@@ -114,7 +114,9 @@
                 "snapshotRpcInstalled",
                 "privateAskUsageSchemaExposed",
                 "previewEdgeFunctionDeployed",
-                "previewFeatureFlagEnabled"
+                "previewFeatureFlagEnabled",
+                "previewEdgeFunctionVersion",
+                "previewEdgeFunctionVerifyJwt"
               ],
               "properties": {
                 "observedAt": {
@@ -151,6 +153,12 @@
                 },
                 "previewFeatureFlagEnabled": {
                   "const": false
+                },
+                "previewEdgeFunctionVersion": {
+                  "const": 2
+                },
+                "previewEdgeFunctionVerifyJwt": {
+                  "const": true
                 }
               },
               "additionalProperties": false
@@ -167,7 +175,11 @@
             "minLength": 1
           }
         }
-      }
+      },
+      "required": [
+        "staging",
+        "stagingApplicationTables"
+      ]
     },
     "deployedApiEvidence": {
       "type": "object"
