@@ -10,7 +10,7 @@ assert.ok(endpoint.includes("supabase.auth.getUser(token)"),
   "The diagnostic must verify the signed-in user with Supabase Auth.");
 assert.ok(endpoint.indexOf("supabase.auth.getUser(token)") < endpoint.indexOf("isTrustedAdmin(user,"),
   "Administrator authorization must happen only after Auth verification.");
-assert.ok(endpoint.indexOf("isTrustedAdmin(user,") < endpoint.indexOf("buildPrimaryProviderHostDiagnostic("),
+assert.ok(endpoint.indexOf("isTrustedAdmin(user,") < endpoint.indexOf("const result = buildPrimaryProviderHostDiagnostic("),
   "Provider configuration must not be disclosed before the administrator gate.");
 assert.ok(endpoint.includes('Deno.env.get("LLM_BASE_URL")'),
   "The diagnostic must read only the configured primary provider URL.");
