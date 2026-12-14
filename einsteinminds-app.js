@@ -2388,7 +2388,9 @@ function emScheduleCloudSave() {
       const bytes = JSON.stringify(payload);
       if (bytes.length > 430000) throw new Error("Your workspace is larger than the secure sync limit. Export or remove large attachments before syncing.");
       await emPlatform("workspace_save", { state: payload });
-      state.cloudSavedAt = Date.now();
+      if (state.user && state.user.userId === scheduledAuthId && emLastAuthId === scheduledAuthId) {
+        state.cloudSavedAt = Date.now();
+      }
     } catch (err) {
       const now = Date.now();
       if (now - emLastCloudErrorAt > 60000) {
@@ -4110,6 +4112,9 @@ async function emFlushCloudBeforeSignOut() {
       const payload = emWorkspacePayload();
       if (JSON.stringify(payload).length > 430000) throw new Error("Your workspace is too large to sync. Export large attachments, then try again.");
       await emPlatform("workspace_save", { state: payload });
+      if (!emCloudReady || !state.user || state.user.userId !== authId || emLastAuthId !== authId) {
+        throw new Error("The signed-in account changed while syncing. Sign in again before continuing.");
+      }
       state.cloudSavedAt = Date.now();
       completedPasses += 1;
       if (emCloudSaveQueued && completedPasses >= 3) {
