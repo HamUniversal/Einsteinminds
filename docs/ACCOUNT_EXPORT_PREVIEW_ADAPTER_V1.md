@@ -47,7 +47,7 @@ A separate rollback-only integration test was then run against the hosted isolat
 
 ## Release boundary
 
-This remains a draft and must stay unmerged/un-deployed until the remaining account-export scope and product/privacy approvals are completed. It has no public UI, no staging feature flag or secrets were changed, and no schema was exposed through the Data API. The four schema/RPC migrations are installed only on isolated R42 staging; production is unchanged and no real learner/customer rows were queried. The preview returns an incomplete archive whenever sources cannot be verified; it never describes an incomplete archive as complete.
+The source change is merged into the architecture branch, but this preview must remain disabled and must not be promoted to production until the remaining account-export scope and product/privacy approvals are completed. It has no public UI; no staging feature flag or secrets were changed during deployment; and no schema was exposed through the Data API. The four schema/RPC migrations are installed only on isolated R42 staging; production is unchanged and no real learner/customer rows were queried. The preview always returns an incomplete archive; it never describes an incomplete archive as complete.
 
 ## Blocking workspace nested-field schema gate — 14 December 2026
 
