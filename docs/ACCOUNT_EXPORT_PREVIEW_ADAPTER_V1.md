@@ -1,6 +1,6 @@
 # Account Export Auth-Verified Preview Adapter v1
 
-**Status:** Preview handler and synthetic tests are source-tracked in a draft PR; staging schema/RPC prerequisites are applied and catalog-verified. The Edge Function is not deployed.  
+**Status:** Preview handler and synthetic tests are merged into the architecture branch; staging schema/RPC prerequisites are applied and catalog-verified. The Edge Function is deployed to isolated R42 staging as v1 with Supabase JWT verification, but remains default-off and has no learner-facing UI.  
 **Date:** 14 December 2026.  
 **Base:** Account-export Postgres source map v1 and orchestration contract v1.
 
