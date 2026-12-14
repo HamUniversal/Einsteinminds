@@ -29,6 +29,11 @@ assert.match(agent, /return fetch\(gpuRequest\.url,\{\.\.\.gpuRequest\.init,sign
   "The optional GPU inference route must reject provider redirects.");
 assert.match(agent, /fetch\(requestData\.url,\{\.\.\.requestData\.init,signal:gpuController\.signal,redirect:"error"\}\)/,
   "The administrator-only GPU pilot route must reject redirects.");
+const r2Fetch = agent.indexOf("const response=await fetch(targetUrl,init);");
+const r2InitStart = agent.lastIndexOf("init={", r2Fetch);
+assert.ok(r2Fetch > 0 && r2InitStart > 0
+  && agent.slice(r2InitStart, r2Fetch).includes('redirect:"error"'),
+  "The Groq/Cloudflare comparative benchmark must reject redirects for both provider requests.");
 assert.ok(!/redirect:\s*["'](?:follow|manual)["']/.test(agent),
   "No Agent provider route may override redirect protection.");
 
