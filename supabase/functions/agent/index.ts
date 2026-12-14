@@ -5,6 +5,7 @@ import { buildEinsteinGpuChatRequest, isEinsteinGpuPilotCommand, resolveEinstein
 import { EINSTEIN_GPU_R2_CASES, evaluateEinsteinGpuR2Response, isEinsteinGpuR2BenchmarkCommand, summarizeEinsteinGpuR2Provider } from "../_shared/einstein-gpu-benchmark-r2.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 import { hasLearnerFacingReply, parseProviderCompletion, requestProviderSafely } from "../_shared/provider-resilience.mjs";
+import { resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";
 import { hasConsistentSubtractionDirection } from "../_shared/math-integrity.mjs";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
@@ -245,7 +246,7 @@ async function chooseModel(base:string,key:string,configured:string,prompt:strin
   let ids=modelCache && Date.now()-modelCache.at<300000 ? modelCache.ids : [];
   if (!ids.length) {
     try {
-      const r=await fetch(`${base}/models`,{headers:{Authorization:`Bearer ${key}`},signal:AbortSignal.timeout(8000)});
+      const r=await fetch(`${base}/models`,{headers:{Authorization:`Bearer ${key}`},signal:AbortSignal.timeout(8000),redirect:"error"});
       if(r.ok){
         const d=await r.json();
         ids=(d?.data||[]).map((m:any)=>m?.id).filter((v:any)=>typeof v==="string");
@@ -503,11 +504,11 @@ Deno.serve(async(req:Request)=>{
       if(!trustedAdmin)return respond({error:"Administrator access is required to check provider health.",code:"ADMIN_REQUIRED"},403,requestId);
       const key=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY");
       if(!key)return respond({ready:false,provider:"Groq",message:"The AI provider key is not configured."},200,requestId);
-      let base=Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1";
-      while(base.endsWith("/"))base=base.slice(0,-1);
-      if(!base.toLowerCase().startsWith("https://"))return respond({ready:false,provider:"AI",message:"The AI provider URL is invalid."},200,requestId);
+      const providerUrl=resolvePrimaryProviderBaseUrl(Deno.env.get("LLM_BASE_URL"));
+      if(!providerUrl.ok)return respond({ready:false,provider:"Groq",message:"The AI provider URL is not approved."},200,requestId);
+      const base=providerUrl.base;
       try{
-        const response=await fetch(base+"/models",{headers:{Authorization:"Bearer "+key}});
+        const response=await fetch(base+"/models",{headers:{Authorization:"Bearer "+key},redirect:"error"});
         if(!response.ok)return respond({ready:false,provider:new URL(base).hostname,message:response.status===401||response.status===403?"The AI provider rejected its configured key.":"The AI provider is temporarily unavailable (HTTP "+response.status+")."},200,requestId);
         return respond({ready:true,provider:new URL(base).hostname,message:"AI provider connection verified."},200,requestId);
       }catch(error){
@@ -544,13 +545,9 @@ Deno.serve(async(req:Request)=>{
 
       const groqKey=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY")||"";
       if(!groqKey)return respond({error:"The Groq baseline key is not configured; no benchmark requests were sent.",code:"GPU_R2_GROQ_KEY_MISSING"},503,requestId);
-      let groqBase=(Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1").replace(/\/+$/,"");
-      try{
-        const groqBaseUrl=new URL(groqBase);
-        if(groqBaseUrl.protocol!=="https:"||groqBaseUrl.hostname!=="api.groq.com")return respond({error:"R2 requires the verified Groq API endpoint at api.groq.com; no benchmark requests were sent.",code:"GPU_R2_GROQ_ENDPOINT_INVALID"},409,requestId);
-      }catch{
-        return respond({error:"The configured Groq endpoint is invalid; no benchmark requests were sent.",code:"GPU_R2_GROQ_ENDPOINT_INVALID"},409,requestId);
-      }
+      const groqProviderUrl=resolvePrimaryProviderBaseUrl(Deno.env.get("LLM_BASE_URL"));
+      if(!groqProviderUrl.ok||groqProviderUrl.provider!=="groq")return respond({error:"R2 requires the approved Groq API endpoint; no benchmark requests were sent.",code:"GPU_R2_GROQ_ENDPOINT_INVALID"},409,requestId);
+      const groqBase=groqProviderUrl.base;
 
       const groqModel="openai/gpt-oss-20b";
       const systemPrompt="You are Einstein, an accurate, supportive educational tutor. Answer the specific synthetic benchmark task at the requested learner level. Return exactly one valid JSON object with keys answer (string), explanation (string), steps (array of short strings; use [] when steps are unnecessary), support_note (one encouraging sentence), and check_question (one brief question ending in ?). Do not include Markdown fences or text outside the JSON object. Do not invent facts.";
@@ -565,14 +562,15 @@ Deno.serve(async(req:Request)=>{
           if(provider==="cloudflare"){
             const requestData=buildEinsteinGpuChatRequest({config:benchmarkConfig,model:benchmarkConfig.model,messages,maxTokens:testCase.maxTokens,reasoningEffort:"low"});
             targetUrl=requestData.url;
-            init={...requestData.init,signal:controller.signal};
+            init={...requestData.init,signal:controller.signal,redirect:"error"};
           }else{
             targetUrl=groqBase+"/chat/completions";
             init={
               method:"POST",
               headers:{"Content-Type":"application/json",Authorization:"Bearer "+groqKey},
               body:JSON.stringify({model:groqModel,messages,temperature:0.25,max_tokens:testCase.maxTokens,top_p:0.9,stream:false,reasoning_effort:"low"}),
-              signal:controller.signal
+              signal:controller.signal,
+              redirect:"error"
             };
           }
           const response=await fetch(targetUrl,init);
@@ -739,7 +737,7 @@ Deno.serve(async(req:Request)=>{
         const gpuController=new AbortController();
         const gpuTimer=setTimeout(()=>gpuController.abort(),12000);
         try{
-          const gpuResponse=await fetch(requestData.url,{...requestData.init,signal:gpuController.signal});
+          const gpuResponse=await fetch(requestData.url,{...requestData.init,signal:gpuController.signal,redirect:"error"});
           const elapsedMs=Date.now()-started;
           if(!gpuResponse.ok){
             checks.push({id:benchmarkCase.id,passed:false,http_status:gpuResponse.status,elapsed_ms:elapsedMs,error:"Cloudflare Workers AI returned HTTP "+gpuResponse.status+"."});
@@ -923,10 +921,15 @@ Deno.serve(async(req:Request)=>{
         return respond({error:"Einstein could not verify the current assessment state. Please retry.",code:"ASSESSMENT_PROVENANCE_UNAVAILABLE"},503);
       }
     }
-    const base=(Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1").replace(/\/+$/,"");
-    const allowLocalMockProvider = Deno.env.get("ALLOW_LOCAL_LLM_BASE_URL") === "true"
-      && /^http:\/\/kong:8000\/functions\/v1\/mock-openai$/i.test(base);
-    if(!/^https:\/\//i.test(base) && !allowLocalMockProvider) { await releaseAssessmentLock(); return respond({error:"The AI provider configuration is invalid.",code:"AI_PROVIDER_CONFIG"},503,requestId); }
+    const primaryProviderUrl=resolvePrimaryProviderBaseUrl(
+      Deno.env.get("LLM_BASE_URL"),
+      Deno.env.get("ALLOW_LOCAL_LLM_BASE_URL") === "true"
+    );
+    if(!primaryProviderUrl.ok) {
+      await releaseAssessmentLock();
+      return respond({error:"The AI provider configuration is invalid or not approved.",code:"AI_PROVIDER_CONFIG"},503,requestId);
+    }
+    const base=primaryProviderUrl.base;
     const model=await chooseModel(base,key,"",prompt,mode,askResponsePlan);
     const rolePlayContextCandidate=mode==="teach" && (isR39RolePlayTask(prompt) || (Array.isArray(body?.history) && body.history.slice(-8).some((m:any)=>m?.role==="user" && isR39RolePlayTask(text(m.content,1800)))));
     const r41SelfRegulatedLearningTask=mode==="teach" && isR41SelfRegulatedLearningTask(prompt);
@@ -1019,7 +1022,7 @@ Deno.serve(async(req:Request)=>{
           maxTokens:tutorMaxTokens,
           reasoningEffort:deepTutorTask || structuredTutorTask ? "medium" : "low"
         });
-        return fetch(gpuRequest.url,{...gpuRequest.init,signal:requestSignal});
+        return fetch(gpuRequest.url,{...gpuRequest.init,signal:requestSignal,redirect:"error"});
       }
       return fetch(`${base}/chat/completions`,{
         method:"POST",
@@ -1036,7 +1039,8 @@ Deno.serve(async(req:Request)=>{
             reasoning_format:"hidden"
           } : {})
         }),
-        signal:requestSignal
+        signal:requestSignal,
+        redirect:"error"
       });
     };
     let providerErrorDetail="";
