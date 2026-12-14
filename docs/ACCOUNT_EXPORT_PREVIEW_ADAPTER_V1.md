@@ -72,3 +72,10 @@ Until that work is complete, the account-export preview remains incomplete, defa
 The current-device helper refreshes the exact parent-local key from the live in-memory workspace before reading it for the preview request. The persistence helper now returns an explicit success boolean. A serialization or localStorage write/quota error returns `false`; the export handoff fails closed and does not read the existing key. This prevents a prior snapshot from being mislabeled as the current device state when refresh fails. Ordinary account handoff continues to snapshot the current in-memory workspace and does not require a parent-local write.
 
 The device-handoff test now executes the production `emStoreParentLocalState` helper in its VM harness. It covers successful refresh, no parent-local write for ordinary accounts, missing storage, and a pre-existing stale key with simulated write failure. The stale-key case asserts that the current preview function rejects and makes zero Edge Function invocations. This addresses stale-device-snapshot substitution only; it does not cryptographically attest the browser, prove all device-local content is represented, or prove that every unsaved source was captured.
+
+
+## Synchronize active Ask thread for both account types — 14 December 2026
+
+The current-device snapshot helper now invokes the synchronous Ask-thread reconciliation before branching between ordinary and parent-managed device storage. This makes the live `state.chat` messages and tutor snapshot available to the normal thread record before either account type snapshots the current device. The regression fixture uses an active parent-managed thread whose saved messages are stale, then verifies that the handoff contains the latest in-memory message. Ordinary-account behavior is unchanged: it still captures the live in-memory workspace without writing a parent-local key.
+
+This improves capture of the active thread only. It does not prove complete coverage of all device-local or unsaved sources, and it does not alter the unverified device-provenance classification.
