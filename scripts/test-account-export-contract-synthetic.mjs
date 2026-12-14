@@ -225,7 +225,11 @@ Object.assign(mixedCloud, {
   space: { autoTr: true, groups: { "group-1": { members: ["Other Person"] } } },
   user: {
     email: "owner@example.invalid", userId: "synthetic-user-a", isAdmin: true,
-    displayName: "Synthetic learner",
+    name: "Synthetic learner", displayName: "Synthetic learner", role: "student",
+    avatar: 0, avatarData: "data:image/png;base64,QUJD",
+    accountType: "learner_minimum_age", ageBand: "minimum_age_attested",
+    supervisedLearner: false, createdAt: 1797250000000,
+    plan: "pro", billing: "yearly", _ntMig: true,
     notes: { folders: [], notes: [{
       id: "note-locked-cloud", folder: "", title: "Cloud note", html: "<p>Keep this learner note.</p>",
       tags: [], pinned: false, locked: { salt: "NOTE_LOCK_SALT_SENTINEL", hash: "NOTE_LOCK_HASH_SENTINEL" },
@@ -249,6 +253,17 @@ assert.equal(mixedCloudOut.user.email, undefined);
 assert.equal(mixedCloudOut.user.userId, undefined);
 assert.equal(mixedCloudOut.user.isAdmin, undefined);
 assert.equal(mixedCloudOut.user.displayName, "Synthetic learner");
+assert.equal(mixedCloudOut.user.name, "Synthetic learner");
+assert.equal(mixedCloudOut.user.role, "student");
+assert.equal(mixedCloudOut.user.avatar, 0);
+assert.equal(mixedCloudOut.user.avatarData, "data:image/png;base64,QUJD");
+assert.equal(mixedCloudOut.user.accountType, "learner_minimum_age");
+assert.equal(mixedCloudOut.user.ageBand, "minimum_age_attested");
+assert.equal(mixedCloudOut.user.supervisedLearner, false);
+assert.equal(mixedCloudOut.user.plan, undefined);
+assert.equal(mixedCloudOut.user.billing, undefined);
+assert.equal(mixedCloudOut.user._ntMig, undefined);
+assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.cloud.validatedPaths.includes("user.profile"));
 assert.equal(mixedCloudOut.guestSaved, undefined,
   "Device-wide guest saved IDs must not be attributed to the authenticated account.");
 assert.equal(mixedScopeArchive.payload.devicePreferences.guestSaved, undefined,
@@ -283,6 +298,9 @@ assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.include
 assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("space.groups"));
 assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("referral.ledger"));
 assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("user.email"));
+assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("user.plan"));
+assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("user.billing"));
+assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("user._ntMig"));
 
 const tampered = structuredClone(archive);
 tampered.payload.profile.displayName = "Changed after manifest";
