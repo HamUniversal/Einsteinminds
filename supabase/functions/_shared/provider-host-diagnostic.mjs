@@ -12,3 +12,10 @@ export function buildPrimaryProviderHostDiagnostic(configuredBase) {
     allowlist_approved: resolved.ok === true,
   };
 }
+
+/** Extract a Bearer token without attempting to validate its cryptographic form. */
+export function extractBearerToken(authorization) {
+  if (typeof authorization !== "string") return "";
+  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  return match?.[1]?.trim() || "";
+}
