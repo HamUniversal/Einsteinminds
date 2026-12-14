@@ -16,6 +16,8 @@ export function buildPrimaryProviderHostDiagnostic(configuredBase) {
 /** Extract a Bearer token without attempting to validate its cryptographic form. */
 export function extractBearerToken(authorization) {
   if (typeof authorization !== "string") return "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
-  return match?.[1]?.trim() || "";
+  const normalized = authorization.trim();
+  const separator = normalized.search(/\s/);
+  if (separator <= 0 || normalized.slice(0, separator).toLowerCase() !== "bearer") return "";
+  return normalized.slice(separator).trim();
 }
