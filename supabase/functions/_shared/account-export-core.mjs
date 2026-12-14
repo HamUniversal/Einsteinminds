@@ -7,13 +7,14 @@ import {
  * Account export core v1 — isolated, deterministic and I/O-free.
  *
  * This module does not authenticate requests, query Supabase, read device
- * storage, call providers, write files or create HTTP responses. A future
- * server handler must obtain authContext from verified server-side Auth,
- * fetch each source with owner-scoped queries, and pass those results here.
+ * storage, call providers, write files or create HTTP responses. The staging
+ * preview handler supplies authContext from Supabase Auth getUser() and
+ * owner-scoped source results through injected gateways.
  *
- * This core is not connected to an Edge Function or production route. Do not
- * wire it into a live export until the outstanding privacy, retention,
- * processor, logging, backup and billing policy gates are approved.
+ * This core is used only by the default-off, staging-only preview handler.
+ * Do not connect it to a production route or learner-facing export until the
+ * outstanding privacy, retention, processor, logging, backup and lifecycle
+ * policy gates are approved.
  */
 
 const CLIENT_WORKSPACE_STRING_LENGTH_LIMIT = 430000;
