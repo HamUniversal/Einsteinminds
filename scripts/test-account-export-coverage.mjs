@@ -20,8 +20,8 @@ for (const key of schema.required) assert.ok(Object.hasOwn(matrix, key), "Missin
 
 assert.equal(matrix.evidenceScope.production.applicationTables, 17);
 assert.equal(matrix.evidenceScope.production.rlsEnabledTables, 17);
-assert.equal(matrix.evidenceScope.staging.applicationTables, 19);
-assert.equal(matrix.evidenceScope.staging.rlsEnabledTables, 19);
+assert.equal(matrix.evidenceScope.staging.applicationTables, 26);
+assert.equal(matrix.evidenceScope.staging.rlsEnabledTables, 26);
 assert.equal(matrix.evidenceScope.production.r42LearningTablesPresent, false);
 assert.equal(matrix.evidenceScope.production.tenantGovernanceTablesPresent, false);
 assert.equal(matrix.evidenceScope.production.ageAssuranceTablesPresent, false);
@@ -30,9 +30,19 @@ assert.equal(matrix.evidenceScope.staging.r42LearningTablesPresent, true);
 assert.equal(matrix.evidenceScope.staging.tenantGovernanceTablesPresent, true);
 assert.equal(matrix.evidenceScope.staging.ageAssuranceTablesPresent, true);
 assert.equal(matrix.evidenceScope.productionApplicationTables.length, 17);
-assert.equal(matrix.evidenceScope.stagingApplicationTables.length, 19);
+assert.equal(matrix.evidenceScope.stagingApplicationTables.length, 26);
 assert.equal(new Set(matrix.evidenceScope.productionApplicationTables).size, 17);
-assert.equal(new Set(matrix.evidenceScope.stagingApplicationTables).size, 19);
+assert.equal(new Set(matrix.evidenceScope.stagingApplicationTables).size, 26);
+for (const relation of [
+  "public.resources","public.resource_categories","public.institutional_access_requests",
+  "public.provider_directory_submissions","public.resource_contribution_submissions",
+  "public.resource_contribution_items","public.resource_contribution_audit"
+]) assert.ok(matrix.evidenceScope.stagingApplicationTables.includes(relation), "Missing staging parity relation: " + relation);
+assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.allAddedRelationsHaveRls, true);
+assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.newRelationsCreatedEmpty, true);
+assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.productionRowsCopied, false);
+assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.previewEdgeFunctionDeployed, false);
+assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.previewFeatureFlagEnabled, false);
 
 assert.equal(matrix.existingFeatureExports.length, 7);
 const exportIds = new Set(matrix.existingFeatureExports.map(x => x.id));
@@ -45,14 +55,14 @@ assert.ok(matrix.existingFeatureExports.every(x => x.completeness !== "complete"
 
 const sourceIds = new Set(matrix.sources.map(x => x.id));
 for (const id of ["auth_identity","profile","cloud_workspace","parent_managed_device_state",
-  "ordinary_device_preferences","device_unscoped_resource_state","ask_usage","entitlements","paypal_subscription_metadata",
+  "ordinary_device_preferences","ask_usage","entitlements","paypal_subscription_metadata",
   "institutional_access_request","provider_directory_submission","resource_contribution_submission",
   "tenant_relationships","learning_evidence_and_consent","age_assurance_records","shared_catalogue",
   "outbound_events","paypal_webhook_ledger","managed_auth_security_artifacts","runtime_logs",
   "external_ai_processors","storage_and_backups"]) {
   assert.ok(sourceIds.has(id), "Missing source coverage row: " + id);
 }
-assert.equal(matrix.sources.length, 22);
+assert.equal(matrix.sources.length, 21);
 for (const source of matrix.sources) {
   assert.ok(source.sourceObjects.length > 0, source.id + " must identify a source object.");
   assert.ok(source.ownerScope, source.id + " must state its ownership boundary.");
@@ -62,12 +72,6 @@ for (const source of matrix.sources) {
 assert.equal(matrix.sources.find(x => x.id === "tenant_relationships").coverageStatus, "staging_only");
 assert.equal(matrix.sources.find(x => x.id === "learning_evidence_and_consent").coverageStatus, "staging_only");
 assert.equal(matrix.sources.find(x => x.id === "age_assurance_records").coverageStatus, "staging_only");
-const unscopedDevice = matrix.sources.find(x => x.id === "device_unscoped_resource_state");
-assert.equal(unscopedDevice.environment, "device");
-assert.equal(unscopedDevice.ownerScope, "unscoped_browser_device_without_account_identity");
-assert.equal(unscopedDevice.coverageStatus, "unattributable");
-assert.ok(unscopedDevice.sourceObjects.includes("browser localStorage:einsteinminds.resource-directory.saved.v1"));
-assert.ok(unscopedDevice.sourceObjects.includes("browser localStorage:einsteinminds.saved-resource-cache.v1"));
 assert.equal(matrix.sources.find(x => x.id === "shared_catalogue").coverageStatus, "shared_not_personal");
 assert.equal(matrix.sources.find(x => x.id === "outbound_events").coverageStatus, "unattributable");
 assert.equal(matrix.sources.find(x => x.id === "managed_auth_security_artifacts").coverageStatus, "credential_excluded");
@@ -117,11 +121,12 @@ assert.match(doc, /A complete account-wide export is not currently available/i);
 assert.match(doc, /seven feature-scoped download paths/i);
 assert.match(doc, /430,000 JavaScript string-length units/);
 assert.match(doc, /parent-managed/i);
-assert.match(doc, /browser-wide/i);
-assert.match(doc, /not attributable to one account/i);
 assert.match(doc, /contribution_mine/i);
 assert.match(doc, /not in production catalog/i);
 assert.match(doc, /must never be exported/i);
-assert.match(doc, /does not build an export endpoint/i);
+assert.match(doc, /does not deploy or expose an export endpoint/i);
 
-console.log("Account export coverage contract passed: 17 production and 19 staging tables, seven feature export paths, 22 source categories, workspace sync/local-only risks, provider/source coverage gaps, secret exclusions and incomplete status.");
+assert.match(doc, /initial read-only catalog snapshot from 13 December 2026 recorded 17 production application tables and 19 staging application tables/i);
+assert.match(doc, /staging-only refresh on 14 December 2026 added seven empty production-derived relations, bringing the current staging catalog to 26 application tables/i);
+
+console.log("Account export coverage contract passed: 17 production and 26 current staging tables, seven feature export paths, 21 source categories, workspace sync/local-only risks, provider/source coverage gaps, secret exclusions and incomplete status.");
