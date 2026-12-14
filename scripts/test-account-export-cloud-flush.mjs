@@ -16,7 +16,10 @@ function harness({ ready = true, user = true, busy = false, timer = 17, saveErro
     state,
     emCloudReady: ready,
     emCloudBusy: busy,
+    emCloudSaveQueued: false,
     emCloudTimer: timer,
+    emLastAuthId: "synthetic-owner",
+    emScheduleCloudSave() { calls.requeued = (calls.requeued || 0) + 1; },
     clearTimeout(value) { calls.cleared.push(value); },
     emWorkspacePayload() {
       calls.payloadReads += 1;
@@ -120,5 +123,128 @@ for (const key of ["user", "learnerNotes", "chat", "askThreads", "tutor", "accou
   assert.equal(Object.hasOwn(parentCloudState, key), false,
     "Parent-managed personal field must not enter cloud payload: " + key);
 }
+
+
+// A workspace edit made while the manual flush is in flight must be saved in a
+// second pass before the preview/sign-out handoff is allowed to continue.
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+}
+const pendingManual = [];
+let manualRevision = 1;
+const manualState = { user: { userId: "synthetic-owner" }, cloudSavedAt: 0 };
+const manualSandbox = {
+  state: manualState,
+  emCloudReady: true,
+  emCloudBusy: false,
+  emCloudSaveQueued: false,
+  emCloudTimer: 44,
+  emLastAuthId: "synthetic-owner",
+  clearTimeout(value) { assert.equal(value, 44); },
+  emScheduleCloudSave() {},
+  emWorkspacePayload() { return { revision: manualRevision }; },
+  emPlatform(action, args) {
+    const request = deferred();
+    pendingManual.push({ action, args, ...request });
+    return request.promise;
+  },
+  Date,
+  JSON,
+};
+vm.runInNewContext(source, manualSandbox, { timeout: 1000 });
+const manualFlushPromise = manualSandbox.__flushCloudBeforeSignOut();
+assert.equal(pendingManual.length, 1, "The first manual flush write must start immediately.");
+manualRevision = 2;
+manualSandbox.emCloudSaveQueued = true;
+pendingManual[0].resolve({ ok: true });
+await Promise.resolve();
+assert.equal(pendingManual.length, 2, "The flush must write again when a newer workspace change is queued.");
+assert.equal(pendingManual[1].args.state.revision, 2, "The follow-up write must contain the newest workspace state.");
+pendingManual[1].resolve({ ok: true });
+await manualFlushPromise;
+assert.equal(manualSandbox.emCloudSaveQueued, false);
+assert.equal(manualSandbox.emCloudBusy, false);
+
+// Exercise the production debounce scheduler itself. A save request during an
+// in-flight write must queue exactly one follow-up with the newest payload.
+const scheduleStart = app.indexOf("function emScheduleCloudSave()");
+const scheduleEnd = app.indexOf("\\nfunction save()", scheduleStart);
+assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart, "The production cloud scheduler must remain present.");
+const scheduleSource = app.slice(scheduleStart, scheduleEnd)
+  + "\\nglobalThis.__scheduleCloudSave = emScheduleCloudSave;";
+function schedulerHarness() {
+  const timers = new Map();
+  const requests = [];
+  let nextTimer = 1;
+  const sandbox = {
+    state: { user: { userId: "scheduler-owner" }, revision: 1 },
+    EM_R35_REVIEW_MODE: false,
+    emCloudReady: true,
+    emCloudBusy: false,
+    emCloudSaveQueued: false,
+    emCloudTimer: null,
+    emLastAuthId: "scheduler-owner",
+    emLastCloudErrorAt: 0,
+    setTimeout(fn, ms) { const id = nextTimer++; timers.set(id, { fn, ms }); return id; },
+    clearTimeout(id) { timers.delete(id); },
+    emWorkspacePayload() { return { revision: sandbox.state.revision }; },
+    emPlatform(action, args) {
+      const request = deferred();
+      requests.push({ action, args, ...request });
+      return request.promise;
+    },
+    Date,
+    JSON,
+    console: { error() {} },
+    toast() {},
+  };
+  vm.runInNewContext(scheduleSource, sandbox, { timeout: 1000 });
+  return {
+    sandbox, timers, requests,
+    startTimer() {
+      const id = sandbox.emCloudTimer;
+      assert.notEqual(id, null, "A debounced cloud-save timer must be scheduled.");
+      const timer = timers.get(id);
+      assert.ok(timer, "The scheduled timer must be available in the harness.");
+      timers.delete(id);
+      return timer.fn();
+    },
+  };
+}
+const scheduled = schedulerHarness();
+scheduled.sandbox.__scheduleCloudSave();
+assert.equal(scheduled.timers.size, 1);
+assert.equal(scheduled.timers.get(scheduled.sandbox.emCloudTimer).ms, 900);
+const firstScheduledWrite = scheduled.startTimer();
+assert.equal(scheduled.requests.length, 1);
+assert.equal(scheduled.sandbox.emCloudBusy, true);
+scheduled.sandbox.state.revision = 2;
+scheduled.sandbox.__scheduleCloudSave();
+assert.equal(scheduled.sandbox.emCloudSaveQueued, true);
+assert.equal(scheduled.timers.size, 0, "A busy save must queue, not start a concurrent write.");
+scheduled.requests[0].resolve({ ok: true });
+await firstScheduledWrite;
+assert.equal(scheduled.sandbox.emCloudBusy, false);
+assert.equal(scheduled.sandbox.emCloudSaveQueued, false);
+assert.equal(scheduled.timers.size, 1, "The queued update must be debounced into one follow-up write.");
+const secondScheduledWrite = scheduled.startTimer();
+assert.equal(scheduled.requests.length, 2);
+assert.equal(scheduled.requests[1].args.state.revision, 2, "The follow-up write must contain the latest state.");
+scheduled.requests[1].resolve({ ok: true });
+await secondScheduledWrite;
+assert.equal(scheduled.sandbox.emCloudBusy, false);
+assert.equal(scheduled.timers.size, 0);
+
+// A timer created for a prior account must not save through the next account's session.
+const switched = schedulerHarness();
+switched.sandbox.__scheduleCloudSave();
+switched.sandbox.state.user.userId = "new-account";
+switched.sandbox.emLastAuthId = "new-account";
+const staleTimer = switched.startTimer();
+await staleTimer;
+assert.equal(switched.requests.length, 0, "A stale account timer must never write through the new account session.");
+assert.equal(switched.sandbox.emCloudBusy, false);
 
 console.log("Account-export cloud flush passed: actual helper/serializer, current owner save, debounce cancellation, concurrent/failure handling, timestamp integrity, unavailable-session no-op, and parent-managed preferences-only cloud boundary.");
