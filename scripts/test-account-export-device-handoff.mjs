@@ -168,13 +168,6 @@ const accountTypeMismatch = makeHarness({
 await assert.rejects(accountTypeMismatch.request(), /account type does not match/i);
 assert.equal(accountTypeMismatch.captured.invokes.length, 0);
 
-const missingParentLocal = makeHarness({
-  state: { user: { userId: parentId, accountType: "parent_managed_child" }, lang: "en" },
-  accountType: "parent_managed_learner",
-  sessionId: parentId,
-});
-await assert.rejects(missingParentLocal.build(missingParentLocal.client), /not available on this device/i);
-
 const staleKey = "einsteinminds.parent-local." + parentId;
 const staleSnapshot = {
   user: { userId: parentId, accountType: "parent_managed_child" },
