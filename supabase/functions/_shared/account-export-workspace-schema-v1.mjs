@@ -105,7 +105,7 @@ function isSafeNoteHtml(value) {
     const open = value.indexOf("<", cursor);
     const textEnd = open === -1 ? value.length : open;
     const text = value.slice(cursor, textEnd);
-    if (/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/u.test(text)) return false;
+    if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text)) return false;
     if (open === -1) break;
 
     let quote = "";
@@ -129,7 +129,7 @@ function isSafeNoteHtml(value) {
     if (!token || token[0] === "!" || token[0] === "?") return false;
     const closing = token[0] === "/";
     const body = closing ? token.slice(1) : token;
-    const tagMatch = /^([A-Za-z][A-Za-z0-9]*)([\\s\\S]*)$/.exec(body);
+    const tagMatch = /^([A-Za-z][A-Za-z0-9]*)([\s\S]*)$/.exec(body);
     if (!tagMatch) return false;
     const tag = tagMatch[1].toLowerCase();
     let rest = tagMatch[2];
@@ -155,16 +155,16 @@ function isSafeNoteHtml(value) {
     const seenAttributes = new Set();
     let attrCursor = 0;
     while (attrCursor < rest.length) {
-      while (/\\s/u.test(rest[attrCursor] || "")) attrCursor += 1;
+      while (/\s/u.test(rest[attrCursor] || "")) attrCursor += 1;
       if (attrCursor >= rest.length) break;
       const attrMatch = /^([A-Za-z_:][A-Za-z0-9:._-]*)/.exec(rest.slice(attrCursor));
       if (!attrMatch) return false;
       const attribute = attrMatch[1].toLowerCase();
       attrCursor += attrMatch[1].length;
-      while (/\\s/u.test(rest[attrCursor] || "")) attrCursor += 1;
+      while (/\s/u.test(rest[attrCursor] || "")) attrCursor += 1;
       if (rest[attrCursor] !== "=") return false;
       attrCursor += 1;
-      while (/\\s/u.test(rest[attrCursor] || "")) attrCursor += 1;
+      while (/\s/u.test(rest[attrCursor] || "")) attrCursor += 1;
       const delimiter = rest[attrCursor];
       if (delimiter !== '"' && delimiter !== "'") return false;
       attrCursor += 1;
@@ -178,7 +178,7 @@ function isSafeNoteHtml(value) {
       if (tag === "a" && attribute === "href") {
         // Require a literal HTTP(S) scheme before URL parsing so entity-obfuscated
         // schemes cannot be accepted by the structural validator.
-        if (!/^https?:\\/\\//i.test(attributeValue) || !safeUrl(attributeValue)) return false;
+        if (!/^https?:\/\//i.test(attributeValue) || !safeUrl(attributeValue)) return false;
       } else if (tag === "ul" && attribute === "class" && attributeValue === "nt-check") {
         // The only list class written by the native checklist control.
       } else if (tag === "li" && attribute === "class" && attributeValue === "done") {
