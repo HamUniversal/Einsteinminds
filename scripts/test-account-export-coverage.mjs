@@ -119,7 +119,8 @@ const gpuSource = readText("supabase/functions/_shared/einstein-gpu.mjs");
 assert.match(agentSource, /text\(body\?\.prompt,6000\)/);
 assert.match(agentSource, /text\(body\?\.document_context,28000\)/);
 assert.match(agentSource, /LLM_BASE_URL\)\|\|\"https:\/\/api\.groq\.com\/openai\/v1\"/);
-assert.match(agentSource, /!\/^https:\/\//i);
+assert.ok(agentSource.includes("if(!/^https:") && agentSource.includes("i.test(base)"),
+  "The normal inference route must be audited for its actual HTTPS-only URL validation.");
 assert.match(agentSource, /messages,\s*temperature:/);
 assert.match(gpuSource, /https:\/\/api\.cloudflare\.com\/client\/v4\/accounts/);
 assert.ok(!processor.normalInferenceRoute.urlValidation.includes("allowlisted"));
@@ -138,6 +139,11 @@ assert.match(unscopedDeviceResources.requiredTreatment, /Exclude both browser-wi
 
 const sourceSchema = schema.$defs.source;
 assert.ok(sourceSchema.additionalProperties === false);
+assert.ok(sourceSchema.required.includes("processorEvidence"));
+assert.ok(sourceSchema.properties.processorEvidence.required.includes("deployedFunctions"));
+assert.equal(schema.properties.deployedApiEvidence.properties.agent.properties.version.const, 86);
+assert.equal(schema.properties.deployedApiEvidence.properties.agentTutorPreview.properties.version.const, 74);
+
 assert.ok(sourceSchema.properties.coverageStatus.enum.includes("staging_only"));
 assert.ok(sourceSchema.properties.coverageStatus.enum.includes("credential_excluded"));
 assert.ok(sourceSchema.properties.environment.enum.includes("production"));
