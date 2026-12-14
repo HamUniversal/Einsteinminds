@@ -1,0 +1,69 @@
+# Account Export External AI Processor Audit — 14 December 2026
+
+**Status:** Read-only source/deployment/policy evidence. No production routing, secrets, provider flags, data or deployments were changed.  
+**Archive effect:** External AI processor copies remain `external_unavailable`; this audit does not certify provider-held data as exported or deleted.
+
+## 1. Production deployment evidence
+
+Read-only inspection of the production Supabase project `fxxjainrhtdezyzbqynn` confirmed:
+
+| Function | Version | Status | Supabase JWT verification | Deployed bundle SHA-256 |
+|---|---:|---|---|---|
+| `agent` | 86 | ACTIVE | Enabled | `5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c` |
+| `agent-tutor-preview` | 74 | ACTIVE | Enabled | `5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c` |
+
+The deployed `agent` source was read back and compared byte-for-byte with the tracked `supabase/functions/agent/index.ts` in the repository. Both deployed functions expose the same bundle SHA-256; the tracked source blob is `2a022642ff8537897392752165eb87ce9a8683ea`. This establishes source identity for the inspected deployment, not the current values of its secrets.
+
+## 2. Data potentially sent to external inference providers
+
+The inspected production source builds one OpenAI-compatible `messages` array containing:
+
+- system instructions and Tutor/Ask runtime context;
+- bounded prior conversation history (the general path allows up to 14 messages and up to 2,500 characters per message; some modes use lower limits);
+- the current prompt (up to 6,000 characters);
+- optional extracted document context (up to 28,000 characters);
+- Tutor lesson state, bounded mastery context, and curated resource/provider-reference context.
+
+### Primary Groq-compatible route
+
+The source reads `LLM_BASE_URL`, defaulting to `https://api.groq.com/openai/v1`, and accepts `GROQ_API_KEY` or `LLM_API_KEY`. In the normal inference path, source validation checks for HTTPS (with a narrowly gated local CI mock exception) but does not enforce a provider hostname allowlist. The actual production `LLM_BASE_URL` and credential values were not inspected. This leaves the real processor destination unconfirmed and is an outstanding security/configuration gate.
+
+### Optional Cloudflare Workers AI route
+
+The optional adapter calls:
+
+`https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions`
+
+Its source requires server-side enablement, a valid account/token/model configuration, a Workers Free-plan operator attestation and eligibility checks for the request type. A separate administrator-only pilot/benchmark path exists. Normal eligible-task failures can fall back to the primary Groq-compatible route, so the same request content may be sent to the fallback provider after a Cloudflare attempt. Current enablement flags, account ID and API token values were not inspected.
+
+## 3. Source logging review
+
+Static inspection found normal request diagnostics focused on request IDs, provider/model labels, status/reason codes, quota/assessment lifecycle outcomes and bounded error strings. The normal request path does not directly log the assembled `messages` array or raw extracted document context in the inspected source. The administrator GPU comparison uses fixed synthetic tasks and records provider mappings/statistics.
+
+This is source-level evidence only. Production Supabase runtime logs, third-party provider logs, external telemetry sinks and any separately configured AI gateway/application logging were not inspected. Therefore the audit does not claim that no prompt content exists in any operational log.
+
+## 4. Public provider policy snapshot
+
+Public documents checked on 14 December 2026:
+
+**Groq**
+
+- [Your Data in GroqCloud](https://console.groq.com/docs/your-data) says ordinary inference inputs/outputs are not retained by default, but reliability/abuse troubleshooting may temporarily log inputs/outputs for up to 30 days unless Zero Data Retention (ZDR) applies. ZDR is available as an organization control; this project's setting was not verified.
+- [Groq Customer Data Processing Addendum](https://console.groq.com/docs/legal/customer-data-processing-addendum), effective 15 October 2025, describes assistance for data-subject requests and permits a deletion request around termination with a maximum period of 180 days, subject to legal-retention and archived-backup exceptions. Whether this customer accepted the DPA or has a separate agreement is not verified.
+
+**Cloudflare Workers AI**
+
+- [Workers AI data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/), updated 16 October 2026, says standard stateless inference content is not retained after processing/delivery and Customer Content is not used to train models. The policy describes exceptions for legal/security obligations and features that store content (for example, storage services, AI Gateway logging/caching, application logs or stateful/batch features). The inspected code uses a direct Workers AI inference endpoint; account-side storage/logging settings and all other sinks were not inspected.
+- [Cloudflare Customer Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/), version 6.4 effective 3 April 2026, applies when incorporated into the customer's agreement. This account's agreement/DPA acceptance was not verified.
+
+Public policies describe provider commitments and available controls; they do not establish which settings, plan, contract or retention exceptions apply to this production account.
+
+## 5. Required release controls
+
+1. Read and validate the production `LLM_BASE_URL` without exposing credential values; enforce a source-level allowlist of approved provider hosts in the normal inference path.
+2. Verify the Groq organization ZDR setting and the agreement/DPA that actually governs this account.
+3. Verify Cloudflare plan, agreement/DPA applicability, Workers AI feature path, and whether any stateful storage, AI Gateway logging/caching or application logging is enabled.
+4. Inspect account-scoped operational logs and any external telemetry sinks under an approved read-only audit, checking whether prompt or document content is present.
+5. Define a provider-specific access, export and deletion process and retain evidence of completion before making any processor-held data portability/deletion claim.
+
+**Conclusion:** the production Agent deployment is source-tracked and its two inference destinations are identifiable at the code level, but the primary endpoint remains configurable to any HTTPS host and the account-specific provider settings/contracts are unverified. This processor category must remain `external_unavailable` and the account archive must remain `incomplete`.

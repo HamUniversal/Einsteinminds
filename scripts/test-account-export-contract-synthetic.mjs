@@ -19,23 +19,30 @@ assert.equal(fixture.fixtureId, "account-export-contract-synthetic");
 assert.equal(matrix.sources.length, 22);
 assert.deepEqual(ACCOUNT_EXPORT_SOURCE_IDS, matrix.sources.map(source => source.id));
 
-// External provider data must remain explicitly unavailable until the real
-// deployed route, provider-held copies and retention/deletion paths are verified.
+// Provider routes are now source/deployment-verified, but provider-held copies,
+// live account settings and retrieval/deletion evidence remain unverified.
 const externalAi = matrix.sources.find(source => source.id === "external_ai_processors");
 assert.ok(externalAi, "The external AI processor category must remain in the coverage matrix.");
 assert.equal(externalAi.coverageStatus, "external_unavailable",
   "Unverified provider-held copies must never be represented as exported.");
-assert.ok(externalAi.sourceObjects.some(value => value.includes("supabase/functions/agent/index.ts")
-  && value.includes("Groq-compatible")), "The default Agent inference source must be identified.");
+assert.ok(externalAi.sourceObjects.some(value => value.includes("production Supabase Edge Function inventory")
+  && value.includes("agent v86") && value.includes("agent-tutor-preview v74")),
+  "Both deployed inference functions must be identified with their active versions.");
+assert.ok(externalAi.sourceObjects.some(value => value.includes("supabase/functions/agent/index.ts")),
+  "The tracked Agent inference source must be identified.");
 assert.ok(externalAi.sourceObjects.some(value => value.includes("einstein-gpu.mjs")
   && value.includes("Cloudflare Workers AI")), "The optional Cloudflare Tutor route must be identified.");
 assert.ok(externalAi.existingCoverage.includes("28,000 characters"),
   "The optional extracted-document content boundary must be documented.");
-assert.ok(externalAi.existingCoverage.includes("current production endpoint/secret/flag values")
-  && externalAi.existingCoverage.includes("remain unverified"),
+assert.ok(externalAi.existingCoverage.includes("actual configured endpoint")
+  && externalAi.existingCoverage.includes("were not accessible"),
   "Source-level route evidence must not be mistaken for current provider configuration or retention proof.");
-assert.ok(externalAi.requiredTreatment.includes("do not represent unverified copies"),
-  "Provider-held copies must stay outside the archive until an owner-scoped retrieval path is approved.");
+assert.ok(externalAi.requiredTreatment.includes("external_unavailable")
+  && externalAi.requiredTreatment.includes("Before any completeness or deletion claim"),
+  "Provider-held copies must remain outside completeness/deletion claims until account-specific settings, contracts and retrieval evidence are verified.");
+assert.equal(externalAi.processorEvidence.deployedFunctions.bothBundlesMatchTrackedSource, true);
+assert.equal(externalAi.processorEvidence.normalInferenceRoute.actualConfiguredEndpointVerified, false);
+assert.equal(externalAi.processorEvidence.optionalWorkersAI.actualFlagsAndCredentialsVerified, false);
 const runtimeLogs = matrix.sources.find(source => source.id === "runtime_logs");
 const storageBackups = matrix.sources.find(source => source.id === "storage_and_backups");
 assert.equal(runtimeLogs.coverageStatus, "not_verified");

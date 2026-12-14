@@ -41,8 +41,18 @@ for (const relation of [
 assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.allAddedRelationsHaveRls, true);
 assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.newRelationsCreatedEmpty, true);
 assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.productionRowsCopied, false);
-assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.previewEdgeFunctionDeployed, false);
-assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.previewFeatureFlagEnabled, false);
+const previewParity = matrix.evidenceScope.staging.accountExportSchemaParity;
+assert.equal(previewParity.previewEdgeFunctionDeployed, true);
+assert.equal(previewParity.previewEdgeFunctionVersion, 2);
+assert.equal(previewParity.previewEdgeFunctionVerifyJwt, true);
+assert.equal(previewParity.previewFeatureFlagEnabled, false);
+assert.ok(schema.properties.evidenceScope.required.includes("staging"));
+assert.ok(schema.properties.evidenceScope.required.includes("stagingApplicationTables"));
+const previewParitySchema = schema.properties.evidenceScope.properties.staging.properties.accountExportSchemaParity;
+assert.equal(previewParitySchema.properties.previewEdgeFunctionDeployed.const, true);
+assert.equal(previewParitySchema.properties.previewEdgeFunctionVersion.const, 2);
+assert.equal(previewParitySchema.properties.previewEdgeFunctionVerifyJwt.const, true);
+assert.equal(previewParitySchema.properties.previewFeatureFlagEnabled.const, false);
 
 assert.equal(matrix.existingFeatureExports.length, 7);
 const exportIds = new Set(matrix.existingFeatureExports.map(x => x.id));
@@ -76,11 +86,50 @@ assert.equal(matrix.sources.find(x => x.id === "shared_catalogue").coverageStatu
 assert.equal(matrix.sources.find(x => x.id === "outbound_events").coverageStatus, "unattributable");
 assert.equal(matrix.sources.find(x => x.id === "managed_auth_security_artifacts").coverageStatus, "credential_excluded");
 const externalAi = matrix.sources.find(x => x.id === "external_ai_processors");
-assert.ok(externalAi.sourceObjects.some(value => value.includes("supabase/functions/agent/index.ts") && value.includes("Groq-compatible")));
+assert.ok(externalAi.sourceObjects.some(value => value.includes("production Supabase Edge Function inventory")
+  && value.includes("agent v86") && value.includes("agent-tutor-preview v74")));
+assert.ok(externalAi.sourceObjects.some(value => value.includes("supabase/functions/agent/index.ts")));
 assert.ok(externalAi.sourceObjects.some(value => value.includes("einstein-gpu.mjs") && value.includes("Cloudflare Workers AI")));
+assert.ok(externalAi.sourceObjects.some(value => value.includes("Groq Your Data")));
+assert.ok(externalAi.sourceObjects.some(value => value.includes("Cloudflare Workers AI data usage")));
 assert.ok(externalAi.existingCoverage.includes("28,000 characters"));
-assert.ok(externalAi.existingCoverage.includes("current production endpoint/secret/flag values") && externalAi.existingCoverage.includes("remain unverified"));
-assert.ok(externalAi.requiredTreatment.includes("do not represent unverified copies"));
+assert.ok(externalAi.existingCoverage.includes("actual configured endpoint") && externalAi.existingCoverage.includes("were not accessible"));
+assert.ok(externalAi.requiredTreatment.includes("external_unavailable")
+  && externalAi.requiredTreatment.includes("Before any completeness or deletion claim"));
+assert.equal(externalAi.coverageStatus, "external_unavailable");
+assert.ok(externalAi.processorEvidence, "The processor route must have structured evidence.");
+const processor = externalAi.processorEvidence;
+assert.equal(processor.observedAt, "2026-12-14");
+assert.equal(processor.deployedFunctions.agent.version, 86);
+assert.equal(processor.deployedFunctions.agent.verifyJwt, true);
+assert.equal(processor.deployedFunctions.agentTutorPreview.version, 74);
+assert.equal(processor.deployedFunctions.agentTutorPreview.verifyJwt, true);
+assert.equal(processor.deployedFunctions.bothBundlesMatchTrackedSource, true);
+assert.equal(processor.normalInferenceRoute.actualConfiguredEndpointVerified, false);
+assert.equal(processor.normalInferenceRoute.promptMaxCharacters, 6000);
+assert.equal(processor.normalInferenceRoute.documentContextMaxCharacters, 28000);
+assert.equal(processor.normalInferenceRoute.generalHistoryMaxMessages, 14);
+assert.equal(processor.normalInferenceRoute.urlValidation, "HTTPS-only; no provider hostname allowlist in the normal inference path");
+assert.equal(processor.optionalWorkersAI.actualFlagsAndCredentialsVerified, false);
+assert.equal(processor.optionalWorkersAI.fallbackToPrimaryProviderOnGpuFailure, true);
+assert.equal(processor.loggingReview.productionRuntimeLogsInspected, false);
+assert.equal(processor.publicPolicySnapshot.groq.zeroDataRetentionAvailable, true);
+assert.equal(processor.publicPolicySnapshot.groq.accountZdrSettingVerified, false);
+assert.equal(processor.publicPolicySnapshot.groq.reliabilityAndAbuseLogging.includes("30 days"), true);
+assert.equal(processor.publicPolicySnapshot.cloudflareWorkersAI.statelessInference.includes("does not retain"), true);
+assert.equal(processor.publicPolicySnapshot.cloudflareWorkersAI.dpaAcceptanceVerified, false);
+assert.ok(matrix.crossCuttingRisks.some(x => x.id === "external_ai_endpoint_allowlist" && x.severity === "high"));
+const agentSource = readText("supabase/functions/agent/index.ts");
+const gpuSource = readText("supabase/functions/_shared/einstein-gpu.mjs");
+assert.match(agentSource, /text\(body\?\.prompt,6000\)/);
+assert.match(agentSource, /text\(body\?\.document_context,28000\)/);
+assert.ok(agentSource.includes('Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1"'));
+assert.ok(agentSource.includes("if(!/^https:") && agentSource.includes("i.test(base)"),
+  "The normal inference route must be audited for its actual HTTPS-only URL validation.");
+assert.match(agentSource, /messages,\s*temperature:/);
+assert.match(gpuSource, /https:\/\/api\.cloudflare\.com\/client\/v4\/accounts/);
+assert.ok(!processor.normalInferenceRoute.urlValidation.includes("allowlisted"));
+
 
 const unscopedDeviceResources = matrix.sources.find(x => x.id === "device_unscoped_resource_state");
 assert.equal(unscopedDeviceResources.coverageStatus, "not_verified");
@@ -95,6 +144,15 @@ assert.match(unscopedDeviceResources.requiredTreatment, /Exclude both browser-wi
 
 const sourceSchema = schema.$defs.source;
 assert.ok(sourceSchema.additionalProperties === false);
+assert.ok(!sourceSchema.required.includes("processorEvidence"),
+  "Processor-only evidence must not be required on unrelated source categories.");
+assert.ok(sourceSchema.allOf.some(rule => rule.if?.properties?.id?.const === "external_ai_processors"
+  && rule.then?.required?.includes("processorEvidence")),
+  "The external processor row must require its structured evidence.");
+assert.ok(sourceSchema.properties.processorEvidence.required.includes("deployedFunctions"));
+assert.equal(schema.properties.deployedApiEvidence.properties.agent.properties.version.const, 86);
+assert.equal(schema.properties.deployedApiEvidence.properties.agentTutorPreview.properties.version.const, 74);
+
 assert.ok(sourceSchema.properties.coverageStatus.enum.includes("staging_only"));
 assert.ok(sourceSchema.properties.coverageStatus.enum.includes("credential_excluded"));
 assert.ok(sourceSchema.properties.environment.enum.includes("production"));

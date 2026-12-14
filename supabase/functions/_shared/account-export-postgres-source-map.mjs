@@ -19,8 +19,10 @@ const READ_SPECS = [
   {
     sourceId: "ask_usage", collection: "records", schema: "private", table: "ask_usage_daily",
     filterMode: "owner_eq", ownerColumn: "user_id", ownerField: "userId",
-    accessMode: "service_only_rpc",
-    rpcName: "account_export_ask_usage_page_v1",
+    // Read through the same service-only STABLE snapshot RPC as every server source.
+    // The preview adapter pages this already-captured result in memory.
+    accessMode: "single_snapshot_rpc_service_only",
+    rpcName: "account_export_snapshot_v1",
     selectColumns: ["user_id", "usage_date", "prompts_used", "updated_at"], orderBy: ["user_id", "usage_date"],
     identityColumns: ["user_id", "usage_date"], identityField: "id",
     fields: [["userId", "user_id"], ["day", "usage_date"], ["count", "prompts_used"], ["updatedAt", "updated_at"]],

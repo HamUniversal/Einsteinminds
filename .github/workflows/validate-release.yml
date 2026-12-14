@@ -156,6 +156,9 @@ jobs:
       - name: Test authenticated current-device account-export handoff
         if: hashFiles('scripts/test-account-export-device-handoff.mjs') != ''
         run: node scripts/test-account-export-device-handoff.mjs
+      - name: Test actual account-export cloud flush helper
+        if: hashFiles('scripts/test-account-export-cloud-flush.mjs') != ''
+        run: node scripts/test-account-export-cloud-flush.mjs
       - name: Validate account-export device persistence source map and attribution boundaries
         if: hashFiles('scripts/test-account-export-device-persistence.mjs') != ''
         run: node scripts/test-account-export-device-persistence.mjs

@@ -32,6 +32,10 @@ assert.ok(helperStart >= 0 && parentStoreStart > helperStart,
 const snapshotHelper = app.slice(helperStart, parentStoreStart);
 assert.match(snapshotHelper, /askSyncActiveThread\(\)/,
   "The active Ask conversation must be synchronized into the live thread before capture.");
+const cloudFlushIndex = snapshotHelper.indexOf("await emFlushCloudBeforeSignOut();");
+const askSyncIndex = snapshotHelper.indexOf("askSyncActiveThread()");
+assert.ok(cloudFlushIndex >= 0 && askSyncIndex > cloudFlushIndex,
+  "The authenticated cloud workspace flush must complete before current-device snapshot capture.");
 assert.match(snapshotHelper, /workspaceState = JSON\.parse\(JSON\.stringify\(state\)\)/,
   "Ordinary signed-in export must capture the current in-memory workspace.");
 assert.match(snapshotHelper, /localStorage\.getItem\(emParentLocalKey\(authId\)\)/,
@@ -40,6 +44,9 @@ assert.match(snapshotHelper, /emStoreParentLocalState\(\) !== true/,
   "Parent-managed export must fail closed when the current local workspace cannot be persisted.");
 assert.match(snapshotHelper, /revision: String\(state\.cloudSavedAt \|\| Date\.now\(\)\)/,
   "The current time-like revision must remain explicitly documented as non-authoritative until redesigned.");
+const persistenceAudit = read("docs/ACCOUNT_EXPORT_DEVICE_PERSISTENCE_AUDIT_2026-12-14.md");
+assert.match(persistenceAudit, /Before device capture it calls `await emFlushCloudBeforeSignOut\(\)`/i);
+assert.doesNotMatch(persistenceAudit, /cloud writer is not explicitly flushed by the preview helper/i);
 assert.doesNotMatch(snapshotHelper,
   /einsteinminds\.saved-resource-cache\.v1|einsteinminds\.resource-directory\.saved\.v1/,
   "Unscoped resource caches must not be added to an account device snapshot.");

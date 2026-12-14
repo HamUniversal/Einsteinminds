@@ -1,7 +1,7 @@
 # Account Export Device Persistence Audit — 14 December 2026
 
 **Status:** Evidence and regression-guard update only. The account archive remains incomplete and non-deployable.  
-**Production impact:** None. No application code, database rows, policies, secrets, feature flags or deployments were changed. The production database review below was metadata-only.
+**Production impact:** None. PR #127 is a source-only preview-handoff hardening change and is not deployed to production. No production rows, policies, secrets, feature flags or deployments were changed. Separately, the staging preview remains deployed as version 2 with JWT verification enabled and its runtime feature flag off; PR #127 did not redeploy or enable it. The production database review below was metadata-only.
 
 ## 1. Scope and evidence
 
@@ -24,7 +24,7 @@ Production database inspection queried only `information_schema.tables` and `inf
 | Source | Observed behavior | Account-export treatment |
 |---|---|---|
 | Main app in-memory state | Ordinary signed-in workspace data is held in the running app state. The export helper synchronizes the active Ask thread, then clones this live state for a current-device snapshot. | Preserve as a separate device snapshot. It is not a cryptographically attested browser statement and does not prove all source coverage. |
-| Cloud workspace | `emWorkspacePayload()` sends the ordinary signed-in workspace through the authenticated `platform-api` `workspace_save` action. Saves are debounced by 900 ms. The server source snapshot is a separate PostgreSQL stable-function statement snapshot. | Preserve cloud and device versions separately; do not use last-write-wins. A pending or failed cloud save can make the cloud version older than current in-memory state. |
+| Cloud workspace | `emWorkspacePayload()` sends the ordinary signed-in workspace through the authenticated `platform-api` `workspace_save` action. Saves are debounced by 900 ms. The preview handoff now calls `emFlushCloudBeforeSignOut()` before device capture, cancelling the pending debounce and persisting the current owner workspace; a busy or failed save aborts preview generation. The server source snapshot is still a separate PostgreSQL statement snapshot. | Preserve cloud and device versions separately; do not use last-write-wins. The flush closes the ordinary debounce gap but does not make the browser and database snapshots atomic or attest browser state. |
 | Parent-managed learner workspace | Stored at `einsteinminds.parent-local.<userId>` in localStorage. Personal child state is deliberately not included in the parent's cloud workspace. The export helper refreshes this exact key and fails closed if the write cannot be confirmed. | Require the originating authenticated device. Never substitute a stale cached copy after a failed refresh. |
 | Shared root-app browser store | `einsteinminds.pure.v1` is rewritten with device preferences and limited guest state; ordinary signed-in learner content is deliberately stripped from this shared key. | Do not treat this key as a complete account backup. |
 | Auth session | Supabase Auth storage uses a dynamic key in localStorage or sessionStorage depending on the remember/session-only choice. The marker `einsteinminds.session.v1` records that choice; an in-memory fallback also exists. | Exclude all tokens, sessions and credential material. |
@@ -38,11 +38,11 @@ No IndexedDB, Cache API storage (`caches.open`), service-worker storage, cookie 
 
 ## 3. Snapshot provenance and sync limitations
 
-The current-device helper verifies that the active Supabase Auth session, app account ID and loaded workspace owner agree. It calls `askSyncActiveThread()` before capture, captures ordinary signed-in content from live memory, and obtains parent-managed content from the exact user-keyed localStorage entry. These checks protect account selection and capture freshness; they do **not** cryptographically attest that the browser snapshot is authentic or complete.
+The current-device helper verifies that the active Supabase Auth session, app account ID and loaded workspace owner agree. Before device capture it calls `await emFlushCloudBeforeSignOut()`, which cancels the pending debounced save and persists the current owner workspace; preview generation aborts when a save is already busy or the write fails. It then calls `askSyncActiveThread()` and captures ordinary signed-in content from live memory. For parent-managed accounts it refreshes and reads only the exact user-keyed localStorage entry. These checks close the normal debounce gap and protect account selection; they do **not** cryptographically attest that the browser snapshot is authentic or complete.
 
-The submitted `revision` is currently `String(state.cloudSavedAt || Date.now())`. This is not a content hash, a monotonic workspace revision, nor independent proof of the snapshot capture time. The 900 ms debounced cloud writer is not explicitly flushed by the preview helper. Therefore:
+The submitted `revision` is currently `String(state.cloudSavedAt || Date.now())`. This is not a content hash, a monotonic workspace revision, nor independent proof of the snapshot capture time. Although the preview helper now flushes the cloud writer before collecting device state, the server's PostgreSQL snapshot is captured by a separate statement and the browser snapshot is captured in a separate client operation; the two captures are not one atomic transaction. A concurrent edit during the handoff can still make the browser snapshot differ from the flushed cloud payload. Therefore:
 
-- the live device snapshot may include changes newer than the last successful cloud write;
+- cloud and browser snapshots may still differ; parent-managed learner content is intentionally device-only, and concurrent edits can race with the handoff;
 - the PostgreSQL snapshot and browser snapshot are not one atomic transaction;
 - the browser revision value must not be represented as proof of consistency;
 - `deviceSnapshotAttestation` remains `not_cryptographically_attested`;
@@ -71,4 +71,4 @@ Other fields remain minimized or excluded where they identify internal operators
 5. Verify hosted synthetic Auth preview behavior separately from disposable local CI tests.
 6. Finish provider-retention, runtime-log, backup, data-lifecycle, privacy and account-closure decisions before any production promotion.
 
-**Conclusion:** the current implementation can collect a useful authenticated cloud/device preview, but it cannot yet certify a complete account archive. This audit adds a source classification and tests only; it does not enable, deploy or expose the export feature.
+**Conclusion:** the current implementation can collect a useful authenticated cloud/device preview. PR #127 closes the ordinary pending-debounce gap by flushing the authenticated cloud workspace before device capture and failing closed on busy/failed sync, but the separate snapshots remain non-atomic and browser provenance is not cryptographically attested. The archive therefore cannot yet be certified complete; the preview remains default-off and no production export route is enabled.
