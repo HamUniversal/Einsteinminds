@@ -1,0 +1,69 @@
+import { resolvePrimaryProviderBaseUrl } from "./ai-provider-url.mjs";
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+Deno.test("primary provider defaults to the exact Groq API endpoint", () => {
+  const result = resolvePrimaryProviderBaseUrl(undefined);
+  assert(result.ok, "Default Groq endpoint should be accepted.");
+  assert(result.provider === "groq", "Default provider should be Groq.");
+  assert(result.base === "https://api.groq.com/openai/v1", "Default base URL must be canonical.");
+});
+
+Deno.test("primary provider accepts canonical Groq URL with a trailing slash", () => {
+  const result = resolvePrimaryProviderBaseUrl(" https://api.groq.com/openai/v1/// ");
+  assert(result.ok && result.base === "https://api.groq.com/openai/v1",
+    "Trailing slashes and surrounding whitespace should normalize safely.");
+});
+
+Deno.test("primary provider rejects non-Groq hosts and lookalike hostnames", () => {
+  const candidates = [
+    "https://example.com/openai/v1",
+    "https://api.groq.com.evil.test/openai/v1",
+    "https://evil-api.groq.com/openai/v1",
+    "https://api.groq.com./openai/v1",
+    "http://api.groq.com/openai/v1",
+    "https://api.groq.com:8443/openai/v1",
+    "https://user:pass@api.groq.com/openai/v1",
+    "https://api.groq.com/openai/v1?redirect=https://evil.test",
+    "https://api.groq.com/openai/v1#fragment",
+    "https://api.groq.com/v1",
+  ];
+  for (const candidate of candidates) {
+    const result = resolvePrimaryProviderBaseUrl(candidate);
+    assert(!result.ok, "Unsafe provider URL was accepted: " + candidate);
+  }
+});
+
+Deno.test("explicit HTTPS port 443 is normalized and accepted", () => {
+  const result = resolvePrimaryProviderBaseUrl("https://api.groq.com:443/openai/v1");
+  assert(result.ok && result.base === "https://api.groq.com/openai/v1",
+    "The default HTTPS port should normalize to the canonical endpoint.");
+});
+
+Deno.test("local mock is rejected unless the explicit CI opt-in is true", () => {
+  const result = resolvePrimaryProviderBaseUrl("http://kong:8000/functions/v1/mock-openai");
+  assert(!result.ok && result.reason === "https_required",
+    "Local mock HTTP must be rejected without the CI opt-in.");
+});
+
+Deno.test("explicit CI opt-in permits only the exact internal mock endpoint", () => {
+  const accepted = resolvePrimaryProviderBaseUrl(
+    "http://kong:8000/functions/v1/mock-openai",
+    true,
+  );
+  assert(accepted.ok && accepted.provider === "local_mock",
+    "The exact internal mock endpoint should be accepted for CI.");
+
+  const rejected = [
+    "http://kong:8000/functions/v1/mock-openai/extra",
+    "http://localhost:8000/functions/v1/mock-openai",
+    "http://127.0.0.1:8000/functions/v1/mock-openai",
+    "http://kong:8001/functions/v1/mock-openai",
+  ];
+  for (const candidate of rejected) {
+    const result = resolvePrimaryProviderBaseUrl(candidate, true);
+    assert(!result.ok, "A non-exact local mock URL was accepted: " + candidate);
+  }
+});
