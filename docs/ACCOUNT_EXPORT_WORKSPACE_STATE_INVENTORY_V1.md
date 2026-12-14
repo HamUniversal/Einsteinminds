@@ -303,3 +303,21 @@ The partial v1 workspace validator now recognizes the following additional SPA w
 The validator's unknown-path counter now includes nested unknown fields as well as unknown top-level workspace keys. Only the first 50 path names are emitted, while the count reflects all detected unknown paths. The source object is not mutated.
 
 The top-level `user` object remains explicitly unverified because it contains additional personal and legacy sections. In particular, `user.notes` (rich HTML, folder/trash state, note lock omission), legacy `user.journal[]`, avatars, imported profile documents, and future portfolio fields are still not marked complete. Dynamic Tutor messages and `state.assess.done` remain unverified. These validators are a partial schema report—not a claim that every field within `user` is fully safe or portable.
+
+
+## Ask/Tutor conversation message schema — partial validation — 14 December 2026
+
+The SPA thread envelope is `{ id, title, messages[], tutor, createdAt, updatedAt }`. Legacy `state.chat[]` is migrated into `askThreads[]`; the live active chat mirrors one thread. The cloud workspace copy clears the duplicate top-level `chat` property, and the export preview also excludes that duplicate/legacy section, so the thread transcript is the canonical conversation source.
+
+The validator now checks the two message variants written by Ask and normalized by import:
+
+| Message variant | Fields | Validation limits |
+|---|---|---|
+| Learner | `role: "user"`, `text` | Required non-empty text, max 12,000 characters. |
+| Assistant | `role: "assistant"`, `lead`, optional `steps[]`, `why`, `sources[]` | Lead max 30,000; up to 30 step strings of 1,200 characters; `why` max 1,200; up to 12 source records with optional `id`/`name`/`url`. URLs must be HTTP(S) and contain no credentials. |
+
+The thread validator also checks the ID/title/timestamp envelope, an upper bound on thread and message counts, and reports unknown thread/message/source keys instead of dropping them. It records `askThreads.messages` as a validated subpath while retaining `askThreads` itself in the unverified set. Every thread's `tutor` snapshot remains unverified.
+
+The Tutor snapshot is a separate structured state containing diagnostic items, misconception/repair records, mastery ledger/question history, learning-path modules, understanding/check state and additional lesson flags. Those nested structures are produced by `askTutorCopy`, `askDiagnosticCopy`, `askMisconceptionCopy`, `askMasteryCopy`, and `askLearningPathCopy`; they require a dedicated validator and round-trip fixtures before `askThreads` can be considered complete. External transcript import is normalized through `askSafeImportMessages` / `askMessagesFromExternalExport`, which map imports onto the same two message variants and bound individual fields; the export preview preserves the stored thread records and does not re-import or rewrite them.
+
+Synthetic tests exercise the normal two-role transcript, source entries both with and without URLs, malformed source URLs, unrecognized nested message fields, and preservation of future assistant metadata. The full workspace remains incomplete because Tutor-state and other user sections remain unverified.
