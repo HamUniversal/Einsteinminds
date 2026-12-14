@@ -604,15 +604,15 @@
       "id": "external_ai_processors",
       "category": "external_processor",
       "sourceObjects": [
-        "active LLM inference route",
-        "optional Cloudflare Workers AI route"
+        "supabase/functions/agent/index.ts (Groq-compatible inference route)",
+        "supabase/functions/_shared/einstein-gpu.mjs (optional Cloudflare Workers AI adapter)"
       ],
       "environment": "external",
       "ownerScope": "processor_account_scope",
       "coverageStatus": "external_unavailable",
       "currentExportIds": [],
-      "existingCoverage": "Provider-side prompt/response export, retention and deletion contracts remain unverified.",
-      "requiredTreatment": "Disclose processor categories and unverified provider-held copies; do not represent them as included or deleted."
+      "existingCoverage": "The tracked Agent source uses a Groq-compatible OpenAI endpoint, defaulting LLM_BASE_URL to https://api.groq.com/openai/v1 and accepting GROQ_API_KEY or LLM_API_KEY. The optional GPU adapter is implemented in supabase/functions/_shared/einstein-gpu.mjs and is gated by server-side enablement and an operator Workers Free-plan attestation. Extracted document context is limited to 28,000 characters. The current production endpoint/secret/flag values and provider-side retention, export and deletion contracts remain unverified.",
+      "requiredTreatment": "Disclose the processor categories and the data types that may be sent; do not represent unverified copies as exported, retained or deleted. Verify current production route configuration and each provider's retention, export and deletion terms before making processor-held data claims."
     },
     {
       "id": "storage_and_backups",
