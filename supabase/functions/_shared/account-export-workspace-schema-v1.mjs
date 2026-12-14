@@ -63,6 +63,202 @@ function safeUrl(value) {
   }
 }
 
+const TUTOR_SUBJECTS = new Set([
+  "mathematics", "physics", "chemistry", "biology", "earth-science", "computer-science",
+  "robotics-engineering", "languages", "history-civics", "social-sciences", "literature",
+  "arts-design", "economics-business", "health-education", "law-finance", "vocational",
+  "reading-literacy", "interdisciplinary", "unspecified",
+]);
+const TUTOR_LEVELS = new Set(["unspecified", "foundation", "beginner", "intermediate", "advanced", "university", "postgraduate"]);
+const isEnumValue = (value, set) => typeof value === "string" && set.has(value);
+const isTextValue = (value, max, min = 0) => isString(value, max, min);
+
+function validateTutorMisconception(value, path, unknown) {
+  const keys = new Set(["subjectArea", "concept", "pattern", "evidence", "repairApproach", "confidence"]);
+  return hasOnlyKeys(value, keys, path, unknown)
+    && isEnumValue(value.subjectArea, TUTOR_SUBJECTS)
+    && isTextValue(value.concept, 120, 1)
+    && isTextValue(value.pattern, 150)
+    && isTextValue(value.evidence, 160)
+    && isTextValue(value.repairApproach, 160)
+    && isEnumValue(value.confidence, new Set(["low", "medium", "high"]));
+}
+
+function validateTutorDiagnostic(value, path, unknown) {
+  if (!isRecord(value)) return false;
+  const keys = new Set([
+    "id", "goal", "subjectArea", "status", "currentIndex", "items",
+    "strengths", "gaps", "recommendedLevel", "confidence", "summary", "completedItems",
+  ]);
+  let valid = hasOnlyKeys(value, keys, path, unknown)
+    && isTextValue(value.id, 48, 1)
+    && isTextValue(value.goal, 180)
+    && isEnumValue(value.subjectArea, TUTOR_SUBJECTS)
+    && isEnumValue(value.status, new Set(["in_progress", "completed"]))
+    && Array.isArray(value.items) && value.items.length >= 3 && value.items.length <= 8
+    && isCount(value.currentIndex) && value.currentIndex <= value.items.length
+    && isEnumValue(value.recommendedLevel, TUTOR_LEVELS)
+    && isEnumValue(value.confidence, new Set(["low", "medium", "high"]))
+    && isTextValue(value.summary, 320)
+    && isCount(value.completedItems) && value.completedItems <= value.items.length;
+  if (!valid && !Array.isArray(value.items)) return false;
+  if (Array.isArray(value.items)) {
+    const itemKeys = new Set(["concept", "difficulty", "questionType", "outcome", "evidence"]);
+    const difficulties = new Set(["unspecified", "foundation", "beginner", "intermediate", "advanced", "university", "postgraduate"]);
+    const questionTypes = new Set(["recall", "explain", "apply", "calculate", "interpret", "analyse", "create", "compare"]);
+    const outcomes = new Set(["pending", "correct", "partial", "incorrect"]);
+    for (const [index, item] of value.items.entries()) {
+      const itemPath = path + ".items[" + index + "]";
+      if (!hasOnlyKeys(item, itemKeys, itemPath, unknown)
+        || !isTextValue(item.concept, 120, 1)
+        || !isEnumValue(item.difficulty, difficulties)
+        || !isEnumValue(item.questionType, questionTypes)
+        || !isEnumValue(item.outcome, outcomes)
+        || !isTextValue(item.evidence, 150)) valid = false;
+    }
+  }
+  for (const key of ["strengths", "gaps"]) {
+    const values = value[key];
+    if (!Array.isArray(values) || values.length > 6 || !values.every(item => isTextValue(item, 100))) valid = false;
+  }
+  return valid;
+}
+
+function validateTutorLearningPath(value, path, unknown) {
+  if (!isRecord(value)) return false;
+  const keys = new Set([
+    "pathId", "title", "goal", "subjectArea", "learnerLevel",
+    "estimatedSessions", "currentModuleId", "modules",
+  ]);
+  let valid = hasOnlyKeys(value, keys, path, unknown)
+    && isTextValue(value.pathId, 40, 1)
+    && isTextValue(value.title, 120)
+    && isTextValue(value.goal, 180)
+    && isEnumValue(value.subjectArea, TUTOR_SUBJECTS)
+    && isEnumValue(value.learnerLevel, TUTOR_LEVELS)
+    && Number.isSafeInteger(value.estimatedSessions) && value.estimatedSessions >= 1 && value.estimatedSessions <= 100
+    && isTextValue(value.currentModuleId, 16)
+    && Array.isArray(value.modules) && value.modules.length >= 3 && value.modules.length <= 7;
+  if (!Array.isArray(value.modules)) return false;
+  const moduleIds = new Set();
+  const moduleKeys = new Set(["id", "sequence", "title", "objective", "concepts", "prerequisites", "assessmentCriteria"]);
+  const priorIds = new Set();
+  for (const [index, item] of value.modules.entries()) {
+    const itemPath = path + ".modules[" + index + "]";
+    const itemValid = hasOnlyKeys(item, moduleKeys, itemPath, unknown)
+      && isTextValue(item.id, 16, 1)
+      && !moduleIds.has(item.id)
+      && item.sequence === index + 1
+      && isTextValue(item.title, 100)
+      && isTextValue(item.objective, 180)
+      && Array.isArray(item.concepts) && item.concepts.length >= 1 && item.concepts.length <= 3
+      && item.concepts.every(concept => isTextValue(concept, 100, 1))
+      && Array.isArray(item.prerequisites) && item.prerequisites.length <= 6
+      && item.prerequisites.every(id => isTextValue(id, 16, 1) && priorIds.has(id))
+      && isTextValue(item.assessmentCriteria, 160);
+    if (!itemValid) valid = false;
+    if (isTextValue(item?.id, 16, 1)) {
+      moduleIds.add(item.id);
+      priorIds.add(item.id);
+    }
+  }
+  if (value.currentModuleId && !moduleIds.has(value.currentModuleId)) valid = false;
+  return valid;
+}
+
+function validateTutorMasteryEntry(value, path, unknown) {
+  const keys = new Set([
+    "key", "subjectArea", "concept", "status", "lastOutcome", "attempts",
+    "correct", "independentCorrect", "partial", "incorrect", "streak",
+    "questionHistory", "firstSeenAt", "lastSeenAt", "reviewDueAt",
+  ]);
+  const boundedCount = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
+  let valid = hasOnlyKeys(value, keys, path, unknown)
+    && isTextValue(value.key, 60, 1)
+    && isEnumValue(value.subjectArea, TUTOR_SUBJECTS)
+    && isTextValue(value.concept, 150, 1)
+    && isEnumValue(value.status, new Set(["introduced", "developing", "needs-practice", "secure"]))
+    && isEnumValue(value.lastOutcome, new Set(["correct", "partial", "incorrect"]))
+    && boundedCount(value.attempts, 999)
+    && boundedCount(value.correct, 999)
+    && boundedCount(value.independentCorrect, 999)
+    && boundedCount(value.partial, 999)
+    && boundedCount(value.incorrect, 999)
+    && boundedCount(value.streak, 99)
+    && Array.isArray(value.questionHistory) && value.questionHistory.length <= 12
+    && (value.firstSeenAt === null || isTimestamp(value.firstSeenAt))
+    && (value.lastSeenAt === null || isTimestamp(value.lastSeenAt))
+    && (value.reviewDueAt === null || isTimestamp(value.reviewDueAt));
+  if (!Array.isArray(value.questionHistory)) return false;
+  const questionKeys = new Set(["key", "outcome", "independent", "seenAt"]);
+  for (const [index, question] of value.questionHistory.entries()) {
+    const questionPath = path + ".questionHistory[" + index + "]";
+    if (!hasOnlyKeys(question, questionKeys, questionPath, unknown)
+      || !isTextValue(question.key, 48, 1)
+      || !isEnumValue(question.outcome, new Set(["correct", "partial", "incorrect"]))
+      || !isBool(question.independent)
+      || !(question.seenAt === null || isTimestamp(question.seenAt))) valid = false;
+  }
+  return valid;
+}
+
+function validateTutorSnapshot(value, path, unknown) {
+  if (!isRecord(value)) return false;
+  const keys = new Set([
+    "active", "topic", "completedTurns", "startedAt", "lastActivityAt",
+    "subjectArea", "learnerLevel", "lessonGoal", "currentConcept", "assessedConcept",
+    "independentCheck", "pathRequest", "diagnosticRequest", "diagnostic",
+    "misconceptions", "repairRequest", "repairTarget", "learningPath",
+    "masteryLedger", "masterySeen", "understanding", "lastCheck",
+    "misconception", "nextStep", "evidence",
+  ]);
+  let valid = hasOnlyKeys(value, keys, path, unknown)
+    && isBool(value.active)
+    && isTextValue(value.topic, 100)
+    && Number.isSafeInteger(value.completedTurns) && value.completedTurns >= 0 && value.completedTurns <= 500
+    && (value.startedAt === null || isTimestamp(value.startedAt))
+    && (value.lastActivityAt === null || isTimestamp(value.lastActivityAt))
+    && isEnumValue(value.subjectArea, TUTOR_SUBJECTS)
+    && isEnumValue(value.learnerLevel, TUTOR_LEVELS)
+    && isTextValue(value.lessonGoal, 180)
+    && isTextValue(value.currentConcept, 150)
+    && isTextValue(value.assessedConcept, 150)
+    && isBool(value.independentCheck)
+    && isBool(value.pathRequest)
+    && isBool(value.diagnosticRequest)
+    && isBool(value.repairRequest)
+    && (value.diagnostic === null || validateTutorDiagnostic(value.diagnostic, path + ".diagnostic", unknown))
+    && Array.isArray(value.misconceptions) && value.misconceptions.length <= 8
+    && (value.repairTarget === null || validateTutorMisconception(value.repairTarget, path + ".repairTarget", unknown))
+    && (value.learningPath === null || validateTutorLearningPath(value.learningPath, path + ".learningPath", unknown))
+    && Array.isArray(value.masteryLedger) && value.masteryLedger.length <= 24
+    && Array.isArray(value.masterySeen) && value.masterySeen.length <= 32
+    && value.masterySeen.every(item => isTextValue(item, 48))
+    && isEnumValue(value.understanding, new Set(["unassessed", "emerging", "developing", "secure"]))
+    && isEnumValue(value.lastCheck, new Set(["not_assessed", "correct", "partial", "incorrect", "retry"]))
+    && isTextValue(value.misconception, 180)
+    && isTextValue(value.nextStep, 160)
+    && isTextValue(value.evidence, 160);
+  if (Array.isArray(value.misconceptions)) {
+    const seen = new Set();
+    for (const [index, item] of value.misconceptions.entries()) {
+      const itemPath = path + ".misconceptions[" + index + "]";
+      if (!validateTutorMisconception(item, itemPath, unknown)) valid = false;
+      else {
+        const key = item.concept.toLowerCase();
+        if (seen.has(key)) valid = false;
+        seen.add(key);
+      }
+    }
+  }
+  if (Array.isArray(value.masteryLedger)) {
+    for (const [index, item] of value.masteryLedger.entries()) {
+      if (!validateTutorMasteryEntry(item, path + ".masteryLedger[" + index + "]", unknown)) valid = false;
+    }
+  }
+  return valid;
+}
+
 export function inspectAccountExportWorkspaceV1(value) {
   const unknownPaths = [];
   const invalidPaths = [];
