@@ -40,7 +40,8 @@ export function resolvePrimaryProviderBaseUrl(configuredBase, allowLocalMock = f
   if (url.hostname.toLowerCase() !== "api.groq.com") {
     return { ok: false, base: "", provider: "", reason: "host_not_allowlisted" };
   }
-  if (url.username || url.password) {
+  const rawAuthority = candidate.match(/^https:\/\/([^/?#]+)/i)?.[1] || "";
+  if (url.username || url.password || rawAuthority.includes("@")) {
     return { ok: false, base: "", provider: "", reason: "credentials_not_allowed" };
   }
   if (url.port) {
@@ -48,6 +49,12 @@ export function resolvePrimaryProviderBaseUrl(configuredBase, allowLocalMock = f
   }
   if (url.search || url.hash) {
     return { ok: false, base: "", provider: "", reason: "query_or_fragment_not_allowed" };
+  }
+  // Compare the raw path before URL parsing normalizes dot segments or
+  // backslashes into a different path that happens to look allowlisted.
+  const rawPath = rawAuthority ? candidate.slice(candidate.indexOf(rawAuthority) + rawAuthority.length + "https://".length) : "";
+  if (rawPath.replace(/\/+$/, "") !== "/openai/v1") {
+    return { ok: false, base: "", provider: "", reason: "path_not_allowlisted" };
   }
   if (url.pathname !== "/openai/v1") {
     return { ok: false, base: "", provider: "", reason: "path_not_allowlisted" };
