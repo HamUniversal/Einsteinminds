@@ -176,6 +176,7 @@
             "individualLogValuesRead",
             "nominalDocumentedFreePlanRetentionDays",
             "degradedQueryBudgetState",
+            "degradedStateEnforcement",
             "nonSupabaseLogSinks",
             "downstreamLogDeletion",
             "documentationUrls"
@@ -271,6 +272,13 @@
                 "type": "string",
                 "format": "uri"
               }
+            },
+            "degradedStateEnforcement": {
+              "enum": [
+                "not_enforced",
+                "enforced",
+                "unknown"
+              ]
             }
           }
         },
