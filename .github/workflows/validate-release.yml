@@ -123,6 +123,12 @@ jobs:
       - name: Type-check isolated account export core
         if: hashFiles('supabase/functions/_shared/account-export-core.mjs') != ''
         run: deno check --no-config supabase/functions/_shared/account-export-core.mjs
+      - name: Type-check versioned partial account-export workspace schema
+        if: hashFiles('supabase/functions/_shared/account-export-workspace-schema-v1.mjs') != ''
+        run: deno check --no-config supabase/functions/_shared/account-export-workspace-schema-v1.mjs
+      - name: Validate synthetic account-export workspace schema v1
+        if: hashFiles('scripts/test-account-export-workspace-schema-v1.mjs') != ''
+        run: node scripts/test-account-export-workspace-schema-v1.mjs
       - name: Validate synthetic account-export contract and archive manifest
         if: hashFiles('scripts/test-account-export-contract-synthetic.mjs') != ''
         run: node scripts/test-account-export-contract-synthetic.mjs
