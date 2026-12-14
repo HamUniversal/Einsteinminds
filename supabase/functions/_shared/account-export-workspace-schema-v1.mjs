@@ -617,8 +617,17 @@ export function inspectAccountExportWorkspaceV1(value) {
     const valid = hasOnlyKeys(item, new Set(["autoTr", "groups"]), "space", unknown)
       && isBool(item.autoTr)
       && (!Object.hasOwn(item, "groups") || (isRecord(item.groups) && Object.keys(item.groups).length === 0));
-    if (valid) markValidated("space.autoTr");
-    else unverifiedPaths.add("space");
+    if (valid) {
+      markValidated("space.autoTr");
+      markValidated("space");
+    } else {
+      invalid("space");
+      unverifiedPaths.add("space");
+    }
+  } else {
+    // Parent-managed snapshots may intentionally omit this optional preference.
+    markValidated("space");
+    markValidated("space.autoTr");
   }
 
   if (Object.hasOwn(value, "askThreads")) {
