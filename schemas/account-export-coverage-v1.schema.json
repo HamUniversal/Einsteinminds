@@ -772,7 +772,8 @@
                 "localMockExactUrlOnly",
                 "productionDeploymentVerified",
                 "productionDeploymentVersionRemains",
-                "activationGate"
+                "activationGate",
+                "adminHealthDiagnostic"
               ],
               "properties": {
                 "observedAt": {
@@ -820,6 +821,47 @@
                 "activationGate": {
                   "type": "string",
                   "minLength": 1
+                },
+                "adminHealthDiagnostic": {
+                  "type": "object",
+                  "required": [
+                    "access",
+                    "disclosedField",
+                    "disclosedUrlComponents",
+                    "excludedUrlComponents",
+                    "returnedWhenEndpointRejected",
+                    "noProviderRequestWhenEndpointRejected"
+                  ],
+                  "properties": {
+                    "access": {
+                      "const": "server-trusted-administrator-only"
+                    },
+                    "disclosedField": {
+                      "const": "provider hostname only"
+                    },
+                    "disclosedUrlComponents": {
+                      "const": [
+                        "hostname"
+                      ]
+                    },
+                    "excludedUrlComponents": {
+                      "const": [
+                        "username",
+                        "password",
+                        "port",
+                        "path",
+                        "query",
+                        "fragment"
+                      ]
+                    },
+                    "returnedWhenEndpointRejected": {
+                      "const": true
+                    },
+                    "noProviderRequestWhenEndpointRejected": {
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "additionalProperties": false
