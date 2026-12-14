@@ -233,6 +233,26 @@ const oversizedDeviceSnapshot = await makeHandler()(request({
 }));
 assert.equal(oversizedDeviceSnapshot.status, 400);
 
+// Size limits are byte limits, not JavaScript UTF-16 character counts.
+// These valid JSON bodies fit the prior character limits but exceed the intended UTF-8 limits.
+const oversizedUtf8DeviceSnapshot = await makeHandler()(request({
+  body: JSON.stringify({
+    deviceSnapshot: {
+      workspaceState: { note: "😀".repeat(108000) },
+      preferences: { theme: "dark" },
+    },
+  }),
+}));
+assert.equal(oversizedUtf8DeviceSnapshot.status, 400);
+assert.equal((await oversizedUtf8DeviceSnapshot.json()).code, "device_snapshot_too_large");
+
+const oversizedUtf8RequestBody = await makeHandler()(request({
+  body: JSON.stringify({ unsupported: "😀".repeat(120000) }),
+}));
+assert.equal(oversizedUtf8RequestBody.status, 413,
+  "The complete UTF-8 request body must be bounded even when its UTF-16 length is smaller.");
+
+
 const missingToken = await makeHandler()(request({ token: "" }));
 assert.equal(missingToken.status, 401);
 assert.equal(authClientCreations, 0);
