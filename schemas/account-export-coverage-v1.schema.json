@@ -391,8 +391,7 @@
         "coverageStatus",
         "currentExportIds",
         "existingCoverage",
-        "requiredTreatment",
-        "processorEvidence"
+        "requiredTreatment"
       ],
       "properties": {
         "id": {
@@ -758,7 +757,26 @@
           },
           "additionalProperties": false
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "const": "external_ai_processors"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "required": [
+              "processorEvidence"
+            ]
+          }
+        }
+      ]
     }
   }
 }
