@@ -47,7 +47,7 @@ assert.ok(agent.includes("const groqProviderUrl=resolvePrimaryProviderBaseUrl(De
   "The synthetic R2 baseline must use the same approved provider URL guard.");
 
 const healthAction = agent.indexOf('if(action==="health"){');
-const healthAdminCheck = agent.indexOf("isTrustedAdmin(user", healthAction);
+const healthAdminCheck = agent.indexOf('if(!trustedAdmin)return respond({error:"Administrator access is required to check provider health.",code:"ADMIN_REQUIRED"},403,requestId);', healthAction);
 const healthUrlGuard = agent.indexOf("resolvePrimaryProviderBaseUrl(Deno.env.get(\"LLM_BASE_URL\"))", healthAction);
 assert.ok(healthAction >= 0 && healthAdminCheck > healthAction && healthUrlGuard > healthAdminCheck,
   "Provider-health URL diagnostics must remain administrator-only.");
