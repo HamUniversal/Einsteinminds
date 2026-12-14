@@ -383,7 +383,7 @@ The account-export core removes the dynamic `space.groups` map because it contai
 
 A further SPA writer/reader trace establishes fixed vocabularies for the remaining navigation and session selectors:
 
-- `route` is one of the ten rendered pages (`home`, `explore`, `domain`, `games`, `ask`, `portfolio`, `discover`, `assessment`, `focus`, `pricing`, `settings`), with `saved` accepted only as the legacy deep-link alias that the SPA normalizes to Portfolio → Saved.
+- `route` is one of the eleven rendered pages (`home`, `explore`, `domain`, `games`, `ask`, `portfolio`, `discover`, `assessment`, `focus`, `pricing`, `settings`), with `saved` accepted only as the legacy deep-link alias that the SPA normalizes to Portfolio → Saved.
 - `routeParam` is initialized as `null` and is assigned only by the Explore domain-card path, using that domain's fixed catalog ID. It is not read by the current renderer; `lastDomain` is the active domain selector. The validator therefore accepts only `null` or a known domain ID.
 - `discoverGroup` is a bounded integer selector: persona indices 0–5, plus 6 for the Space chip and 7 for the Booking chip.
 - `pfTab` is one of the nine fixed Portfolio tabs. `settingsTab` is one of the five regular settings tabs or the bounded admin/about/owner-only tabs.
