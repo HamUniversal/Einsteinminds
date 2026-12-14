@@ -48,7 +48,8 @@ assert.equal(usageSpec.schema, "private");
 assert.equal(usageSpec.accessMode, "single_snapshot_rpc_service_only");
 assert.equal(usageSpec.rpcName, "account_export_snapshot_v1");
 const previewHandlerSource = readText("supabase/functions/_shared/account-export-preview-handler.mjs");
-assert.match(previewHandlerSource, /adminClient\\.rpc\\("account_export_snapshot_v1"/);
+assert.ok(previewHandlerSource.includes('adminClient.rpc("account_export_snapshot_v1"'),
+  "The preview must obtain every server source from the single snapshot RPC.");
 assert.equal(previewHandlerSource.includes("account_export_ask_usage_page_v1"), false,
   "The preview must not split Ask usage into a second database snapshot.");
 assert.deepEqual(usageSpec.selectColumns, ["user_id", "usage_date", "prompts_used", "updated_at"]);
