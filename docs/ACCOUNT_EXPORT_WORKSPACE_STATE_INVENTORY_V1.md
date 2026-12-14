@@ -372,3 +372,8 @@ The SPA currently forces translation configuration to the local phrasebook (`pro
 The SPA does not write `referral.code` through its current UI path; the stored value defaults to an empty string. The local code slot remains bounded to 40 safe characters for older compatible records. Incoming referral tokens, pending attribution and referral ledgers are excluded by the core; a reappearing `pending` or `ledger` property fails the schema check. Selected learning domains are already validated against the fixed 24-domain catalog; a redundant final unverified-list entry was removed so a passing selection is no longer incorrectly reported as unverified.
 
 Synthetic tests now cover valid and invalid cycle values, provider name/key/future-field cases, referral token/ledger leakage attempts, duplicate domain IDs, and the no-data state for absent optional fields. These preference validations do not affect the separate account-entitlement source, browser device provenance, or external processor/log/backup coverage gates.
+
+
+## Non-personal space preference parent gate — 14 December 2026
+
+The account-export core removes the dynamic `space.groups` map because it contains group and member data, retaining only the `space.autoTr` local translation preference. The schema now validates the parent `space` record only when its remaining shape is exactly the known preference (and any groups map is empty before projection). A non-empty group map or future nested key blocks validation. If the optional space property is absent, the validator records a no-data state without creating or mutating it. The archive remains incomplete and no shared group/member data is exported.
