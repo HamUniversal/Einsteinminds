@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import {
+  ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
+  inspectAccountExportWorkspaceV1,
+} from "../supabase/functions/_shared/account-export-workspace-schema-v1.mjs";
+
+const workspace = {
+  sbMin: true,
+  uiDefaultsVersion: 1,
+  lang: "en",
+  theme: "dark",
+  tsize: "M",
+  tsMig: true,
+  onboarded: true,
+  lastDomain: "math",
+  sound: false,
+  notificationsEnabled: true,
+  notificationSound: false,
+  prompts: { day: "2026-12-14", used: 7 },
+  preview: { used: true, ended: false },
+  session: { remember: true },
+  focus: {
+    day: "2026-12-14",
+    sessions: { "2026-12-13": 2, "2026-12-14": 1 },
+  },
+  wellbeing: {
+    moods: [{ at: 1797250000000, s: 4, note: "Felt focused today." }],
+    sleepHabits: [0, 2, 7],
+    breathSessions: 3,
+    winddowns: 1,
+  },
+  arcade: {
+    math: { best: Array(10).fill(0).map((_, i) => i * 10), stars: [1, 2, 3, 0, 0, 0, 0, 0, 0, 0] },
+    matrix: { best: Array(10).fill(0), stars: Array(10).fill(0) },
+    word: { best: Array(10).fill(0), stars: Array(10).fill(0) },
+  },
+  mastery: { mb: true, mm: false, ws: false, awardedAt: null, amount: 0 },
+  bonus: 0,
+  space: { autoTr: true },
+  user: {
+    displayName: "Synthetic Learner",
+    saved: ["math:fractions:starter", "g:word"],
+    history: [{
+      id: "math:fractions:starter",
+      name: "Fractions starter",
+      url: "https://example.invalid/fractions",
+      at: 1797250000000,
+    }],
+    goals: [{ title: "Learn fractions", completed: false }],
+    journal: [{ title: "Reflection", body: "User-authored text" }],
+    cvs: [],
+  },
+  askThreads: [{ id: "thread-a", messages: [{ role: "user", text: "My question" }] }],
+  tutor: { active: false, topic: "fractions" },
+  assess: { done: {} },
+};
+
+const original = JSON.stringify(workspace);
+const report = inspectAccountExportWorkspaceV1(workspace);
+assert.equal(report.schemaVersion, ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1);
+assert.equal(report.status, "partial");
+assert.equal(report.complete, false);
+for (const path of [
+  "preferences", "prompts", "preview", "session", "focus", "wellbeing",
+  "arcade", "mastery", "bonus", "space.autoTr", "user.saved", "user.history",
+]) {
+  assert.ok(report.validatedPaths.includes(path), "Expected validated path: " + path);
+}
+for (const path of ["user", "askThreads", "tutor", "assess", "user.goals", "user.journal", "user.cvs"]) {
+  assert.ok(report.unverifiedPaths.includes(path), "Expected unverified path: " + path);
+}
+assert.equal(JSON.stringify(workspace), original, "Validation must never mutate or drop source content.");
+assert.equal(workspace.user.goals[0].title, "Learn fractions", "Unverified learner content remains intact.");
+
+const malformed = structuredClone(workspace);
+malformed.focus.sessions["2026-02-31"] = 4;
+malformed.wellbeing.futureMoodField = "preserve me";
+malformed.wellbeing.moods[0].note = "x".repeat(401);
+malformed.user.history[0].url = "javascript:alert(1)";
+const malformedBefore = JSON.stringify(malformed);
+const invalid = inspectAccountExportWorkspaceV1(malformed);
+assert.ok(invalid.invalidPaths.includes("focus"));
+assert.ok(invalid.invalidPaths.includes("wellbeing"));
+assert.ok(invalid.invalidPaths.includes("user.history"));
+assert.ok(invalid.unknownPaths.includes("wellbeing.futureMoodField"));
+assert.equal(JSON.stringify(malformed), malformedBefore, "Malformed and unknown fields must remain untouched for review.");
+
+const future = structuredClone(workspace);
+future.futureLearnerAssessment = { answer: "Preserve unknown learner content" };
+const futureReport = inspectAccountExportWorkspaceV1(future);
+assert.equal(futureReport.unknownPathCount, 1);
+assert.ok(futureReport.unknownPaths.includes("state.futureLearnerAssessment"));
+assert.equal(future.futureLearnerAssessment.answer, "Preserve unknown learner content");
+assert.equal(futureReport.complete, false);
+
+const oversizedUnknown = structuredClone(workspace);
+for (let i = 0; i < 80; i++) oversizedUnknown["futureField" + i] = i;
+const bounded = inspectAccountExportWorkspaceV1(oversizedUnknown);
+assert.equal(bounded.unknownPathCount, 80);
+assert.equal(bounded.unknownPaths.length, 50, "Only a bounded number of unknown path names may enter the manifest.");
+assert.equal(bounded.complete, false);
+
+const invalidRoot = inspectAccountExportWorkspaceV1([]);
+assert.equal(invalidRoot.complete, false);
+assert.deepEqual(invalidRoot.invalidPaths, ["workspace"]);
+
+console.log("Workspace schema v1 passed: traced preference, focus, wellbeing, game, mastery, saved-ID and resource-history validation; unknown/malformed path reporting; bounded diagnostics; immutable source preservation; and explicit partial status.");
