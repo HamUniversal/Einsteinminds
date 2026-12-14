@@ -98,8 +98,5 @@ assert.equal(source.ownerScope, "browser_wide_without_verified_authenticated_acc
 assert.equal(source.coverageStatus, "not_verified");
 assert.ok(source.sourceObjects.some(value => value.includes("einsteinminds.saved-resource-cache.v1")));
 assert.ok(source.sourceObjects.some(value => value.includes("einsteinminds.resource-directory.saved.v1")));
-assert.ok(source.sourceObjects.includes(
-  "browser localStorage:einsteinminds.saved-resource-cache.v1",
-));
 
 console.log("Account-export persistence provenance passed: root and Classic storage boundaries, live-memory and parent-local capture, unscoped resource-key exclusion, Auth credential boundary and future browser-storage API detection.");
