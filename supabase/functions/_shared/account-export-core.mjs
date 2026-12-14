@@ -111,6 +111,7 @@ const MIXED_SCOPE_WORKSPACE_KEYS = Object.freeze([
   "chat",
   "chats",
   "connections",
+  "guestSaved",
   "notifications",
   "queue",
   "referral.ledger",
@@ -512,7 +513,16 @@ export async function buildAccountExportArchive(input = {}) {
   const preferences = preferencesRead.ok
     ? preferencesRead.rows.filter(row => isRecord(row) && row.ownerSubject === subject)
     : [];
-  payload.devicePreferences = preferences.length === 1 ? sanitize(preferences[0].preferences ?? null) : null;
+  const devicePreferences = preferences.length === 1
+    ? sanitize(preferences[0].preferences ?? null)
+    : null;
+  if (isRecord(devicePreferences) && Object.hasOwn(devicePreferences, "guestSaved")) {
+    // guestSaved is shared browser-store state used only when no account is
+    // signed in; it is not attributable to this verified account.
+    delete devicePreferences.guestSaved;
+    excludedWorkspaceSections.add("guestSaved");
+  }
+  payload.devicePreferences = devicePreferences;
   const currentDeviceProjection = !parentManaged && preferences.length === 1
     && isRecord(preferences[0].currentWorkspaceState)
     ? sanitizeWorkspaceState(preferences[0].currentWorkspaceState)
