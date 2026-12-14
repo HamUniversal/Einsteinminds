@@ -2192,6 +2192,9 @@ async function emBuildAccountExportDeviceSnapshot(client) {
     || isParentManagedSignal(appMetadata.age_band)
     || isParentManagedSignal(userMetadata.age_band);
   let workspaceState;
+  // Sync the live Ask composer state into its thread record before either
+  // device path snapshots the workspace.
+  askSyncActiveThread();
 
   if (parentManaged) {
     // Auth-returned metadata may only select the more restrictive device-only source.
@@ -2210,9 +2213,7 @@ async function emBuildAccountExportDeviceSnapshot(client) {
       throw new Error("The account type does not match the current device workspace.");
     }
     // Ordinary signed-in content intentionally is not kept in the shared
-    // localStorage key, so capture the live in-memory workspace after syncing
-    // the active Ask thread into its normal thread record.
-    askSyncActiveThread();
+    // localStorage key, so capture the live in-memory workspace directly.
     workspaceState = JSON.parse(JSON.stringify(state));
   }
 
