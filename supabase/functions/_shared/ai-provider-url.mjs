@@ -52,7 +52,7 @@ export function resolvePrimaryProviderBaseUrl(configuredBase, allowLocalMock = f
   }
   // Compare the raw path before URL parsing normalizes dot segments or
   // backslashes into a different path that happens to look allowlisted.
-  const rawPath = rawAuthority ? candidate.slice(candidate.indexOf(rawAuthority) + rawAuthority.length + "https://".length) : "";
+  const rawPath = rawAuthority ? candidate.slice(candidate.indexOf(rawAuthority) + rawAuthority.length) : "";
   if (rawPath.replace(/\/+$/, "") !== "/openai/v1") {
     return { ok: false, base: "", provider: "", reason: "path_not_allowlisted" };
   }
