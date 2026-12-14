@@ -2,14 +2,15 @@
  * Account export orchestration contract v1 — injected adapters only.
  *
  * The module performs no network, database, browser-storage or filesystem I/O
- * itself. A future server handler must implement authGateway.getVerifiedUser()
- * with Supabase Auth getUser() for the request bearer token, and must implement
- * sourceGateway.readPage() with owner-scoped queries plus RLS. This module
- * derives every owner filter from the returned verified Auth user.
+ * itself. The staging preview handler supplies authGateway.getVerifiedUser()
+ * using Supabase Auth getUser() for the request bearer token and supplies
+ * sourceGateway.readPage() with owner-scoped reads. This module derives every
+ * owner filter from the returned verified Auth user.
  *
- * This is not connected to an Edge Function or production route. Do not wire
- * it to live sources until all lifecycle/privacy/retention policy gates are
- * approved. Synthetic tests use in-memory adapters only.
+ * This adapter is used only by the default-off, staging-only preview route.
+ * No production route or learner-facing export control is connected. Keep the
+ * gate disabled until lifecycle, privacy and retention approvals are complete.
+ * Synthetic tests continue to use in-memory adapters only.
  */
 
 import { buildAccountExportArchive } from "./account-export-core.mjs";
