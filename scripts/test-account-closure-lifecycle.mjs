@@ -101,7 +101,7 @@ assert.match(doc, /authorization to delete accounts/i);
 assert.match(doc, /1,995 records across these 11 sources/);
 assert.match(doc, /request\.search/);
 assert.match(doc, /no individual values were read/i);
-assert.match(doc, /explicitly marked \\*\\*Not yet enforced\\*\\*/i);
+assert.ok(doc.includes("explicitly marked **Not yet enforced**"));
 assert.match(doc, /not an observed or currently enforced control/i);
 assert.match(doc, /Free projects do not receive downloadable automatic database backups/i);
 assert.match(doc, /scripts\/backup-supabase-free-tier\.sh/);
