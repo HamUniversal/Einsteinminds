@@ -16,7 +16,7 @@ const schema = readJson("schemas/account-export-manifest-v1.schema.json");
 
 assert.equal(fixture.syntheticOnly, true, "Only synthetic fixtures may be used by this test.");
 assert.equal(fixture.fixtureId, "account-export-contract-synthetic");
-assert.equal(matrix.sources.length, 21);
+assert.equal(matrix.sources.length, 22);
 assert.deepEqual(ACCOUNT_EXPORT_SOURCE_IDS, matrix.sources.map(source => source.id));
 
 // External provider data must remain explicitly unavailable until the real
@@ -107,6 +107,14 @@ function assertManifestShape(manifest) {
 const archive = await buildAccountExportArchive(makeInput());
 assertManifestShape(archive.manifest);
 assert.equal(archive.manifest.status, "incomplete", "Unversioned workspace JSON must block a complete receipt even when all fixtures are present.");
+const unscopedResourceStatus = archive.manifest.perSourceStatus.find(item => item.sourceId === "device_unscoped_resource_state");
+assert.equal(unscopedResourceStatus.scope, "disclosed_exclusion");
+assert.equal(unscopedResourceStatus.status, "unverified");
+assert.equal(unscopedResourceStatus.itemCount, 0);
+assert.ok(unscopedResourceStatus.disclosure.includes("browser-wide localStorage keys"));
+assert.ok(archive.manifest.excludedCategories.includes("device_unscoped_resource_state"));
+assert.equal(JSON.stringify(archive.payload).includes("einsteinminds.resource-directory.saved.v1"), false);
+assert.equal(JSON.stringify(archive.payload).includes("einsteinminds.saved-resource-cache.v1"), false);
 const cloudWorkspaceStatus = archive.manifest.perSourceStatus.find(item => item.sourceId === "cloud_workspace");
 assert.equal(cloudWorkspaceStatus.status, "unverified");
 assert.ok(cloudWorkspaceStatus.disclosure.includes("workspace.schemaValidation"));
@@ -115,7 +123,7 @@ assert.ok(!cloudWorkspaceStatus.disclosure.includes("validates only traced prefe
 assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "unverified");
 assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "ordinary_device_preferences").status, "unverified");
 assert.equal(archive.manifest.accountScope.subjectRef, fixture.authenticatedContext.subject);
-assert.equal(archive.manifest.perSourceStatus.length, 21);
+assert.equal(archive.manifest.perSourceStatus.length, 22);
 assert.deepEqual(
   new Set(archive.manifest.perSourceStatus.map(item => item.sourceId)),
   new Set(matrix.sources.map(item => item.id)),
@@ -405,4 +413,4 @@ await assert.rejects(
   "A user-supplied account selector must be rejected."
 );
 
-console.log("Account export core passed synthetic contract: verified identity, exact 21-source coverage, owner scoping, secret and reviewer redaction, device reconciliation, unavailable/partial-source handling, oversized-workspace failure and SHA-256 tamper detection.");
+console.log("Account export core passed synthetic contract: verified identity, exact 22-source coverage, owner scoping, secret and reviewer redaction, device reconciliation, unavailable/partial-source handling, oversized-workspace failure and SHA-256 tamper detection.");
