@@ -1,7 +1,7 @@
 # Einstein Minds Account Export Coverage Matrix v1
 
 **Status:** Incomplete engineering inventory. No account-wide export implementation is included.
-**Observed:** 13 December 2026
+**Observed:** 14 December 2026
 **Evidence baseline:** `docs/ACCOUNT_CLOSURE_IMPACT_REGISTER_V1.md` and `docs/ACCOUNT_CLOSURE_LIFECYCLE_DECISIONS_V1.md`
 **Machine-readable matrix:** `governance/account-export-coverage-v1.json`
 **Schema:** `schemas/account-export-coverage-v1.schema.json`
@@ -11,6 +11,22 @@
 **A complete account-wide export is not currently available.** The production SPA contains seven feature-scoped download paths, but no consolidated account archive, category manifest, checksum receipt or completion report. The deployed `platform-api` v24 returns the authenticated workspace and supports profile, billing, provider-submission and contribution operations, but its inspected action set has no account-export action. Its deployed source is not tracked in the repository.
 
 The matrix is based on source code, deployed Edge Function source, and production/staging database catalog metadata. No customer workspace, note, transcript, profile, Auth row, log message or other learner content was retrieved for this work.
+
+## 1.1 Implementation progress — 14 December 2026
+
+Draft PR #122 now contains an Auth-verified account-export preview handler, physical Postgres source map, one-statement snapshot RPC, allowlisted projection, third-party identity redaction, bounded collections, and a callable current-device handoff. It remains source-only, default-off, unmerged and undeployed. There is no visible export control or downloadable archive.
+
+The isolated R42 staging project received three schema/RPC migrations on 14 December 2026:
+
+- `20261213191622 r42_account_export_staging_source_parity`
+- `20261213191623 r42_account_export_private_ask_usage_rpc`
+- `20261213191625 r42_account_export_snapshot_v1`
+
+The seven previously absent relations were created empty from production-derived definitions. The staging catalog now contains 26 application tables, all 26 with RLS enabled. The private schema remains unexposed; both export RPCs use `SECURITY INVOKER`, an empty search path and `service_role`-only EXECUTE grants. Production schema and data were not changed.
+
+A rollback-only hosted staging test used two synthetic owners and validated all ten mapped collections, owner isolation, contribution-child scoping, third-party audit redaction and the stable snapshot receipt. The transaction was rolled back and follow-up checks confirmed the synthetic Auth, catalogue, contribution and billing rows were absent. No learner/customer rows were retrieved or modified.
+
+These changes advance the staging implementation but do not change the matrix verdict: source coverage remains incomplete because the preview is not deployed or user-accessible, the archive is always marked incomplete, parent-managed device state is not independently attested, and external processors, operational logs and backups remain unverified.
 
 ## 2. Existing feature-scoped downloads
 
@@ -113,4 +129,4 @@ Where a user's record refers to another learner, guardian, reviewer or tenant me
 - Staging-only R42, tenant and age-assurance sources are conditionally included only after verified production migration and policy approval.
 - External processor, log and backup exclusions are represented in the manifest, not hidden in fine print.
 
-**Current decision:** account-wide export coverage remains **incomplete**. This PR is an evidence-backed design/test contract only. It does not build an export endpoint, download user data, alter production or staging, or authorize account deletion.
+**Current decision:** account-wide export coverage remains **incomplete**. This PR is an evidence-backed design/test contract only. It does not deploy or expose an export endpoint, download user data, modify production data/schema, or authorize account deletion. The isolated R42 staging schema prerequisites were provisioned separately as described above.
