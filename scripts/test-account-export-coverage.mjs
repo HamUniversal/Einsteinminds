@@ -93,8 +93,9 @@ assert.ok(externalAi.sourceObjects.some(value => value.includes("einstein-gpu.mj
 assert.ok(externalAi.sourceObjects.some(value => value.includes("Groq Your Data")));
 assert.ok(externalAi.sourceObjects.some(value => value.includes("Cloudflare Workers AI data usage")));
 assert.ok(externalAi.existingCoverage.includes("28,000 characters"));
-assert.ok(externalAi.existingCoverage.includes("current production endpoint/secret/flag values") && externalAi.existingCoverage.includes("remain unverified"));
-assert.ok(externalAi.requiredTreatment.includes("do not represent unverified copies"));
+assert.ok(externalAi.existingCoverage.includes("actual production `LLM_BASE_URL`") && externalAi.existingCoverage.includes("were not inspected"));
+assert.ok(externalAi.requiredTreatment.includes("external_unavailable")
+  && externalAi.requiredTreatment.includes("before any completeness or deletion claim"));
 assert.equal(externalAi.coverageStatus, "external_unavailable");
 assert.ok(externalAi.processorEvidence, "The processor route must have structured evidence.");
 const processor = externalAi.processorEvidence;
