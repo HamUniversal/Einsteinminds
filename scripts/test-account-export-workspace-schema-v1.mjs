@@ -85,7 +85,17 @@ const workspace = {
   bonus: 0,
   space: { autoTr: true },
   user: {
+    name: "Synthetic Learner",
     displayName: "Synthetic Learner",
+    role: "student",
+    avatar: 0,
+    avatarData: "data:image/png;base64,QUJD",
+    accountType: "learner_minimum_age",
+    ageBand: "minimum_age_attested",
+    supervisedLearner: false,
+    createdAt: 1797250000000,
+    plan: "pro",
+    billing: "yearly",
     saved: ["math:fractions:starter", "g:word"],
     history: [{
       id: "math:fractions:starter",
@@ -167,7 +177,7 @@ for (const path of [
   "arcade", "mastery", "bonus", "space.autoTr", "user.saved", "user.history",
   "user.goals", "user.learning", "user.assessItems", "user.cvs", "user.cv",
   "askThreads", "askThreads.messages", "askThreads.tutor", "activeAskThreadId", "tutor",
-  "user.notes.structure", "user.journal",
+  "user.notes.structure", "user.journal", "user.profile",
 ]) {
   assert.ok(report.validatedPaths.includes(path), "Expected validated path: " + path);
 }
@@ -188,6 +198,8 @@ malformed.user.learning[0].url = "javascript:alert(2)";
 malformed.user.assessItems[0].best = 101;
 malformed.assess.done.b_math = { F: 101 };
 malformed.user.cv.sections.experience[0].futureField = "unknown CV field";
+malformed.user.avatarData = "data:image/svg+xml,<svg onload=alert(1)>";
+malformed.user.role = "admin";
 malformed.user.notes.notes[0].futureField = "unknown note field";
 malformed.user.notes.notes[0].locked = { salt: "test-salt", hash: "test-hash" };
 malformed.user.journal[0].futureField = "unknown journal field";
@@ -207,6 +219,9 @@ assert.ok(invalid.invalidPaths.includes("assess"));
 assert.ok(invalid.unverifiedPaths.includes("assess.done"));
 assert.ok(invalid.invalidPaths.includes("user.cv"));
 assert.ok(invalid.invalidPaths.includes("user.notes"));
+assert.ok(invalid.invalidPaths.includes("user.profile"));
+assert.ok(invalid.invalidPaths.includes("user.avatarData"));
+assert.ok(invalid.invalidPaths.includes("user.role"));
 assert.ok(invalid.invalidPaths.includes("user.journal"));
 assert.ok(invalid.unknownPaths.includes("user.notes.notes[].futureField"));
 assert.ok(invalid.unknownPaths.includes("user.journal[].futureField"));
@@ -263,4 +278,4 @@ const invalidRoot = inspectAccountExportWorkspaceV1([]);
 assert.equal(invalidRoot.complete, false);
 assert.deepEqual(invalidRoot.invalidPaths, ["workspace"]);
 
-console.log("Workspace schema v1 passed: traced preference, focus, wellbeing, game, mastery, assessment, goals, learning links, CVs, Ask/Tutor, note-envelope, legacy journal and resource-history validation; rich HTML remains unverified; malformed/unknown path reporting; immutable source preservation; and explicit partial status.");
+console.log("Workspace schema v1 passed: traced preferences, user profile/avatar, focus, wellbeing, game, mastery, assessment, goals, learning links, CVs, Ask/Tutor, note-envelope, legacy journal and resource-history validation; rich HTML remains unverified; malformed/unknown path reporting; immutable source preservation; and explicit partial status.");
