@@ -271,7 +271,7 @@ const archive = buildSyntheticArchive();
 assertManifestShape(archive.manifest);
 assert.equal(archive.manifest.status, "complete", "A fully reconciled synthetic owner-scoped export should complete within its declared scope.");
 assert.equal(archive.manifest.accountScope.subjectRef, fixture.authenticatedContext.subject);
-assert.equal(archive.manifest.perSourceStatus.length, 21);
+assert.equal(archive.manifest.perSourceStatus.length, 22);
 assert.deepEqual(
   new Set(archive.manifest.perSourceStatus.map(item => item.sourceId)),
   new Set(matrix.sources.map(item => item.id)),
