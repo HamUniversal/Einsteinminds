@@ -242,9 +242,13 @@ const switched = schedulerHarness();
 switched.sandbox.__scheduleCloudSave();
 switched.sandbox.state.user.userId = "new-account";
 switched.sandbox.emLastAuthId = "new-account";
+switched.sandbox.emCloudBusy = true;
+switched.sandbox.emCloudSaveQueued = true;
 const staleTimer = switched.startTimer();
 await staleTimer;
 assert.equal(switched.requests.length, 0, "A stale account timer must never write through the new account session.");
-assert.equal(switched.sandbox.emCloudBusy, false);
+assert.equal(switched.sandbox.emCloudBusy, true);
+assert.equal(switched.sandbox.emCloudSaveQueued, true,
+  "A stale timer must not erase a queued save belonging to the newly active account.");
 
 console.log("Account-export cloud flush passed: actual helper/serializer, current owner save, debounce cancellation, concurrent/failure handling, timestamp integrity, unavailable-session no-op, and parent-managed preferences-only cloud boundary.");
