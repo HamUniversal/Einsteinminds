@@ -170,6 +170,21 @@ await manualFlushPromise;
 assert.equal(manualSandbox.emCloudSaveQueued, false);
 assert.equal(manualSandbox.emCloudBusy, false);
 
+// A manual flush must abort if the authenticated account changes before the
+// original account's network write returns; it must not capture the new user's device state.
+const switchPending = deferred();
+const switchedDuringFlush = harness();
+switchedDuringFlush.sandbox.emPlatform = () => switchPending.promise;
+const switchedFlushPromise = switchedDuringFlush.flush();
+switchedDuringFlush.state.user.userId = "other-account";
+switchedDuringFlush.sandbox.emLastAuthId = "other-account";
+switchedDuringFlush.sandbox.emCloudReady = false;
+switchPending.resolve({ ok: true });
+await assert.rejects(switchedFlushPromise, /account changed while syncing/i);
+assert.equal(switchedDuringFlush.state.cloudSavedAt, undefined,
+  "An old-account network response must not stamp the new account's workspace as saved.");
+assert.equal(switchedDuringFlush.sandbox.emCloudBusy, false);
+
 // Exercise the production debounce scheduler itself. A save request during an
 // in-flight write must queue exactly one follow-up with the newest payload.
 const scheduleStart = app.indexOf("function emScheduleCloudSave()");
