@@ -53,3 +53,20 @@ export function resolvePrimaryProviderBaseUrl(configuredBase, allowLocalMock = f
     reason: "",
   };
 }
+
+/**
+ * Return only the configured provider hostname for a trusted administrator
+ * diagnostic. Never return URL credentials, path, query, fragment or port.
+ *
+ * @param {unknown} configuredBase
+ * @returns {string}
+ */
+export function getPrimaryProviderHostname(configuredBase) {
+  const supplied = typeof configuredBase === "string" ? configuredBase.trim() : "";
+  const candidate = supplied || DEFAULT_PRIMARY_PROVIDER_BASE_URL;
+  try {
+    return new URL(candidate).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
