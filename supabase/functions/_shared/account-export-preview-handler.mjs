@@ -355,6 +355,18 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
       return reply({ error: "Invalid request." }, 400, origin);
     }
 
+    let verifiedUser;
+    try {
+      const authClient = createAuthClient(url, publicKey);
+      const { data, error } = await authClient.auth.getUser(tokenMatch[1]);
+      if (error || !isRecord(data?.user) || typeof data.user.id !== "string" || !data.user.id) {
+        return reply({ error: "Sign-in could not be verified." }, 401, origin);
+      }
+      verifiedUser = data.user;
+    } catch {
+      return reply({ error: "Sign-in could not be verified." }, 401, origin);
+    }
+
     let body = {};
     if (raw.trim()) {
       try {
@@ -371,18 +383,6 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
         error: "The preview accepts only an optional current-device workspace/preferences snapshot; account identity and source selectors are server-derived.",
         code: error?.message || "invalid_device_snapshot",
       }, 400, origin);
-    }
-
-    let verifiedUser;
-    try {
-      const authClient = createAuthClient(url, publicKey);
-      const { data, error } = await authClient.auth.getUser(tokenMatch[1]);
-      if (error || !isRecord(data?.user) || typeof data.user.id !== "string" || !data.user.id) {
-        return reply({ error: "Sign-in could not be verified." }, 401, origin);
-      }
-      verifiedUser = data.user;
-    } catch {
-      return reply({ error: "Sign-in could not be verified." }, 401, origin);
     }
 
     const accountType = resolveAccountExportAccountType(verifiedUser);
