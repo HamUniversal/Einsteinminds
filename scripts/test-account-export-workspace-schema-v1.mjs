@@ -4,6 +4,53 @@ import {
   inspectAccountExportWorkspaceV1,
 } from "../supabase/functions/_shared/account-export-workspace-schema-v1.mjs";
 
+function makeTutorSnapshot() {
+  const at = 1797250000000;
+  return {
+    active: true, topic: "fractions", completedTurns: 2, startedAt: at, lastActivityAt: at + 1000,
+    subjectArea: "mathematics", learnerLevel: "beginner", lessonGoal: "Understand fractions",
+    currentConcept: "equivalent fractions", assessedConcept: "same denominator",
+    independentCheck: true, pathRequest: false, diagnosticRequest: false,
+    diagnostic: {
+      id: "diagnostic-a", goal: "Baseline fraction understanding", subjectArea: "mathematics",
+      status: "in_progress", currentIndex: 1,
+      items: [
+        { concept: "numerator", difficulty: "beginner", questionType: "recall", outcome: "correct", evidence: "Identified the numerator." },
+        { concept: "denominator", difficulty: "beginner", questionType: "explain", outcome: "pending", evidence: "" },
+        { concept: "equivalent fractions", difficulty: "foundation", questionType: "apply", outcome: "pending", evidence: "" },
+      ],
+      strengths: ["Identifies numerator"], gaps: ["Equivalent fractions"],
+      recommendedLevel: "beginner", confidence: "medium", summary: "A short baseline.", completedItems: 1,
+    },
+    misconceptions: [{
+      subjectArea: "mathematics", concept: "Numerator and denominator",
+      pattern: "Treats both values as totals", evidence: "A synthetic example",
+      repairApproach: "Use a visual model", confidence: "medium",
+    }],
+    repairRequest: false,
+    repairTarget: null,
+    learningPath: {
+      pathId: "fractions-path", title: "Fractions pathway", goal: "Build fraction fluency",
+      subjectArea: "mathematics", learnerLevel: "beginner", estimatedSessions: 6, currentModuleId: "m1",
+      modules: [
+        { id: "m1", sequence: 1, title: "Parts", objective: "Name equal parts", concepts: ["numerator"], prerequisites: [], assessmentCriteria: "Identify parts" },
+        { id: "m2", sequence: 2, title: "Equivalence", objective: "Recognize equivalent fractions", concepts: ["equivalent fractions"], prerequisites: ["m1"], assessmentCriteria: "Match equivalent forms" },
+        { id: "m3", sequence: 3, title: "Comparison", objective: "Compare fractions", concepts: ["compare fractions"], prerequisites: ["m1", "m2"], assessmentCriteria: "Compare correctly" },
+      ],
+    },
+    masteryLedger: [{
+      key: "mathematics:fractions", subjectArea: "mathematics", concept: "Fractions",
+      status: "developing", lastOutcome: "correct", attempts: 2, correct: 1,
+      independentCorrect: 1, partial: 0, incorrect: 1, streak: 1,
+      questionHistory: [{ key: "question-a", outcome: "correct", independent: true, seenAt: at }],
+      firstSeenAt: at, lastSeenAt: at, reviewDueAt: null,
+    }],
+    masterySeen: ["fractions"], understanding: "developing", lastCheck: "correct",
+    misconception: "", nextStep: "", evidence: "",
+  };
+}
+const tutorSnapshot = makeTutorSnapshot();
+
 const workspace = {
   sbMin: true,
   uiDefaultsVersion: 1,
@@ -86,6 +133,7 @@ const workspace = {
     notes: { folders: [], notes: [] },
     journal: [{ at: 1797250000000, text: "Legacy journal remains unverified." }],
   },
+  activeAskThreadId: "thread-a",
   askThreads: [{
     id: "thread-a", title: "Fractions", createdAt: 1797250000000, updatedAt: 1797250001000,
     messages: [
@@ -95,9 +143,9 @@ const workspace = {
         sources: [{ id: "resource-a", name: "Fractions guide" },
           { id: "resource-b", name: "Visual fractions", url: "https://example.invalid/visual" }] },
     ],
-    tutor: { active: true, topic: "fractions", learningPath: { modules: [] } },
+    tutor: structuredClone(tutorSnapshot),
   }],
-  tutor: { active: false, topic: "fractions" },
+  tutor: structuredClone(tutorSnapshot),
   assess: { done: {} },
 };
 
@@ -110,11 +158,11 @@ for (const path of [
   "preferences", "prompts", "preview", "session", "focus", "wellbeing",
   "arcade", "mastery", "bonus", "space.autoTr", "user.saved", "user.history",
   "user.goals", "user.learning", "user.assessItems", "user.cvs", "user.cv",
-  "askThreads.messages",
+  "askThreads", "askThreads.messages", "askThreads.tutor", "activeAskThreadId", "tutor",
 ]) {
   assert.ok(report.validatedPaths.includes(path), "Expected validated path: " + path);
 }
-for (const path of ["user", "askThreads", "askThreads.tutor", "tutor", "assess", "user.notes", "user.journal"]) {
+for (const path of ["user", "assess", "user.notes", "user.journal"]) {
   assert.ok(report.unverifiedPaths.includes(path), "Expected unverified path: " + path);
 }
 assert.equal(JSON.stringify(workspace), original, "Validation must never mutate or drop source content.");
@@ -131,6 +179,8 @@ malformed.user.assessItems[0].best = 101;
 malformed.user.cv.sections.experience[0].futureField = "unknown CV field";
 malformed.askThreads[0].messages[1].sources[1].url = "javascript:alert(3)";
 malformed.askThreads[0].messages[1].futureField = "unknown assistant field";
+malformed.tutor.learningPath.modules[1].prerequisites = ["not-a-real-module"];
+malformed.askThreads[0].tutor.masteryLedger[0].questionHistory[0].outcome = "invalid-outcome";
 const malformedBefore = JSON.stringify(malformed);
 const invalid = inspectAccountExportWorkspaceV1(malformed);
 assert.ok(invalid.invalidPaths.includes("focus"));
@@ -141,6 +191,9 @@ assert.ok(invalid.invalidPaths.includes("user.learning"));
 assert.ok(invalid.invalidPaths.includes("user.assessItems"));
 assert.ok(invalid.invalidPaths.includes("user.cv"));
 assert.ok(invalid.invalidPaths.includes("askThreads.messages"));
+assert.ok(invalid.invalidPaths.includes("tutor"));
+assert.ok(invalid.invalidPaths.includes("askThreads"));
+assert.ok(invalid.invalidPaths.includes("askThreads[].tutor"));
 assert.ok(invalid.unknownPaths.includes("askThreads[].messages[1].futureField"));
 assert.ok(invalid.unknownPaths.includes("user.cv.sections.experience[].futureField"));
 assert.ok(invalid.unknownPaths.includes("wellbeing.futureMoodField"));
@@ -167,7 +220,16 @@ const futureMessageReport = inspectAccountExportWorkspaceV1(futureMessage);
 assert.equal(futureMessageReport.unknownPathCount, 1);
 assert.ok(futureMessageReport.unknownPaths.includes("askThreads[].messages[1].futureTutorSignal"));
 assert.equal(futureMessage.askThreads[0].messages[1].futureTutorSignal, "new assistant field");
-assert.ok(futureMessageReport.unverifiedPaths.includes("askThreads.tutor"));
+
+const futureTutor = structuredClone(workspace);
+futureTutor.tutor.futureTutorExtension = { newSignal: true };
+const futureTutorReport = inspectAccountExportWorkspaceV1(futureTutor);
+assert.equal(futureTutorReport.unknownPathCount, 1);
+assert.ok(futureTutorReport.unknownPaths.includes("tutor.futureTutorExtension"));
+assert.ok(futureTutorReport.unverifiedPaths.includes("tutor"));
+assert.equal(futureTutor.tutor.futureTutorExtension.newSignal, true);
+assert.ok(futureMessageReport.unverifiedPaths.includes("askThreads"));
+assert.ok(futureMessageReport.validatedPaths.includes("askThreads.tutor"));
 assert.equal(nestedFuture.user.learning[0].futureProgressEvidence.source, "new writer field");
 
 const oversizedUnknown = structuredClone(workspace);
