@@ -371,14 +371,15 @@
       "id": "device_unscoped_resource_state",
       "category": "unscoped_device_resource_state",
       "sourceObjects": [
-        "browser localStorage:einsteinminds.resource-directory.saved.v1"
+        "browser localStorage:einsteinminds.saved-resource-cache.v1 (main-app resource metadata cache)",
+        "browser localStorage:einsteinminds.resource-directory.saved.v1 (Classic resource-directory saved UUIDs)"
       ],
       "environment": "device",
       "ownerScope": "browser_wide_without_verified_authenticated_account_owner",
       "coverageStatus": "not_verified",
       "currentExportIds": [],
-      "existingCoverage": "The resource directory persists saved resource UUIDs in the browser-wide localStorage key einsteinminds.resource-directory.saved.v1. The key is not scoped to or verified against the authenticated account, so it may reflect guest activity or another account on a shared device. Directory resource metadata is fetched through the resource-search flow and held in a module-local in-memory cache; no authenticated-owner persisted metadata cache was verified.",
-      "requiredTreatment": "Exclude this browser-wide saved-ID state from the account archive and disclose it as unattributable/unverified. Do not associate these IDs with the authenticated account until a per-user storage key, authenticated ownership check and shared-device isolation contract are implemented and tested."
+      "existingCoverage": "The main app persists resource-directory metadata in the browser-wide localStorage key einsteinminds.saved-resource-cache.v1 (bounded to 400 cache entries). The separate Classic resource-directory module persists saved resource UUIDs under einsteinminds.resource-directory.saved.v1. Neither key is scoped to or verified against the authenticated account, so either may reflect guest activity or another account on a shared device.",
+      "requiredTreatment": "Exclude both browser-wide resource-cache and saved-ID keys from the account archive and disclose them as not verified/unattributable. Do not associate either key with the authenticated account until a per-user storage key, authenticated ownership check and shared-device isolation contract are implemented and tested."
     },
     {
       "id": "ask_usage",
