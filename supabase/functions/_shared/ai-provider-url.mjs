@@ -1,0 +1,55 @@
+const DEFAULT_PRIMARY_PROVIDER_BASE_URL = "https://api.groq.com/openai/v1";
+const LOCAL_CI_MOCK_URL = /^http:\/\/kong:8000\/functions\/v1\/mock-openai$/i;
+
+/**
+ * Resolve the only approved primary inference destination.
+ *
+ * Production traffic is restricted to Groq's documented OpenAI-compatible
+ * endpoint. The sole HTTP exception is the exact internal Supabase mock used
+ * by CI, and it is available only when the caller explicitly opts in.
+ *
+ * @param {unknown} configuredBase
+ * @param {boolean} allowLocalMock
+ * @returns {{ok:true,base:string,provider:"groq"|"local_mock",reason:""} | {ok:false,base:"",provider:"",reason:string}}
+ */
+export function resolvePrimaryProviderBaseUrl(configuredBase, allowLocalMock = false) {
+  const supplied = typeof configuredBase === "string" ? configuredBase.trim() : "";
+  const candidate = (supplied || DEFAULT_PRIMARY_PROVIDER_BASE_URL).replace(/\/+$/, "");
+
+  if (allowLocalMock && LOCAL_CI_MOCK_URL.test(candidate)) {
+    return { ok: true, base: candidate, provider: "local_mock", reason: "" };
+  }
+
+  let url;
+  try {
+    url = new URL(candidate);
+  } catch {
+    return { ok: false, base: "", provider: "", reason: "invalid_url" };
+  }
+
+  if (url.protocol !== "https:") {
+    return { ok: false, base: "", provider: "", reason: "https_required" };
+  }
+  if (url.hostname.toLowerCase() !== "api.groq.com") {
+    return { ok: false, base: "", provider: "", reason: "host_not_allowlisted" };
+  }
+  if (url.username || url.password) {
+    return { ok: false, base: "", provider: "", reason: "credentials_not_allowed" };
+  }
+  if (url.port) {
+    return { ok: false, base: "", provider: "", reason: "non_default_port_not_allowed" };
+  }
+  if (url.search || url.hash) {
+    return { ok: false, base: "", provider: "", reason: "query_or_fragment_not_allowed" };
+  }
+  if (url.pathname !== "/openai/v1") {
+    return { ok: false, base: "", provider: "", reason: "path_not_allowlisted" };
+  }
+
+  return {
+    ok: true,
+    base: url.origin + url.pathname,
+    provider: "groq",
+    reason: "",
+  };
+}
