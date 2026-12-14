@@ -35,9 +35,18 @@ function makeHarness({
   sessionId,
   initialLocalStorage = {},
   failStorageWrites = false,
+  flushError = null,
 } = {}) {
   const localStorage = createStorage(initialLocalStorage, failStorageWrites);
-  const captured = { invokes: [], syncs: 0 };
+  const captured = { invokes: [], syncs: 0, flushes: 0, order: [] };
+  const syncActiveThread = () => {
+    captured.syncs += 1;
+    captured.order.push("ask_sync");
+    const thread = Array.isArray(state.askThreads)
+      ? state.askThreads.find(item => item && item.id === state.activeAskThreadId)
+      : null;
+    if (thread) thread.messages = Array.isArray(state.chat) ? JSON.parse(JSON.stringify(state.chat)) : [];
+  };
   const session = {
     user: {
       id: sessionId,
@@ -72,12 +81,13 @@ function makeHarness({
     emLastAuthId: sessionId,
     emGetSupabase: async () => client,
     emParentLocalKey: userId => "einsteinminds.parent-local." + String(userId || ""),
-    askSyncActiveThread() {
-      captured.syncs += 1;
-      const thread = Array.isArray(state.askThreads)
-        ? state.askThreads.find(item => item && item.id === state.activeAskThreadId)
-        : null;
-      if (thread) thread.messages = Array.isArray(state.chat) ? JSON.parse(JSON.stringify(state.chat)) : [];
+    askSyncActiveThread: syncActiveThread,
+    async emFlushCloudBeforeSignOut() {
+      captured.flushes += 1;
+      captured.order.push("cloud_flush");
+      // The real flush serializes emWorkspacePayload(), which synchronizes Ask once.
+      syncActiveThread();
+      if (flushError) throw flushError;
     },
     localStorage,
     console: { warn() {} },
@@ -111,7 +121,10 @@ const standard = makeHarness({
 });
 const standardPreview = await standard.request();
 assert.equal(standardPreview.preview, true);
-assert.equal(standard.captured.syncs, 1, "The live Ask thread is synchronized into state before snapshotting.");
+assert.equal(standard.captured.flushes, 1, "Cloud workspace persistence must be flushed before the preview.");
+assert.equal(standard.captured.syncs, 2, "Ask state is synchronized for the cloud flush and again before device capture.");
+assert.deepEqual(standard.captured.order, ["cloud_flush", "ask_sync", "ask_sync"],
+  "Cloud flush and its Ask synchronization must complete before device snapshot synchronization.");
 
 assert.equal(standard.captured.invokes.length, 1);
 const standardCall = standard.captured.invokes[0];
@@ -149,7 +162,9 @@ const parent = makeHarness({
 });
 const parentPreview = await parent.request();
 assert.equal(parentPreview.preview, true);
-assert.equal(parent.captured.syncs, 1, "Parent-managed handoff synchronizes the live Ask thread before its local snapshot.");
+assert.equal(parent.captured.flushes, 1, "Parent-managed preview flushes its limited cloud preferences before device capture.");
+assert.equal(parent.captured.syncs, 2, "Parent-managed Ask state is synchronized during cloud flush and before local capture.");
+assert.deepEqual(parent.captured.order, ["cloud_flush", "ask_sync", "ask_sync"]);
 const parentKey = "einsteinminds.parent-local." + parentId;
 const parentCall = parent.captured.invokes[0];
 const parentDevice = parentCall.options.body.deviceSnapshot;
@@ -169,6 +184,7 @@ const mismatched = makeHarness({
 });
 await assert.rejects(mismatched.request(), /Sign in again/);
 assert.equal(mismatched.captured.invokes.length, 0, "A different account's in-memory state must never be sent.");
+assert.equal(mismatched.captured.flushes, 0, "Account mismatch must be rejected before cloud writes.");
 
 const accountTypeMismatch = makeHarness({
   state: { user: { userId: standardId, accountType: "parent_managed_child" }, lang: "en" },
@@ -177,6 +193,23 @@ const accountTypeMismatch = makeHarness({
 });
 await assert.rejects(accountTypeMismatch.request(), /account type does not match/i);
 assert.equal(accountTypeMismatch.captured.invokes.length, 0);
+assert.equal(accountTypeMismatch.captured.flushes, 0, "Account-type mismatch must be rejected before cloud writes.");
+
+const busySync = makeHarness({
+  state: {
+    user: { userId: standardId, accountType: "general_learner" },
+    lang: "en", theme: "dark", tsize: "M",
+  },
+  accountType: "standard",
+  sessionId: standardId,
+  flushError: new Error("Your latest changes are still syncing."),
+});
+await assert.rejects(busySync.request(), /still syncing/,
+  "A busy/failed cloud flush must abort the preview.");
+assert.equal(busySync.captured.flushes, 1);
+assert.equal(busySync.captured.syncs, 1, "The failed flush must stop before the device snapshot is captured.");
+assert.equal(busySync.captured.invokes.length, 0,
+  "No account-export preview request may be sent when the cloud flush fails.");
 
 const staleKey = "einsteinminds.parent-local." + parentId;
 const staleSnapshot = {
@@ -197,7 +230,10 @@ await assert.rejects(staleParentLocal.request(), /could not be refreshed/i,
   "A failed refresh must not fall through to a prior cached parent-local snapshot.");
 assert.equal(staleParentLocal.captured.invokes.length, 0,
   "No preview request may be sent when the current parent-local workspace could not be persisted.");
+assert.equal(staleParentLocal.captured.flushes, 1);
+assert.equal(staleParentLocal.captured.syncs, 2,
+  "The cloud flush must finish before the failed parent-local refresh is attempted.");
 assert.equal(JSON.parse(staleParentLocal.localStorage.getItem(staleKey)).learnerNotes[0].body,
   "STALE CACHED LEARNER CONTENT", "The test must retain the stale fixture to prove it was not read as current.");
 
-console.log("Account-export device handoff passed: owner-matched Auth session, current standard workspace, exact parent-local key, parent cloud-sync boundary, preference allowlist, identity/credential redaction, no workspace mutation, and fail-closed mismatches.");
+console.log("Account-export device handoff passed: owner-matched Auth session, cloud-flush-before-device-capture ordering, busy/failed-sync abort, current standard workspace, exact parent-local key, parent cloud-sync boundary, preference allowlist, identity/credential redaction, no workspace mutation, and fail-closed mismatches.");
