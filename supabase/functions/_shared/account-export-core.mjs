@@ -1,3 +1,8 @@
+import {
+  ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
+  inspectAccountExportWorkspaceV1,
+} from "./account-export-workspace-schema-v1.mjs";
+
 /**
  * Account export core v1 — isolated, deterministic and I/O-free.
  *
@@ -375,7 +380,7 @@ export async function buildAccountExportArchive(input = {}) {
       workspaceDisclosure = "Cloud workspace exceeds the client sync size limit; a complete receipt is blocked.";
     } else if (workspaceStatus === "completed") {
       workspaceStatus = "unverified";
-      workspaceDisclosure = "Cloud workspace JSON is sanitized for known sensitive keys, but its nested fields are not validated against a versioned allowlist.";
+      workspaceDisclosure = "Workspace schema v1 validates only traced preference, focus, wellbeing, game-progress, saved-ID and resource-history structures; other workspace sections remain unverified.";
     }
     const workspaceProjection = sanitizeWorkspaceState(row.state ?? null);
     for (const section of workspaceProjection.excludedSections) excludedWorkspaceSections.add(section);
@@ -473,7 +478,7 @@ export async function buildAccountExportArchive(input = {}) {
     payload.workspace.reconciliation = "cloud_and_current_device_snapshots_preserved_without_last_write_wins";
     deviceStatus = sourceStatus(
       "parent_managed_device_state", "conditional_device", "unverified", 1,
-      "Parent-managed device workspace is present, but its nested fields are not validated against a versioned allowlist."
+      "Parent-managed device workspace passed only the partial v1 schema; untraced learner sections remain unverified."
     );
   } else {
     deviceStatus = sourceStatus("parent_managed_device_state", "conditional_device", "pending", 0,
@@ -501,13 +506,45 @@ export async function buildAccountExportArchive(input = {}) {
     payload.workspace.reconciliation = "cloud_and_current_device_snapshots_preserved_without_last_write_wins";
   }
   payload.workspace.excludedMixedScopeSections = [...excludedWorkspaceSections].sort();
+
+  // Versioned workspace validation is deliberately partial. The validator
+  // reports only writer-traced sections; it never mutates or drops payload
+  // fields. Unknown and unvalidated learner content remains visible for review
+  // but cannot upgrade the archive to complete.
+  const cloudWorkspaceSchema = inspectAccountExportWorkspaceV1(cloudWorkspace?.state ?? null);
+  const deviceWorkspaceState = parentManaged
+    ? deviceSnapshot?.parentLocalState
+    : currentWorkspaceState;
+  const deviceWorkspaceSchema = isRecord(deviceWorkspaceState)
+    ? inspectAccountExportWorkspaceV1(deviceWorkspaceState)
+    : null;
+  payload.workspace.schemaValidation = {
+    schemaVersion: ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
+    status: "partial",
+    complete: false,
+    sources: {
+      cloud: cloudWorkspaceSchema,
+      device: deviceWorkspaceSchema || {
+        schemaVersion: ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
+        status: "not_supplied",
+        complete: false,
+        validatedPaths: [],
+        unverifiedPaths: ["workspace"],
+        unknownPaths: [],
+        unknownPathCount: 0,
+        invalidPaths: [],
+        invalidPathCount: 0,
+      },
+    },
+  };
+
   const deviceWorkspacePresent = parentManaged
     ? isRecord(deviceSnapshot?.parentLocalState)
     : currentWorkspaceState !== null;
   if (preferencesRead.ok && preferences.length === 1 && deviceWorkspacePresent) {
     statuses.set("ordinary_device_preferences", sourceStatus(
       "ordinary_device_preferences", "conditional_device", "unverified", 1,
-      "Current-device workspace and preference data are present, but nested fields are not validated against a versioned allowlist."
+      "Current-device workspace passed only the partial v1 schema; untraced learner sections remain unverified."
     ));
   } else {
     statuses.set("ordinary_device_preferences", sourceStatus(
