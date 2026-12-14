@@ -181,11 +181,47 @@ for (const path of [
   assert.ok(report.validatedPaths.includes(path), "Expected validated path: " + path);
 }
 assert.ok(report.validatedPaths.includes("assess"));
-for (const path of ["user", "user.notes", "user.notes.content"]) {
-  assert.ok(report.unverifiedPaths.includes(path), "Expected unverified path: " + path);
+assert.ok(report.unverifiedPaths.includes("user"), "The remaining profile envelope must stay unverified.");
+for (const path of ["user.notes", "user.notes.content"]) {
+  assert.ok(report.validatedPaths.includes(path), "Expected allowlisted note path: " + path);
 }
 assert.equal(JSON.stringify(workspace), original, "Validation must never mutate or drop source content.");
 assert.equal(workspace.user.goals[0].text, "Learn fractions", "Validated authored goal content remains intact.");
+
+const richText = structuredClone(workspace);
+richText.user.notes.notes[0].html = "<div><h1>Title</h1><p><b>bold</b> <i>italic</i> <u>underlined</u> <s>struck</s> <a href=\"https://example.invalid/a?one=1&amp;two=2\">link</a></p><ul class=\"nt-check\"><li class=\"done\">done</li><li>next</li></ul><blockquote>quote</blockquote><pre>code</pre><hr><table><tbody><tr><td colspan=\"2\">cell</td></tr></tbody></table></div>";
+const richTextBefore = JSON.stringify(richText);
+const richTextReport = inspectAccountExportWorkspaceV1(richText);
+assert.ok(richTextReport.validatedPaths.includes("user.notes.content"),
+  "The traced note-editor formatting subset must validate.");
+assert.ok(richTextReport.validatedPaths.includes("user.notes"));
+assert.equal(JSON.stringify(richText), richTextBefore,
+  "Rich-text validation must preserve the original HTML string.");
+
+const unsafeNoteMarkup = [
+  "<div><script>alert(1)</script></div>",
+  "<img src=x onerror=\"alert(1)\">",
+  "<p style=\"background:url(javascript:alert(1))\">text</p>",
+  "<a href=\"javascript:alert(1)\">link</a>",
+  "<a href=\"https://good.invalid\" onclick=\"alert(1)\">link</a>",
+  "<div><b>unclosed</div>",
+  "<!-- comment -->",
+  "<svg><circle></circle></svg>",
+];
+for (const markup of unsafeNoteMarkup) {
+  const candidate = structuredClone(workspace);
+  candidate.user.notes.notes[0].html = markup;
+  const candidateBefore = JSON.stringify(candidate);
+  const candidateReport = inspectAccountExportWorkspaceV1(candidate);
+  assert.ok(candidateReport.unverifiedPaths.includes("user.notes.content"),
+    "Unsafe or unrecognized markup must remain unverified: " + markup);
+  assert.ok(candidateReport.invalidPaths.includes("user.notes.content"),
+    "Unsafe or unrecognized markup must be reported: " + markup);
+  assert.equal(JSON.stringify(candidate), candidateBefore,
+    "Note markup validation must not rewrite learner content.");
+}
+
+
 
 const malformed = structuredClone(workspace);
 malformed.focus.sessions["2026-02-31"] = 4;
@@ -284,4 +320,4 @@ const invalidRoot = inspectAccountExportWorkspaceV1([]);
 assert.equal(invalidRoot.complete, false);
 assert.deepEqual(invalidRoot.invalidPaths, ["workspace"]);
 
-console.log("Workspace schema v1 passed: traced preferences, user profile/avatar, focus, wellbeing, game, mastery, assessment, goals, learning links, CVs, Ask/Tutor, note-envelope, legacy journal and resource-history validation; rich HTML remains unverified; malformed/unknown path reporting; immutable source preservation; and explicit partial status.");
+console.log("Workspace schema v1 passed: traced preferences, user profile/avatar, focus, wellbeing, game, mastery, assessment, goals, learning links, CVs, Ask/Tutor, note-envelope, legacy journal and resource-history validation; note HTML allowlist and unsafe-markup rejection; malformed/unknown path reporting; immutable source preservation; and explicit partial status.");
