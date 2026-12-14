@@ -129,7 +129,7 @@ assert.match(doc, /A complete account-wide export is not currently available/i);
 assert.match(doc, /seven feature-scoped download paths/i);
 assert.match(doc, /430,000 JavaScript string-length units/);
 assert.match(doc, /parent-managed/i);
-assert.match(doc, /einsteinminds\\.resource-directory\\.saved\\.v1/);
+assert.ok(doc.includes("einsteinminds.resource-directory.saved.v1"));
 assert.match(doc, /Unscoped saved-resource state/);
 assert.match(doc, /contribution_mine/i);
 assert.match(doc, /not in production catalog/i);
