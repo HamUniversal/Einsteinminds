@@ -2191,6 +2191,15 @@ async function emBuildAccountExportDeviceSnapshot(client) {
     || isParentManagedSignal(userMetadata.account_type)
     || isParentManagedSignal(appMetadata.age_band)
     || isParentManagedSignal(userMetadata.age_band);
+  if (parentManaged && state.user.accountType !== "parent_managed_child") {
+    throw new Error("The account type does not match the restored parent-managed device workspace.");
+  }
+  if (!parentManaged && state.user.accountType === "parent_managed_child") {
+    throw new Error("The account type does not match the current device workspace.");
+  }
+  // Flush the pending cloud workspace write before capturing current-device state.
+  // Busy or failed syncs abort the preview rather than exporting a stale cloud/device pair.
+  await emFlushCloudBeforeSignOut();
   let workspaceState;
   // Sync the live Ask composer state into its thread record before either
   // device path snapshots the workspace.
