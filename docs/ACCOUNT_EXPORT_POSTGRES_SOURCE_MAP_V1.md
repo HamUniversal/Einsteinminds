@@ -1,6 +1,6 @@
 # Account Export Postgres Source Map v1
 
-**Status:** Source map and snapshot SQL are source-tracked; schema-parity and snapshot migrations are applied to isolated R42 staging only. The preview Edge Function remains undeployed.  
+**Status:** Source map and snapshot SQL are source-tracked; schema-parity and snapshot migrations are applied to isolated R42 staging only. The Auth-verified `account-export-preview` Edge Function is deployed there as v1 with JWT verification; it remains behind the explicit default-off runtime flag and the staging-project allowlist. Production is unchanged.  
 **Observed schema:** 14 December 2026, production project schema metadata only.  
 **Parent:** account-export orchestration contract v1.  
 **Schema snapshot:** governance/account-export-postgres-schema-snapshot-v1.json.
