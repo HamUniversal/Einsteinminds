@@ -119,6 +119,13 @@ assert.equal(archive.payload.resourceContributions.audit[0].event, "submitted");
 assert.equal(archive.payload.resourceContributions.audit[0].reviewerName, undefined);
 assert.equal(archive.payload.workspace.device.parentLocalState.learnerNotes[0].id, "device-note-a");
 assert.equal(archive.payload.workspace.reconciliation, "cloud_and_current_device_snapshots_preserved_without_last_write_wins");
+assert.equal(archive.payload.workspace.schemaValidation.schemaVersion, "1.0.0");
+assert.equal(archive.payload.workspace.schemaValidation.status, "partial");
+assert.equal(archive.payload.workspace.schemaValidation.complete, false);
+assert.equal(archive.payload.workspace.schemaValidation.sources.cloud.complete, false);
+assert.equal(archive.payload.workspace.schemaValidation.sources.device.complete, false);
+assert.ok(archive.payload.workspace.schemaValidation.sources.cloud.unverifiedPaths.includes("askThreads"),
+  "Conversation records remain unverified until every message variant is fully traced.");
 
 assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "tenant_relationships").status, "not_applicable",
   "Staging-only tenant data must not be represented as production export content.");
@@ -173,6 +180,15 @@ assert.equal(
   "A future device-only learning record",
   "Unknown device-only learner content is retained for review rather than silently dropped."
 );
+assert.ok(
+  futureSchemaArchive.payload.workspace.schemaValidation.sources.cloud.unknownPaths.includes("state.futureLearnerContent"),
+  "Unknown future cloud learner fields must be explicitly reported by workspace schema v1."
+);
+assert.ok(
+  futureSchemaArchive.payload.workspace.schemaValidation.sources.device.unknownPaths.includes("state.futureLearningRecord"),
+  "Unknown future device learner fields must be explicitly reported by workspace schema v1."
+);
+assert.equal(futureSchemaArchive.payload.workspace.schemaValidation.complete, false);
 
 // Mixed-scope workspace sections are omitted, while owned learning data and
 // harmless settings remain. The manifest stays incomplete until all other
