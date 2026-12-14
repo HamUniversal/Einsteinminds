@@ -192,14 +192,14 @@ The current preview captures the signed-in in-memory state for a standard accoun
 
 | State path | Fields / shape seen in code | Privacy and validation notes |
 |---|---|---|
-| `askThreads[]` | `id`, `title`, `messages[]`, `tutor`, `createdAt`, `updatedAt` | Primary Tutor/Ask transcript store. Message variants include learner `role/text` and assistant `role/lead/steps/why/sources`; imported messages are bounded, but complete nested message variants and embedded source metadata still need schema tests |
-| `user.saved[]` | Saved resource IDs | Owned selection list; cached catalogue details live in the separate saved-resource cache above |
-| `user.history[]` | `id`, `name`, `url`, `at` | Owner browsing history; URLs and names require safe URL/string bounds |
-| `user.goals[]`, `user.journal[]`, `user.cvs[]` | Arrays initialized on user creation and retained in user workspace | User-authored personal content; item-level writers/readers require full trace |
-| `focus.sessions` | Date-keyed map of session counts; `focus.day` stores the active day | Numeric/date-key validation required |
-| `assess.done` | Dynamic map keyed by assessment bank; records include level scores such as `F/A/X` | Dynamic key and numeric range validation required |
-| `arcade[game]` | `best[10]` and `stars[10]` numeric arrays | Game-key allowlist and score bounds required |
-| `wellbeing.moods[]` | `at`, `s`, `note`; note capped at 400 characters by the writer; history is capped at 60 | Personal wellbeing notes; retain only as owner data with a strict record schema |
+| `askThreads[]` | `id`, `title`, `messages[]`, `tutor`, `createdAt`, `updatedAt` | Primary Tutor/Ask transcript store. Workspace schema v1 validates the learner/assistant message variants, bounded source metadata and Tutor snapshot envelope, including diagnostics, misconceptions, learning paths, mastery entries and question history. Synthetic tests cover both message roles, valid/malformed source URLs, invalid nested fields and future unknown keys. |
+| `user.saved[]` | Saved resource IDs | Owned selection list; the bounded ID list is schema-validated. Cached catalogue details live in the separate device-wide cache above and are not exported wholesale. |
+| `user.history[]` | `id`, `name`, `url`, `at` | Owner browsing history; schema v1 validates the record shape, safe HTTP(S) URLs, string bounds and timestamp. |
+| `user.goals[]`, `user.journal[]`, `user.cvs[]` | Arrays initialized on user creation and retained in user workspace | User-authored personal content. Schema v1 validates traced goal records, legacy journal entries, text CVs and structured CV sections, with unknown fields reported rather than discarded. |
+| `focus.sessions` | Date-keyed map of session counts; `focus.day` stores the active day | Schema v1 validates date keys, non-negative integer counts and the active-day selector. |
+| `assess.done` | Dynamic map keyed by assessment bank; records include level scores such as `F/A/X` | Schema v1 validates the observed assessment-bank key pattern and bounded score values; malformed scores and future unknown keys fail closed. |
+| `arcade[game]` | `best[10]` and `stars[10]` numeric arrays | Schema v1 validates the fixed game-key set, fixed array lengths and score ranges. |
+| `wellbeing.moods[]` | `at`, `s`, `note`; note capped at 400 characters by the writer; history is capped at 60 | Personal wellbeing notes; schema v1 validates owner-workspace record shape, timestamp, mood value and note bounds without rewriting learner text. |
 | `wellbeing.sleepHabits[]` | Numeric indices into a fixed sleep-habit list | Integer range validation required |
 | `wellbeing.breathSessions`, `wellbeing.winddowns` | Numeric counters | Non-negative integer validation required |
 | `connections[name]` | Dynamic person-name key; value has `status` and `at` | Mixed-scope relationship identity; excluded from preview |
@@ -219,7 +219,7 @@ The export core now applies a dedicated workspace projection after the generic k
 - `space.groups`.
 - Duplicated/control-only nested user fields `user.email`, `user.userId`, and `user.isAdmin`.
 
-The sanitized payload records the sorted omission list at `workspace.excludedMixedScopeSections`. The account owner's primary `askThreads`, basic profile fields, `user.saved` references, authored learning records, and non-personal `space.autoTr` / `referral.code` values are not removed by this mixed-scope filter. Their nested schemas are still unverified; this projection does not make the workspace complete.
+The sanitized payload records the sorted omission list at `workspace.excludedMixedScopeSections`. The account owner's primary `askThreads`, basic profile fields, `user.saved` references, authored learning records, and non-personal `space.autoTr` / `referral.code` values are not removed by this mixed-scope filter. Workspace schema v1 now validates many writer-traced structures, including Ask messages and Tutor snapshots, profiles, goals, learning links, CVs, notes, journal, focus, wellbeing, arcade and assessment records. Unknown or malformed fields remain visible in bounded diagnostics and fail validation; validation does not rewrite or discard the source. This is shape validation only—it does not prove device provenance, unsaved-state completeness or full source coverage, and it does not make an archive complete.
 
 ### Server-managed learning evidence is a separate source
 
