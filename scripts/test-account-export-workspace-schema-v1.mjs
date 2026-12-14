@@ -60,6 +60,7 @@ const workspace = {
   tsMig: true,
   onboarded: true,
   lastDomain: "math",
+  domains: ["math", "eng", "arts"],
   sound: false,
   notificationsEnabled: true,
   notificationSound: false,
@@ -173,7 +174,7 @@ assert.equal(report.schemaVersion, ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1);
 assert.equal(report.status, "partial");
 assert.equal(report.complete, false);
 for (const path of [
-  "preferences", "prompts", "preview", "session", "focus", "wellbeing",
+  "preferences", "domains", "prompts", "preview", "session", "focus", "wellbeing",
   "arcade", "mastery", "bonus", "space.autoTr", "user.saved", "user.history",
   "user.goals", "user.learning", "user.assessItems", "user.cvs", "user.cv",
   "askThreads", "askThreads.messages", "askThreads.tutor", "activeAskThreadId", "tutor",
@@ -190,6 +191,8 @@ assert.equal(workspace.user.goals[0].text, "Learn fractions", "Validated authore
 
 const malformed = structuredClone(workspace);
 malformed.focus.sessions["2026-02-31"] = 4;
+malformed.domains = ["math", "math", "future-domain"];
+malformed.lastDomain = "unknown-domain";
 malformed.wellbeing.futureMoodField = "preserve me";
 malformed.wellbeing.moods[0].note = "x".repeat(401);
 malformed.user.history[0].url = "javascript:alert(1)";
@@ -210,6 +213,8 @@ malformed.askThreads[0].tutor.masteryLedger[0].questionHistory[0].outcome = "inv
 const malformedBefore = JSON.stringify(malformed);
 const invalid = inspectAccountExportWorkspaceV1(malformed);
 assert.ok(invalid.invalidPaths.includes("focus"));
+assert.ok(invalid.invalidPaths.includes("domains"));
+assert.ok(invalid.invalidPaths.includes("preferences"));
 assert.ok(invalid.invalidPaths.includes("wellbeing"));
 assert.ok(invalid.invalidPaths.includes("user.history"));
 assert.ok(invalid.invalidPaths.includes("user.goals"));
