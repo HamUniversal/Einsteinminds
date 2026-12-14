@@ -181,7 +181,9 @@ for (const path of [
   assert.ok(report.validatedPaths.includes(path), "Expected validated path: " + path);
 }
 assert.ok(report.validatedPaths.includes("assess"));
-assert.ok(report.unverifiedPaths.includes("user"), "The remaining profile envelope must stay unverified.");
+assert.ok(report.validatedPaths.includes("user"),
+  "The user parent may validate only after its profile and every present child section pass.");
+assert.ok(!report.unverifiedPaths.includes("user"));
 for (const path of ["user.notes", "user.notes.content"]) {
   assert.ok(report.validatedPaths.includes(path), "Expected allowlisted note path: " + path);
 }
@@ -290,6 +292,23 @@ const nestedFutureReport = inspectAccountExportWorkspaceV1(nestedFuture);
 assert.equal(nestedFutureReport.unknownPathCount, 1,
   "Nested unknown writer fields must contribute to the bounded unknown count.");
 assert.ok(nestedFutureReport.unknownPaths.includes("user.learning[].futureProgressEvidence"));
+assert.ok(nestedFutureReport.unverifiedPaths.includes("user"),
+  "Unknown nested learner fields must keep the parent user object unverified.");
+assert.ok(!nestedFutureReport.validatedPaths.includes("user"));
+
+
+// A lean profile with lazily absent optional collections is a valid empty
+// workspace shape, not evidence that those optional collections were dropped.
+const leanUser = { user: { name: "Lean Learner", role: "student" } };
+const leanUserBefore = JSON.stringify(leanUser);
+const leanUserReport = inspectAccountExportWorkspaceV1(leanUser);
+assert.ok(leanUserReport.validatedPaths.includes("user.profile"));
+assert.ok(leanUserReport.validatedPaths.includes("user.notes"));
+assert.ok(leanUserReport.validatedPaths.includes("user.notes.content"));
+assert.ok(leanUserReport.validatedPaths.includes("user"));
+assert.ok(!leanUserReport.unverifiedPaths.includes("user"));
+assert.equal(JSON.stringify(leanUser), leanUserBefore,
+  "Parent validation must not add empty collections or mutate the user object.");
 
 const futureMessage = structuredClone(workspace);
 futureMessage.askThreads[0].messages[1].futureTutorSignal = "new assistant field";
@@ -320,4 +339,4 @@ const invalidRoot = inspectAccountExportWorkspaceV1([]);
 assert.equal(invalidRoot.complete, false);
 assert.deepEqual(invalidRoot.invalidPaths, ["workspace"]);
 
-console.log("Workspace schema v1 passed: traced preferences, user profile/avatar, focus, wellbeing, game, mastery, assessment, goals, learning links, CVs, Ask/Tutor, note-envelope, legacy journal and resource-history validation; note HTML allowlist and unsafe-markup rejection; malformed/unknown path reporting; immutable source preservation; and explicit partial status.");
+console.log("Workspace schema v1 passed: traced preferences, user profile/avatar, focus, wellbeing, game, mastery, assessment, goals, learning links, CVs, Ask/Tutor, note-envelope, legacy journal and resource-history validation; note HTML allowlist, parent-user validation and unsafe-markup rejection; malformed/unknown path reporting; immutable source preservation; and explicit partial status.");
