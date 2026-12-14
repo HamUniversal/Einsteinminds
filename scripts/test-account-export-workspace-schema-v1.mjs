@@ -162,7 +162,8 @@ for (const path of [
 ]) {
   assert.ok(report.validatedPaths.includes(path), "Expected validated path: " + path);
 }
-for (const path of ["user", "assess", "user.notes", "user.journal"]) {
+assert.ok(report.validatedPaths.includes("assess"));
+for (const path of ["user", "user.notes", "user.journal"]) {
   assert.ok(report.unverifiedPaths.includes(path), "Expected unverified path: " + path);
 }
 assert.equal(JSON.stringify(workspace), original, "Validation must never mutate or drop source content.");
@@ -176,6 +177,7 @@ malformed.user.history[0].url = "javascript:alert(1)";
 malformed.user.goals[0].target = "2026-02-31";
 malformed.user.learning[0].url = "javascript:alert(2)";
 malformed.user.assessItems[0].best = 101;
+malformed.assess.done.b_math = { F: 101 };
 malformed.user.cv.sections.experience[0].futureField = "unknown CV field";
 malformed.askThreads[0].messages[1].sources[1].url = "javascript:alert(3)";
 malformed.askThreads[0].messages[1].futureField = "unknown assistant field";
@@ -189,6 +191,8 @@ assert.ok(invalid.invalidPaths.includes("user.history"));
 assert.ok(invalid.invalidPaths.includes("user.goals"));
 assert.ok(invalid.invalidPaths.includes("user.learning"));
 assert.ok(invalid.invalidPaths.includes("user.assessItems"));
+assert.ok(invalid.invalidPaths.includes("assess"));
+assert.ok(invalid.unverifiedPaths.includes("assess.done"));
 assert.ok(invalid.invalidPaths.includes("user.cv"));
 assert.ok(invalid.invalidPaths.includes("askThreads[].messages"));
 assert.ok(invalid.invalidPaths.includes("tutor"));
@@ -243,4 +247,4 @@ const invalidRoot = inspectAccountExportWorkspaceV1([]);
 assert.equal(invalidRoot.complete, false);
 assert.deepEqual(invalidRoot.invalidPaths, ["workspace"]);
 
-console.log("Workspace schema v1 passed: traced preference, focus, wellbeing, game, mastery, saved-ID and resource-history validation; unknown/malformed path reporting; bounded diagnostics; immutable source preservation; and explicit partial status.");
+console.log("Workspace schema v1 passed: traced preference, focus, wellbeing, game, mastery, assessment, goals, learning links, CVs, Ask/Tutor and resource-history validation; malformed-score and future-field reporting; bounded diagnostics; immutable source preservation; and explicit partial status.");
