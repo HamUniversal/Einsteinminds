@@ -2199,7 +2199,9 @@ async function emBuildAccountExportDeviceSnapshot(client) {
     if (state.user.accountType !== "parent_managed_child") {
       throw new Error("The account type does not match the restored parent-managed device workspace.");
     }
-    emStoreParentLocalState();
+    if (emStoreParentLocalState() !== true) {
+      throw new Error("The parent-managed learner workspace could not be refreshed and is not available on this device.");
+    }
     const raw = localStorage.getItem(emParentLocalKey(authId));
     if (!raw) throw new Error("The parent-managed learner workspace is not available on this device.");
     workspaceState = JSON.parse(raw);
@@ -2282,7 +2284,7 @@ async function emRequestAccountExportPreview() {
 
 function emStoreParentLocalState() {
   const u = state.user;
-  if (!u || !u.userId || u.accountType !== "parent_managed_child") return;
+  if (!u || !u.userId || u.accountType !== "parent_managed_child") return false;
   try {
     const copy = JSON.parse(JSON.stringify(state));
     copy.accounts = {};
@@ -2292,7 +2294,11 @@ function emStoreParentLocalState() {
       copy.user.plan = "free"; copy.user.billing = "monthly";
     }
     localStorage.setItem(emParentLocalKey(u.userId), JSON.stringify(copy));
-  } catch (err) { console.warn("Parent-managed device save failed:", err); }
+    return true;
+  } catch (err) {
+    console.warn("Parent-managed device save failed:", err);
+    return false;
+  }
 }
 function emRestoreParentLocalState(userId, authenticatedUser) {
   try {
