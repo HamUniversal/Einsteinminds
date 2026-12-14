@@ -46,9 +46,45 @@ const workspace = {
       url: "https://example.invalid/fractions",
       at: 1797250000000,
     }],
-    goals: [{ title: "Learn fractions", completed: false }],
-    journal: [{ title: "Reflection", body: "User-authored text" }],
-    cvs: [],
+    goals: [{
+      id: "goal-a", text: "Learn fractions", done: false, at: 1797250000000,
+      status: "active", priority: "med", target: "", notes: "Practice daily",
+      archived: false, preset: null, progress: 25,
+    }],
+    learning: [{
+      id: "learning-a", kind: "web", refId: null, name: "Fractions guide",
+      url: "https://example.invalid/guide", note: "Reference material", icon: "book",
+      progress: 40, status: "inProgress", sessions: 2, lastPractised: 1797250000000,
+      note2: "Review numerator examples", _celebrated: false,
+    }],
+    assessItems: [{
+      id: "assessment-a", refId: null, name: "Practice fractions",
+      url: "https://example.invalid/practice", icon: "book", attempts: 0,
+      best: null, lastPractised: null, progress: 0,
+    }],
+    cvs: [{
+      id: "cv-text-a", title: "My CV", text: "Synthetic CV content",
+      at: 1797250000000, role: "Student",
+    }],
+    cv: {
+      profile: {
+        name: "Synthetic Learner", headline: "Student", location: "",
+        email: "learner@example.invalid", site: "", about: "",
+      },
+      sections: {
+        experience: [{
+          id: "cv-entry-a", title: "Project", org: "School", loc: "",
+          start: "2025", end: "__present", desc: "Built a project",
+          bullets: ["Designed a model"], links: ["https://example.invalid/project"],
+        }],
+        education: [],
+      },
+      order: ["experience", "education", "skills", "projects", "licenses",
+        "languages", "volunteering", "publications", "honors"],
+      updated: 1797250000000,
+    },
+    notes: { folders: [], notes: [] },
+    journal: [{ at: 1797250000000, text: "Legacy journal remains unverified." }],
   },
   askThreads: [{ id: "thread-a", messages: [{ role: "user", text: "My question" }] }],
   tutor: { active: false, topic: "fractions" },
@@ -63,10 +99,11 @@ assert.equal(report.complete, false);
 for (const path of [
   "preferences", "prompts", "preview", "session", "focus", "wellbeing",
   "arcade", "mastery", "bonus", "space.autoTr", "user.saved", "user.history",
+  "user.goals", "user.learning", "user.assessItems", "user.cvs", "user.cv",
 ]) {
   assert.ok(report.validatedPaths.includes(path), "Expected validated path: " + path);
 }
-for (const path of ["user", "askThreads", "tutor", "assess", "user.goals", "user.journal", "user.cvs"]) {
+for (const path of ["user", "askThreads", "tutor", "assess", "user.notes", "user.journal"]) {
   assert.ok(report.unverifiedPaths.includes(path), "Expected unverified path: " + path);
 }
 assert.equal(JSON.stringify(workspace), original, "Validation must never mutate or drop source content.");
@@ -77,11 +114,20 @@ malformed.focus.sessions["2026-02-31"] = 4;
 malformed.wellbeing.futureMoodField = "preserve me";
 malformed.wellbeing.moods[0].note = "x".repeat(401);
 malformed.user.history[0].url = "javascript:alert(1)";
+malformed.user.goals[0].target = "2026-02-31";
+malformed.user.learning[0].url = "javascript:alert(2)";
+malformed.user.assessItems[0].best = 101;
+malformed.user.cv.sections.experience[0].futureField = "unknown CV field";
 const malformedBefore = JSON.stringify(malformed);
 const invalid = inspectAccountExportWorkspaceV1(malformed);
 assert.ok(invalid.invalidPaths.includes("focus"));
 assert.ok(invalid.invalidPaths.includes("wellbeing"));
 assert.ok(invalid.invalidPaths.includes("user.history"));
+assert.ok(invalid.invalidPaths.includes("user.goals"));
+assert.ok(invalid.invalidPaths.includes("user.learning"));
+assert.ok(invalid.invalidPaths.includes("user.assessItems"));
+assert.ok(invalid.invalidPaths.includes("user.cv"));
+assert.ok(invalid.unknownPaths.includes("user.cv.sections.experience[].futureField"));
 assert.ok(invalid.unknownPaths.includes("wellbeing.futureMoodField"));
 assert.equal(JSON.stringify(malformed), malformedBefore, "Malformed and unknown fields must remain untouched for review.");
 
@@ -92,6 +138,14 @@ assert.equal(futureReport.unknownPathCount, 1);
 assert.ok(futureReport.unknownPaths.includes("state.futureLearnerAssessment"));
 assert.equal(future.futureLearnerAssessment.answer, "Preserve unknown learner content");
 assert.equal(futureReport.complete, false);
+
+const nestedFuture = structuredClone(workspace);
+nestedFuture.user.learning[0].futureProgressEvidence = { source: "new writer field" };
+const nestedFutureReport = inspectAccountExportWorkspaceV1(nestedFuture);
+assert.equal(nestedFutureReport.unknownPathCount, 1,
+  "Nested unknown writer fields must contribute to the bounded unknown count.");
+assert.ok(nestedFutureReport.unknownPaths.includes("user.learning[].futureProgressEvidence"));
+assert.equal(nestedFuture.user.learning[0].futureProgressEvidence.source, "new writer field");
 
 const oversizedUnknown = structuredClone(workspace);
 for (let i = 0; i < 80; i++) oversizedUnknown["futureField" + i] = i;
