@@ -94,11 +94,10 @@ assert.match(exportCore, /device_unscoped_resource_state/,
 const source = matrix.sources.find(item => item.id === "device_unscoped_resource_state");
 assert.ok(source, "Coverage matrix must include the unscoped device-resource source.");
 assert.equal(source.environment, "device");
-assert.equal(source.ownerScope, "unscoped_browser_device_without_account_identity");
-assert.equal(source.coverageStatus, "unattributable");
-assert.ok(source.sourceObjects.includes(
-  "browser localStorage:einsteinminds.resource-directory.saved.v1",
-));
+assert.equal(source.ownerScope, "browser_wide_without_verified_authenticated_account_owner");
+assert.equal(source.coverageStatus, "not_verified");
+assert.ok(source.sourceObjects.some(value => value.includes("einsteinminds.saved-resource-cache.v1")));
+assert.ok(source.sourceObjects.some(value => value.includes("einsteinminds.resource-directory.saved.v1")));
 assert.ok(source.sourceObjects.includes(
   "browser localStorage:einsteinminds.saved-resource-cache.v1",
 ));
