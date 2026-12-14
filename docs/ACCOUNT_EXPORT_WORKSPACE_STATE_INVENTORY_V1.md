@@ -180,7 +180,7 @@ A second pass through the SPA persistence and writers found these details. They 
 
 | Storage key / store | Observed contents | Current export treatment |
 |---|---|---|
-| `einsteinminds.pure.v1` | Shared browser store; after boot, most user workspace sections are cleared and only device preferences/guest-saved references remain | Not treated as the signed-in workspace source |
+| `einsteinminds.pure.v1` | Shared browser store; after boot, most user workspace sections are cleared while device preferences and `guestSaved` remain | The shared preference store is not an authenticated account source. The export now excludes `guestSaved` from the cloud/device workspace projection and from the separate device-preferences payload because it may have been created during an earlier guest session or under another browser user. The authenticated `user.saved` IDs remain in the account export. |
 | `einsteinminds.parent-local.<userId>` | Parent-managed device snapshot; cloned full state with selected account-control fields removed | Captured as a current-device snapshot, but remains unverified |
 | `einsteinminds.session.v1` | Session-only marker value | Authentication/session control; excluded |
 | `sb-<project-ref>-auth-token` | Supabase Auth token key pattern removed on sign-out | Credential/session material; excluded |
@@ -214,7 +214,7 @@ The current preview captures the signed-in in-memory state for a standard accoun
 
 The export core now applies a dedicated workspace projection after the generic known-secret/identity sanitizer. It omits these known mixed-scope or operational sections from both cloud and current-device workspace snapshots:
 
-- `accounts`, `audit`, `bookings`, legacy `chat`, multi-party `chats`, `connections`, `notifications`, and `queue`.
+- `accounts`, `audit`, `bookings`, legacy `chat`, multi-party `chats`, `connections`, cross-session `guestSaved`, `notifications`, and `queue`.
 - `referral.ledger` and `referral.pending`.
 - `space.groups`.
 - Duplicated/control-only nested user fields `user.email`, `user.userId`, and `user.isAdmin`.
@@ -332,3 +332,5 @@ The core projection strips a non-null `notes[].locked` salt/hash verifier before
 Rich HTML note bodies remain explicitly unverified as portable/renderable content: the validator treats them as bounded inert strings and does not claim to sanitize HTML. Before any import or display path uses archived HTML, a maintained HTML allowlist sanitizer and adversarial XSS tests are required. Therefore `user.notes.structure` can be validated while `user.notes.content` remains unverified.
 
 Legacy `user.journal[]` is read by the current migration path as `{ at, text }`. The schema validates that bounded legacy shape, preserves the entry text, and rejects unknown fields or invalid timestamps. This does not upgrade the entire top-level `user` object to complete.
+
+The shared `guestSaved` list is device-wide and `savedIds()` uses it only when no authenticated user exists; signed-in users use `user.saved`. Because the current device handoff also includes `guestSaved` in its preferences object, the core filters it from both workspace state and the standalone device-preferences payload. The omission is recorded in `workspace.excludedMixedScopeSections`. This prevents guest-session or prior-browser-user saves from being attributed to the authenticated account.
