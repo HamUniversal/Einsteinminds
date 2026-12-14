@@ -130,6 +130,13 @@ assert.equal(learningEvidenceSource.status, "not_applicable");
 assert.match(learningEvidenceSource.disclosure, /absent from the production application catalog/i);
 assert.match(learningEvidenceSource.disclosure, /gated off in the production frontend/i);
 assert.match(learningEvidenceSource.disclosure, /eligibility sources/i);
+const ageAssuranceSource = archive.manifest.perSourceStatus.find(
+  item => item.sourceId === "age_assurance_records"
+);
+assert.equal(ageAssuranceSource.scope, "staging_only");
+assert.equal(ageAssuranceSource.status, "not_applicable");
+assert.match(ageAssuranceSource.disclosure, /k-ID age\/family assurance/i);
+assert.match(ageAssuranceSource.disclosure, /separately governed sensitive category/i);
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("runtime_logs:")));
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("external_ai_processors:")));
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("storage_and_backups:")));
