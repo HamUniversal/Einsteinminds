@@ -193,7 +193,7 @@ const staleParentLocal = makeHarness({
   initialLocalStorage: { [staleKey]: JSON.stringify(staleSnapshot) },
   failStorageWrites: true,
 });
-await assert.rejects(staleParentLocal.build(staleParentLocal.client), /could not be refreshed/i,
+await assert.rejects(staleParentLocal.request(), /could not be refreshed/i,
   "A failed refresh must not fall through to a prior cached parent-local snapshot.");
 assert.equal(staleParentLocal.captured.invokes.length, 0,
   "No preview request may be sent when the current parent-local workspace could not be persisted.");
