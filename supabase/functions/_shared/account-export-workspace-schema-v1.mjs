@@ -559,6 +559,101 @@ export function inspectAccountExportWorkspaceV1(value) {
     }
   }
 
+  if (Object.hasOwn(value, "assess")) {
+    const assessmentBankIds = new Set([
+      "b_agri", "b_arts", "b_biz", "b_culinary", "b_design", "b_early",
+      "b_emerging", "b_eng", "b_film", "b_fit", "b_game", "b_health",
+      "b_human", "b_langcom", "b_law", "b_lead", "b_ling", "b_math",
+      "b_music", "b_nat", "b_social", "b_space", "b_uni", "b_voca",
+    ]);
+    const assessment = value.assess;
+    let valid = hasOnlyKeys(assessment, new Set(["done"]), "assess", unknown)
+      && isRecord(assessment.done);
+    if (isRecord(assessment) && isRecord(assessment.done)) {
+      const recordKeys = new Set(["F", "A", "X", "best", "last"]);
+      for (const [bankId, record] of Object.entries(assessment.done)) {
+        const path = "assess.done." + bankId;
+        if (!assessmentBankIds.has(bankId)) {
+          unknown(path);
+          valid = false;
+          continue;
+        }
+        if (!isRecord(record)) {
+          invalid(path);
+          valid = false;
+          continue;
+        }
+        const keysValid = hasOnlyKeys(record, recordKeys, path, unknown);
+        const scoreKeys = ["F", "A", "X", "best"];
+        let recordValid = keysValid
+          && scoreKeys.some(key => Object.hasOwn(record, key))
+          && optional(record, "last", isTimestamp);
+        for (const key of scoreKeys) {
+          if (Object.hasOwn(record, key)
+            && (!Number.isInteger(record[key]) || record[key] < 0 || record[key] > 100)) {
+            recordValid = false;
+          }
+        }
+        if (!recordValid) {
+          invalid(path);
+          valid = false;
+        }
+      }
+    }
+    if (valid) {
+      markValidated("assess.done");
+      markValidated("assess");
+    } else {
+      invalid("assess");
+      unverifiedPaths.add("assess.done");
+      unverifiedPaths.add("assess");
+    }
+  }
+
+  if (Object.hasOwn(value, "spell")) {
+    const spell = value.spell;
+    const spellLanguages = new Set(["en", "es", "fr", "de", "it", "pt", "ru", "tr", "ar", "zh", "ja", "ko", "hi", "sw"]);
+    let valid = hasOnlyKeys(spell, new Set(["dict", "auto", "ignored"]), "spell", unknown)
+      && isBool(spell.auto)
+      && isRecord(spell.dict)
+      && isRecord(spell.ignored);
+    if (isRecord(spell) && isRecord(spell.dict)) {
+      for (const [language, words] of Object.entries(spell.dict)) {
+        const path = "spell.dict." + language;
+        if (!spellLanguages.has(language)) {
+          unknown(path);
+          valid = false;
+          continue;
+        }
+        if (!Array.isArray(words) || words.length > 10000
+          || !words.every(word => isString(word, 24, 1)
+            && word === word.toLowerCase()
+            && !/[\\s\\u0000-\\u001f\\u007f]/u.test(word))) {
+          invalid(path);
+          valid = false;
+        }
+      }
+    }
+    if (isRecord(spell) && isRecord(spell.ignored)) {
+      for (const [word, ignored] of Object.entries(spell.ignored)) {
+        if (!isString(word, 24, 1) || word !== word.toLowerCase()
+          || /[\\s\\u0000-\\u001f\\u007f]/u.test(word) || ignored !== true) {
+          invalid("spell.ignored");
+          valid = false;
+        }
+      }
+      if (Object.keys(spell.ignored).length > 10000) {
+        invalid("spell.ignored");
+        valid = false;
+      }
+    }
+    if (valid) markValidated("spell");
+    else {
+      invalid("spell");
+      unverifiedPaths.add("spell");
+    }
+  }
+
   if (isRecord(value.user)) {
     const user = value.user;
     const userText = v => isString(v, MAX_WORKSPACE_TEXT_LENGTH);
@@ -761,8 +856,8 @@ export function inspectAccountExportWorkspaceV1(value) {
   // These sections have no complete v1 nested contract yet. Keep them explicitly
   // unverified instead of treating a successful top-level type check as coverage.
   for (const path of [
-    "assess", "user.notes", "user.journal",
-    "spell", "referral", "provider", "domains", "guestSaved", "billing", "notifications",
+    "user.notes", "user.journal",
+    "referral", "provider", "domains", "guestSaved", "billing", "notifications",
   ]) unverifiedPaths.add(path);
   return {
     schemaVersion: ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
