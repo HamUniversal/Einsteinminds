@@ -5,7 +5,7 @@ concurrency:
   cancel-in-progress: true
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-learning-record-deletion-source-20261213, architecture/track-live-directory-edge-source-20261213, architecture/account-closure-lifecycle-decisions-20261213, architecture/account-export-coverage-matrix-20261213]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-learning-record-deletion-source-20261213, architecture/track-live-directory-edge-source-20261213, architecture/account-closure-lifecycle-decisions-20261213, architecture/account-export-synthetic-contract-tests-20261213, architecture/account-export-coverage-matrix-20261213, architecture/account-export-core-synthetic-20261214, architecture/account-export-adapter-contract-20261214, architecture/account-export-postgres-source-map-20261214]
   push:
     branches:
       - hardening/r42-function-execute-defaults
@@ -18,6 +18,11 @@ on:
       - architecture/account-closure-impact-register-20261213
       - architecture/track-live-directory-edge-source-20261213
       - architecture/account-export-coverage-matrix-20261213
+      - architecture/account-export-synthetic-contract-tests-20261213
+      - architecture/account-export-core-synthetic-20261214
+      - architecture/account-export-adapter-contract-20261214
+      - architecture/account-export-postgres-source-map-20261214
+      - architecture/account-export-auth-verified-preview-20261214
   workflow_dispatch:
 
 permissions:
@@ -25,7 +30,7 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17
@@ -115,6 +120,48 @@ jobs:
       - name: Validate account-wide export coverage matrix and safety gates
         if: hashFiles('scripts/test-account-export-coverage.mjs') != ''
         run: node scripts/test-account-export-coverage.mjs
+      - name: Type-check isolated account export core
+        if: hashFiles('supabase/functions/_shared/account-export-core.mjs') != ''
+        run: deno check --no-config supabase/functions/_shared/account-export-core.mjs
+      - name: Type-check versioned partial account-export workspace schema
+        if: hashFiles('supabase/functions/_shared/account-export-workspace-schema-v1.mjs') != ''
+        run: deno check --no-config supabase/functions/_shared/account-export-workspace-schema-v1.mjs
+      - name: Validate synthetic account-export workspace schema v1
+        if: hashFiles('scripts/test-account-export-workspace-schema-v1.mjs') != ''
+        run: node scripts/test-account-export-workspace-schema-v1.mjs
+      - name: Validate synthetic account-export contract and archive manifest
+        if: hashFiles('scripts/test-account-export-contract-synthetic.mjs') != ''
+        run: node scripts/test-account-export-contract-synthetic.mjs
+      - name: Type-check isolated account-export orchestration contract
+        if: hashFiles('supabase/functions/_shared/account-export-orchestrator.mjs') != ''
+        run: deno check --no-config supabase/functions/_shared/account-export-orchestrator.mjs
+      - name: Validate synthetic account-export adapter and pagination contract
+        if: hashFiles('scripts/test-account-export-orchestrator-synthetic.mjs') != ''
+        run: node scripts/test-account-export-orchestrator-synthetic.mjs
+      - name: Type-check account-export Postgres source map
+        if: hashFiles('supabase/functions/_shared/account-export-postgres-source-map.mjs') != ''
+        run: deno check --no-config supabase/functions/_shared/account-export-postgres-source-map.mjs
+      - name: Validate account-export Postgres source map against schema-only snapshot
+        if: hashFiles('scripts/test-account-export-postgres-source-map.mjs') != ''
+        run: node scripts/test-account-export-postgres-source-map.mjs
+      - name: Type-check Auth-verified account-export preview handler
+        if: hashFiles('supabase/functions/_shared/account-export-preview-handler.mjs') != ''
+        run: deno check --no-config supabase/functions/_shared/account-export-preview-handler.mjs
+      - name: Type-check staging-gated account-export preview Edge Function
+        if: hashFiles('supabase/functions/account-export-preview/index.ts') != ''
+        run: deno check --no-config supabase/functions/account-export-preview/index.ts
+      - name: Test Auth-verified account-export preview with synthetic data
+        if: hashFiles('scripts/test-account-export-preview-adapter.mjs') != ''
+        run: node scripts/test-account-export-preview-adapter.mjs
+      - name: Test authenticated current-device account-export handoff
+        if: hashFiles('scripts/test-account-export-device-handoff.mjs') != ''
+        run: node scripts/test-account-export-device-handoff.mjs
+      - name: Test actual account-export cloud flush helper
+        if: hashFiles('scripts/test-account-export-cloud-flush.mjs') != ''
+        run: node scripts/test-account-export-cloud-flush.mjs
+      - name: Validate account-export device persistence source map and attribution boundaries
+        if: hashFiles('scripts/test-account-export-device-persistence.mjs') != ''
+        run: node scripts/test-account-export-device-persistence.mjs
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Home, Ask, Settings, Focus and 14-language product upgrade
@@ -175,7 +222,24 @@ jobs:
           acl_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_execute_hardening.sql' -print -quit)"
           test -n "$acl_migration_file"
           cat supabase/r42/privileged_function_execute_hardening.sql > "$acl_migration_file"
-          supabase start
+          sleep 1
+          supabase migration new r42_account_export_staging_source_parity
+          source_parity_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_export_staging_source_parity.sql' -print -quit)"
+          test -n "$source_parity_migration_file"
+          cat supabase/r42/account_export_staging_source_parity.sql > "$source_parity_migration_file"
+          sleep 1
+          supabase migration new r42_account_export_private_ask_usage_rpc
+          ask_usage_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_export_private_ask_usage_rpc.sql' -print -quit)"
+          test -n "$ask_usage_migration_file"
+          cat supabase/r42/account_export_private_ask_usage_rpc.sql > "$ask_usage_migration_file"
+          sleep 1
+          supabase migration new r42_account_export_snapshot_v1
+          snapshot_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_export_snapshot_v1.sql' -print -quit)"
+          test -n "$snapshot_migration_file"
+          cat supabase/r42/account_export_snapshot_v1.sql > "$snapshot_migration_file"
+          # CI creates already-confirmed synthetic Auth users and never reads inbox mail.
+          # Exclude Mailpit to avoid the runner's occupied legacy Inbucket port 54324.
+          supabase start --exclude mailpit
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
           supabase status --output-format json > /tmp/supabase-status.json
@@ -247,6 +311,24 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
+      - name: Validate service-only Ask-usage RPC isolation, grants and pagination
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-export-private-ask-usage-rpc.sql
+      - name: Validate account-export single-snapshot RPC consistency and ownership
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-export-snapshot-v1.sql
+      - name: Validate production-derived account-export source fixture constraints, RLS and grants
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-export-source-fixture-parity.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
         run: |
           set -euo pipefail

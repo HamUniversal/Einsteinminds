@@ -1,0 +1,191 @@
+{
+  "schemaSnapshotVersion": "1.0.0",
+  "observedAt": "2026-12-14",
+  "projectRef": "fxxjainrhtdezyzbqynn",
+  "schemaOnly": true,
+  "rowDataRead": false,
+  "tables": [
+    {
+      "schema": "public",
+      "table": "profiles",
+      "columns": [
+        "id",
+        "display_name",
+        "created_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "user_workspaces",
+      "columns": [
+        "user_id",
+        "state",
+        "created_at",
+        "updated_at"
+      ],
+      "primaryKey": [
+        "user_id"
+      ]
+    },
+    {
+      "schema": "private",
+      "table": "ask_usage_daily",
+      "columns": [
+        "user_id",
+        "usage_date",
+        "prompts_used",
+        "updated_at"
+      ],
+      "primaryKey": [
+        "user_id",
+        "usage_date"
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "user_entitlements",
+      "columns": [
+        "user_id",
+        "plan_key",
+        "billing_cycle",
+        "status",
+        "starts_at",
+        "expires_at",
+        "source",
+        "note",
+        "created_by",
+        "updated_at"
+      ],
+      "primaryKey": [
+        "user_id"
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "paypal_subscriptions",
+      "columns": [
+        "id",
+        "user_id",
+        "paypal_subscription_id",
+        "paypal_plan_id",
+        "plan_key",
+        "status",
+        "payer_email",
+        "next_billing_time",
+        "last_payment_at",
+        "payment_status",
+        "cancel_requested_at",
+        "created_at",
+        "updated_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "institutional_access_requests",
+      "columns": [
+        "id",
+        "user_id",
+        "organization_name",
+        "contact_email",
+        "contact_role",
+        "estimated_seats",
+        "message",
+        "consent_to_contact",
+        "status",
+        "created_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "provider_directory_submissions",
+      "columns": [
+        "id",
+        "owner_id",
+        "display_name",
+        "provider_type",
+        "website",
+        "biography",
+        "languages",
+        "subjects",
+        "learning_stages",
+        "status",
+        "note",
+        "reviewed_by",
+        "reviewed_at",
+        "created_at",
+        "updated_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "resource_contribution_submissions",
+      "columns": [
+        "id",
+        "contributor_id",
+        "name",
+        "status",
+        "records",
+        "record_count",
+        "note",
+        "reviewed_by",
+        "reviewed_at",
+        "created_at",
+        "updated_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "resource_contribution_items",
+      "columns": [
+        "submission_id",
+        "resource_id",
+        "category_id",
+        "created_resource",
+        "created_category_link",
+        "created_at"
+      ],
+      "primaryKey": [
+        "submission_id",
+        "resource_id",
+        "category_id"
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "resource_contribution_audit",
+      "columns": [
+        "id",
+        "submission_id",
+        "actor_id",
+        "action",
+        "note",
+        "affected_count",
+        "created_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    }
+  ],
+  "notes": [
+    "Schema metadata only; no user, subscription, workspace, contribution, audit, or other row values were read.",
+    "Contribution items and audit have no contributor_id column. They must be scoped through submission_id values read from owner-filtered contribution submissions.",
+    "Third-party identity columns created_by, reviewed_by, and actor_id are present but excluded from the export allowlist.",
+    "Data API exposure for the private schema was not inspected. Do not expose private solely to support account export; the Ask-usage source requires a separately approved server-only RPC or direct-database path."
+  ]
+}

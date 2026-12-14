@@ -56,8 +56,10 @@
         "productionRowsCopied": false,
         "snapshotRpcInstalled": true,
         "privateAskUsageSchemaExposed": false,
-        "previewEdgeFunctionDeployed": false,
-        "previewFeatureFlagEnabled": false
+        "previewEdgeFunctionDeployed": true,
+        "previewFeatureFlagEnabled": false,
+        "previewEdgeFunctionVersion": 2,
+        "previewEdgeFunctionVerifyJwt": true
       }
     },
     "productionApplicationTables": [
@@ -156,6 +158,26 @@
       "sourceSha256": "52baa00bcb6c03fc1f47f14ed9274803bda6a70b269f7141dfdde539479ddafc",
       "trackedInRepository": false,
       "accountScopedLedger": false
+    },
+    "agent": {
+      "slug": "agent",
+      "version": 86,
+      "status": "ACTIVE",
+      "verifyJwt": true,
+      "bundleSha256": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c",
+      "sourcePath": "supabase/functions/agent/index.ts",
+      "trackedBlobSha": "2a022642ff8537897392752165eb87ce9a8683ea",
+      "trackedSourceMatchesDeployed": true
+    },
+    "agentTutorPreview": {
+      "slug": "agent-tutor-preview",
+      "version": 74,
+      "status": "ACTIVE",
+      "verifyJwt": true,
+      "bundleSha256": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c",
+      "sourcePath": "supabase/functions/agent/index.ts",
+      "trackedBlobSha": "2a022642ff8537897392752165eb87ce9a8683ea",
+      "trackedSourceMatchesDeployed": true
     }
   },
   "workspacePersistence": {
@@ -605,15 +627,117 @@
       "id": "external_ai_processors",
       "category": "external_processor",
       "sourceObjects": [
-        "supabase/functions/agent/index.ts (Groq-compatible inference route)",
-        "supabase/functions/_shared/einstein-gpu.mjs (optional Cloudflare Workers AI adapter)"
+        "production Supabase Edge Function inventory: agent v86 and agent-tutor-preview v74 (both ACTIVE; JWT verification enabled)",
+        "supabase/functions/agent/index.ts (deployed bundle exactly matches tracked Git source)",
+        "supabase/functions/_shared/einstein-gpu.mjs (optional Cloudflare Workers AI adapter)",
+        "Groq Your Data: https://console.groq.com/docs/your-data",
+        "Groq Customer Data Processing Addendum: https://console.groq.com/docs/legal/customer-data-processing-addendum",
+        "Cloudflare Workers AI data usage: https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "Cloudflare Customer Data Processing Addendum: https://www.cloudflare.com/cloudflare-customer-dpa/"
       ],
       "environment": "external",
       "ownerScope": "processor_account_scope",
       "coverageStatus": "external_unavailable",
       "currentExportIds": [],
-      "existingCoverage": "The tracked Agent source uses a Groq-compatible OpenAI endpoint, defaulting LLM_BASE_URL to https://api.groq.com/openai/v1 and accepting GROQ_API_KEY or LLM_API_KEY. The optional GPU adapter is implemented in supabase/functions/_shared/einstein-gpu.mjs and is gated by server-side enablement and an operator Workers Free-plan attestation. Extracted document context is limited to 28,000 characters. The current production endpoint/secret/flag values and provider-side retention, export and deletion contracts remain unverified.",
-      "requiredTreatment": "Disclose the processor categories and the data types that may be sent; do not represent unverified copies as exported, retained or deleted. Verify current production route configuration and each provider's retention, export and deletion terms before making processor-held data claims."
+      "existingCoverage": "Read-only production inventory on 14 December 2026 confirmed `agent` v86 and `agent-tutor-preview` v74 are ACTIVE with Supabase JWT verification enabled. Their deployed bundle SHA-256 is identical and the deployed Agent source exactly matches the tracked `supabase/functions/agent/index.ts` source (Git blob `2a022642ff8537897392752165eb87ce9a8683ea`). The normal inference path uses `LLM_BASE_URL` (default `https://api.groq.com/openai/v1`) with `GROQ_API_KEY` or `LLM_API_KEY`; source validation checks HTTPS but does not host-allowlist a custom URL. The actual configured endpoint and secret values were not accessible in this audit. Requests may include the current prompt (up to 6,000 characters), prior conversation history (up to 14 messages, generally bounded to 2,500 characters per message), system/runtime instructions, Tutor state and mastery context, curated resources, and optional extracted document text (up to 28,000 characters). The optional Cloudflare Workers AI route is guarded by server-side enablement, model/config validation, a Workers Free-plan operator attestation, and eligible-task selection; the GPU path can fall back to the primary Groq-compatible route. Current endpoint/secret/flag values and actual provider-account controls were not verified. Source inspection found request/provider/model/status-oriented diagnostics rather than normal prompt/message logging; production runtime logs and external log sinks were not inspected. Public provider documentation was checked on 14 December 2026: Groq says inference inputs/outputs are not retained by default, but reliability/abuse logs may contain them for up to 30 days unless ZDR is enabled; Cloudflare says stateless Workers AI inference does not retain content after processing/delivery and does not train models on it, subject to stated legal/security and stateful-feature/logging exceptions. DPA acceptance, Groq ZDR settings, Cloudflare agreement scope, and actual account-specific settings remain unverified.",
+      "requiredTreatment": "Keep provider-held content `external_unavailable` in the account archive unless account-side settings and contracts are verified. Record the provider categories and types of content that may be transmitted. Before any completeness or deletion claim, verify the actual `LLM_BASE_URL`, enforce an explicit approved-host allowlist for the primary provider, verify Groq ZDR and applicable contract acceptance, verify Cloudflare agreement/DPA applicability and any stateful logging/storage configuration, inventory application/runtime log sinks, and establish the provider-specific retrieval/deletion procedure and evidence. Do not infer account-specific retention or deletion from public documentation alone.",
+      "processorEvidence": {
+        "observedAt": "2026-12-14",
+        "deployedFunctions": {
+          "agent": {
+            "version": 86,
+            "status": "ACTIVE",
+            "verifyJwt": true,
+            "bundleSha256": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c"
+          },
+          "agentTutorPreview": {
+            "version": 74,
+            "status": "ACTIVE",
+            "verifyJwt": true,
+            "bundleSha256": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c"
+          },
+          "trackedSourcePath": "supabase/functions/agent/index.ts",
+          "trackedSourceBlobSha": "2a022642ff8537897392752165eb87ce9a8683ea",
+          "bothBundlesMatchTrackedSource": true
+        },
+        "normalInferenceRoute": {
+          "provider": "Groq-compatible OpenAI chat completions",
+          "configuredBaseEnvironmentVariable": "LLM_BASE_URL",
+          "defaultBaseUrl": "https://api.groq.com/openai/v1",
+          "acceptedCredentialEnvironmentVariables": [
+            "GROQ_API_KEY",
+            "LLM_API_KEY"
+          ],
+          "urlValidation": "HTTPS-only; no provider hostname allowlist in the normal inference path",
+          "actualConfiguredEndpointVerified": false,
+          "promptMaxCharacters": 6000,
+          "documentContextMaxCharacters": 28000,
+          "generalHistoryMaxMessages": 14,
+          "generalHistoryMaxCharactersPerMessage": 2500,
+          "transmittedContentClasses": [
+            "system and Tutor/Ask runtime instructions",
+            "bounded prior conversation history",
+            "current user prompt",
+            "optional extracted document context",
+            "Tutor lesson state and bounded mastery context",
+            "curated resource and provider-reference context"
+          ]
+        },
+        "optionalWorkersAI": {
+          "provider": "Cloudflare Workers AI",
+          "endpointTemplate": "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions",
+          "routeGates": [
+            "server-side enablement",
+            "Workers Free-plan operator attestation",
+            "approved model and valid account/token configuration",
+            "eligible task selection",
+            "separate administrator pilot/benchmark gates"
+          ],
+          "eligibleTasksOnly": true,
+          "fallbackToPrimaryProviderOnGpuFailure": true,
+          "actualFlagsAndCredentialsVerified": false
+        },
+        "loggingReview": {
+          "sourceInspectionPerformed": true,
+          "normalRequestMessagesDirectlyLoggedByInspectedSource": false,
+          "productionRuntimeLogsInspected": false,
+          "externalLogSinksInspected": false,
+          "loggedDiagnosticCategories": [
+            "request identifier",
+            "provider and model labels",
+            "HTTP status and failure reason",
+            "bounded error strings",
+            "quota and assessment lifecycle status"
+          ],
+          "note": "This is a source-level observation only. It is not evidence that all deployed infrastructure or third-party telemetry contains no prompt content."
+        },
+        "publicPolicySnapshot": {
+          "checkedAt": "2026-12-14",
+          "groq": {
+            "yourDataUrl": "https://console.groq.com/docs/your-data",
+            "dpaUrl": "https://console.groq.com/docs/legal/customer-data-processing-addendum",
+            "inferenceDefault": "Customer inputs/outputs are not retained by default for ordinary inference.",
+            "reliabilityAndAbuseLogging": "May include inputs/outputs for up to 30 days unless applicable ZDR or contractual exception applies.",
+            "zeroDataRetentionAvailable": true,
+            "accountZdrSettingVerified": false,
+            "dpaEffectiveDate": "2025-10-15",
+            "dpaTerminationDeletionMaximumDays": 180,
+            "backupAndLegalRetentionExceptions": true,
+            "dpaAcceptanceVerified": false
+          },
+          "cloudflareWorkersAI": {
+            "dataUsageUrl": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+            "dpaUrl": "https://www.cloudflare.com/cloudflare-customer-dpa/",
+            "statelessInference": "Cloudflare says it does not retain inputs/outputs after processing and delivery for standard stateless inference, subject to stated exceptions.",
+            "modelTraining": "Cloudflare says Workers AI Customer Content is not used to train AI models.",
+            "operationalMetadataMayBeRetained": true,
+            "statefulStorageOrLoggingExceptions": true,
+            "dpaVersion": "6.4",
+            "dpaEffectiveDate": "2026-04-03",
+            "dpaAcceptanceVerified": false
+          }
+        }
+      }
     },
     {
       "id": "storage_and_backups",
@@ -655,6 +779,12 @@
       "severity": "critical",
       "description": "Tenant relationships, submission audits and shared events can include other people or shared institutional data.",
       "requiredControl": "Owner/tenant-scoped queries and redaction tests for other-party fields."
+    },
+    {
+      "id": "external_ai_endpoint_allowlist",
+      "severity": "high",
+      "description": "The deployed primary inference source accepts a configurable LLM_BASE_URL and only checks HTTPS in the normal request path; it does not enforce a provider hostname allowlist. The actual production value was not inspected.",
+      "requiredControl": "Verify the live base URL and add a source-enforced allowlist for approved provider hosts before treating the processor route as a controlled, fully inventoried destination."
     }
   ],
   "archiveContract": {
