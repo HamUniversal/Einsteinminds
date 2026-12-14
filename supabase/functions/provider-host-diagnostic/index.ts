@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
-import { buildPrimaryProviderHostDiagnostic } from "../_shared/provider-host-diagnostic.mjs";
+import { buildPrimaryProviderHostDiagnostic, extractBearerToken } from "../_shared/provider-host-diagnostic.mjs";
 
 const allowedOrigins = new Set([
   "https://einsteinminds.com",
@@ -50,9 +50,8 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    const authorization = request.headers.get("Authorization") || "";
-    const token = authorization.replace(/^Bearer\\s+/i, "").trim();
-    if (!/^eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(token)) {
+    const token = extractBearerToken(request.headers.get("Authorization"));
+    if (!token) {
       return respond({ error: "A valid signed-in session is required." }, 401, origin);
     }
 
