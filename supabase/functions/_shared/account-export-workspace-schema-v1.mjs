@@ -657,6 +657,75 @@ export function inspectAccountExportWorkspaceV1(value) {
   if (isRecord(value.user)) {
     const user = value.user;
     const userText = v => isString(v, MAX_WORKSPACE_TEXT_LENGTH);
+    const profileKeys = new Set([
+      "name", "displayName", "role", "avatar", "avatarData",
+      "accountType", "ageBand", "supervisedLearner", "createdAt",
+    ]);
+    let profileValid = true;
+    const roleValues = new Set(["student", "parent", "teacher", "professional", "researcher", "lifelong"]);
+    const accountTypes = new Set([
+      "parent_managed_child", "learner_minimum_age", "adult_role_minimum_age",
+      "parent_guardian", "general_learner",
+    ]);
+    if (!hasOnlyKeys(user, new Set([
+      "name", "displayName", "role", "avatar", "avatarData", "accountType",
+      "ageBand", "supervisedLearner", "createdAt", "goals", "journal", "cvs",
+      "saved", "history", "learning", "assessItems", "cv", "notes",
+      "plan", "billing", "isAdmin", "email", "userId", "_ntMig",
+    ]), "user", unknown)) profileValid = false;
+    if (Object.hasOwn(user, "name") && !isString(user.name, 160, 1)) {
+      invalid("user.name");
+      profileValid = false;
+    }
+    if (Object.hasOwn(user, "displayName") && !isString(user.displayName, 160, 1)) {
+      invalid("user.displayName");
+      profileValid = false;
+    }
+    if (Object.hasOwn(user, "role") && !isEnumValue(user.role, roleValues)) {
+      invalid("user.role");
+      profileValid = false;
+    }
+    if (Object.hasOwn(user, "avatar")
+      && (!Number.isInteger(user.avatar) || user.avatar < 0 || user.avatar >= 24)) {
+      invalid("user.avatar");
+      profileValid = false;
+    }
+    if (Object.hasOwn(user, "avatarData")) {
+      const validAvatarData = user.avatarData === null
+        || (isString(user.avatarData, 410000, 1)
+          && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(user.avatarData)
+          && (user.avatarData.split(",")[1].length % 4 === 0));
+      if (!validAvatarData) {
+        invalid("user.avatarData");
+        profileValid = false;
+      }
+    }
+    if (Object.hasOwn(user, "accountType") && !isEnumValue(user.accountType, accountTypes)) {
+      invalid("user.accountType");
+      profileValid = false;
+    }
+    if (Object.hasOwn(user, "ageBand") && !isString(user.ageBand, 48, 1)) {
+      invalid("user.ageBand");
+      profileValid = false;
+    }
+    if (Object.hasOwn(user, "supervisedLearner") && !isBool(user.supervisedLearner)) {
+      invalid("user.supervisedLearner");
+      profileValid = false;
+    }
+    if (Object.hasOwn(user, "createdAt") && !isTimestamp(user.createdAt)) {
+      invalid("user.createdAt");
+      profileValid = false;
+    }
+    // These account-control/credential fields must already have been projected
+    // out by the core. Their authoritative values are in Auth/entitlements.
+    for (const field of ["email", "userId", "isAdmin", "plan", "billing", "_ntMig"]) {
+      if (Object.hasOwn(user, field)) {
+        invalid("user." + field);
+        profileValid = false;
+      }
+    }
+    if (profileValid) markValidated("user.profile");
+    else unverifiedPaths.add("user.profile");
     const userShortText = v => isString(v, 2048);
     const optionalUrl = v => isString(v, 2048) && (v === "" || safeUrl(v));
 
