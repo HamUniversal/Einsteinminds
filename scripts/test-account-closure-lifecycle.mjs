@@ -32,6 +32,7 @@ assert.ok(contract.operationalEvidence.logs.observedAttributeNameGroups.gatewayA
 assert.ok(contract.operationalEvidence.logs.observedAttributeNameGroups.gatewayAndFunctionRequests.includes("request.sb.jwt.authorization.payload.subject"));
 assert.equal(contract.operationalEvidence.logs.nominalDocumentedFreePlanRetentionDays, 1);
 assert.equal(contract.operationalEvidence.logs.degradedQueryBudgetState, "not_checked");
+assert.equal(contract.operationalEvidence.logs.degradedStateEnforcement, "not_enforced");
 assert.equal(contract.operationalEvidence.backup.documentedFreePlanAutomatedDailyBackups, false);
 assert.equal(contract.operationalEvidence.backup.latestSuccessfulRunVerified, false);
 assert.ok(contract.operationalEvidence.backup.excludes.includes("Supabase-managed auth schema"));
@@ -100,6 +101,8 @@ assert.match(doc, /authorization to delete accounts/i);
 assert.match(doc, /1,995 records across these 11 sources/);
 assert.match(doc, /request\.search/);
 assert.match(doc, /no individual values were read/i);
+assert.ok(doc.includes("explicitly marked **Not yet enforced**"));
+assert.match(doc, /not an observed or currently enforced control/i);
 assert.match(doc, /Free projects do not receive downloadable automatic database backups/i);
 assert.match(doc, /scripts\/backup-supabase-free-tier\.sh/);
 assert.match(doc, /Supabase-managed Auth and Storage schemas/);

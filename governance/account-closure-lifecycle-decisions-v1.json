@@ -345,7 +345,8 @@
       "documentationUrls": [
         "https://supabase.com/docs/guides/observability/logs",
         "https://supabase.com/docs/guides/platform/manage-your-usage/logs-query"
-      ]
+      ],
+      "degradedStateEnforcement": "not_enforced"
     },
     "backup": {
       "documentedFreePlanAutomatedDailyBackups": false,
