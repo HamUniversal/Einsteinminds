@@ -38,8 +38,16 @@ const isDateKey = value => typeof value === "string"
   && Number.isFinite(Date.parse(value + "T00:00:00.000Z"))
   && new Date(value + "T00:00:00.000Z").toISOString().slice(0, 10) === value;
 
-function hasOnlyKeys(value, keys) {
-  return isRecord(value) && Object.keys(value).every(key => keys.has(key));
+function hasOnlyKeys(value, keys, path, reportUnknown) {
+  if (!isRecord(value)) return false;
+  let valid = true;
+  for (const key of Object.keys(value)) {
+    if (!keys.has(key)) {
+      valid = false;
+      if (typeof reportUnknown === "function") reportUnknown(path + "." + key);
+    }
+  }
+  return valid;
 }
 function safeUrl(value) {
   if (!isString(value, 2048, 1)) return false;
@@ -118,7 +126,7 @@ export function inspectAccountExportWorkspaceV1(value) {
 
   if (Object.hasOwn(value, "prompts")) {
     const item = value.prompts;
-    const valid = hasOnlyKeys(item, new Set(["day", "used"]))
+    const valid = hasOnlyKeys(item, new Set(["day", "used"]), "prompts", unknown)
       && (item.day === "" || isDateKey(item.day))
       && isCount(item.used);
     if (valid) markValidated("prompts");
@@ -127,7 +135,7 @@ export function inspectAccountExportWorkspaceV1(value) {
 
   if (Object.hasOwn(value, "preview")) {
     const item = value.preview;
-    const valid = hasOnlyKeys(item, new Set(["used", "ended"]))
+    const valid = hasOnlyKeys(item, new Set(["used", "ended"]), "preview", unknown)
       && isBool(item.used) && isBool(item.ended);
     if (valid) markValidated("preview");
     else invalid("preview");
@@ -135,14 +143,14 @@ export function inspectAccountExportWorkspaceV1(value) {
 
   if (Object.hasOwn(value, "session")) {
     const item = value.session;
-    const valid = hasOnlyKeys(item, new Set(["remember"])) && isBool(item.remember);
+    const valid = hasOnlyKeys(item, new Set(["remember"]), "session", unknown) && isBool(item.remember);
     if (valid) markValidated("session");
     else invalid("session");
   }
 
   if (Object.hasOwn(value, "focus")) {
     const item = value.focus;
-    let valid = hasOnlyKeys(item, new Set(["day", "sessions"]))
+    let valid = hasOnlyKeys(item, new Set(["day", "sessions"]), "focus", unknown)
       && (item.day === "" || isDateKey(item.day))
       && isRecord(item.sessions);
     if (valid) {
@@ -159,10 +167,10 @@ export function inspectAccountExportWorkspaceV1(value) {
 
   if (Object.hasOwn(value, "wellbeing")) {
     const item = value.wellbeing;
-    let valid = hasOnlyKeys(item, new Set(["moods", "sleepHabits", "breathSessions", "winddowns"]));
+    let valid = hasOnlyKeys(item, new Set(["moods", "sleepHabits", "breathSessions", "winddowns"]), "wellbeing", unknown);
     if (valid && Object.hasOwn(item, "moods")) {
       valid = Array.isArray(item.moods) && item.moods.length <= 60
-        && item.moods.every(mood => hasOnlyKeys(mood, new Set(["at", "s", "note"]))
+        && item.moods.every(mood => hasOnlyKeys(mood, new Set(["at", "s", "note"]), "wellbeing.moods[]", unknown)
           && isTimestamp(mood.at)
           && Number.isInteger(mood.s) && mood.s >= 1 && mood.s <= 5
           && isString(mood.note, 400));
@@ -184,7 +192,7 @@ export function inspectAccountExportWorkspaceV1(value) {
     if (valid) {
       for (const [game, record] of Object.entries(item)) {
         if (!["math", "matrix", "word"].includes(game)
-          || !hasOnlyKeys(record, new Set(["best", "stars"]))
+          || !hasOnlyKeys(record, new Set(["best", "stars"]), "arcade." + game, unknown)
           || !Array.isArray(record.best) || record.best.length !== 10
           || !record.best.every(isCount)
           || !Array.isArray(record.stars) || record.stars.length !== 10
@@ -200,7 +208,7 @@ export function inspectAccountExportWorkspaceV1(value) {
 
   if (Object.hasOwn(value, "mastery")) {
     const item = value.mastery;
-    const valid = hasOnlyKeys(item, new Set(["mb", "mm", "ws", "awardedAt", "amount"]))
+    const valid = hasOnlyKeys(item, new Set(["mb", "mm", "ws", "awardedAt", "amount"]), "mastery", unknown)
       && isBool(item.mb) && isBool(item.mm) && isBool(item.ws)
       && (item.awardedAt === null || isTimestamp(item.awardedAt))
       && isCount(item.amount);
@@ -208,12 +216,16 @@ export function inspectAccountExportWorkspaceV1(value) {
     else invalid("mastery");
   }
 
+  if (Object.hasOwn(value, "bonus")) {
+    if (isCount(value.bonus)) markValidated("bonus");
+    else invalid("bonus");
+  }
+
   if (Object.hasOwn(value, "space")) {
     const item = value.space;
-    const valid = hasOnlyKeys(item, new Set(["autoTr", "groups"]))
+    const valid = hasOnlyKeys(item, new Set(["autoTr", "groups"]), "space", unknown)
       && isBool(item.autoTr)
-      && isRecord(item.groups)
-      && Object.keys(item.groups).length === 0;
+      && (!Object.hasOwn(item, "groups") || (isRecord(item.groups) && Object.keys(item.groups).length === 0));
     if (valid) markValidated("space.autoTr");
     else unverifiedPaths.add("space");
   }
@@ -230,7 +242,7 @@ export function inspectAccountExportWorkspaceV1(value) {
     if (Object.hasOwn(user, "history")) {
       const valid = Array.isArray(user.history)
         && user.history.length <= 60
-        && user.history.every(row => hasOnlyKeys(row, new Set(["id", "name", "url", "at"]))
+        && user.history.every(row => hasOnlyKeys(row, new Set(["id", "name", "url", "at"]), "user.history[]", unknown)
           && isString(row.id, 180, 1)
           && isString(row.name, 240)
           && safeUrl(row.url)
