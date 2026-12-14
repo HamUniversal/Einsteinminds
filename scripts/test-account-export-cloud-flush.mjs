@@ -69,4 +69,56 @@ assert.deepEqual(unavailable.calls.cleared, []);
 assert.equal(unavailable.calls.platform.length, 0);
 assert.equal(unavailable.calls.payloadReads, 0);
 
-console.log("Account-export cloud flush passed: real helper cancels pending debounce, persists the current owner payload, rejects concurrent saves, releases its lock after failure, and never records a failed write as saved.");
+// Exercise the real workspace serializer with the real flush helper for
+// parent-managed learners. Only non-personal preferences may reach cloud storage.
+const payloadStart = app.indexOf("function emWorkspacePayload()");
+const payloadEnd = app.indexOf("\\nfunction ", payloadStart + 20);
+assert.ok(payloadStart >= 0 && payloadEnd > payloadStart,
+  "The production workspace payload serializer must remain present.");
+const parentSource = app.slice(payloadStart, payloadEnd) + "\\n" + source;
+const parentCalls = { platform: [], syncs: 0, cleared: [] };
+const parentState = {
+  user: { userId: "synthetic-parent-managed-owner", accountType: "parent_managed_child", email: "private@example.invalid" },
+  lang: "es", theme: "dark", tsize: "M", sbMin: true, uiDefaultsVersion: 2,
+  onboarded: true, domains: ["math", "reading"], lastDomain: "math",
+  learnerNotes: [{ id: "private-note", body: "must stay device-local" }],
+  chat: [{ role: "user", content: "private learner conversation" }],
+  askThreads: [{ id: "thread-1", messages: [{ role: "user", content: "private thread" }] }],
+  tutor: { history: ["private tutor state"] },
+  accounts: { private: { token: "must-not-sync" } },
+  provider: { key: "must-not-sync" },
+};
+const parentSandbox = {
+  state: parentState,
+  emCloudReady: true,
+  emCloudBusy: false,
+  emCloudTimer: 29,
+  askSyncActiveThread() { parentCalls.syncs += 1; },
+  askTutorCopy() { return { history: ["private tutor copy"] }; },
+  clearTimeout(value) { parentCalls.cleared.push(value); },
+  async emPlatform(action, args) {
+    parentCalls.platform.push({ action, args });
+    return { ok: true };
+  },
+  Date,
+  JSON,
+};
+vm.runInNewContext(parentSource + "\\nglobalThis.__parentFlush = emFlushCloudBeforeSignOut;", parentSandbox, { timeout: 1000 });
+await parentSandbox.__parentFlush();
+const parentCloudState = parentCalls.platform[0].args.state;
+const expectedParentCloudState = {
+  lang: "es", theme: "dark", tsize: "M", sbMin: true, uiDefaultsVersion: 2,
+  tsMig: true, onboarded: true, domains: ["math", "reading"], lastDomain: "math",
+};
+assert.equal(parentCalls.platform.length, 1);
+assert.equal(parentCalls.platform[0].action, "workspace_save");
+assert.equal(JSON.stringify(parentCloudState), JSON.stringify(expectedParentCloudState),
+  "Parent-managed cloud saves must contain only the approved non-personal preference allowlist.");
+assert.equal(parentCalls.syncs, 1);
+assert.deepEqual(parentCalls.cleared, [29]);
+for (const key of ["user", "learnerNotes", "chat", "askThreads", "tutor", "accounts", "provider"]) {
+  assert.equal(Object.hasOwn(parentCloudState, key), false,
+    "Parent-managed personal field must not enter cloud payload: " + key);
+}
+
+console.log("Account-export cloud flush passed: actual helper/serializer, current owner save, debounce cancellation, concurrent/failure handling, timestamp integrity, unavailable-session no-op, and parent-managed preferences-only cloud boundary.");
