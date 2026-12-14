@@ -191,6 +191,7 @@ const malformed = structuredClone(workspace);
 malformed.focus.sessions["2026-02-31"] = 4;
 malformed.domains = ["math", "math", "future-domain"];
 malformed.lastDomain = "unknown-domain";
+malformed.lastDomain = "unknown-domain";
 malformed.wellbeing.futureMoodField = "preserve me";
 malformed.wellbeing.moods[0].note = "x".repeat(401);
 malformed.user.history[0].url = "javascript:alert(1)";
