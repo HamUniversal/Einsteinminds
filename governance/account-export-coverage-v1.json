@@ -1,13 +1,13 @@
 {
   "schemaVersion": "1.0.0",
   "matrixId": "account-export-coverage",
-  "observedAt": "2026-12-13",
+  "observedAt": "2026-12-14",
   "status": "incomplete",
   "evidenceScope": {
     "sourceRepository": "HamUniversal/Einsteinminds",
     "clientSource": {
       "path": "einsteinminds-app.js",
-      "gitBlobSha": "d9a4cfe363de6fde85129165878bf5857f99308b"
+      "gitBlobSha": "344f799494b9b9d4cd241e23407f11f26b68286a"
     },
     "production": {
       "projectRef": "fxxjainrhtdezyzbqynn",
@@ -80,7 +80,14 @@
       "private.learner_relationships",
       "private.tenant_authority_events",
       "private.tenant_authority_operators"
-    ]
+    ],
+    "resourceDirectorySource": {
+      "path": "einsteinminds-resource-network.js",
+      "gitBlobSha": "a968d3f5a91102e92a5a3518f899a1ce5b452743",
+      "loadedBy": "classic/index.html",
+      "directlyLoadedByRootIndex": false,
+      "note": "Repository/Classic-workspace persistence source; runtime use from the current root shell is not established by direct script inclusion."
+    }
   },
   "deployedApiEvidence": {
     "platformApi": {
@@ -167,7 +174,13 @@
     "clientWorkspaceStringLengthLimit": 430000,
     "serverWorkspaceStringLengthLimit": 450000,
     "parentManagedCloudCopyIsRestricted": true,
-    "unsyncedStateRisk": "Normal signed-in save strips account content from the ordinary local store while cloud sync is asynchronous; a failed or oversized save can leave the latest in-memory state absent from the last cloud snapshot. A cloud-only export must not claim completeness."
+    "unsyncedStateRisk": "Normal signed-in save strips account content from the ordinary local store while cloud sync is asynchronous; a failed or oversized save can leave the latest in-memory state absent from the last cloud snapshot. A cloud-only export must not claim completeness.",
+    "unscopedDeviceResourceState": {
+      "savedIdsKey": "einsteinminds.resource-directory.saved.v1",
+      "resourceMetadataCacheKey": "einsteinminds.saved-resource-cache.v1",
+      "ownership": "browser-wide localStorage without verified account scoping",
+      "treatment": "Excluded from account archives; use only authenticated account-scoped saved references."
+    }
   },
   "existingFeatureExports": [
     {
@@ -340,6 +353,20 @@
       "currentExportIds": [],
       "existingCoverage": "Ordinary local save keeps device preferences and guestSaved state but deliberately strips most signed-in user content.",
       "requiredTreatment": "Include relevant language/theme/text-size/accessibility preferences and identify guest-saved items separately from signed-in account data."
+    },
+    {
+      "id": "device_unscoped_resource_state",
+      "category": "device_local_saved_resources",
+      "sourceObjects": [
+        "browser localStorage:einsteinminds.resource-directory.saved.v1",
+        "browser localStorage:einsteinminds.saved-resource-cache.v1"
+      ],
+      "environment": "device",
+      "ownerScope": "unscoped_browser_device_without_account_identity",
+      "coverageStatus": "unattributable",
+      "currentExportIds": [],
+      "existingCoverage": "The Classic workspace loads einsteinminds-resource-network.js, which reads/writes a browser-wide saved-ID list. The root app separately caches up to 400 resource-card metadata entries in another browser-wide key. Neither source is namespaced to a verified Auth user; the Classic module is not directly loaded by the current root index shell.",
+      "requiredTreatment": "Exclude both raw device-wide keys from the personal archive. Include only resource IDs proven to belong to the authenticated user's account workspace. Add per-user persistence and cross-account migration/isolation tests before proposing any inclusion."
     },
     {
       "id": "ask_usage",
@@ -615,6 +642,12 @@
       "severity": "critical",
       "description": "Tenant relationships, submission audits and shared events can include other people or shared institutional data.",
       "requiredControl": "Owner/tenant-scoped queries and redaction tests for other-party fields."
+    },
+    {
+      "id": "unscoped_device_saved_resources",
+      "severity": "high",
+      "description": "The resource-directory saved-ID list and the main-app resource metadata cache are browser-wide localStorage sources without a verified account owner. A shared device can contain data from more than one user or guest session.",
+      "requiredControl": "Do not merge these keys into a user archive. Add a per-account source and cross-account migration/isolation contract before classifying any entries as owned."
     }
   ],
   "archiveContract": {
@@ -681,7 +714,8 @@
     "oversized_or_unsynced_state_cannot_receive_complete_receipt",
     "external_processor_logs_and_backup_exclusions_are_disclosed",
     "staging_only_sources_are_not_claimed_as_production_data",
-    "synthetic_cross_owner_integration_tests_pass"
+    "synthetic_cross_owner_integration_tests_pass",
+    "unscoped_device_saved_resource_state_is_excluded_or_proven_account_owned"
   ],
   "explicitNonActions": [
     "no_account_export_endpoint",
@@ -691,6 +725,7 @@
     "no_auth_or_billing_changes",
     "no_deployment",
     "no_feature_activation",
-    "no_account_deletion"
+    "no_account_deletion",
+    "no_unscoped_device_saved_resource_import"
   ]
 }

@@ -25,6 +25,7 @@ const SOURCE_IDS = Object.freeze([
   "cloud_workspace",
   "parent_managed_device_state",
   "ordinary_device_preferences",
+  "device_unscoped_resource_state",
   "ask_usage",
   "entitlements",
   "paypal_subscription_metadata",
@@ -59,6 +60,7 @@ const STATIC_SOURCE_SCOPES = Object.freeze({
   runtime_logs: "disclosed_exclusion",
   external_ai_processors: "disclosed_exclusion",
   storage_and_backups: "disclosed_exclusion",
+  device_unscoped_resource_state: "disclosed_exclusion",
 });
 
 const FORBIDDEN_KEYS = new Set([
@@ -287,6 +289,10 @@ function classifyStaticSource(sourceId) {
 
 function staticSourceStatus(sourceId) {
   const scope = classifyStaticSource(sourceId);
+  if (sourceId === "device_unscoped_resource_state") {
+    return sourceStatus(sourceId, scope, "unverified", 0,
+      "Resource-directory saved IDs and saved-resource metadata use browser-wide localStorage keys without verified authenticated-account ownership. They are excluded because a shared device may contain multiple users or guest activity; do not attribute these entries to this account until a per-user source and isolation contract are verified.");
+  }
   if (scope === "credential_exclusion") {
     return sourceStatus(sourceId, scope, "retained", 0,
       "Managed authentication and security credentials are deliberately excluded.");
