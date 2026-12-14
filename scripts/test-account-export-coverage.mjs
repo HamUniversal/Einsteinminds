@@ -41,8 +41,18 @@ for (const relation of [
 assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.allAddedRelationsHaveRls, true);
 assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.newRelationsCreatedEmpty, true);
 assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.productionRowsCopied, false);
-assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.previewEdgeFunctionDeployed, false);
-assert.equal(matrix.evidenceScope.staging.accountExportSchemaParity.previewFeatureFlagEnabled, false);
+const previewParity = matrix.evidenceScope.staging.accountExportSchemaParity;
+assert.equal(previewParity.previewEdgeFunctionDeployed, true);
+assert.equal(previewParity.previewEdgeFunctionVersion, 2);
+assert.equal(previewParity.previewEdgeFunctionVerifyJwt, true);
+assert.equal(previewParity.previewFeatureFlagEnabled, false);
+assert.ok(schema.properties.evidenceScope.required.includes("staging"));
+assert.ok(schema.properties.evidenceScope.required.includes("stagingApplicationTables"));
+const previewParitySchema = schema.properties.evidenceScope.properties.staging.properties.accountExportSchemaParity;
+assert.equal(previewParitySchema.properties.previewEdgeFunctionDeployed.const, true);
+assert.equal(previewParitySchema.properties.previewEdgeFunctionVersion.const, 2);
+assert.equal(previewParitySchema.properties.previewEdgeFunctionVerifyJwt.const, true);
+assert.equal(previewParitySchema.properties.previewFeatureFlagEnabled.const, false);
 
 assert.equal(matrix.existingFeatureExports.length, 7);
 const exportIds = new Set(matrix.existingFeatureExports.map(x => x.id));
