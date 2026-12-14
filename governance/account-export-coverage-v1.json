@@ -736,6 +736,23 @@
             "dpaEffectiveDate": "2026-04-03",
             "dpaAcceptanceVerified": false
           }
+        },
+        "candidateSourceControls": {
+          "observedAt": "2026-12-15",
+          "status": "implemented_in_unreleased_architecture_candidate",
+          "primaryAllowedHost": "api.groq.com",
+          "requiredProtocol": "https:",
+          "requiredBasePath": "/openai/v1",
+          "rejectsCredentials": true,
+          "rejectsNonDefaultPorts": true,
+          "rejectsQueryAndFragment": true,
+          "providerRedirectPolicy": "error",
+          "localMockException": "http://kong:8000/functions/v1/mock-openai",
+          "localMockRequiresExplicitFlag": "ALLOW_LOCAL_LLM_BASE_URL=true",
+          "localMockExactUrlOnly": true,
+          "productionDeploymentVerified": false,
+          "productionDeploymentVersionRemains": "agent v86 and agent-tutor-preview v74",
+          "activationGate": "Verify the current production LLM_BASE_URL host without exposing secrets. Deploy only after confirming it is api.groq.com or after separately approving and testing a provider-specific adapter."
         }
       }
     },
@@ -783,8 +800,8 @@
     {
       "id": "external_ai_endpoint_allowlist",
       "severity": "high",
-      "description": "The deployed primary inference source accepts a configurable LLM_BASE_URL and only checks HTTPS in the normal request path; it does not enforce a provider hostname allowlist. The actual production value was not inspected.",
-      "requiredControl": "Verify the live base URL and add a source-enforced allowlist for approved provider hosts before treating the processor route as a controlled, fully inventoried destination."
+      "description": "The deployed production Agent v86 and Tutor-preview v74 still lack a primary provider hostname allowlist. The unreleased architecture candidate now restricts the primary endpoint to HTTPS api.groq.com/openai/v1, rejects credentials/non-default ports/query/fragment and rejects provider redirects. This candidate is not deployed; the live account endpoint remains unverified.",
+      "requiredControl": "Before deployment, verify the current production LLM_BASE_URL host without exposing credentials. Confirm it is api.groq.com; run staging provider-health and Tutor smoke tests under the new guard. If production uses another host, stop and create a separately reviewed provider-specific allowlist/adapter instead of weakening the guard. Then deploy and verify new Agent/Tutor-preview versions and the exact bundle hashes."
     }
   ],
   "archiveContract": {
