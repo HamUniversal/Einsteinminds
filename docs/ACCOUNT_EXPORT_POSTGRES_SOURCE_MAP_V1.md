@@ -1,6 +1,6 @@
 # Account Export Postgres Source Map v1
 
-**Status:** Source map and snapshot SQL are source-tracked; schema-parity and snapshot migrations are applied to isolated R42 staging only. The preview Edge Function remains undeployed.  
+**Status:** Source map and snapshot SQL are source-tracked; schema-parity and snapshot migrations are applied to isolated R42 staging only. The Auth-verified `account-export-preview` Edge Function is deployed there as v1 with JWT verification; it remains behind the explicit default-off runtime flag and the staging-project allowlist. Production is unchanged.  
 **Observed schema:** 14 December 2026, production project schema metadata only.  
 **Parent:** account-export orchestration contract v1.  
 **Schema snapshot:** governance/account-export-postgres-schema-snapshot-v1.json.
@@ -95,4 +95,4 @@ A source-only schema migration has now been prepared at `supabase/r42/account_ex
 
 `scripts/test-account-export-source-fixture-parity.sql` now checks the resource/category column shapes and generated vector, catalogue admin/public-read policies, role grants, all seven tables' RLS, the five mapped source tables' constraints and indexes, reviewer/actor FK delete actions, and the parent-submission model. `scripts/test-account-export-snapshot-v1.sql` now seeds valid synthetic resource and category parents so the real contribution-item foreign keys are exercised.
 
-**Current decision:** keep the preview Edge Function undeployed and the feature flag unset pending full source-completeness, privacy/lifecycle, retention/provider/log/backup, and device-state approvals. The staging schema is provisioned and catalog-verified; no production schema, secret, feature flag, user-facing control, or account row was changed.
+**Current decision:** keep the staging preview default-off and do not promote it to production pending full source-completeness, privacy/lifecycle, retention/provider/log/backup, and device-state approvals. The staging schema is provisioned and catalog-verified, and the version-1 Edge Function is deployed with JWT verification; its runtime flag was not enabled or changed by deployment. No production schema, secret, feature flag, user-facing control, or account row was changed.

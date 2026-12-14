@@ -1,6 +1,6 @@
 # Account Export Auth-Verified Preview Adapter v1
 
-**Status:** Preview handler and synthetic tests are source-tracked in a draft PR; staging schema/RPC prerequisites are applied and catalog-verified. The Edge Function is not deployed.  
+**Status:** Preview handler and synthetic tests are merged into the architecture branch; staging schema/RPC prerequisites are applied and catalog-verified. The Edge Function is deployed to isolated R42 staging as v1 with Supabase JWT verification, but remains default-off and has no learner-facing UI.  
 **Date:** 14 December 2026.  
 **Base:** Account-export Postgres source map v1 and orchestration contract v1.
 
@@ -41,13 +41,13 @@ The handler is intentionally named and returned as a preview. It is default-off 
 
 scripts/test-account-export-preview-adapter.mjs uses synthetic reserved .invalid identities and a fake snapshot RPC. It verifies default-off behavior, production-project blocking, invalid body/token handling, exactly one snapshot call per export, owner identity binding, foreign-user exclusion, parent-submission filtering, reviewer/admin redaction, rejection of forged device owner fields, bounded device snapshot input, device identity/secret redaction and always-incomplete receipts with and without the optional handoff. The isolated PostgreSQL workflow validates the actual snapshot SQL, STABLE volatility, owner isolation, private-schema access, row caps and overflow behavior. The generated local source-parity migration and its catalog test validate the seven missing source/dependency schemas, generated resource search vector, indexes, foreign-key actions, RLS policies and grants.
 
-The Edge Function entrypoint, server snapshot SQL and browser handoff helper are validated in CI against a disposable local Supabase stack and synthetic browser state. The snapshot guarantee follows PostgreSQL's documented STABLE-function MVCC behavior. The three staging-only schema/RPC migrations were subsequently applied and catalog-verified. A fourth staging-only migration, `20261213200044 r42_account_export_snapshot_v1_exclude_internal_entitlement_note`, replaces the snapshot function's entitlement projection to omit the internal free-form note. A rollback-only synthetic owner test confirms the user's entitlement plan/status remain present while the note field/value are absent. The Edge Function remains undeployed and no production migration was run.
+The Edge Function entrypoint, server snapshot SQL and browser handoff helper are validated in CI against a disposable local Supabase stack and synthetic browser state. The snapshot guarantee follows PostgreSQL's documented STABLE-function MVCC behavior. Four staging-only schema/RPC migrations were applied and catalog-verified. A rollback-only synthetic owner test confirms the user's entitlement plan/status remain present while the internal free-form note field/value are absent. The Auth-verified Edge Function was subsequently deployed to isolated R42 staging as v1 with JWT verification enabled. No production migration was run.
 
 A separate rollback-only integration test was then run against the hosted isolated R42 staging project. It inserted two synthetic Auth owners and synthetic rows in every mapped server collection, invoked the actual `account_export_snapshot_v1` RPC as `service_role`, and verified owner-only results for all direct-owner collections, cross-owner workspace exclusion, contribution submission/item/audit scoping through the first owner's submission IDs, a consistent-snapshot receipt, and omission of audit actor and free-form note fields. All assertions passed. A second transaction verified the separate `account_export_ask_usage_page_v1` RPC's owner filter and offset paging. Both transactions were rolled back; follow-up reads confirmed the synthetic Auth, Ask-usage, catalogue, contribution and billing fixtures were absent. No real learner/customer rows were read or changed.
 
 ## Release boundary
 
-This remains a draft and must stay unmerged/un-deployed until the remaining account-export scope and product/privacy approvals are completed. It has no public UI, no staging feature flag or secrets were changed, and no schema was exposed through the Data API. The four schema/RPC migrations are installed only on isolated R42 staging; production is unchanged and no real learner/customer rows were queried. The preview returns an incomplete archive whenever sources cannot be verified; it never describes an incomplete archive as complete.
+The source change is merged into the architecture branch, but this preview must remain disabled and must not be promoted to production until the remaining account-export scope and product/privacy approvals are completed. It has no public UI; no staging feature flag or secrets were changed during deployment; and no schema was exposed through the Data API. The four schema/RPC migrations are installed only on isolated R42 staging; production is unchanged and no real learner/customer rows were queried. The preview always returns an incomplete archive; it never describes an incomplete archive as complete.
 
 ## Blocking workspace nested-field schema gate — 14 December 2026
 
@@ -65,7 +65,7 @@ This is a deliberate fail-closed status gate, not a completed schema solution. B
 4. Add adversarial fixtures for future/unknown keys, credential-shaped keys, third-party identity fields, malformed nested records, and round-trip preservation of known learner data.
 5. Validate cloud workspace, standard current-device state, parent-managed device state, and preference substructures independently.
 
-Until that work is complete, the account-export preview remains incomplete, default-off, and undeployed. No schema/feature-flag/secret or production change is authorized by this draft.
+Until that work is complete, the account-export preview remains incomplete and default-off. It is deployed only to isolated R42 staging; no schema/feature-flag/secret or production change is authorized by this architecture work.
 
 ## Parent-managed device refresh must succeed before handoff — 14 December 2026
 
