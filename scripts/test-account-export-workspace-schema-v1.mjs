@@ -59,6 +59,13 @@ const workspace = {
   tsize: "M",
   tsMig: true,
   onboarded: true,
+  route: "portfolio",
+  routeParam: "math",
+  discoverGroup: 7,
+  pfTab: "goals",
+  settingsTab: "appearance",
+  chatAuto: true,
+  cloudSavedAt: 1797250000000,
   lastDomain: "math",
   domains: ["math", "eng", "arts"],
   sound: false,
@@ -180,6 +187,7 @@ for (const path of [
   "user.goals", "user.learning", "user.assessItems", "user.cvs", "user.cv",
   "askThreads", "askThreads.messages", "askThreads.tutor", "activeAskThreadId", "tutor",
   "user.notes.structure", "user.journal", "user.profile",
+  "route", "routeParam", "discoverGroup", "pfTab", "settingsTab", "chatAuto", "cloudSavedAt",
 ]) {
   assert.ok(report.validatedPaths.includes(path), "Expected validated path: " + path);
 }
@@ -197,10 +205,20 @@ const malformedTopLevel = structuredClone(workspace);
 malformedTopLevel.domains = ["math", "math"];
 malformedTopLevel.billing = "annual";
 malformedTopLevel.provider = { name: "none", futureMode: true };
+malformedTopLevel.route = "unknown-page";
+malformedTopLevel.routeParam = "unknown-domain";
+malformedTopLevel.discoverGroup = 8;
+malformedTopLevel.pfTab = "future-tab";
+malformedTopLevel.settingsTab = "future-setting";
+malformedTopLevel.chatAuto = "yes";
+malformedTopLevel.cloudSavedAt = "not-a-timestamp";
 const malformedTopLevelReport = inspectAccountExportWorkspaceV1(malformedTopLevel);
 assert.ok(malformedTopLevelReport.invalidPaths.includes("domains"));
 assert.ok(malformedTopLevelReport.invalidPaths.includes("billing"));
 assert.ok(malformedTopLevelReport.invalidPaths.includes("provider"));
+for (const path of ["route", "routeParam", "discoverGroup", "pfTab", "settingsTab", "chatAuto", "cloudSavedAt"]) {
+  assert.ok(malformedTopLevelReport.invalidPaths.includes(path), "Expected invalid selector/session field: " + path);
+}
 assert.ok(malformedTopLevelReport.unknownPaths.includes("provider.futureMode"));
 assert.ok(malformedTopLevelReport.validatedPaths.includes("referral"),
   "Referral absence is an explicit no-data state.");
@@ -331,6 +349,9 @@ const leanUserBefore = JSON.stringify(leanUser);
 const leanUserReport = inspectAccountExportWorkspaceV1(leanUser);
 assert.ok(leanUserReport.validatedPaths.includes("space"),
   "An absent optional non-personal space preference is a validated no-data state.");
+for (const path of ["route", "routeParam", "discoverGroup", "pfTab", "settingsTab", "chatAuto", "cloudSavedAt"]) {
+  assert.ok(leanUserReport.validatedPaths.includes(path), "Absent optional UI/session field is a no-data state: " + path);
+}
 assert.ok(leanUserReport.validatedPaths.includes("user.profile"));
 assert.ok(leanUserReport.validatedPaths.includes("user.notes"));
 assert.ok(leanUserReport.validatedPaths.includes("user.notes.content"));
