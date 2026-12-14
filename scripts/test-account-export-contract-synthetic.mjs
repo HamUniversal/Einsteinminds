@@ -111,7 +111,8 @@ const unscopedResourceStatus = archive.manifest.perSourceStatus.find(item => ite
 assert.equal(unscopedResourceStatus.scope, "disclosed_exclusion");
 assert.equal(unscopedResourceStatus.status, "unverified");
 assert.equal(unscopedResourceStatus.itemCount, 0);
-assert.ok(unscopedResourceStatus.disclosure.includes("browser-wide localStorage keys"));
+assert.ok(unscopedResourceStatus.disclosure.includes("einsteinminds.resource-directory.saved.v1"));
+assert.ok(unscopedResourceStatus.disclosure.includes("no authenticated-owner persisted metadata cache was verified"));
 assert.ok(archive.manifest.excludedCategories.includes("device_unscoped_resource_state"));
 assert.equal(JSON.stringify(archive.payload).includes("einsteinminds.resource-directory.saved.v1"), false);
 assert.equal(JSON.stringify(archive.payload).includes("einsteinminds.saved-resource-cache.v1"), false);
