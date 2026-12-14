@@ -34,6 +34,7 @@ const required = [
   "governance/account-closure-lifecycle-decisions-v1.json",
   "schemas/account-closure-lifecycle-decisions-v1.schema.json",
   "docs/ACCOUNT_EXPORT_COVERAGE_MATRIX_V1.md",
+  "docs/ACCOUNT_EXPORT_EXTERNAL_PROCESSOR_AUDIT_2026-12-14.md",
   "governance/account-export-coverage-v1.json",
   "schemas/account-export-coverage-v1.schema.json",
   "scripts/test-account-export-coverage.mjs",
