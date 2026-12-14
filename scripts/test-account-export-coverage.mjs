@@ -144,7 +144,11 @@ assert.match(unscopedDeviceResources.requiredTreatment, /Exclude both browser-wi
 
 const sourceSchema = schema.$defs.source;
 assert.ok(sourceSchema.additionalProperties === false);
-assert.ok(sourceSchema.required.includes("processorEvidence"));
+assert.ok(!sourceSchema.required.includes("processorEvidence"),
+  "Processor-only evidence must not be required on unrelated source categories.");
+assert.ok(sourceSchema.allOf.some(rule => rule.if?.properties?.id?.const === "external_ai_processors"
+  && rule.then?.required?.includes("processorEvidence")),
+  "The external processor row must require its structured evidence.");
 assert.ok(sourceSchema.properties.processorEvidence.required.includes("deployedFunctions"));
 assert.equal(schema.properties.deployedApiEvidence.properties.agent.properties.version.const, 86);
 assert.equal(schema.properties.deployedApiEvidence.properties.agentTutorPreview.properties.version.const, 74);
