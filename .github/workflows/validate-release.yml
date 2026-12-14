@@ -93,6 +93,14 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/ai-provider-url.mjs
       - name: Test primary AI provider URL allowlist
         run: deno test --no-check supabase/functions/_shared/ai-provider-url.test.ts
+      - name: Type-check provider-host diagnostic response helper
+        run: deno check --no-config supabase/functions/_shared/provider-host-diagnostic.mjs
+      - name: Test provider-host diagnostic response and bearer parsing
+        run: deno test --no-check supabase/functions/_shared/provider-host-diagnostic.test.ts
+      - name: Type-check admin-only provider-host diagnostic Edge Function
+        run: deno check --no-config supabase/functions/provider-host-diagnostic/index.ts
+      - name: Test provider-host diagnostic authorization and data boundaries
+        run: node scripts/test-provider-host-diagnostic.mjs
       - name: Test all AI provider request wiring and redirect controls
         run: node scripts/test-ai-provider-wiring.mjs
       - name: Type-check Ask Einstein provider resilience helper
