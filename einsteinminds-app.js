@@ -2374,7 +2374,7 @@ function emScheduleCloudSave() {
     // A timer created under one account must never write that account's
     // in-memory state through a different account's current Auth session.
     if (!state.user || state.user.userId !== scheduledAuthId || emLastAuthId !== scheduledAuthId) {
-      emCloudSaveQueued = false;
+      // Do not clear the shared queue: it may already belong to the newly active account.
       return;
     }
     if (emCloudBusy) {
