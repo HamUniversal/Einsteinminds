@@ -12,6 +12,22 @@
 
 The matrix is based on source code, deployed Edge Function source, and production/staging database catalog metadata. No customer workspace, note, transcript, profile, Auth row, log message or other learner content was retrieved for this work.
 
+## 1.1 Implementation progress — 14 December 2026
+
+Draft PR #122 now contains an Auth-verified account-export preview handler, physical Postgres source map, one-statement snapshot RPC, allowlisted projection, third-party identity redaction, bounded collections, and a callable current-device handoff. It remains source-only, default-off, unmerged and undeployed. There is no visible export control or downloadable archive.
+
+The isolated R42 staging project received three schema/RPC migrations on 14 December 2026:
+
+- `20261213191622 r42_account_export_staging_source_parity`
+- `20261213191623 r42_account_export_private_ask_usage_rpc`
+- `20261213191625 r42_account_export_snapshot_v1`
+
+The seven previously absent relations were created empty from production-derived definitions. The staging catalog now contains 26 application tables, all 26 with RLS enabled. The private schema remains unexposed; both export RPCs use `SECURITY INVOKER`, an empty search path and `service_role`-only EXECUTE grants. Production schema and data were not changed.
+
+A rollback-only hosted staging test used two synthetic owners and validated all ten mapped collections, owner isolation, contribution-child scoping, third-party audit redaction and the stable snapshot receipt. The transaction was rolled back and follow-up checks confirmed the synthetic Auth, catalogue, contribution and billing rows were absent. No learner/customer rows were retrieved or modified.
+
+These changes advance the staging implementation but do not change the matrix verdict: source coverage remains incomplete because the preview is not deployed or user-accessible, the archive is always marked incomplete, parent-managed device state is not independently attested, and external processors, operational logs and backups remain unverified.
+
 ## 2. Existing feature-scoped downloads
 
 | Export surface | Current format | What it actually covers | What it does not cover |
@@ -47,13 +63,11 @@ The ordinary browser store `einsteinminds.pure.v1` is deliberately rewritten wit
 
 Parent-managed local state is different: `einsteinminds.parent-local.<userId>` stores a device-local copy of the learner state. A server-side export cannot include this content unless the current signed-in device explicitly contributes it. A receipt must say when that device copy was not available.
 
-A separate resource-directory path also needs a strict exclusion. `classic/index.html` loads `einsteinminds-resource-network.js`, which stores saved resource IDs under the browser-wide key `einsteinminds.resource-directory.saved.v1`. The root app separately caches up to 400 resource-card metadata entries under `einsteinminds.saved-resource-cache.v1`. Neither key is bound to an authenticated account. The Classic resource module is not directly loaded by the current root `index.html`; it remains a repository/Classic-workspace source, not proven active in the root runtime. Both keys are excluded rather than attributed to whichever account happens to be signed in.
-
 ### Important sync-integrity blocker
 
 The SPA rejects a cloud workspace payload when its serialized JSON string exceeds **430,000 JavaScript string-length units**. The deployed `platform-api` independently rejects workspace state over **450,000 JavaScript string-length units**. The note editor's size warning is much higher (3.4 MiB). The standard signed-in `save()` path deliberately strips user content from the ordinary browser store; parent-managed accounts use a separate device copy.
 
-This creates an export-integrity risk: a last cloud snapshot is not proof that it contains the latest in-memory state, particularly after a failed or oversized sync. The app's error message says changes remain on the device, but the normal local save path does not retain a complete signed-in workspace copy. Export must detect cloud/device divergence and must not issue a complete receipt from the cloud row alone. The preview helper's current `revision` value is `state.cloudSavedAt || Date.now()`; it is not a content hash, monotonic revision or proof of capture time, and the debounced cloud write is not explicitly flushed by the preview helper.
+This creates an export-integrity risk: a last cloud snapshot is not proof that it contains the latest in-memory state, particularly after a failed or oversized sync. The app's error message says changes remain on the device, but the normal local save path does not retain a complete signed-in workspace copy. Export must detect cloud/device divergence and must not issue a complete receipt from the cloud row alone.
 
 ## 4. Source coverage matrix
 
@@ -62,7 +76,6 @@ This creates an export-integrity risk: a last cloud snapshot is not proof that i
 | Auth identity and profile | Supabase Auth `auth.users` and managed identity records; `public.profiles` | Partial. The client sees the signed-in email and limited metadata; `platform-api` summary returns display name/email verification. No account archive exists. | Include the account's own identity/profile attributes and linked identity-provider names where permitted. Never export password hashes, access/refresh tokens, session secrets, MFA seeds, recovery codes, OAuth tokens or private WebAuthn material. |
 | Main workspace | `public.user_workspaces.state` | Workspace can be read by the authenticated client, but there is no packaged account export or versioned export manifest. | Export a versioned, explicit allowlist of the signed-in user's workspace fields. Preserve nested IDs/timestamps; redact secrets and third-party data. |
 | Parent-managed workspace | Browser localStorage `einsteinminds.parent-local.<userId>` | Device-only. The server receives only a preference/domain whitelist for this account type. | Require an on-device export step. Mark the archive incomplete when that device is unavailable; never imply the server copy is complete. |
-| Unscoped device resource state | `einsteinminds.resource-directory.saved.v1` and `einsteinminds.saved-resource-cache.v1` | Browser-wide IDs/metadata with no verified Auth owner. The first key is used by the Classic resource module; the second is a main-app metadata cache. | Exclude both keys. Never merge shared-device state into an account export; include only account-scoped saved references from the authenticated workspace. |
 | Daily Ask usage | `private.ask_usage_daily` | Partial. Summary reads the current local date's quota count; no export/history action was found. | Include all dates for the authenticated user, subject to the approved purpose and retention policy. |
 | Entitlements | `public.user_entitlements` | Partial. Server computes current plan/billing entitlement; no export of the entitlement history/source/note rows was found. | Include the user's own plan, billing cycle, effective dates, status and source fields; do not expose other users' creator identifiers. |
 | Subscription metadata | `public.paypal_subscriptions`; deployed `paypal-subscriptions` v30 and `paypal-webhook` v27 | Partial. The signed-in status action returns a limited current-subscription summary. No full provider transaction/export is available through Einstein Minds. | Include local subscription reference, plan, state, payer email, billing timestamps and cancellation state. Treat provider-held payment instruments, invoices and wider transaction history as external-provider data. |
@@ -73,7 +86,6 @@ This creates an export-integrity risk: a last cloud snapshot is not proof that i
 | Learning evidence, assessment, consent and eligibility | Staging-only `public.learning_evidence_events`, `learning_assessment_sessions`, `learning_record_consent_events`, `learning_record_eligibility_events` | Not in production catalog at observation; R42 client flag is explicitly false. No current production export. | When deployed and enabled, include the learner's own evidence, assessment-session metadata, consent history and eligibility history. Preserve event sequence/provenance; do not include another user's reviewer content. |
 | Age-assurance records | Staging-only `public.kid_age_assurance_sessions`, `kid_age_assurance_events`, `kid_age_assurance_revocations` | Not in production catalog at observation. No export path found in the root SPA or current platform API. | Treat as a separately governed sensitive category. Include only the user's own records and only the minimum verification metadata approved for portability; resolve revocations through a verified session link. |
 | Shared resource catalogue | `public.resources`, `resource_categories`, `resource_category_links`, `resource_sources`, `resource_verification_evidence` | Shared catalogue, not account-owned personal data. | Do not export the whole catalogue as user data. The Saved CSV already contains a user's saved resource references; include only the user's own contribution/submission links separately. |
-| Unscoped local saved-resource state | Browser localStorage keys `einsteinminds.resource-directory.saved.v1` and `einsteinminds.saved-resource-cache.v1` | Not attributable to one account on a shared browser. The Classic resource-directory module uses the first key; the root app caches display metadata in the second. | Exclude both global device keys. Only account-scoped references from authenticated workspace state may be exported. |
 | Resource outbound events | `public.resource_outbound_events` | The table has no user/Auth foreign key; events cannot reliably be attributed to a particular account. The browser workspace separately holds a limited user visit history. | Do not claim these global events as part of an individual's export. Include the account's own workspace history instead. |
 | PayPal webhook ledger | `public.paypal_webhook_events` | Shared operational ledger with no user/Auth foreign key. | Do not export the global event ledger. Include only the account's linked subscription state and approved provider-sourced records. |
 | Runtime logs and telemetry | Supabase unified log streams and any external sinks | No account export route or verified per-user log mapping. Field names can contain identifiers, request metadata, URLs and search parameters; actual log values were not inspected here. | Keep out of the default archive. Maintain a separate approved access/disclosure process and never expose other users' or system-wide logs. |
@@ -82,7 +94,7 @@ This creates an export-integrity risk: a last cloud snapshot is not proof that i
 
 ## 5. Production/staging inventory snapshot
 
-The read-only catalog inventory observed 17 production application tables and 19 staging application tables across the `public` and `private` schemas. All observed application tables had RLS enabled. Production did not contain the R42 learning-record, tenant-governance or age-assurance tables. Those staging-only tables must not be described as current production account data.
+The initial read-only catalog snapshot from 13 December 2026 recorded 17 production application tables and 19 staging application tables across the `public` and `private` schemas. A staging-only refresh on 14 December 2026 added seven empty production-derived relations, bringing the current staging catalog to 26 application tables; production remains at 17. All 17 production tables and all 26 current staging tables have RLS enabled. Production did not contain the R42 learning-record, tenant-governance or age-assurance tables. Those staging-only tables must not be described as current production account data.
 
 The production `platform-api` function was observed active at version 24 with source SHA-256 `b38a00dafbd36312fcacc869c37870f18f4c29c867399c9b84d1aad7a47c0a73`. It is not tracked in the repository. The reviewed action set includes `summary`, `workspace_save`, `profile_save`, `contribution_mine` and `provider_mine`, but no account-wide export operation. The deployed PayPal subscription function was v30 and webhook v27; these are also provider-integration paths, not an account archive.
 
@@ -117,4 +129,4 @@ Where a user's record refers to another learner, guardian, reviewer or tenant me
 - Staging-only R42, tenant and age-assurance sources are conditionally included only after verified production migration and policy approval.
 - External processor, log and backup exclusions are represented in the manifest, not hidden in fine print.
 
-**Current decision:** account-wide export coverage remains **incomplete**. This PR is an evidence-backed design/test contract only. It does not build an export endpoint, download user data, alter production or staging, or authorize account deletion.
+**Current decision:** account-wide export coverage remains **incomplete**. This PR is an evidence-backed design/test contract only. It does not deploy or expose an export endpoint, download user data, modify production data/schema, or authorize account deletion. The isolated R42 staging schema prerequisites were provisioned separately as described above.
