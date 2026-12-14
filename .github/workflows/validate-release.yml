@@ -93,6 +93,8 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/ai-provider-url.mjs
       - name: Test primary AI provider URL allowlist
         run: deno test --no-check supabase/functions/_shared/ai-provider-url.test.ts
+      - name: Test all AI provider request wiring and redirect controls
+        run: node scripts/test-ai-provider-wiring.mjs
       - name: Type-check Ask Einstein provider resilience helper
         run: deno check --no-config supabase/functions/_shared/provider-resilience.mjs
       - name: Test Ask Einstein provider resilience
