@@ -89,3 +89,18 @@ CI includes direct allowlist tests for lookalike domains, ports, credentials, qu
 The candidate now extends the existing Agent `action: "health"` response with a sanitized `provider_host` field. It is evaluated only after the shared server-trusted administrator gate. It returns the parsed hostname only—even when the endpoint is rejected—and never returns URL credentials, custom port, path, query or fragment. A rejected URL is not contacted. The Ask provider-status UI displays that hostname next to the health result.
 
 This provides an operator-visible, read-only way to verify the configured destination after the candidate is deployed, without reading or displaying Edge Function secrets. Ordinary users continue to receive the existing administrator-required response and do not receive the hostname. It does not itself inspect current production configuration; the production functions remain on their previously verified v86/v74 bundles until a separately approved rollout.
+
+## Supabase function inventory re-check — 15 December 2026
+
+A fresh read-only inventory confirmed the deployed function versions and JWT settings:
+
+| Project | Function | Version | Status | JWT verification | Deployed source hash |
+|---|---|---:|---|---|---|
+| Production | `agent` | 86 | ACTIVE | true | `5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c` |
+| Production | `agent-tutor-preview` | 74 | ACTIVE | true | `5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c` |
+| R42 staging | `agent` | 33 | ACTIVE | true | `62f1b7f8085348e6bbd9063388dd522bc19ad7c7fbcb76a317740f4520c8093c` |
+| R42 staging | `agent-tutor-preview` | 28 | ACTIVE | true | `62f1b7f8085348e6bbd9063388dd522bc19ad7c7fbcb76a317740f4520c8093c` |
+
+The deployed R42 Agent sources were retrieved read-only and confirmed to predate the shared provider URL guard. They validate only that the configured primary URL uses HTTPS (apart from the exact local CI mock exception) and do not enforce the new exact-host/path allowlist. The two R42 functions share the same deployed source hash. The production inventory likewise remains on the previously audited v86/v74 source hash. JWT verification is enabled on all four functions.
+
+No function was deployed or changed during this inventory check. No `LLM_BASE_URL` value, API key, or other Edge Function secret was read. The exact provider destination therefore remains unverified in both projects. The guarded candidate is present only in the architecture branch. Its administrator-only health response reports a hostname without URL credentials, custom port, path, query, or fragment; an unsupported host is rejected before model discovery or inference. A staging canary should use that diagnostic under an authenticated administrator session and have a rollback path ready, because a non-Groq configured host will intentionally leave the new candidate fail-closed. Do not promote to production until the hostname and provider compatibility are verified.
