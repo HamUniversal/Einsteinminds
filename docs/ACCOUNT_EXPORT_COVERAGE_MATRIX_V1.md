@@ -94,7 +94,7 @@ This creates an export-integrity risk: a last cloud snapshot is not proof that i
 
 ## 5. Production/staging inventory snapshot
 
-The read-only catalog inventory observed 17 production application tables and 19 staging application tables across the `public` and `private` schemas. All observed application tables had RLS enabled. Production did not contain the R42 learning-record, tenant-governance or age-assurance tables. Those staging-only tables must not be described as current production account data.
+The initial read-only catalog snapshot from 13 December 2026 recorded 17 production application tables and 19 staging application tables across the `public` and `private` schemas. A staging-only refresh on 14 December 2026 added seven empty production-derived relations, bringing the current staging catalog to 26 application tables; production remains at 17. All 17 production tables and all 26 current staging tables have RLS enabled. Production did not contain the R42 learning-record, tenant-governance or age-assurance tables. Those staging-only tables must not be described as current production account data.
 
 The production `platform-api` function was observed active at version 24 with source SHA-256 `b38a00dafbd36312fcacc869c37870f18f4c29c867399c9b84d1aad7a47c0a73`. It is not tracked in the repository. The reviewed action set includes `summary`, `workspace_save`, `profile_save`, `contribution_mine` and `provider_mine`, but no account-wide export operation. The deployed PayPal subscription function was v30 and webhook v27; these are also provider-integration paths, not an account archive.
 
