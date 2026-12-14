@@ -95,7 +95,7 @@ assert.ok(externalAi.sourceObjects.some(value => value.includes("Cloudflare Work
 assert.ok(externalAi.existingCoverage.includes("28,000 characters"));
 assert.ok(externalAi.existingCoverage.includes("actual configured endpoint") && externalAi.existingCoverage.includes("were not accessible"));
 assert.ok(externalAi.requiredTreatment.includes("external_unavailable")
-  && externalAi.requiredTreatment.includes("before any completeness or deletion claim"));
+  && externalAi.requiredTreatment.includes("Before any completeness or deletion claim"));
 assert.equal(externalAi.coverageStatus, "external_unavailable");
 assert.ok(externalAi.processorEvidence, "The processor route must have structured evidence.");
 const processor = externalAi.processorEvidence;
@@ -123,7 +123,7 @@ const agentSource = readText("supabase/functions/agent/index.ts");
 const gpuSource = readText("supabase/functions/_shared/einstein-gpu.mjs");
 assert.match(agentSource, /text\(body\?\.prompt,6000\)/);
 assert.match(agentSource, /text\(body\?\.document_context,28000\)/);
-assert.match(agentSource, /LLM_BASE_URL\)\|\|\"https:\/\/api\.groq\.com\/openai\/v1\"/);
+assert.ok(agentSource.includes('Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1"'));
 assert.ok(agentSource.includes("if(!/^https:") && agentSource.includes("i.test(base)"),
   "The normal inference route must be audited for its actual HTTPS-only URL validation.");
 assert.match(agentSource, /messages,\s*temperature:/);
