@@ -107,7 +107,11 @@ function assertManifestShape(manifest) {
 const archive = await buildAccountExportArchive(makeInput());
 assertManifestShape(archive.manifest);
 assert.equal(archive.manifest.status, "incomplete", "Unversioned workspace JSON must block a complete receipt even when all fixtures are present.");
-assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "cloud_workspace").status, "unverified");
+const cloudWorkspaceStatus = archive.manifest.perSourceStatus.find(item => item.sourceId === "cloud_workspace");
+assert.equal(cloudWorkspaceStatus.status, "unverified");
+assert.ok(cloudWorkspaceStatus.disclosure.includes("workspace.schemaValidation"));
+assert.ok(cloudWorkspaceStatus.disclosure.includes("validated, unverified, malformed and unknown paths"));
+assert.ok(!cloudWorkspaceStatus.disclosure.includes("validates only traced preference, focus"));
 assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "unverified");
 assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "ordinary_device_preferences").status, "unverified");
 assert.equal(archive.manifest.accountScope.subjectRef, fixture.authenticatedContext.subject);
