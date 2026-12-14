@@ -86,7 +86,17 @@ const workspace = {
     notes: { folders: [], notes: [] },
     journal: [{ at: 1797250000000, text: "Legacy journal remains unverified." }],
   },
-  askThreads: [{ id: "thread-a", messages: [{ role: "user", text: "My question" }] }],
+  askThreads: [{
+    id: "thread-a", title: "Fractions", createdAt: 1797250000000, updatedAt: 1797250001000,
+    messages: [
+      { role: "user", text: "My question" },
+      { role: "assistant", lead: "Let's explore fractions.", steps: ["Start with equal parts."],
+        why: "A whole can be split into equal pieces.",
+        sources: [{ id: "resource-a", name: "Fractions guide" },
+          { id: "resource-b", name: "Visual fractions", url: "https://example.invalid/visual" }] },
+    ],
+    tutor: { active: true, topic: "fractions", learningPath: { modules: [] } },
+  }],
   tutor: { active: false, topic: "fractions" },
   assess: { done: {} },
 };
@@ -100,10 +110,11 @@ for (const path of [
   "preferences", "prompts", "preview", "session", "focus", "wellbeing",
   "arcade", "mastery", "bonus", "space.autoTr", "user.saved", "user.history",
   "user.goals", "user.learning", "user.assessItems", "user.cvs", "user.cv",
+  "askThreads.messages",
 ]) {
   assert.ok(report.validatedPaths.includes(path), "Expected validated path: " + path);
 }
-for (const path of ["user", "askThreads", "tutor", "assess", "user.notes", "user.journal"]) {
+for (const path of ["user", "askThreads", "askThreads.tutor", "tutor", "assess", "user.notes", "user.journal"]) {
   assert.ok(report.unverifiedPaths.includes(path), "Expected unverified path: " + path);
 }
 assert.equal(JSON.stringify(workspace), original, "Validation must never mutate or drop source content.");
@@ -118,6 +129,8 @@ malformed.user.goals[0].target = "2026-02-31";
 malformed.user.learning[0].url = "javascript:alert(2)";
 malformed.user.assessItems[0].best = 101;
 malformed.user.cv.sections.experience[0].futureField = "unknown CV field";
+malformed.askThreads[0].messages[1].sources[1].url = "javascript:alert(3)";
+malformed.askThreads[0].messages[1].futureField = "unknown assistant field";
 const malformedBefore = JSON.stringify(malformed);
 const invalid = inspectAccountExportWorkspaceV1(malformed);
 assert.ok(invalid.invalidPaths.includes("focus"));
@@ -127,6 +140,8 @@ assert.ok(invalid.invalidPaths.includes("user.goals"));
 assert.ok(invalid.invalidPaths.includes("user.learning"));
 assert.ok(invalid.invalidPaths.includes("user.assessItems"));
 assert.ok(invalid.invalidPaths.includes("user.cv"));
+assert.ok(invalid.invalidPaths.includes("askThreads.messages"));
+assert.ok(invalid.unknownPaths.includes("askThreads[].messages[1].futureField"));
 assert.ok(invalid.unknownPaths.includes("user.cv.sections.experience[].futureField"));
 assert.ok(invalid.unknownPaths.includes("wellbeing.futureMoodField"));
 assert.equal(JSON.stringify(malformed), malformedBefore, "Malformed and unknown fields must remain untouched for review.");
@@ -145,6 +160,14 @@ const nestedFutureReport = inspectAccountExportWorkspaceV1(nestedFuture);
 assert.equal(nestedFutureReport.unknownPathCount, 1,
   "Nested unknown writer fields must contribute to the bounded unknown count.");
 assert.ok(nestedFutureReport.unknownPaths.includes("user.learning[].futureProgressEvidence"));
+
+const futureMessage = structuredClone(workspace);
+futureMessage.askThreads[0].messages[1].futureTutorSignal = "new assistant field";
+const futureMessageReport = inspectAccountExportWorkspaceV1(futureMessage);
+assert.equal(futureMessageReport.unknownPathCount, 1);
+assert.ok(futureMessageReport.unknownPaths.includes("askThreads[].messages[1].futureTutorSignal"));
+assert.equal(futureMessage.askThreads[0].messages[1].futureTutorSignal, "new assistant field");
+assert.ok(futureMessageReport.unverifiedPaths.includes("askThreads.tutor"));
 assert.equal(nestedFuture.user.learning[0].futureProgressEvidence.source, "new writer field");
 
 const oversizedUnknown = structuredClone(workspace);
