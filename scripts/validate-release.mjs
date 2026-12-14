@@ -70,6 +70,8 @@ const required = [
   "einsteinminds-resource-network.js",
   "resource-network-core.js",
   "resource-network.css",
+  "supabase/functions/_shared/ai-provider-url.mjs",
+  "supabase/functions/_shared/ai-provider-url.test.ts",
   "supabase/functions/agent/index.ts",
   "supabase/functions/agent-rollback-v45/index.ts",
 ];
