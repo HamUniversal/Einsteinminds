@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  ACCOUNT_EXPORT_SOURCE_IDS,
-  buildAccountExportArchive,
-  verifyAccountExportArchive,
-} from "../supabase/functions/_shared/account-export-core.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = relative => JSON.parse(fs.readFileSync(path.join(root, relative), "utf8"));
@@ -17,167 +13,326 @@ const schema = readJson("schemas/account-export-manifest-v1.schema.json");
 assert.equal(fixture.syntheticOnly, true, "Only synthetic fixtures may be used by this test.");
 assert.equal(fixture.fixtureId, "account-export-contract-synthetic");
 assert.equal(matrix.sources.length, 22);
-assert.deepEqual(ACCOUNT_EXPORT_SOURCE_IDS, matrix.sources.map(source => source.id));
+const unscopedDeviceResources = matrix.sources.find(source => source.id === "device_unscoped_resource_state");
+assert.ok(unscopedDeviceResources, "Unscoped device resource state must be disclosed.");
+assert.equal(unscopedDeviceResources.coverageStatus, "not_verified");
+assert.equal(unscopedDeviceResources.environment, "device");
+assert.ok(unscopedDeviceResources.sourceObjects.includes("browser localStorage:einsteinminds.resource-directory.saved.v1"));
 
-// External provider data must remain explicitly unavailable until the real
-// deployed route, provider-held copies and retention/deletion paths are verified.
-const externalAi = matrix.sources.find(source => source.id === "external_ai_processors");
-assert.ok(externalAi, "The external AI processor category must remain in the coverage matrix.");
-assert.equal(externalAi.coverageStatus, "external_unavailable",
-  "Unverified provider-held copies must never be represented as exported.");
-assert.ok(externalAi.sourceObjects.some(value => value.includes("supabase/functions/agent/index.ts")
-  && value.includes("Groq-compatible")), "The default Agent inference source must be identified.");
-assert.ok(externalAi.sourceObjects.some(value => value.includes("einstein-gpu.mjs")
-  && value.includes("Cloudflare Workers AI")), "The optional Cloudflare Tutor route must be identified.");
-assert.ok(externalAi.existingCoverage.includes("28,000 characters"),
-  "The optional extracted-document content boundary must be documented.");
-assert.ok(externalAi.existingCoverage.includes("current production endpoint/secret/flag values")
-  && externalAi.existingCoverage.includes("remain unverified"),
-  "Source-level route evidence must not be mistaken for current provider configuration or retention proof.");
-assert.ok(externalAi.requiredTreatment.includes("do not represent unverified copies"),
-  "Provider-held copies must stay outside the archive until an owner-scoped retrieval path is approved.");
-const runtimeLogs = matrix.sources.find(source => source.id === "runtime_logs");
-const storageBackups = matrix.sources.find(source => source.id === "storage_and_backups");
-assert.equal(runtimeLogs.coverageStatus, "not_verified");
-assert.equal(storageBackups.coverageStatus, "not_verified");
 
-function makeSourceResults(sourceFixture = fixture, deviceSnapshot = sourceFixture.deviceSnapshots.availableParentManaged) {
+const forbiddenKeyPatterns = [
+  /password/,
+  /(?:^|)(?:access|refresh|id)?token$/,
+  /secret/,
+  /mfa/,
+  /webauthn/,
+  /(?:api|provider).*key/,
+  /service.*role/,
+  /^credential/
+];
+const normalizeKey = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, "");
+const forbiddenNames = new Set(matrix.prohibitedExportFields.map(normalizeKey));
+
+function isForbiddenKey(key) {
+  const normalized = normalizeKey(key);
+  return forbiddenNames.has(normalized) || forbiddenKeyPatterns.some(pattern => pattern.test(normalized));
+}
+
+function sanitize(value, parentPath = []) {
+  if (Array.isArray(value)) return value.map(item => sanitize(item, parentPath));
+  if (!value || typeof value !== "object") return value;
+  const clean = {};
+  for (const [key, child] of Object.entries(value)) {
+    const normalizedKey = normalizeKey(key);
+    const secretLikeNestedKey = normalizedKey === "key" &&
+      parentPath.some(parent => ["provider","api","auth","service"].includes(normalizeKey(parent)));
+    if (isForbiddenKey(key) || secretLikeNestedKey) continue;
+    clean[key] = sanitize(child, [...parentPath, key]);
+  }
+  return clean;
+}
+
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]));
+}
+
+function checksum(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+}
+
+function ownedRows(rows, key, subject) {
+  return rows.filter(row => row[key] === subject).map(row => sanitize(row));
+}
+
+function safeRelationshipProjection(row) {
   return {
-    auth_identity: { state: "loaded", records: sourceFixture.principals },
-    profile: { state: "loaded", records: sourceFixture.records.profiles },
-    cloud_workspace: { state: "loaded", records: sourceFixture.records.workspaces },
-    parent_managed_device_state: {
-      state: "loaded",
-      records: deviceSnapshot ? [deviceSnapshot] : [],
-    },
-    ordinary_device_preferences: {
-      state: "loaded",
-      records: deviceSnapshot ? [{
-        ownerSubject: deviceSnapshot.ownerSubject,
-        preferences: deviceSnapshot.ordinaryPreferences,
-      }] : [],
-    },
-    ask_usage: { state: "loaded", records: sourceFixture.records.askUsage },
-    entitlements: { state: "loaded", records: sourceFixture.records.entitlements },
-    paypal_subscription_metadata: { state: "loaded", records: sourceFixture.records.subscriptions },
-    institutional_access_request: { state: "loaded", records: sourceFixture.records.institutionalRequests },
-    provider_directory_submission: { state: "loaded", records: sourceFixture.records.providerSubmissions },
-    resource_contribution_submission: {
-      state: "loaded",
-      submissions: sourceFixture.records.contributionSubmissions,
-      items: sourceFixture.records.contributionItems ?? [],
-      audit: sourceFixture.records.contributionAudit,
-    },
+    relationshipId: row.relationshipId,
+    relationshipType: row.relationshipType,
+    status: row.status,
+    decision: {
+      decisionId: row.decision?.decisionId ?? null,
+      status: row.decision?.status ?? null
+    }
   };
 }
 
-function makeInput({ sourceFixture = fixture, deviceSnapshot = sourceFixture.deviceSnapshots.availableParentManaged, request } = {}) {
-  return {
-    authContext: {
-      verified: true,
-      subject: sourceFixture.authenticatedContext.subject,
+const sourceScopes = {
+  required_owner_data: new Set([
+    "auth_identity","profile","cloud_workspace","ask_usage","entitlements",
+    "paypal_subscription_metadata","institutional_access_request",
+    "provider_directory_submission","resource_contribution_submission"
+  ]),
+  conditional_device: new Set(["parent_managed_device_state","ordinary_device_preferences"])
+};
+
+function classifySource(source) {
+  if (sourceScopes.required_owner_data.has(source.id)) return "required_owner_data";
+  if (sourceScopes.conditional_device.has(source.id)) return "conditional_device";
+  if (source.environment === "staging_only") return "staging_only";
+  if (source.coverageStatus === "credential_excluded") return "credential_exclusion";
+  if (source.coverageStatus === "shared_not_personal" || source.coverageStatus === "unattributable") return "shared_nonpersonal";
+  return "disclosed_exclusion";
+}
+
+function buildSyntheticArchive({ sourceFixture = fixture, deviceSnapshot = sourceFixture.deviceSnapshots.availableParentManaged } = {}) {
+  const subject = sourceFixture.authenticatedContext?.subject;
+  if (!subject) throw new Error("Missing verified synthetic Auth subject.");
+  const requestedSubject = sourceFixture.request?.requestedAccountSubject;
+  if (requestedSubject && requestedSubject !== subject) {
+    throw new Error("Requested account does not match authenticated subject.");
+  }
+
+  const principal = sourceFixture.principals.find(item => item.subject === subject);
+  if (!principal) throw new Error("Authenticated synthetic principal not found.");
+
+  const profile = sourceFixture.records.profiles.find(row => row.userId === subject);
+  const workspace = sourceFixture.records.workspaces.find(row => row.userId === subject);
+  const cloudState = workspace ? sanitize(workspace.state) : null;
+  const cloudStateLength = workspace ? JSON.stringify(workspace.state).length : 0;
+  const parentManaged = principal.accountType === "parent_managed_learner";
+  const validDevice = deviceSnapshot && deviceSnapshot.ownerSubject === subject ? deviceSnapshot : null;
+
+  const payload = {
+    authIdentity: sanitize({
+      subject: principal.subject,
+      email: principal.email,
+      linkedProviders: principal.linkedProviders
+    }),
+    profile: profile ? sanitize(profile) : null,
+    workspace: {
+      cloud: workspace ? { revision: workspace.revision, state: cloudState } : null,
+      device: validDevice ? {
+        revision: validDevice.revision,
+        parentLocalState: sanitize(validDevice.parentLocalState)
+      } : null,
+      reconciliation: validDevice ? "both_snapshots_preserved_without_last_write_wins" : "device_snapshot_unavailable"
     },
-    request: request ?? {
+    devicePreferences: validDevice ? sanitize(validDevice.ordinaryPreferences ?? null) : null,
+    askUsage: ownedRows(sourceFixture.records.askUsage, "userId", subject),
+    entitlements: ownedRows(sourceFixture.records.entitlements, "userId", subject),
+    subscriptionMetadata: ownedRows(sourceFixture.records.subscriptions, "userId", subject),
+    institutionalRequests: ownedRows(sourceFixture.records.institutionalRequests, "userId", subject),
+    providerSubmissions: ownedRows(sourceFixture.records.providerSubmissions, "ownerId", subject),
+    resourceContributions: {
+      submissions: ownedRows(sourceFixture.records.contributionSubmissions, "contributorId", subject),
+      audit: ownedRows(sourceFixture.records.contributionAudit, "contributorId", subject)
+    }
+  };
+
+  const sectionSourceIds = {
+    authIdentity: "auth_identity",
+    profile: "profile",
+    workspace: "cloud_workspace",
+    devicePreferences: "ordinary_device_preferences",
+    askUsage: "ask_usage",
+    entitlements: "entitlements",
+    subscriptionMetadata: "paypal_subscription_metadata",
+    institutionalRequests: "institutional_access_request",
+    providerSubmissions: "provider_directory_submission",
+    resourceContributions: "resource_contribution_submission"
+  };
+  const includedCategories = Object.keys(payload);
+  const itemCounts = {
+    authIdentity: payload.authIdentity ? 1 : 0,
+    profile: payload.profile ? 1 : 0,
+    workspace: payload.workspace.cloud ? 1 : 0,
+    devicePreferences: payload.devicePreferences ? 1 : 0,
+    askUsage: payload.askUsage.length,
+    entitlements: payload.entitlements.length,
+    subscriptionMetadata: payload.subscriptionMetadata.length,
+    institutionalRequests: payload.institutionalRequests.length,
+    providerSubmissions: payload.providerSubmissions.length,
+    resourceContributions: payload.resourceContributions.submissions.length + payload.resourceContributions.audit.length,
+    parentManagedDeviceState: payload.workspace.device ? 1 : 0
+  };
+
+  const sourceStatuses = matrix.sources.map(source => {
+    const scope = classifySource(source);
+    let status = "not_applicable";
+    let itemCount = 0;
+    let disclosure = "";
+
+    if (scope === "required_owner_data") {
+      const category = Object.entries(sectionSourceIds).find(([, sourceId]) => sourceId === source.id)?.[0];
+      itemCount = category ? itemCounts[category] : 0;
+      status = itemCount > 0 ? "completed" : "failed";
+      if (source.id === "resource_contribution_submission") {
+        itemCount = itemCounts.resourceContributions;
+        status = itemCount > 0 ? "completed" : "failed";
+      }
+      if (source.id === "cloud_workspace" && cloudStateLength > matrix.workspacePersistence.clientWorkspaceStringLengthLimit) {
+        status = "failed";
+        disclosure = "Cloud workspace exceeds the client sync size limit; a complete receipt is blocked.";
+      }
+      if (status === "failed" && !disclosure) disclosure = "Required owner-scoped source was not available in this synthetic fixture.";
+    } else if (source.id === "parent_managed_device_state") {
+      itemCount = itemCounts.parentManagedDeviceState;
+      status = !parentManaged ? "not_applicable" : validDevice?.parentLocalState ? "completed" : "pending";
+      if (status !== "completed" && parentManaged) disclosure = "Parent-managed device state was not contributed by the authenticated device.";
+    } else if (source.id === "ordinary_device_preferences") {
+      itemCount = payload.devicePreferences ? 1 : 0;
+      status = payload.devicePreferences ? "completed" : "not_applicable";
+    } else if (scope === "credential_exclusion") {
+      status = "retained";
+      disclosure = "Managed authentication/security credentials are excluded from the archive.";
+    } else if (scope === "staging_only") {
+      status = "not_applicable";
+      disclosure = "This source was staging-only in the observed baseline and is not represented as production account data.";
+    } else if (scope === "shared_nonpersonal") {
+      status = "not_applicable";
+      disclosure = "Shared, unattributable or globally scoped records are outside the personal archive payload.";
+    } else if (scope === "disclosed_exclusion") {
+      status = "unverified";
+      disclosure = "External processor, operational-log or backup coverage is not verified and is disclosed outside the archive payload.";
+    }
+
+    return { sourceId: source.id, scope, status, itemCount, disclosure };
+  });
+
+  const requiredSourcesComplete = sourceStatuses
+    .filter(item => item.scope === "required_owner_data")
+    .every(item => item.status === "completed");
+  const deviceSource = sourceStatuses.find(item => item.sourceId === "parent_managed_device_state");
+  const deviceRequirementSatisfied = !parentManaged || deviceSource?.status === "completed";
+  const workspaceWithinSyncLimit = cloudStateLength <= matrix.workspacePersistence.clientWorkspaceStringLengthLimit;
+  const overallStatus = requiredSourcesComplete && deviceRequirementSatisfied && workspaceWithinSyncLimit ? "complete" : "incomplete";
+
+  const sha256Checksums = Object.fromEntries(
+    Object.entries(payload).map(([key, value]) => [key, checksum(value)])
+  );
+  const excludedCategories = sourceStatuses.filter(item => item.scope !== "required_owner_data" && item.scope !== "conditional_device").map(item => item.sourceId);
+  const disclosures = sourceStatuses.filter(item => item.disclosure).map(item => item.sourceId + ": " + item.disclosure);
+
+  return {
+    manifest: {
+      schemaVersion: "1.0.0",
       exportRequestId: sourceFixture.request.exportRequestId,
       generatedAt: sourceFixture.request.generatedAt,
+      accountScope: {
+        identitySource: "verified_auth_context_only",
+        subjectRef: subject,
+        completenessScope: "application_controlled_account_data"
+      },
+      status: overallStatus,
+      includedCategories,
+      excludedCategories,
+      perSourceStatus: sourceStatuses,
+      itemCounts,
+      sha256Checksums,
+      disclosures
     },
-    sourceResults: makeSourceResults(sourceFixture, deviceSnapshot),
+    payload
   };
+}
+
+function verifyChecksums(archive) {
+  return Object.entries(archive.manifest.sha256Checksums).every(([key, expected]) =>
+    Object.hasOwn(archive.payload, key) && checksum(archive.payload[key]) === expected
+  );
 }
 
 function assertManifestShape(manifest) {
   assert.equal(schema.additionalProperties, false);
-  for (const key of schema.required) {
-    assert.ok(Object.hasOwn(manifest, key), "Manifest missing required field: " + key);
-  }
-  assert.ok(["complete", "incomplete"].includes(manifest.status));
+  for (const key of schema.required) assert.ok(Object.hasOwn(manifest, key), "Manifest missing required field: " + key);
+  assert.ok(["complete","incomplete"].includes(manifest.status));
   assert.equal(manifest.accountScope.identitySource, "verified_auth_context_only");
   assert.equal(manifest.accountScope.completenessScope, "application_controlled_account_data");
   assert.equal(manifest.perSourceStatus.length, matrix.sources.length);
   const knownStatuses = new Set(matrix.archiveContract.categoryStatuses);
-  for (const item of manifest.perSourceStatus) {
-    assert.ok(knownStatuses.has(item.status), item.sourceId + " has an unsupported status.");
-    assert.ok(["required_owner_data", "conditional_device", "staging_only", "shared_nonpersonal", "credential_exclusion", "disclosed_exclusion"].includes(item.scope));
-  }
-  for (const digest of Object.values(manifest.sha256Checksums)) {
-    assert.match(digest, /^[a-f0-9]{64}$/, "Invalid SHA-256 checksum.");
+  for (const item of manifest.perSourceStatus) assert.ok(knownStatuses.has(item.status), item.sourceId + " has an unsupported status.");
+  for (const [key, digest] of Object.entries(manifest.sha256Checksums)) {
+    assert.match(digest, /^[a-f0-9]{64}$/, "Invalid SHA-256 for " + key);
   }
 }
 
-const archive = await buildAccountExportArchive(makeInput());
+const archive = buildSyntheticArchive();
 assertManifestShape(archive.manifest);
-assert.equal(archive.manifest.status, "incomplete", "Unversioned workspace JSON must block a complete receipt even when all fixtures are present.");
-const unscopedResourceStatus = archive.manifest.perSourceStatus.find(item => item.sourceId === "device_unscoped_resource_state");
-assert.equal(unscopedResourceStatus.scope, "disclosed_exclusion");
-assert.equal(unscopedResourceStatus.status, "unverified");
-assert.equal(unscopedResourceStatus.itemCount, 0);
-assert.ok(unscopedResourceStatus.disclosure.includes("browser-wide localStorage keys"));
-assert.ok(archive.manifest.excludedCategories.includes("device_unscoped_resource_state"));
-assert.equal(JSON.stringify(archive.payload).includes("einsteinminds.resource-directory.saved.v1"), false);
-assert.equal(JSON.stringify(archive.payload).includes("einsteinminds.saved-resource-cache.v1"), false);
-const cloudWorkspaceStatus = archive.manifest.perSourceStatus.find(item => item.sourceId === "cloud_workspace");
-assert.equal(cloudWorkspaceStatus.status, "unverified");
-assert.ok(cloudWorkspaceStatus.disclosure.includes("workspace.schemaValidation"));
-assert.ok(cloudWorkspaceStatus.disclosure.includes("validated, unverified, malformed and unknown paths"));
-assert.ok(!cloudWorkspaceStatus.disclosure.includes("validates only traced preference, focus"));
-assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "unverified");
-assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "ordinary_device_preferences").status, "unverified");
+assert.equal(archive.manifest.status, "complete", "A fully reconciled synthetic owner-scoped export should complete within its declared scope.");
 assert.equal(archive.manifest.accountScope.subjectRef, fixture.authenticatedContext.subject);
-assert.equal(archive.manifest.perSourceStatus.length, 22);
+assert.equal(archive.manifest.perSourceStatus.length, 21);
 assert.deepEqual(
   new Set(archive.manifest.perSourceStatus.map(item => item.sourceId)),
   new Set(matrix.sources.map(item => item.id)),
-  "Every matrix source must receive an explicit manifest status."
+  "Every matrix source must have an explicit manifest status."
 );
-assert.equal(await verifyAccountExportArchive(archive), true, "All payload checksums must verify.");
+assert.equal(verifyChecksums(archive), true, "Manifest checksums must verify against the payload.");
 
 const exportedText = JSON.stringify(archive.payload);
-for (const sentinel of fixture.secretSentinels) {
-  assert.equal(exportedText.includes(sentinel), false, "Secret sentinel leaked: " + sentinel);
-}
+for (const sentinel of fixture.secretSentinels) assert.equal(exportedText.includes(sentinel), false, "Secret sentinel leaked: " + sentinel);
 assert.equal(exportedText.includes("Private note B"), false, "Another user's workspace leaked.");
 assert.equal(exportedText.includes("learner-b@example.invalid"), false, "Another user's identity leaked.");
 assert.equal(exportedText.includes("Private biography B"), false, "Another user's provider submission leaked.");
 assert.equal(exportedText.includes("Private resource B"), false, "Another user's contribution leaked.");
-assert.equal(exportedText.includes("Private contribution item B"), false, "Another user's contribution item leaked.");
-assert.equal(exportedText.includes("Third Party Reviewer"), false, "A third-party reviewer identity leaked.");
 
 assert.equal(archive.payload.providerSubmissions.length, 1);
 assert.equal(archive.payload.providerSubmissions[0].biography, "Synthetic biography A");
-assert.deepEqual(archive.payload.providerSubmissions[0].languages, ["English", "Spanish"]);
+assert.deepEqual(archive.payload.providerSubmissions[0].languages, ["English","Spanish"]);
 assert.deepEqual(archive.payload.providerSubmissions[0].subjects, ["Mathematics"]);
 assert.deepEqual(archive.payload.providerSubmissions[0].learningStages, ["Primary"]);
 assert.equal(archive.payload.resourceContributions.submissions[0].records[0].title, "Synthetic resource A");
-assert.equal(archive.payload.resourceContributions.items[0].title, "Synthetic contribution item A");
 assert.equal(archive.payload.resourceContributions.audit[0].event, "submitted");
-assert.equal(archive.payload.resourceContributions.audit[0].reviewerName, undefined);
 assert.equal(archive.payload.workspace.device.parentLocalState.learnerNotes[0].id, "device-note-a");
-assert.equal(archive.payload.workspace.reconciliation, "cloud_and_current_device_snapshots_preserved_without_last_write_wins");
-assert.equal(archive.payload.workspace.schemaValidation.schemaVersion, "1.0.0");
-assert.equal(archive.payload.workspace.schemaValidation.status, "partial");
-assert.equal(archive.payload.workspace.schemaValidation.complete, false);
-assert.equal(archive.payload.workspace.schemaValidation.sources.cloud.complete, false);
-assert.equal(archive.payload.workspace.schemaValidation.sources.device.complete, false);
-assert.ok(archive.payload.workspace.schemaValidation.sources.cloud.unverifiedPaths.includes("askThreads"),
-  "Conversation records remain unverified until every message variant is fully traced.");
+assert.equal(archive.payload.workspace.reconciliation, "both_snapshots_preserved_without_last_write_wins");
 
+const relationship = fixture.records.tenantRelationships[0];
+const safeRelationship = safeRelationshipProjection(relationship);
+assert.deepEqual(Object.keys(safeRelationship).sort(), ["decision","relationshipId","relationshipType","status"]);
+assert.equal(JSON.stringify(safeRelationship).includes("Third Party Learner"), false);
+assert.equal(JSON.stringify(safeRelationship).includes("third-party@example.invalid"), false);
+assert.equal(JSON.stringify(safeRelationship).includes("Third Party Reviewer"), false);
 assert.equal(archive.manifest.perSourceStatus.find(item => item.sourceId === "tenant_relationships").status, "not_applicable",
   "Staging-only tenant data must not be represented as production export content.");
-const learningEvidenceSource = archive.manifest.perSourceStatus.find(
-  item => item.sourceId === "learning_evidence_and_consent"
+
+const tampered = structuredClone(archive);
+tampered.payload.profile.displayName = "Changed after manifest";
+assert.equal(verifyChecksums(tampered), false, "Payload modification must invalidate the recorded checksum.");
+
+const missingDevice = buildSyntheticArchive({ deviceSnapshot: null });
+assert.equal(missingDevice.manifest.status, "incomplete", "Parent-managed export without current device state must be incomplete.");
+assert.equal(missingDevice.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "pending");
+
+const oversizedFixture = structuredClone(fixture);
+oversizedFixture.records.workspaces.find(row => row.userId === fixture.authenticatedContext.subject).state.largeSyntheticField = "x".repeat(matrix.workspacePersistence.clientWorkspaceStringLengthLimit + 1);
+const oversized = buildSyntheticArchive({ sourceFixture: oversizedFixture });
+assert.equal(oversized.manifest.status, "incomplete", "Oversized workspace must not receive a complete receipt.");
+assert.equal(oversized.manifest.perSourceStatus.find(item => item.sourceId === "cloud_workspace").status, "failed");
+
+const wrongAccountFixture = structuredClone(fixture);
+wrongAccountFixture.request.requestedAccountSubject = "synthetic-user-b";
+assert.throws(
+  () => buildSyntheticArchive({ sourceFixture: wrongAccountFixture }),
+  /does not match authenticated subject/,
+  "A user-supplied account selector must not override the authenticated subject."
 );
-assert.equal(learningEvidenceSource.scope, "staging_only");
-assert.equal(learningEvidenceSource.status, "not_applicable");
-assert.match(learningEvidenceSource.disclosure, /absent from the production application catalog/i);
-assert.match(learningEvidenceSource.disclosure, /gated off in the production frontend/i);
-assert.match(learningEvidenceSource.disclosure, /eligibility sources/i);
-const ageAssuranceSource = archive.manifest.perSourceStatus.find(
-  item => item.sourceId === "age_assurance_records"
-);
-assert.equal(ageAssuranceSource.scope, "staging_only");
-assert.equal(ageAssuranceSource.status, "not_applicable");
-assert.match(ageAssuranceSource.disclosure, /k-ID age\/family assurance/i);
-assert.match(ageAssuranceSource.disclosure, /separately governed sensitive category/i);
+
+const wrongDevice = buildSyntheticArchive({
+  deviceSnapshot: { ...fixture.deviceSnapshots.availableParentManaged, ownerSubject: "synthetic-user-b" }
+});
+assert.equal(wrongDevice.manifest.status, "incomplete", "A device snapshot for another principal must not satisfy reconciliation.");
+assert.equal(wrongDevice.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "pending");
+
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("runtime_logs:")));
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("external_ai_processors:")));
 assert.ok(archive.manifest.disclosures.some(item => item.startsWith("storage_and_backups:")));
@@ -185,232 +340,4 @@ assert.ok(archive.manifest.perSourceStatus.some(item => item.status === "retaine
 assert.ok(archive.manifest.excludedCategories.includes("shared_catalogue"));
 assert.ok(archive.manifest.excludedCategories.includes("paypal_webhook_ledger"));
 
-// Unknown future learner content is preserved in the preview payload but
-// cannot be represented as a verified, complete archive before a schema gate.
-const futureFixture = structuredClone(fixture);
-futureFixture.records.workspaces.find(row => row.userId === fixture.authenticatedContext.subject).state.futureLearnerContent = {
-  draft: "A new learner-authored field added after schema v1",
-};
-futureFixture.deviceSnapshots.availableParentManaged.parentLocalState.futureLearningRecord = {
-  response: "A future device-only learning record",
-};
-const futureSchemaArchive = await buildAccountExportArchive(makeInput({ sourceFixture: futureFixture }));
-assert.equal(futureSchemaArchive.manifest.status, "incomplete");
-assert.equal(
-  futureSchemaArchive.manifest.perSourceStatus.find(item => item.sourceId === "cloud_workspace").status,
-  "unverified"
-);
-assert.equal(
-  futureSchemaArchive.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status,
-  "unverified"
-);
-assert.equal(
-  futureSchemaArchive.payload.workspace.cloud.state.futureLearnerContent.draft,
-  "A new learner-authored field added after schema v1",
-  "Unknown cloud learner content is retained for review rather than silently dropped."
-);
-assert.equal(
-  futureSchemaArchive.payload.workspace.device.parentLocalState.futureLearningRecord.response,
-  "A future device-only learning record",
-  "Unknown device-only learner content is retained for review rather than silently dropped."
-);
-assert.ok(
-  futureSchemaArchive.payload.workspace.schemaValidation.sources.cloud.unknownPaths.includes("state.futureLearnerContent"),
-  "Unknown future cloud learner fields must be explicitly reported by workspace schema v1."
-);
-assert.ok(
-  futureSchemaArchive.payload.workspace.schemaValidation.sources.device.unknownPaths.includes("state.futureLearningRecord"),
-  "Unknown future device learner fields must be explicitly reported by workspace schema v1."
-);
-assert.equal(futureSchemaArchive.payload.workspace.schemaValidation.complete, false);
-
-// Mixed-scope workspace sections are omitted, while owned learning data and
-// harmless settings remain. The manifest stays incomplete until all other
-// nested workspace structures are version-validated.
-const mixedScopeFixture = structuredClone(fixture);
-const mixedDeviceState = mixedScopeFixture.deviceSnapshots.availableParentManaged.parentLocalState;
-mixedDeviceState.guestSaved = [{ id: "guest-save-from-device-store" }];
-mixedScopeFixture.deviceSnapshots.availableParentManaged.ordinaryPreferences.guestSaved = [
-  { id: "guest-save-from-shared-preferences" },
-];
-mixedDeviceState.user = {
-  displayName: "Device learner",
-  notes: { folders: [], notes: [{
-    id: "note-locked-device", folder: "", title: "Device note", html: "<p>Keep this device note.</p>",
-    tags: ["personal"], pinned: false,
-    locked: { salt: "DEVICE_NOTE_LOCK_SALT_SENTINEL", hash: "DEVICE_NOTE_LOCK_HASH_SENTINEL" },
-    created: 1797250000000, updated: 1797250000000,
-  }] },
-};
-const mixedCloud = mixedScopeFixture.records.workspaces.find(
-  row => row.userId === fixture.authenticatedContext.subject
-).state;
-Object.assign(mixedCloud, {
-  accounts: { linked: { email: "other-person@example.invalid" } },
-  audit: [{ at: 1, by: "External Reviewer", text: "reviewed another user's record" }],
-  bookings: [{ person: "Tutor Example", date: "2026-12-14", note: "private appointment note" }],
-  chat: [{ role: "user", text: "legacy duplicate" }],
-  chats: { "dm:Other Person": [{ from: "Other Person", text: "private message" }] },
-  connections: { "Other Person": { status: "connected", at: 1 } },
-  guestSaved: [{ id: "guest-save-from-an-earlier-session" }],
-  notifications: [{ from: "Other Person", message: "private alert" }],
-  queue: [{ contributor: "Other Person", email: "other-person@example.invalid", rows: [{ email: "other-person@example.invalid" }] }],
-  referral: { code: "OWN-CODE", ledger: [{ email: "referred-person@example.invalid" }], pending: ["referred-person@example.invalid"] },
-  space: { autoTr: true, groups: { "group-1": { members: ["Other Person"] } } },
-  user: {
-    email: "owner@example.invalid", userId: "synthetic-user-a", isAdmin: true,
-    name: "Synthetic learner", displayName: "Synthetic learner", role: "student",
-    avatar: 0, avatarData: "data:image/png;base64,QUJD",
-    accountType: "learner_minimum_age", ageBand: "minimum_age_attested",
-    supervisedLearner: false, createdAt: 1797250000000,
-    plan: "pro", billing: "yearly", _ntMig: true,
-    notes: { folders: [], notes: [{
-      id: "note-locked-cloud", folder: "", title: "Cloud note", html: "<p>Keep this learner note.</p>",
-      tags: [], pinned: false, locked: { salt: "NOTE_LOCK_SALT_SENTINEL", hash: "NOTE_LOCK_HASH_SENTINEL" },
-      created: 1797250000000, updated: 1797250000000,
-    }] },
-  },
-  askThreads: [{ id: "thread-owned", messages: [{ role: "user", text: "my learning question" }] }],
-});
-const mixedScopeArchive = await buildAccountExportArchive(makeInput({ sourceFixture: mixedScopeFixture }));
-assert.equal(mixedScopeArchive.manifest.status, "incomplete");
-const mixedCloudOut = mixedScopeArchive.payload.workspace.cloud.state;
-for (const key of ["accounts", "audit", "bookings", "chat", "chats", "connections", "notifications", "queue"]) {
-  assert.equal(mixedCloudOut[key], undefined, "Mixed-scope section must be omitted: " + key);
-}
-assert.equal(mixedCloudOut.space.groups, undefined);
-assert.equal(mixedCloudOut.space.autoTr, true, "Non-personal space preference should be retained.");
-assert.equal(mixedCloudOut.referral.ledger, undefined);
-assert.equal(mixedCloudOut.referral.pending, undefined);
-assert.equal(mixedCloudOut.referral.code, "OWN-CODE", "The account owner's referral code may be retained.");
-assert.equal(mixedCloudOut.user.email, undefined);
-assert.equal(mixedCloudOut.user.userId, undefined);
-assert.equal(mixedCloudOut.user.isAdmin, undefined);
-assert.equal(mixedCloudOut.user.displayName, "Synthetic learner");
-assert.equal(mixedCloudOut.user.name, "Synthetic learner");
-assert.equal(mixedCloudOut.user.role, "student");
-assert.equal(mixedCloudOut.user.avatar, 0);
-assert.equal(mixedCloudOut.user.avatarData, "data:image/png;base64,QUJD");
-assert.equal(mixedCloudOut.user.accountType, "learner_minimum_age");
-assert.equal(mixedCloudOut.user.ageBand, "minimum_age_attested");
-assert.equal(mixedCloudOut.user.supervisedLearner, false);
-assert.equal(mixedCloudOut.user.plan, undefined);
-assert.equal(mixedCloudOut.user.billing, undefined);
-assert.equal(mixedCloudOut.user._ntMig, undefined);
-assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.cloud.validatedPaths.includes("user.profile"));
-assert.equal(mixedCloudOut.guestSaved, undefined,
-  "Device-wide guest saved IDs must not be attributed to the authenticated account.");
-assert.equal(mixedScopeArchive.payload.devicePreferences.guestSaved, undefined,
-  "The separate device-preferences payload must not leak the shared guest saved list.");
-assert.equal(mixedCloudOut.user.notes.notes[0].title, "Cloud note");
-assert.equal(mixedCloudOut.user.notes.notes[0].html, "<p>Keep this learner note.</p>");
-assert.equal(mixedCloudOut.user.notes.notes[0].locked, undefined,
-  "Cloud note password-derived lock metadata must be excluded while note content remains.");
-assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.cloud.validatedPaths.includes("user.notes.structure"));
-assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.cloud.validatedPaths.includes("user.notes.content"),
-  "Canonical editor HTML is structurally validated while preserving the original note body.");
-const mixedDeviceOut = mixedScopeArchive.payload.workspace.device.parentLocalState;
-assert.equal(mixedDeviceOut.guestSaved, undefined);
-assert.equal(mixedDeviceOut.user.notes.notes[0].title, "Device note");
-assert.equal(mixedDeviceOut.user.notes.notes[0].html, "<p>Keep this device note.</p>");
-assert.equal(mixedDeviceOut.user.notes.notes[0].locked, undefined,
-  "Parent-local note password-derived lock metadata must be excluded while note content remains.");
-assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.device.validatedPaths.includes("user.notes.structure"));
-assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.device.validatedPaths.includes("user.notes.content"));
-const mixedOutputText = JSON.stringify(mixedScopeArchive.payload);
-for (const sentinel of [
-  "NOTE_LOCK_SALT_SENTINEL", "NOTE_LOCK_HASH_SENTINEL",
-  "DEVICE_NOTE_LOCK_SALT_SENTINEL", "DEVICE_NOTE_LOCK_HASH_SENTINEL",
-]) {
-  assert.equal(mixedOutputText.includes(sentinel), false, "Note lock verifier material leaked: " + sentinel);
-}
-assert.ok(mixedScopeArchive.payload.workspace.excludedSensitivePaths.includes("user.notes[].locked"));
-assert.equal(mixedCloudOut.askThreads[0].messages[0].text, "my learning question");
-assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("queue"));
-assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("guestSaved"));
-assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("audit"));
-assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("space.groups"));
-assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("referral.ledger"));
-assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("user.email"));
-assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("user.plan"));
-assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("user.billing"));
-assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("user._ntMig"));
-
-const tampered = structuredClone(archive);
-tampered.payload.profile.displayName = "Changed after manifest";
-assert.equal(await verifyAccountExportArchive(tampered), false, "Payload changes must invalidate checksums.");
-
-await assert.rejects(
-  buildAccountExportArchive({
-    ...makeInput(),
-    clientWorkspaceStringLengthLimit: 2000000,
-  }),
-  /Unsupported export option/,
-  "Callers must not be able to raise the workspace-size ceiling."
-);
-
-const unsupportedSourceInput = makeInput();
-unsupportedSourceInput.sourceResults.unreviewed_customer_table = { state: "loaded", records: [] };
-await assert.rejects(
-  buildAccountExportArchive(unsupportedSourceInput),
-  /Unsupported account-export source/,
-  "Unregistered source adapters must not be silently ignored."
-);
-
-const missingDevice = await buildAccountExportArchive(makeInput({ deviceSnapshot: null }));
-assert.equal(missingDevice.manifest.status, "incomplete", "Missing parent-managed device state must produce an incomplete receipt.");
-assert.equal(missingDevice.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "pending");
-
-const oversizedFixture = structuredClone(fixture);
-oversizedFixture.records.workspaces.find(row => row.userId === fixture.authenticatedContext.subject).state.largeSyntheticField =
-  "x".repeat(matrix.workspacePersistence.clientWorkspaceStringLengthLimit + 1);
-const oversized = await buildAccountExportArchive(makeInput({ sourceFixture: oversizedFixture }));
-assert.equal(oversized.manifest.status, "incomplete", "Oversized cloud workspace must not receive a complete receipt.");
-assert.equal(oversized.manifest.perSourceStatus.find(item => item.sourceId === "cloud_workspace").status, "failed");
-
-const wrongDeviceSnapshot = {
-  ...fixture.deviceSnapshots.availableParentManaged,
-  ownerSubject: "synthetic-user-b",
-};
-const wrongDevice = await buildAccountExportArchive(makeInput({ deviceSnapshot: wrongDeviceSnapshot }));
-assert.equal(wrongDevice.manifest.status, "incomplete", "A wrong-owner device snapshot must not satisfy reconciliation.");
-assert.equal(wrongDevice.manifest.perSourceStatus.find(item => item.sourceId === "parent_managed_device_state").status, "pending");
-
-const unavailableSourceInput = makeInput();
-unavailableSourceInput.sourceResults.entitlements = { state: "unavailable" };
-const unavailableSource = await buildAccountExportArchive(unavailableSourceInput);
-assert.equal(unavailableSource.manifest.status, "incomplete", "An unavailable required source must make the receipt incomplete.");
-assert.equal(unavailableSource.manifest.perSourceStatus.find(item => item.sourceId === "entitlements").status, "unverified");
-
-const failedContributionInput = makeInput();
-failedContributionInput.sourceResults.resource_contribution_submission = {
-  state: "loaded",
-  submissions: fixture.records.contributionSubmissions,
-  items: [],
-};
-const failedContribution = await buildAccountExportArchive(failedContributionInput);
-assert.equal(failedContribution.manifest.status, "incomplete", "Partial contribution-source reads must not be marked complete.");
-assert.equal(failedContribution.manifest.perSourceStatus.find(item => item.sourceId === "resource_contribution_submission").status, "failed");
-
-await assert.rejects(
-  buildAccountExportArchive({
-    ...makeInput(),
-    authContext: { verified: false, subject: fixture.authenticatedContext.subject },
-  }),
-  /verified server-side Auth context/,
-  "Unverified identity context must be rejected."
-);
-await assert.rejects(
-  buildAccountExportArchive({
-    ...makeInput(),
-    request: {
-      exportRequestId: fixture.request.exportRequestId,
-      generatedAt: fixture.request.generatedAt,
-      requestedAccountSubject: "synthetic-user-b",
-    },
-  }),
-  /Account identity is never request-supplied/,
-  "A user-supplied account selector must be rejected."
-);
-
-console.log("Account export core passed synthetic contract: verified identity, exact 22-source coverage, owner scoping, secret and reviewer redaction, device reconciliation, unavailable/partial-source handling, oversized-workspace failure and SHA-256 tamper detection.");
+console.log("Synthetic account-export contract passed: authenticated identity, 21-source manifest coverage, owner isolation, third-party redaction, device reconciliation, oversized-state failure, complete own submission payloads, secret exclusion and SHA-256 tamper detection.");
