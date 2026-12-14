@@ -546,8 +546,11 @@ export async function buildAccountExportArchive(input = {}) {
   // fields. Unknown and unvalidated learner content remains visible for review
   // but cannot upgrade the archive to complete.
   const cloudWorkspaceSchema = inspectAccountExportWorkspaceV1(cloudWorkspace?.state ?? null);
+  // Validate the exact sanitized device projection that enters the payload.
+  // Never use the raw parent-local snapshot here: it may still contain
+  // password-derived note locks and cross-session guest-saved state removed above.
   const deviceWorkspaceState = parentManaged
-    ? deviceSnapshot?.parentLocalState
+    ? payload.workspace.device?.parentLocalState
     : currentWorkspaceState;
   const deviceWorkspaceSchema = isRecord(deviceWorkspaceState)
     ? inspectAccountExportWorkspaceV1(deviceWorkspaceState)
