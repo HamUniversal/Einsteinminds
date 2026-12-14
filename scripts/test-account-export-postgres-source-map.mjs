@@ -10,6 +10,7 @@ import {
 } from "../supabase/functions/_shared/account-export-postgres-source-map.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const readText = relative => fs.readFileSync(path.join(root, relative), "utf8");
 const snapshot = JSON.parse(fs.readFileSync(
   path.join(root, "governance/account-export-postgres-schema-snapshot-v1.json"),
   "utf8"
