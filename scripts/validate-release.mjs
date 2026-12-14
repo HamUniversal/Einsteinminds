@@ -34,6 +34,7 @@ const required = [
   "governance/account-closure-lifecycle-decisions-v1.json",
   "schemas/account-closure-lifecycle-decisions-v1.schema.json",
   "docs/ACCOUNT_EXPORT_COVERAGE_MATRIX_V1.md",
+  "docs/ACCOUNT_EXPORT_EXTERNAL_PROCESSOR_AUDIT_2026-12-14.md",
   "governance/account-export-coverage-v1.json",
   "schemas/account-export-coverage-v1.schema.json",
   "scripts/test-account-export-coverage.mjs",
@@ -41,6 +42,28 @@ const required = [
   "governance/account-export-synthetic-fixtures-v1.json",
   "schemas/account-export-manifest-v1.schema.json",
   "scripts/test-account-export-contract-synthetic.mjs",
+  "supabase/functions/_shared/account-export-core.mjs",
+  "supabase/functions/_shared/account-export-workspace-schema-v1.mjs",
+  "scripts/test-account-export-workspace-schema-v1.mjs",
+  "supabase/functions/_shared/account-export-orchestrator.mjs",
+  "docs/ACCOUNT_EXPORT_ORCHESTRATION_CONTRACT_V1.md",
+  "scripts/test-account-export-orchestrator-synthetic.mjs",
+  "docs/ACCOUNT_EXPORT_POSTGRES_SOURCE_MAP_V1.md",
+  "governance/account-export-postgres-schema-snapshot-v1.json",
+  "supabase/functions/_shared/account-export-postgres-source-map.mjs",
+  "scripts/test-account-export-postgres-source-map.mjs",
+  "docs/ACCOUNT_EXPORT_PREVIEW_ADAPTER_V1.md",
+  "supabase/r42/account_export_private_ask_usage_rpc.sql",
+  "scripts/test-account-export-private-ask-usage-rpc.sql",
+  "supabase/r42/account_export_snapshot_v1.sql",
+  "supabase/r42/account_export_staging_source_parity.sql",
+  "scripts/test-account-export-snapshot-v1.sql",
+  "scripts/test-account-export-source-fixture-parity.sql",
+  "supabase/functions/_shared/account-export-preview-handler.mjs",
+  "supabase/functions/account-export-preview/index.ts",
+  "scripts/test-account-export-preview-adapter.mjs",
+  "scripts/test-account-export-device-handoff.mjs",
+  "scripts/test-account-export-cloud-flush.mjs",
   "scripts/test-account-closure-lifecycle.mjs",
   "scripts/test-account-closure-impact.mjs",
   "docs/ADR_0001_CONTRACT_FIRST_MODULAR_LEARNING_KERNEL.md",
@@ -137,7 +160,7 @@ function checkInlineScripts(file, html) {
 }
 if (root) checkInlineScripts("index.html", root);
 if (classic) checkInlineScripts("classic/index.html", classic);
-for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "scripts/test-english-domain-pack.mjs"]) {
+for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/account-export-orchestrator.mjs", "supabase/functions/_shared/account-export-postgres-source-map.mjs", "supabase/functions/_shared/account-export-preview-handler.mjs", "scripts/test-english-domain-pack.mjs"]) {
   if (!fs.existsSync(file)) continue;
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) fail.push(`JavaScript syntax failure in ${file}: ${result.stderr || result.stdout}`);
