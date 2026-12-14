@@ -14,6 +14,18 @@ const DOMAIN_IDS = new Set([
   "ling", "math", "music", "nat", "social", "space", "uni", "voca",
 ]);
 
+const APP_ROUTES = new Set([
+  "home", "explore", "domain", "games", "ask", "portfolio", "discover",
+  "assessment", "focus", "pricing", "settings", "saved",
+]);
+const PORTFOLIO_TABS = new Set([
+  "overview", "goals", "learning", "journal", "cv", "saved", "achievements", "analytics", "referral",
+]);
+const SETTINGS_TABS = new Set([
+  "account", "appearance", "notifications", "language", "data", "admin",
+  "about", "backups", "legal",
+]);
+
 const TOP_LEVEL_KEYS = new Set([
   "sbMin", "uiDefaultsVersion", "lang", "theme", "tsize", "tsMig", "onboarded",
   "route", "routeParam", "user", "guestSaved", "prompts", "chat", "askThreads",
@@ -26,11 +38,9 @@ const TOP_LEVEL_KEYS = new Set([
 ]);
 
 const KNOWN_UNVERIFIED_TOP_LEVEL = new Set([
-  "route", "routeParam", "user", "guestSaved", "chat", "askThreads",
-  "activeAskThreadId", "tutor", "domains", "assess", "billing",
-  "discoverGroup", "pfTab", "settingsTab", "queue", "audit", "notifications",
-  "accounts", "referral", "connections", "chats", "space", "spell", "provider",
-  "bookings", "chatAuto", "cloudSavedAt",
+  "user", "guestSaved", "chat", "askThreads", "activeAskThreadId", "tutor",
+  "domains", "assess", "queue", "audit", "notifications", "accounts", "referral",
+  "connections", "chats", "space", "spell", "provider", "bookings",
 ]);
 
 const MAX_REPORTED_PATHS = 50;
@@ -466,6 +476,53 @@ export function inspectAccountExportWorkspaceV1(value) {
     markValidated("preferences");
   } else {
     unverifiedPaths.add("preferences");
+  }
+
+  // These fixed selectors are SPA navigation state, not learner records.
+  // Validate their exact page/tab vocabularies instead of treating them as
+  // arbitrary workspace JSON.
+  if (Object.hasOwn(value, "route")) {
+    if (isEnumValue(value.route, APP_ROUTES)) markValidated("route");
+    else invalid("route");
+  } else {
+    markValidated("route");
+  }
+  if (Object.hasOwn(value, "routeParam")) {
+    if (value.routeParam === null || DOMAIN_IDS.has(value.routeParam)) markValidated("routeParam");
+    else invalid("routeParam");
+  } else {
+    markValidated("routeParam");
+  }
+  if (Object.hasOwn(value, "discoverGroup")) {
+    if (Number.isInteger(value.discoverGroup) && value.discoverGroup >= 0 && value.discoverGroup <= 7) {
+      markValidated("discoverGroup");
+    } else invalid("discoverGroup");
+  } else {
+    markValidated("discoverGroup");
+  }
+  if (Object.hasOwn(value, "pfTab")) {
+    if (isEnumValue(value.pfTab, PORTFOLIO_TABS)) markValidated("pfTab");
+    else invalid("pfTab");
+  } else {
+    markValidated("pfTab");
+  }
+  if (Object.hasOwn(value, "settingsTab")) {
+    if (isEnumValue(value.settingsTab, SETTINGS_TABS)) markValidated("settingsTab");
+    else invalid("settingsTab");
+  } else {
+    markValidated("settingsTab");
+  }
+  if (Object.hasOwn(value, "chatAuto")) {
+    if (isBool(value.chatAuto)) markValidated("chatAuto");
+    else invalid("chatAuto");
+  } else {
+    markValidated("chatAuto");
+  }
+  if (Object.hasOwn(value, "cloudSavedAt")) {
+    if (isTimestamp(value.cloudSavedAt)) markValidated("cloudSavedAt");
+    else invalid("cloudSavedAt");
+  } else {
+    markValidated("cloudSavedAt");
   }
 
   if (Object.hasOwn(value, "domains")) {
