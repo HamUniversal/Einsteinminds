@@ -7,7 +7,7 @@
     "sourceRepository": "HamUniversal/Einsteinminds",
     "clientSource": {
       "path": "einsteinminds-app.js",
-      "gitBlobSha": "344f799494b9b9d4cd241e23407f11f26b68286a"
+      "gitBlobSha": "d9a4cfe363de6fde85129165878bf5857f99308b"
     },
     "production": {
       "projectRef": "fxxjainrhtdezyzbqynn",
@@ -56,7 +56,7 @@
         "productionRowsCopied": false,
         "snapshotRpcInstalled": true,
         "privateAskUsageSchemaExposed": false,
-        "previewEdgeFunctionDeployed": true,
+        "previewEdgeFunctionDeployed": false,
         "previewFeatureFlagEnabled": false
       }
     },
@@ -106,14 +106,7 @@
       "public.resource_contribution_submissions",
       "public.resource_contribution_items",
       "public.resource_contribution_audit"
-    ],
-    "resourceDirectorySource": {
-      "path": "einsteinminds-resource-network.js",
-      "gitBlobSha": "a968d3f5a91102e92a5a3518f899a1ce5b452743",
-      "loadedBy": "classic/index.html",
-      "directlyLoadedByRootIndex": false,
-      "note": "Repository/Classic-workspace persistence source; runtime use from the current root shell is not established by direct script inclusion."
-    }
+    ]
   },
   "deployedApiEvidence": {
     "platformApi": {
@@ -200,13 +193,7 @@
     "clientWorkspaceStringLengthLimit": 430000,
     "serverWorkspaceStringLengthLimit": 450000,
     "parentManagedCloudCopyIsRestricted": true,
-    "unsyncedStateRisk": "Normal signed-in save strips account content from the ordinary local store while cloud sync is asynchronous; a failed or oversized save can leave the latest in-memory state absent from the last cloud snapshot. A cloud-only export must not claim completeness.",
-    "unscopedDeviceResourceState": {
-      "savedIdsKey": "einsteinminds.resource-directory.saved.v1",
-      "resourceMetadataCacheKey": "einsteinminds.saved-resource-cache.v1",
-      "ownership": "browser-wide localStorage without verified account scoping",
-      "treatment": "Excluded from account archives; use only authenticated account-scoped saved references."
-    }
+    "unsyncedStateRisk": "Normal signed-in save strips account content from the ordinary local store while cloud sync is asynchronous; a failed or oversized save can leave the latest in-memory state absent from the last cloud snapshot. A cloud-only export must not claim completeness."
   },
   "existingFeatureExports": [
     {
@@ -323,7 +310,7 @@
       "ownerScope": "user_id_or_profile_id_equals_authenticated_user",
       "coverageStatus": "not_exported",
       "currentExportIds": [],
-      "existingCoverage": "platform-api summary returns display_name and profile_save updates display_name; no profile export UI/action.",
+      "existingCoverage": "platform-api summary returns display_name and profile_save updates display_name; no profile export UI/action. A source-only Auth-verified preview adapter in draft PR #122 now maps this source and the required server-side snapshot schema is installed only in isolated R42 staging. The handler is not deployed, no user-facing export/download is available, the feature remains default-off, and generated archives are marked incomplete.",
       "requiredTreatment": "Include the authenticated user's display_name and creation timestamp."
     },
     {
@@ -344,7 +331,7 @@
         "selected_cv_text",
         "single_booking"
       ],
-      "existingCoverage": "Authenticated platform-api summary returns the workspace JSONB. No consolidated archive, source manifest or checksum receipt exists.",
+      "existingCoverage": "Authenticated platform-api summary returns the workspace JSONB. No consolidated archive, source manifest or checksum receipt exists. A source-only Auth-verified preview adapter in draft PR #122 now maps this source and the required server-side snapshot schema is installed only in isolated R42 staging. The handler is not deployed, no user-facing export/download is available, the feature remains default-off, and generated archives are marked incomplete.",
       "requiredTreatment": "Use a versioned field allowlist covering the user's own state.user and top-level workspace sections. Include all Ask threads, notes/folders, goals, journal, saved/history, learning progress, CV documents, assessment/focus/game state, wellbeing/referral/mastery, bookings and other account-owned sections that are present.",
       "exclude": [
         "provider.key",
@@ -364,7 +351,7 @@
       "ownerScope": "current_authenticated_parent_managed_learner_device",
       "coverageStatus": "device_only",
       "currentExportIds": [],
-      "existingCoverage": "Parent-managed cloud workspace is deliberately restricted to preferences/domains; full learner state is kept in a user-specific localStorage key on the device.",
+      "existingCoverage": "Parent-managed cloud workspace is deliberately restricted to preferences/domains; full learner state is kept in a user-specific localStorage key on the device. A source-only Auth-verified preview adapter in draft PR #122 now maps this source and the required server-side snapshot schema is installed only in isolated R42 staging. The handler is not deployed, no user-facing export/download is available, the feature remains default-off, and generated archives are marked incomplete.",
       "requiredTreatment": "Require an explicit on-device archive step and mark the export incomplete when the originating device is unavailable."
     },
     {
@@ -377,22 +364,8 @@
       "ownerScope": "current_browser_device",
       "coverageStatus": "partial",
       "currentExportIds": [],
-      "existingCoverage": "Ordinary local save keeps device preferences and guestSaved state but deliberately strips most signed-in user content.",
+      "existingCoverage": "Ordinary local save keeps device preferences and guestSaved state but deliberately strips most signed-in user content. A source-only Auth-verified preview adapter in draft PR #122 now maps this source and the required server-side snapshot schema is installed only in isolated R42 staging. The handler is not deployed, no user-facing export/download is available, the feature remains default-off, and generated archives are marked incomplete.",
       "requiredTreatment": "Include relevant language/theme/text-size/accessibility preferences and identify guest-saved items separately from signed-in account data."
-    },
-    {
-      "id": "device_unscoped_resource_state",
-      "category": "device_local_saved_resources",
-      "sourceObjects": [
-        "browser localStorage:einsteinminds.resource-directory.saved.v1",
-        "browser localStorage:einsteinminds.saved-resource-cache.v1"
-      ],
-      "environment": "device",
-      "ownerScope": "unscoped_browser_device_without_account_identity",
-      "coverageStatus": "unattributable",
-      "currentExportIds": [],
-      "existingCoverage": "The Classic workspace loads einsteinminds-resource-network.js, which reads/writes a browser-wide saved-ID list. The root app separately caches up to 400 resource-card metadata entries in another browser-wide key. Neither source is namespaced to a verified Auth user; the Classic module is not directly loaded by the current root index shell.",
-      "requiredTreatment": "Exclude both raw device-wide keys from the personal archive. Include only resource IDs proven to belong to the authenticated user's account workspace. Add per-user persistence and cross-account migration/isolation tests before proposing any inclusion."
     },
     {
       "id": "ask_usage",
@@ -406,7 +379,7 @@
       "currentExportIds": [
         "analytics_aggregate"
       ],
-      "existingCoverage": "platform-api summary returns current-date quota only; database stores per-user daily usage rows.",
+      "existingCoverage": "platform-api summary returns current-date quota only; database stores per-user daily usage rows. A source-only Auth-verified preview adapter in draft PR #122 now maps this source and the required server-side snapshot schema is installed only in isolated R42 staging. The handler is not deployed, no user-facing export/download is available, the feature remains default-off, and generated archives are marked incomplete.",
       "requiredTreatment": "Include all permitted daily counts for the user, not just the current-day summary."
     },
     {
@@ -419,7 +392,7 @@
       "ownerScope": "user_id_equals_authenticated_user",
       "coverageStatus": "partial",
       "currentExportIds": [],
-      "existingCoverage": "Server entitlement logic returns current plan/billing state but no full entitlement history or source/note rows.",
+      "existingCoverage": "Server entitlement logic returns current plan/billing state but no full entitlement history or source/note rows. A source-only Auth-verified preview adapter in draft PR #122 now maps this source and the required server-side snapshot schema is installed only in isolated R42 staging. The handler is not deployed, no user-facing export/download is available, the feature remains default-off, and generated archives are marked incomplete.",
       "requiredTreatment": "Include the user's own plan, billing cycle, status and effective dates. Minimize created_by references to other accounts."
     },
     {
@@ -432,7 +405,7 @@
       "ownerScope": "user_id_equals_authenticated_user",
       "coverageStatus": "partial",
       "currentExportIds": [],
-      "existingCoverage": "paypal-subscriptions status action returns a limited current subscription summary; no full PayPal data export is available through Einstein Minds.",
+      "existingCoverage": "paypal-subscriptions status action returns a limited current subscription summary; no full PayPal data export is available through Einstein Minds. A source-only Auth-verified preview adapter in draft PR #122 now maps this source and the required server-side snapshot schema is installed only in isolated R42 staging. The handler is not deployed, no user-facing export/download is available, the feature remains default-off, and generated archives are marked incomplete.",
       "requiredTreatment": "Include local subscription reference, plan, status, payer email, next billing time, cancellation requested time and creation time. Clearly distinguish this local metadata from the provider's own payment and transaction records.",
       "exclude": [
         "payment instruments",
@@ -450,7 +423,7 @@
       "ownerScope": "user_id_equals_authenticated_user",
       "coverageStatus": "not_exported",
       "currentExportIds": [],
-      "existingCoverage": "The root SPA inserts a request tied to the signed-in user; no read/export path was found.",
+      "existingCoverage": "The root SPA inserts a request tied to the signed-in user; no read/export path was found. A source-only Auth-verified preview adapter in draft PR #122 now maps this source and the required server-side snapshot schema is installed only in isolated R42 staging. The handler is not deployed, no user-facing export/download is available, the feature remains default-off, and generated archives are marked incomplete.",
       "requiredTreatment": "Include the user's own organization name, contact email/role, estimated seats, message, consent-to-contact, status and timestamps."
     },
     {
@@ -463,7 +436,7 @@
       "ownerScope": "owner_id_equals_authenticated_user",
       "coverageStatus": "partial",
       "currentExportIds": [],
-      "existingCoverage": "provider_mine returns selected summary fields and omits some submitted content such as biography, languages, subjects and learning stages.",
+      "existingCoverage": "provider_mine returns selected summary fields and omits some submitted content such as biography, languages, subjects and learning stages. A source-only Auth-verified preview adapter in draft PR #122 now maps this source and the required server-side snapshot schema is installed only in isolated R42 staging. The handler is not deployed, no user-facing export/download is available, the feature remains default-off, and generated archives are marked incomplete.",
       "requiredTreatment": "Include the user's full submitted provider profile and review status/notes/timestamps; exclude other applicants' rows."
     },
     {
@@ -478,7 +451,7 @@
       "ownerScope": "contributor_id_equals_authenticated_user_and_submission_id",
       "coverageStatus": "partial",
       "currentExportIds": [],
-      "existingCoverage": "contribution_mine returns submission headers but not the submitted records JSON or complete own submission audit. resource_contribution_items links accepted submissions to shared catalogue objects.",
+      "existingCoverage": "contribution_mine returns submission headers but not the submitted records JSON or complete own submission audit. resource_contribution_items links accepted submissions to shared catalogue objects. A source-only Auth-verified preview adapter in draft PR #122 now maps this source and the required server-side snapshot schema is installed only in isolated R42 staging. The handler is not deployed, no user-facing export/download is available, the feature remains default-off, and generated archives are marked incomplete.",
       "requiredTreatment": "Include the user's original records JSON, submission metadata, items created from that submission and own review/audit events. Redact other users' identities and unrelated shared catalogue content."
     },
     {
@@ -618,15 +591,15 @@
       "id": "external_ai_processors",
       "category": "external_processor",
       "sourceObjects": [
-        "supabase/functions/agent/index.ts: Groq-compatible chat-completions route (GROQ_API_KEY or LLM_API_KEY; LLM_BASE_URL defaults to api.groq.com and may override to another HTTPS endpoint)",
-        "supabase/functions/_shared/einstein-gpu.mjs: optional Cloudflare Workers AI chat-completions route for eligible Tutor requests"
+        "active LLM inference route",
+        "optional Cloudflare Workers AI route"
       ],
       "environment": "external",
       "ownerScope": "processor_account_scope",
       "coverageStatus": "external_unavailable",
       "currentExportIds": [],
-      "existingCoverage": "Tracked Agent source defaults to a Groq-compatible API endpoint and allows a server-side HTTPS LLM_BASE_URL override. Model requests can contain system instructions, the current learner prompt, bounded recent conversation history, available Tutor state and bounded mastery context, curated resource context, and optional extracted document text (up to 28,000 characters). The source also contains an optional Cloudflare Workers AI route for eligible advanced/structured/worked-solution Tutor requests when explicit server-side flags, a free-plan attestation, credentials, model allowlisting and benchmark approval permit it; failures fall back to the Groq-compatible route. The 9 December 2026 GPU implementation note records that Cloudflare credentials were absent and the feature was disabled at that implementation checkpoint; current production endpoint/secret/flag values and per-request provider selection were not verified in this export review. Provider-side prompt/response copies, retention, logging, backup and deletion contracts remain unverified.",
-      "requiredTreatment": "Disclose the Groq-compatible/default and optional Cloudflare Workers AI processor categories, any HTTPS endpoint override, and the kinds of learner content that may be sent (including optional document extracts). Keep provider-held prompt/response copies and provider-side usage/security logs outside the archive unless an approved owner-scoped retrieval process exists. Verify actual deployed endpoints/configuration and provider retention/deletion terms before making completeness or deletion claims; do not represent unverified copies as included or erased."
+      "existingCoverage": "Provider-side prompt/response export, retention and deletion contracts remain unverified.",
+      "requiredTreatment": "Disclose processor categories and unverified provider-held copies; do not represent them as included or deleted."
     },
     {
       "id": "storage_and_backups",
@@ -668,12 +641,6 @@
       "severity": "critical",
       "description": "Tenant relationships, submission audits and shared events can include other people or shared institutional data.",
       "requiredControl": "Owner/tenant-scoped queries and redaction tests for other-party fields."
-    },
-    {
-      "id": "unscoped_device_saved_resources",
-      "severity": "high",
-      "description": "The resource-directory saved-ID list and the main-app resource metadata cache are browser-wide localStorage sources without a verified account owner. A shared device can contain data from more than one user or guest session.",
-      "requiredControl": "Do not merge these keys into a user archive. Add a per-account source and cross-account migration/isolation contract before classifying any entries as owned."
     }
   ],
   "archiveContract": {
@@ -740,18 +707,17 @@
     "oversized_or_unsynced_state_cannot_receive_complete_receipt",
     "external_processor_logs_and_backup_exclusions_are_disclosed",
     "staging_only_sources_are_not_claimed_as_production_data",
-    "synthetic_cross_owner_integration_tests_pass",
-    "unscoped_device_saved_resource_state_is_excluded_or_proven_account_owned"
+    "synthetic_cross_owner_integration_tests_pass"
   ],
   "explicitNonActions": [
     "no_account_export_endpoint",
     "no_user_data_download",
-    "no_production_or_staging_data_modification",
-    "no_schema_migration",
+    "no_production_schema_or_data_modification",
+    "no_production_schema_migration",
     "no_auth_or_billing_changes",
     "no_deployment",
     "no_feature_activation",
     "no_account_deletion",
-    "no_unscoped_device_saved_resource_import"
+    "no_staging_user_data_modification"
   ]
 }
