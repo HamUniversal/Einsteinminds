@@ -1,4 +1,4 @@
-import { resolvePrimaryProviderBaseUrl } from "./ai-provider-url.mjs";
+import { getPrimaryProviderHostname, resolvePrimaryProviderBaseUrl } from "./ai-provider-url.mjs";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -66,4 +66,15 @@ Deno.test("explicit CI opt-in permits only the exact internal mock endpoint", ()
     const result = resolvePrimaryProviderBaseUrl(candidate, true);
     assert(!result.ok, "A non-exact local mock URL was accepted: " + candidate);
   }
+});
+
+Deno.test("administrator hostname diagnostics return only a hostname", () => {
+  assert(getPrimaryProviderHostname(undefined) === "api.groq.com",
+    "The default provider hostname should be visible to the administrator.");
+  assert(getPrimaryProviderHostname("https://custom.example/path?token=hidden#fragment") === "custom.example",
+    "Diagnostics should return only the host, not path, query or fragment.");
+  assert(getPrimaryProviderHostname("https://operator:secret@custom.example:8443/api") === "custom.example",
+    "Diagnostics must never return URL credentials or a custom port.");
+  assert(getPrimaryProviderHostname("not a valid URL") === "",
+    "Malformed URLs must not produce a host label.");
 });
