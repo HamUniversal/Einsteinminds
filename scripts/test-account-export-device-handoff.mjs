@@ -72,7 +72,13 @@ function makeHarness({
     emLastAuthId: sessionId,
     emGetSupabase: async () => client,
     emParentLocalKey: userId => "einsteinminds.parent-local." + String(userId || ""),
-    askSyncActiveThread() { captured.syncs += 1; },
+    askSyncActiveThread() {
+      captured.syncs += 1;
+      const thread = Array.isArray(state.askThreads)
+        ? state.askThreads.find(item => item && item.id === state.activeAskThreadId)
+        : null;
+      if (thread) thread.messages = Array.isArray(state.chat) ? structuredClone(state.chat) : [];
+    },
     localStorage,
     console: { warn() {} },
     Date,
@@ -130,6 +136,9 @@ const parentState = {
   sound: false, notificationsEnabled: true, notificationSound: false, tsMig: true,
   guestSaved: [],
   learnerNotes: [{ id: "child-note", body: "Device-only learner data" }],
+  activeAskThreadId: "parent-thread",
+  chat: [{ role: "user", content: "Newest active Ask message" }],
+  askThreads: [{ id: "parent-thread", messages: [{ role: "user", content: "Older saved Ask message" }] }],
   accounts: {},
   provider: { name: "none", key: "should-be-redacted" },
 };
@@ -140,13 +149,14 @@ const parent = makeHarness({
 });
 const parentPreview = await parent.request();
 assert.equal(parentPreview.preview, true);
-
-assert.equal(parent.captured.syncs, 0, "Parent-managed learner workspace is not pushed through ordinary cloud sync.");
+assert.equal(parent.captured.syncs, 1, "Parent-managed handoff synchronizes the live Ask thread before its local snapshot.");
 const parentKey = "einsteinminds.parent-local." + parentId;
 const parentCall = parent.captured.invokes[0];
 const parentDevice = parentCall.options.body.deviceSnapshot;
 assert.equal(parent.localStorage.getItem(parentKey) !== null, true);
 assert.equal(parentDevice.workspaceState.learnerNotes[0].body, "Device-only learner data");
+assert.equal(parentDevice.workspaceState.askThreads[0].messages[0].content, "Newest active Ask message",
+  "The parent-local archive must capture current active Ask messages, not a stale thread copy.");
 assert.equal(parentDevice.workspaceState.user.email, undefined);
 assert.equal(parentDevice.workspaceState.user.userId, undefined);
 assert.equal(parentDevice.workspaceState.user.isAdmin, undefined);
