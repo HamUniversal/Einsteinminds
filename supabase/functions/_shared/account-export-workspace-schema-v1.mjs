@@ -820,10 +820,78 @@ export function inspectAccountExportWorkspaceV1(value) {
       }
     }
 
-    // Rich HTML notes and older journal variants have a separate lifecycle.
-    // They remain explicitly unverified until their full schemas are traced.
-    if (Object.hasOwn(user, "notes")) unverifiedPaths.add("user.notes");
-    if (Object.hasOwn(user, "journal")) unverifiedPaths.add("user.journal");
+    if (Object.hasOwn(user, "notes")) {
+      const notes = user.notes;
+      const validEnvelope = hasOnlyKeys(notes, new Set(["folders", "notes"]), "user.notes", unknown)
+        && Array.isArray(notes.folders)
+        && Array.isArray(notes.notes);
+      let valid = validEnvelope && notes.folders.length <= 1000 && notes.notes.length <= 10000;
+      const folderIds = new Set();
+      if (validEnvelope) {
+        const folderValid = inspectRecordArray("user.notes.folders", notes.folders, (folder, path) => {
+          if (!isRecord(folder)) return false;
+          const known = hasOnlyKeys(folder, new Set(["id", "name"]), path, unknown);
+          const typed = isString(folder.id, 180, 1)
+            && isString(folder.name, 160, 1)
+            && !folderIds.has(folder.id);
+          if (typed) folderIds.add(folder.id);
+          return known && typed;
+        }, 1000);
+        if (!folderValid) valid = false;
+      }
+      if (validEnvelope) {
+        const noteKeys = new Set([
+          "id", "folder", "title", "html", "tags", "pinned", "locked",
+          "created", "updated", "deletedAt",
+        ]);
+        const noteValid = inspectRecordArray("user.notes.notes", notes.notes, (note, path) => {
+          if (!isRecord(note)) return false;
+          const known = hasOnlyKeys(note, noteKeys, path, unknown);
+          const folderValid = isString(note.folder, 180)
+            && (note.folder === "" || folderIds.has(note.folder));
+          const tagsValid = Array.isArray(note.tags)
+            && note.tags.length <= 200
+            && note.tags.every(tag => isString(tag, 80, 1));
+          const typed = isString(note.id, 180, 1)
+            && folderValid
+            && isString(note.title, 160)
+            && isString(note.html, MAX_WORKSPACE_TEXT_LENGTH)
+            && tagsValid
+            && isBool(note.pinned)
+            // A non-null lock object carries a password-derived salt/hash;
+            // the core projection must remove it before this validator runs.
+            && optional(note, "locked", value => value === null)
+            && optional(note, "created", isTimestamp)
+            && optional(note, "updated", isTimestamp)
+            && optional(note, "deletedAt", isTimestamp);
+          return known && typed;
+        }, 10000);
+        if (!noteValid) valid = false;
+      }
+      if (valid) markValidated("user.notes.structure");
+      else invalid("user.notes");
+      // The record envelope is traced, but rich HTML content remains unverified
+      // until it is passed through a maintained HTML allowlist sanitizer before
+      // any future import/render path. It is preserved as inert archive data.
+      unverifiedPaths.add("user.notes");
+      if (Array.isArray(notes?.notes) && notes.notes.length) {
+        unverifiedPaths.add("user.notes.content");
+      }
+    }
+
+    if (Object.hasOwn(user, "journal")) {
+      const valid = inspectRecordArray("user.journal", user.journal, (entry, path) =>
+        isRecord(entry)
+          && hasOnlyKeys(entry, new Set(["at", "text"]), path, unknown)
+          && optional(entry, "at", isTimestamp)
+          && optional(entry, "text", userText),
+      2000);
+      if (valid) markValidated("user.journal");
+      else {
+        invalid("user.journal");
+        unverifiedPaths.add("user.journal");
+      }
+    }
 
     if (Object.hasOwn(user, "saved")) {
       const valid = Array.isArray(user.saved)
@@ -856,7 +924,7 @@ export function inspectAccountExportWorkspaceV1(value) {
   // These sections have no complete v1 nested contract yet. Keep them explicitly
   // unverified instead of treating a successful top-level type check as coverage.
   for (const path of [
-    "user.notes", "user.journal",
+    "user.notes", "user.notes.content",
     "referral", "provider", "domains", "guestSaved", "billing", "notifications",
   ]) unverifiedPaths.add(path);
   return {
