@@ -55,7 +55,10 @@ assert.ok(agent.includes("const groqProviderUrl=resolvePrimaryProviderBaseUrl(De
 const healthAction = agent.indexOf('if(action==="health"){');
 const healthAdminCheck = agent.indexOf('if(!trustedAdmin)return respond({error:"Administrator access is required to check provider health.",code:"ADMIN_REQUIRED"},403,requestId);', healthAction);
 const healthUrlGuard = agent.indexOf("resolvePrimaryProviderBaseUrl(Deno.env.get(\"LLM_BASE_URL\"))", healthAction);
-assert.ok(healthAction >= 0 && healthAdminCheck > healthAction && healthUrlGuard > healthAdminCheck,
-  "Provider-health URL diagnostics must remain administrator-only.");
+const healthHostDiagnostic = agent.indexOf("getPrimaryProviderHostname(Deno.env.get(\"LLM_BASE_URL\"))", healthAction);
+assert.ok(healthAction >= 0 && healthAdminCheck > healthAction
+  && healthHostDiagnostic > healthAdminCheck
+  && healthUrlGuard > healthHostDiagnostic,
+  "Provider-health URL diagnostics must remain administrator-only and expose the host only after the admin gate.");
 
 console.log("AI provider wiring tests passed: endpoint guard, redirect denial, admin gating, route coverage and Agent parity.");
