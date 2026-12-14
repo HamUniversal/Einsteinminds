@@ -119,6 +119,12 @@ assert.equal(candidateUrlGuard.providerRedirectPolicy, "error");
 assert.equal(candidateUrlGuard.localMockExactUrlOnly, true);
 assert.equal(candidateUrlGuard.productionDeploymentVerified, false);
 assert.equal(candidateUrlGuard.productionDeploymentVersionRemains, "agent v86 and agent-tutor-preview v74");
+assert.equal(candidateUrlGuard.adminHealthDiagnostic.access, "server-trusted-administrator-only");
+assert.deepEqual(candidateUrlGuard.adminHealthDiagnostic.disclosedUrlComponents, ["hostname"]);
+assert.deepEqual(candidateUrlGuard.adminHealthDiagnostic.excludedUrlComponents,
+  ["username", "password", "port", "path", "query", "fragment"]);
+assert.equal(candidateUrlGuard.adminHealthDiagnostic.returnedWhenEndpointRejected, true);
+assert.equal(candidateUrlGuard.adminHealthDiagnostic.noProviderRequestWhenEndpointRejected, true);
 
 assert.equal(processor.normalInferenceRoute.urlValidation, "HTTPS-only; no provider hostname allowlist in the normal inference path");
 assert.equal(processor.optionalWorkersAI.actualFlagsAndCredentialsVerified, false);
