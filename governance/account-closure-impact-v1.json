@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "inventoryId": "account-closure-impact",
-  "observedAt": "2026-12-13",
+  "observedAt": "2026-12-14",
   "inventoryStatus": "partial",
   "evidenceScope": {
     "production": {
@@ -15,8 +15,8 @@
     },
     "staging": {
       "projectLabel": "Einsteinminds-R42-Staging",
-      "applicationTables": 19,
-      "rlsEnabledTables": 19,
+      "applicationTables": 26,
+      "rlsEnabledTables": 26,
       "customAuthUserDeleteTriggers": 0,
       "storageBuckets": [
         {
@@ -406,6 +406,54 @@
       "column": "user_id",
       "onDelete": "CASCADE",
       "impact": "Supabase WebAuthn credentials are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "institutional_access_requests",
+      "column": "user_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's institutional contact-request records are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "provider_directory_submissions",
+      "column": "owner_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's owned provider submission is removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "provider_directory_submissions",
+      "column": "reviewed_by",
+      "onDelete": "SET NULL",
+      "impact": "Reviewer attribution becomes null; provider submission rows remain when another account owns them."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "resource_contribution_submissions",
+      "column": "contributor_id",
+      "onDelete": "CASCADE",
+      "impact": "The account's contribution submissions are removed."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "resource_contribution_submissions",
+      "column": "reviewed_by",
+      "onDelete": "SET NULL",
+      "impact": "Reviewer attribution becomes null; submissions remain when another account owns them."
+    },
+    {
+      "environment": "staging",
+      "schema": "public",
+      "table": "resource_contribution_audit",
+      "column": "actor_id",
+      "onDelete": "SET NULL",
+      "impact": "Audit actor attribution becomes null; audit rows remain."
     }
   ],
   "indirectDependencies": [
@@ -440,6 +488,38 @@
       "childColumn": "consent_event_id",
       "onParentDelete": "CASCADE",
       "impact": "Consent-ledger deletion cascades to assessment sessions linked to that consent event."
+    },
+    {
+      "environment": "staging",
+      "parentObject": "public.resource_contribution_submissions",
+      "childObject": "public.resource_contribution_items",
+      "childColumn": "submission_id",
+      "onParentDelete": "CASCADE",
+      "impact": "Deleting the authenticated contributor's parent submission also deletes its contribution-item links."
+    },
+    {
+      "environment": "staging",
+      "parentObject": "public.resource_contribution_submissions",
+      "childObject": "public.resource_contribution_audit",
+      "childColumn": "submission_id",
+      "onParentDelete": "SET NULL",
+      "impact": "Deleting the authenticated contributor's parent submission retains audit rows but clears their submission_id link."
+    },
+    {
+      "environment": "staging",
+      "parentObject": "public.resources",
+      "childObject": "public.resource_contribution_items",
+      "childColumn": "resource_id",
+      "onParentDelete": "CASCADE",
+      "impact": "Deleting a shared resource removes contribution-item links that reference it."
+    },
+    {
+      "environment": "staging",
+      "parentObject": "public.resource_categories",
+      "childObject": "public.resource_contribution_items",
+      "childColumn": "category_id",
+      "onParentDelete": "CASCADE",
+      "impact": "Deleting a shared category removes contribution-item links that reference it."
     }
   ],
   "observedControls": {
