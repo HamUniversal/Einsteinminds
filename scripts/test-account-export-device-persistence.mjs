@@ -45,7 +45,7 @@ assert.match(snapshotHelper, /emStoreParentLocalState\(\) !== true/,
 assert.match(snapshotHelper, /revision: String\(state\.cloudSavedAt \|\| Date\.now\(\)\)/,
   "The current time-like revision must remain explicitly documented as non-authoritative until redesigned.");
 const persistenceAudit = read("docs/ACCOUNT_EXPORT_DEVICE_PERSISTENCE_AUDIT_2026-12-14.md");
-assert.match(persistenceAudit, /flushes the pending debounced cloud save before capturing current-device state/i);
+assert.match(persistenceAudit, /Before device capture it calls `await emFlushCloudBeforeSignOut\\(\\)`/i);
 assert.doesNotMatch(persistenceAudit, /cloud writer is not explicitly flushed by the preview helper/i);
 assert.doesNotMatch(snapshotHelper,
   /einsteinminds\.saved-resource-cache\.v1|einsteinminds\.resource-directory\.saved\.v1/,
