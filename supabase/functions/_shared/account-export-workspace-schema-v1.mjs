@@ -8,6 +8,12 @@
  */
 export const ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1 = "1.0.0";
 
+const DOMAIN_IDS = new Set([
+  "agri", "arts", "biz", "culinary", "design", "early", "emerging", "eng",
+  "film", "fit", "game", "health", "human", "langcom", "law", "lead",
+  "ling", "math", "music", "nat", "social", "space", "uni", "voca",
+]);
+
 const TOP_LEVEL_KEYS = new Set([
   "sbMin", "uiDefaultsVersion", "lang", "theme", "tsize", "tsMig", "onboarded",
   "route", "routeParam", "user", "guestSaved", "prompts", "chat", "askThreads",
@@ -315,7 +321,7 @@ export function inspectAccountExportWorkspaceV1(value) {
     uiDefaultsVersion: isCount,
     tsMig: isBool,
     onboarded: isBool,
-    lastDomain: v => isString(v, 80),
+    lastDomain: v => isString(v, 80) && DOMAIN_IDS.has(v),
     sound: isBool,
     notificationsEnabled: isBool,
     notificationSound: isBool,
@@ -335,6 +341,15 @@ export function inspectAccountExportWorkspaceV1(value) {
     markValidated("preferences");
   } else {
     unverifiedPaths.add("preferences");
+  }
+
+  if (Object.hasOwn(value, "domains")) {
+    const valid = Array.isArray(value.domains)
+      && value.domains.length <= DOMAIN_IDS.size
+      && value.domains.every(id => DOMAIN_IDS.has(id))
+      && new Set(value.domains).size === value.domains.length;
+    if (valid) markValidated("domains");
+    else invalid("domains");
   }
 
   if (Object.hasOwn(value, "prompts")) {
