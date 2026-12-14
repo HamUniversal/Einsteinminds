@@ -157,9 +157,10 @@ function sanitize(value, parentPath = []) {
 
 function sanitizeWorkspaceState(value) {
   const clean = sanitize(value);
-  if (!isRecord(clean)) return { state: clean, excludedSections: [] };
+  if (!isRecord(clean)) return { state: clean, excludedSections: [], excludedSensitivePaths: [] };
 
   const excludedSections = [];
+  const excludedSensitivePaths = [];
   for (const key of MIXED_SCOPE_WORKSPACE_KEYS) {
     if (key === "space.groups" || key.startsWith("referral.")) continue;
     if (Object.hasOwn(clean, key)) {
@@ -180,6 +181,20 @@ function sanitizeWorkspaceState(value) {
     delete clean.space.groups;
     excludedSections.push("space.groups");
   }
+
+  // Portfolio note locks are local note-unlock metadata, not portable note
+  // content. The SPA stores a password-derived salt/hash pair at
+  // user.notes.notes[].locked. Keep each note and its content, but never put
+  // that verifier material in the account-export preview.
+  if (isRecord(clean.user) && isRecord(clean.user.notes)
+    && Array.isArray(clean.user.notes.notes)) {
+    for (const note of clean.user.notes.notes) {
+      if (isRecord(note) && Object.hasOwn(note, "locked") && note.locked !== null) {
+        delete note.locked;
+        excludedSensitivePaths.push("user.notes[].locked");
+      }
+    }
+  }
   if (isRecord(clean.referral)) {
     for (const key of ["ledger", "pending"]) {
       if (Object.hasOwn(clean.referral, key)) {
@@ -189,7 +204,11 @@ function sanitizeWorkspaceState(value) {
     }
   }
 
-  return { state: clean, excludedSections: [...new Set(excludedSections)].sort() };
+  return {
+    state: clean,
+    excludedSections: [...new Set(excludedSections)].sort(),
+    excludedSensitivePaths: [...new Set(excludedSensitivePaths)].sort(),
+  };
 }
 
 function canonicalize(value) {
@@ -361,6 +380,7 @@ export async function buildAccountExportArchive(input = {}) {
   let workspaceDisclosure = "";
   let cloudWorkspace = null;
   const excludedWorkspaceSections = new Set();
+  const excludedSensitiveWorkspacePaths = new Set();
   if (!workspaceRead.ok) {
     workspaceStatus = resultStateToStatus(workspaceRead.state);
     workspaceDisclosure = "The authenticated cloud workspace source was not completely read.";
@@ -384,6 +404,7 @@ export async function buildAccountExportArchive(input = {}) {
     }
     const workspaceProjection = sanitizeWorkspaceState(row.state ?? null);
     for (const section of workspaceProjection.excludedSections) excludedWorkspaceSections.add(section);
+    for (const path of workspaceProjection.excludedSensitivePaths) excludedSensitiveWorkspacePaths.add(path);
     cloudWorkspace = { revision: row.revision ?? null, state: workspaceProjection.state };
   }
   payload.workspace = {
@@ -471,6 +492,7 @@ export async function buildAccountExportArchive(input = {}) {
   } else if (deviceSnapshot && isRecord(deviceSnapshot.parentLocalState)) {
     const deviceProjection = sanitizeWorkspaceState(deviceSnapshot.parentLocalState);
     for (const section of deviceProjection.excludedSections) excludedWorkspaceSections.add(section);
+    for (const path of deviceProjection.excludedSensitivePaths) excludedSensitiveWorkspacePaths.add(path);
     payload.workspace.device = {
       revision: deviceSnapshot.revision ?? null,
       parentLocalState: deviceProjection.state,
@@ -497,6 +519,7 @@ export async function buildAccountExportArchive(input = {}) {
     : null;
   const currentWorkspaceState = currentDeviceProjection?.state ?? null;
   for (const section of currentDeviceProjection?.excludedSections || []) excludedWorkspaceSections.add(section);
+  for (const path of currentDeviceProjection?.excludedSensitivePaths || []) excludedSensitiveWorkspacePaths.add(path);
   if (currentWorkspaceState) {
     payload.workspace.device = {
       ...(isRecord(payload.workspace.device) ? payload.workspace.device : {}),
@@ -506,6 +529,7 @@ export async function buildAccountExportArchive(input = {}) {
     payload.workspace.reconciliation = "cloud_and_current_device_snapshots_preserved_without_last_write_wins";
   }
   payload.workspace.excludedMixedScopeSections = [...excludedWorkspaceSections].sort();
+  payload.workspace.excludedSensitivePaths = [...excludedSensitiveWorkspacePaths].sort();
 
   // Versioned workspace validation is deliberately partial. The validator
   // reports only writer-traced sections; it never mutates or drops payload
