@@ -4,17 +4,22 @@ import vm from "node:vm";
 
 const source = fs.readFileSync("einsteinminds-app.js", "utf8");
 const start = source.indexOf("/* Current-device account-export handoff.");
-const end = source.indexOf("function emStoreParentLocalState()", start);
-assert.ok(start >= 0 && end > start, "Current-device export helpers must remain adjacent to the parent-local persistence boundary.");
-const helperSource = source.slice(start, end)
-  + "\nglobalThis.__buildDeviceSnapshot = emBuildAccountExportDeviceSnapshot;"
-  + "\nglobalThis.__requestExportPreview = emRequestAccountExportPreview;";
+const persistStart = source.indexOf("function emStoreParentLocalState()", start);
+const persistEnd = source.indexOf("\\nfunction emRestoreParentLocalState", persistStart);
+assert.ok(start >= 0 && persistStart > start && persistEnd > persistStart,
+  "Current-device export helpers and the parent-local persistence boundary must remain adjacent.");
+const helperSource = source.slice(start, persistEnd)
+  + "\\nglobalThis.__buildDeviceSnapshot = emBuildAccountExportDeviceSnapshot;"
+  + "\\nglobalThis.__requestExportPreview = emRequestAccountExportPreview;";
 
-function createStorage(initial = {}) {
+function createStorage(initial = {}, failWrites = false) {
   const values = new Map(Object.entries(initial));
   return {
     getItem(key) { return values.has(key) ? values.get(key) : null; },
-    setItem(key, value) { values.set(key, String(value)); },
+    setItem(key, value) {
+      if (failWrites) throw new Error("synthetic localStorage quota/write failure");
+      values.set(key, String(value));
+    },
     removeItem(key) { values.delete(key); },
     values,
   };
@@ -28,9 +33,10 @@ function makeHarness({
   userAgeBand = accountType === "parent_managed_learner" || accountType === null
     ? "parent_managed" : "minimum_age_attested",
   sessionId,
-  storeParentLocal = true,
+  initialLocalStorage = {},
+  failStorageWrites = false,
 } = {}) {
-  const localStorage = createStorage();
+  const localStorage = createStorage(initialLocalStorage, failStorageWrites);
   const captured = { invokes: [], stored: 0, syncs: 0 };
   const session = {
     user: {
@@ -66,21 +72,9 @@ function makeHarness({
     emLastAuthId: sessionId,
     emGetSupabase: async () => client,
     emParentLocalKey: userId => "einsteinminds.parent-local." + String(userId || ""),
-    emStoreParentLocalState() {
-      captured.stored += 1;
-      if (!storeParentLocal) return;
-      const copy = JSON.parse(JSON.stringify(state));
-      copy.accounts = {};
-      if (copy.user) {
-        delete copy.user.email;
-        delete copy.user.userId;
-        delete copy.user.isAdmin;
-      }
-      if (copy.provider) delete copy.provider.key;
-      localStorage.setItem("einsteinminds.parent-local." + sessionId, JSON.stringify(copy));
-    },
     askSyncActiveThread() { captured.syncs += 1; },
     localStorage,
+    console: { warn() {} },
     Date,
     JSON,
   };
@@ -178,10 +172,29 @@ const missingParentLocal = makeHarness({
   state: { user: { userId: parentId, accountType: "parent_managed_child" }, lang: "en" },
   accountType: "parent_managed_learner",
   sessionId: parentId,
-  storeParentLocal: false,
 });
-// Prevent a stale, unrelated localStorage key from being accepted.
-missingParentLocal.localStorage.removeItem("einsteinminds.parent-local." + parentId);
 await assert.rejects(missingParentLocal.build(missingParentLocal.client), /not available on this device/i);
+
+const staleKey = "einsteinminds.parent-local." + parentId;
+const staleSnapshot = {
+  user: { userId: parentId, accountType: "parent_managed_child" },
+  learnerNotes: [{ id: "stale-note", body: "STALE CACHED LEARNER CONTENT" }],
+};
+const staleParentLocal = makeHarness({
+  state: {
+    user: { userId: parentId, accountType: "parent_managed_child" },
+    learnerNotes: [{ id: "fresh-note", body: "CURRENT IN-MEMORY LEARNER CONTENT" }],
+  },
+  accountType: "parent_managed_learner",
+  sessionId: parentId,
+  initialLocalStorage: { [staleKey]: JSON.stringify(staleSnapshot) },
+  failStorageWrites: true,
+});
+await assert.rejects(staleParentLocal.build(staleParentLocal.client), /could not be refreshed/i,
+  "A failed refresh must not fall through to a prior cached parent-local snapshot.");
+assert.equal(staleParentLocal.captured.invokes.length, 0,
+  "No preview request may be sent when the current parent-local workspace could not be persisted.");
+assert.equal(JSON.parse(staleParentLocal.localStorage.getItem(staleKey)).learnerNotes[0].body,
+  "STALE CACHED LEARNER CONTENT", "The test must retain the stale fixture to prove it was not read as current.");
 
 console.log("Account-export device handoff passed: owner-matched Auth session, current standard workspace, exact parent-local key, parent cloud-sync boundary, preference allowlist, identity/credential redaction, no workspace mutation, and fail-closed mismatches.");
