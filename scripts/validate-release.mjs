@@ -42,6 +42,8 @@ const required = [
   "schemas/account-export-manifest-v1.schema.json",
   "scripts/test-account-export-contract-synthetic.mjs",
   "supabase/functions/_shared/account-export-core.mjs",
+  "supabase/functions/_shared/account-export-workspace-schema-v1.mjs",
+  "scripts/test-account-export-workspace-schema-v1.mjs",
   "supabase/functions/_shared/account-export-orchestrator.mjs",
   "docs/ACCOUNT_EXPORT_ORCHESTRATION_CONTRACT_V1.md",
   "scripts/test-account-export-orchestrator-synthetic.mjs",
