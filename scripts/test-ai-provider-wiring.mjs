@@ -4,10 +4,16 @@ import { readFileSync } from "node:fs";
 const agent = readFileSync("supabase/functions/agent/index.ts", "utf8");
 const preview = readFileSync("supabase/functions/agent-tutor-preview/index.ts", "utf8");
 const helper = readFileSync("supabase/functions/_shared/ai-provider-url.mjs", "utf8");
+const classicUi = readFileSync("classic/index.html", "utf8");
 
 assert.equal(preview, agent, "Production and preview Agent sources must remain byte-identical.");
-assert.ok(agent.includes('import { resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";'),
-  "The Agent must import the shared primary-provider URL guard.");
+assert.ok(agent.includes('import { getPrimaryProviderHostname, resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";'),
+  "The Agent must import the shared provider guard and hostname-only diagnostic.");
+assert.ok(agent.includes("const configuredProviderHost=getPrimaryProviderHostname(Deno.env.get(\"LLM_BASE_URL\"));")
+  && agent.includes("provider_host:configuredProviderHost"),
+  "The admin-only provider health response must expose only the sanitized configured hostname.");
+assert.ok(classicUi.includes("data?.provider_host||data?.provider"),
+  "The provider status UI must display the safe host label when the endpoint is rejected.");
 assert.ok(helper.includes('url.hostname.toLowerCase() !== "api.groq.com"'),
   "The primary provider helper must enforce the exact Groq hostname.");
 assert.ok(helper.includes('url.pathname !== "/openai/v1"'),
