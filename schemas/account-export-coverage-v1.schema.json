@@ -38,7 +38,136 @@
       ]
     },
     "evidenceScope": {
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "staging": {
+          "type": "object",
+          "required": [
+            "projectRef",
+            "applicationSchemas",
+            "applicationTables",
+            "rlsEnabledTables",
+            "r42LearningTablesPresent",
+            "tenantGovernanceTablesPresent",
+            "ageAssuranceTablesPresent",
+            "storageBuckets",
+            "accountExportSchemaParity"
+          ],
+          "properties": {
+            "projectRef": {
+              "const": "ndbqwonnbxhrcgzhnulb"
+            },
+            "applicationSchemas": {
+              "const": [
+                "public",
+                "private"
+              ]
+            },
+            "applicationTables": {
+              "const": 26
+            },
+            "rlsEnabledTables": {
+              "const": 26
+            },
+            "r42LearningTablesPresent": {
+              "const": true
+            },
+            "tenantGovernanceTablesPresent": {
+              "const": true
+            },
+            "ageAssuranceTablesPresent": {
+              "const": true
+            },
+            "storageBuckets": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "public",
+                  "objectCountAtInspection"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "r42-staging-callback"
+                  },
+                  "public": {
+                    "const": false
+                  },
+                  "objectCountAtInspection": {
+                    "const": 0
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "accountExportSchemaParity": {
+              "type": "object",
+              "required": [
+                "observedAt",
+                "addedRelations",
+                "allAddedRelationsHaveRls",
+                "newRelationsCreatedEmpty",
+                "productionRowsCopied",
+                "snapshotRpcInstalled",
+                "privateAskUsageSchemaExposed",
+                "previewEdgeFunctionDeployed",
+                "previewFeatureFlagEnabled"
+              ],
+              "properties": {
+                "observedAt": {
+                  "const": "2026-12-14"
+                },
+                "addedRelations": {
+                  "const": [
+                    "public.resource_categories",
+                    "public.resources",
+                    "public.institutional_access_requests",
+                    "public.provider_directory_submissions",
+                    "public.resource_contribution_submissions",
+                    "public.resource_contribution_items",
+                    "public.resource_contribution_audit"
+                  ]
+                },
+                "allAddedRelationsHaveRls": {
+                  "const": true
+                },
+                "newRelationsCreatedEmpty": {
+                  "const": true
+                },
+                "productionRowsCopied": {
+                  "const": false
+                },
+                "snapshotRpcInstalled": {
+                  "const": true
+                },
+                "privateAskUsageSchemaExposed": {
+                  "const": false
+                },
+                "previewEdgeFunctionDeployed": {
+                  "const": true
+                },
+                "previewFeatureFlagEnabled": {
+                  "const": false
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "stagingApplicationTables": {
+          "type": "array",
+          "minItems": 26,
+          "maxItems": 26,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     },
     "deployedApiEvidence": {
       "type": "object"
