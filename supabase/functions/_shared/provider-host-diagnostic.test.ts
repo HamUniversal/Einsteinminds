@@ -1,4 +1,4 @@
-import { buildPrimaryProviderHostDiagnostic } from "./provider-host-diagnostic.mjs";
+import { buildPrimaryProviderHostDiagnostic, extractBearerToken } from "./provider-host-diagnostic.mjs";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -41,4 +41,17 @@ Deno.test("malformed configured destinations produce an empty hostname and fail 
   const result = buildPrimaryProviderHostDiagnostic("not a URL");
   assert(result.provider_host === "", "Malformed URL must not produce a hostname.");
   assert(result.allowlist_approved === false, "Malformed URL must not be approved.");
+});
+
+Deno.test("bearer token extraction accepts standard Authorization headers", () => {
+  const token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIn0.signature";
+  assert(extractBearerToken("Bearer " + token) === token, "A standard Bearer token should be extracted.");
+  assert(extractBearerToken("bearer   " + token) === token, "Bearer scheme matching should be case-insensitive.");
+});
+
+Deno.test("bearer token extraction rejects missing or non-Bearer credentials", () => {
+  assert(extractBearerToken(null) === "", "Null authorization must be rejected.");
+  assert(extractBearerToken("") === "", "Empty authorization must be rejected.");
+  assert(extractBearerToken("Basic abc123") === "", "Non-Bearer credentials must be rejected.");
+  assert(extractBearerToken("Bearer   ") === "", "Empty Bearer credentials must be rejected.");
 });
