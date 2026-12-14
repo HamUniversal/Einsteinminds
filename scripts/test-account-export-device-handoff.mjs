@@ -5,12 +5,12 @@ import vm from "node:vm";
 const source = fs.readFileSync("einsteinminds-app.js", "utf8");
 const start = source.indexOf("/* Current-device account-export handoff.");
 const persistStart = source.indexOf("function emStoreParentLocalState()", start);
-const persistEnd = source.indexOf("\\nfunction emRestoreParentLocalState", persistStart);
+const persistEnd = source.indexOf("\nfunction emRestoreParentLocalState", persistStart);
 assert.ok(start >= 0 && persistStart > start && persistEnd > persistStart,
   "Current-device export helpers and the parent-local persistence boundary must remain adjacent.");
 const helperSource = source.slice(start, persistEnd)
-  + "\\nglobalThis.__buildDeviceSnapshot = emBuildAccountExportDeviceSnapshot;"
-  + "\\nglobalThis.__requestExportPreview = emRequestAccountExportPreview;";
+  + "\nglobalThis.__buildDeviceSnapshot = emBuildAccountExportDeviceSnapshot;"
+  + "\nglobalThis.__requestExportPreview = emRequestAccountExportPreview;";
 
 function createStorage(initial = {}, failWrites = false) {
   const values = new Map(Object.entries(initial));
