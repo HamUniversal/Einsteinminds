@@ -13,7 +13,7 @@ const doc = readText("docs/ACCOUNT_EXPORT_COVERAGE_MATRIX_V1.md");
 
 assert.equal(matrix.schemaVersion, "1.0.0");
 assert.equal(matrix.matrixId, "account-export-coverage");
-assert.equal(matrix.observedAt, "2026-12-13");
+assert.equal(matrix.observedAt, "2026-12-14");
 assert.equal(matrix.status, "incomplete", "The matrix must not claim a complete export exists.");
 assert.equal(schema.additionalProperties, false);
 for (const key of schema.required) assert.ok(Object.hasOwn(matrix, key), "Missing matrix field: " + key);
