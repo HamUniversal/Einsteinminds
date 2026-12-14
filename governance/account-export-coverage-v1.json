@@ -28,8 +28,8 @@
         "public",
         "private"
       ],
-      "applicationTables": 19,
-      "rlsEnabledTables": 19,
+      "applicationTables": 26,
+      "rlsEnabledTables": 26,
       "r42LearningTablesPresent": true,
       "tenantGovernanceTablesPresent": true,
       "ageAssuranceTablesPresent": true,
@@ -39,7 +39,26 @@
           "public": false,
           "objectCountAtInspection": 0
         }
-      ]
+      ],
+      "accountExportSchemaParity": {
+        "observedAt": "2026-12-14",
+        "addedRelations": [
+          "public.resource_categories",
+          "public.resources",
+          "public.institutional_access_requests",
+          "public.provider_directory_submissions",
+          "public.resource_contribution_submissions",
+          "public.resource_contribution_items",
+          "public.resource_contribution_audit"
+        ],
+        "allAddedRelationsHaveRls": true,
+        "newRelationsCreatedEmpty": true,
+        "productionRowsCopied": false,
+        "snapshotRpcInstalled": true,
+        "privateAskUsageSchemaExposed": false,
+        "previewEdgeFunctionDeployed": true,
+        "previewFeatureFlagEnabled": false
+      }
     },
     "productionApplicationTables": [
       "public.profiles",
@@ -79,7 +98,14 @@
       "private.tenant_role_grants",
       "private.learner_relationships",
       "private.tenant_authority_events",
-      "private.tenant_authority_operators"
+      "private.tenant_authority_operators",
+      "public.resource_categories",
+      "public.resources",
+      "public.institutional_access_requests",
+      "public.provider_directory_submissions",
+      "public.resource_contribution_submissions",
+      "public.resource_contribution_items",
+      "public.resource_contribution_audit"
     ],
     "resourceDirectorySource": {
       "path": "einsteinminds-resource-network.js",
