@@ -231,7 +231,9 @@ jobs:
           snapshot_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_export_snapshot_v1.sql' -print -quit)"
           test -n "$snapshot_migration_file"
           cat supabase/r42/account_export_snapshot_v1.sql > "$snapshot_migration_file"
-          supabase start
+          # CI creates already-confirmed synthetic Auth users and never reads inbox mail.
+          # Exclude Mailpit to avoid the runner's occupied legacy Inbucket port 54324.
+          supabase start --exclude mailpit
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
           supabase status --output-format json > /tmp/supabase-status.json
