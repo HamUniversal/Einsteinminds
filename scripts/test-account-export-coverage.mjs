@@ -86,8 +86,12 @@ assert.equal(matrix.sources.find(x => x.id === "shared_catalogue").coverageStatu
 assert.equal(matrix.sources.find(x => x.id === "outbound_events").coverageStatus, "unattributable");
 assert.equal(matrix.sources.find(x => x.id === "managed_auth_security_artifacts").coverageStatus, "credential_excluded");
 const externalAi = matrix.sources.find(x => x.id === "external_ai_processors");
-assert.ok(externalAi.sourceObjects.some(value => value.includes("supabase/functions/agent/index.ts") && value.includes("Groq-compatible")));
+assert.ok(externalAi.sourceObjects.some(value => value.includes("production Supabase Edge Function inventory")
+  && value.includes("agent v86") && value.includes("agent-tutor-preview v74")));
+assert.ok(externalAi.sourceObjects.some(value => value.includes("supabase/functions/agent/index.ts")));
 assert.ok(externalAi.sourceObjects.some(value => value.includes("einstein-gpu.mjs") && value.includes("Cloudflare Workers AI")));
+assert.ok(externalAi.sourceObjects.some(value => value.includes("Groq Your Data")));
+assert.ok(externalAi.sourceObjects.some(value => value.includes("Cloudflare Workers AI data usage")));
 assert.ok(externalAi.existingCoverage.includes("28,000 characters"));
 assert.ok(externalAi.existingCoverage.includes("current production endpoint/secret/flag values") && externalAi.existingCoverage.includes("remain unverified"));
 assert.ok(externalAi.requiredTreatment.includes("do not represent unverified copies"));
