@@ -334,3 +334,12 @@ Rich HTML note bodies remain explicitly unverified as portable/renderable conten
 Legacy `user.journal[]` is read by the current migration path as `{ at, text }`. The schema validates that bounded legacy shape, preserves the entry text, and rejects unknown fields or invalid timestamps. This does not upgrade the entire top-level `user` object to complete.
 
 The shared `guestSaved` list is device-wide and `savedIds()` uses it only when no authenticated user exists; signed-in users use `user.saved`. Because the current device handoff also includes `guestSaved` in its preferences object, the core filters it from both workspace state and the standalone device-preferences payload. The omission is recorded in `workspace.excludedMixedScopeSections`. This prevents guest-session or prior-browser-user saves from being attributed to the authenticated account.
+
+ 
+## Account profile fields — partial v1 validation — 14 December 2026
+
+The SPA's authenticated user object has a small, source-traced profile envelope: `name`, optional legacy `displayName`, persona `role` (student, parent, teacher, professional, researcher or lifelong), built-in avatar index (24 choices), optional `avatarData`, `accountType`, `ageBand`, `supervisedLearner`, and `createdAt`.
+
+Custom profile avatars are read as data URLs from PNG/JPEG/WebP files in the onboarding picker, with an observed 300 KB source file limit. The schema therefore accepts only a bounded `data:image/png/jpeg/webp;base64` form under the workspace payload ceiling; SVG and other active or untraced formats remain unverified. It preserves accepted avatar image data as user content.
+
+The workspace copy also carried `plan`, `billing`, and a notes-migration marker `_ntMig`. Plan/billing are authoritative in the separate entitlements source, and the migration marker is application-control state, so the core now removes these three values and records omissions at `user.plan`, `user.billing` and `user._ntMig`. Email, user ID and admin flag remain excluded as before. The profile validator marks `user.profile` only when the observed fields pass; the entire `user` object stays unverified because the rich HTML note content and remaining portfolio data still require separate gates.
