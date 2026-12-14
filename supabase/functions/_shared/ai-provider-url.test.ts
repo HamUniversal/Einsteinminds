@@ -36,6 +36,22 @@ Deno.test("primary provider rejects non-Groq hosts and lookalike hostnames", () 
   }
 });
 
+Deno.test("provider URL rejects empty delimiters and parser-normalized authority or path tricks", () => {
+  const rejected = [
+    "https://api.groq.com/openai/v1?",
+    "https://api.groq.com/openai/v1#",
+    "https://@api.groq.com/openai/v1",
+    "https://api.groq.com/openai/v1/%2e%2e/v1",
+    "https://api.groq.com/openai/v1/../v1",
+    "https://api.groq.com/openai/v1\\\u005cevil",
+    "https://api.groq.com\\\u005c@evil.test/openai/v1",
+  ];
+  for (const candidate of rejected) {
+    const result = resolvePrimaryProviderBaseUrl(candidate);
+    assert(!result.ok, "Ambiguous or parser-normalized provider URL was accepted: " + candidate);
+  }
+});
+
 Deno.test("explicit HTTPS port 443 is normalized and accepted", () => {
   const result = resolvePrimaryProviderBaseUrl("https://api.groq.com:443/openai/v1");
   assert(result.ok && result.base === "https://api.groq.com/openai/v1",
