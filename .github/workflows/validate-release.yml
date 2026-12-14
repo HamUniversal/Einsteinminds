@@ -156,6 +156,9 @@ jobs:
       - name: Test authenticated current-device account-export handoff
         if: hashFiles('scripts/test-account-export-device-handoff.mjs') != ''
         run: node scripts/test-account-export-device-handoff.mjs
+      - name: Validate account-export device persistence source map and attribution boundaries
+        if: hashFiles('scripts/test-account-export-device-persistence.mjs') != ''
+        run: node scripts/test-account-export-device-persistence.mjs
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Home, Ask, Settings, Focus and 14-language product upgrade
