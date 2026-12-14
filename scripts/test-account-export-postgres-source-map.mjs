@@ -45,8 +45,12 @@ const owner = "synthetic-owner-a";
 const foreign = "synthetic-owner-b";
 const usageSpec = getPostgresAccountExportReadSpec("ask_usage");
 assert.equal(usageSpec.schema, "private");
-assert.equal(usageSpec.accessMode, "service_only_rpc");
-assert.equal(usageSpec.rpcName, "account_export_ask_usage_page_v1");
+assert.equal(usageSpec.accessMode, "single_snapshot_rpc_service_only");
+assert.equal(usageSpec.rpcName, "account_export_snapshot_v1");
+const previewHandlerSource = readText("supabase/functions/_shared/account-export-preview-handler.mjs");
+assert.match(previewHandlerSource, /adminClient\\.rpc\\("account_export_snapshot_v1"/);
+assert.equal(previewHandlerSource.includes("account_export_ask_usage_page_v1"), false,
+  "The preview must not split Ask usage into a second database snapshot.");
 assert.deepEqual(usageSpec.selectColumns, ["user_id", "usage_date", "prompts_used", "updated_at"]);
 assert.deepEqual(usageSpec.orderBy, ["user_id", "usage_date"]);
 assert.deepEqual(usageSpec.identityColumns, ["user_id", "usage_date"]);
