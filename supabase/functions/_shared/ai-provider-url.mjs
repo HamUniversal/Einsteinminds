@@ -20,6 +20,13 @@ export function resolvePrimaryProviderBaseUrl(configuredBase, allowLocalMock = f
     return { ok: true, base: candidate, provider: "local_mock", reason: "" };
   }
 
+  // URL.search and URL.hash serialize an empty trailing "?" or "#" as an
+  // empty string. Reject the delimiters in the original input as well, so
+  // those ambiguous spellings cannot bypass the no-query/no-fragment contract.
+  if (candidate.includes("?") || candidate.includes("#")) {
+    return { ok: false, base: "", provider: "", reason: "query_or_fragment_not_allowed" };
+  }
+
   let url;
   try {
     url = new URL(candidate);
