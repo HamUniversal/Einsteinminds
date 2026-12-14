@@ -195,6 +195,10 @@ assert.equal(futureSchemaArchive.payload.workspace.schemaValidation.complete, fa
 // nested workspace structures are version-validated.
 const mixedScopeFixture = structuredClone(fixture);
 const mixedDeviceState = mixedScopeFixture.deviceSnapshots.availableParentManaged.parentLocalState;
+mixedDeviceState.guestSaved = [{ id: "guest-save-from-device-store" }];
+mixedScopeFixture.deviceSnapshots.availableParentManaged.ordinaryPreferences.guestSaved = [
+  { id: "guest-save-from-shared-preferences" },
+];
 mixedDeviceState.user = {
   displayName: "Device learner",
   notes: { folders: [], notes: [{
@@ -214,6 +218,7 @@ Object.assign(mixedCloud, {
   chat: [{ role: "user", text: "legacy duplicate" }],
   chats: { "dm:Other Person": [{ from: "Other Person", text: "private message" }] },
   connections: { "Other Person": { status: "connected", at: 1 } },
+  guestSaved: [{ id: "guest-save-from-an-earlier-session" }],
   notifications: [{ from: "Other Person", message: "private alert" }],
   queue: [{ contributor: "Other Person", email: "other-person@example.invalid", rows: [{ email: "other-person@example.invalid" }] }],
   referral: { code: "OWN-CODE", ledger: [{ email: "referred-person@example.invalid" }], pending: ["referred-person@example.invalid"] },
@@ -244,6 +249,10 @@ assert.equal(mixedCloudOut.user.email, undefined);
 assert.equal(mixedCloudOut.user.userId, undefined);
 assert.equal(mixedCloudOut.user.isAdmin, undefined);
 assert.equal(mixedCloudOut.user.displayName, "Synthetic learner");
+assert.equal(mixedCloudOut.guestSaved, undefined,
+  "Device-wide guest saved IDs must not be attributed to the authenticated account.");
+assert.equal(mixedScopeArchive.payload.devicePreferences.guestSaved, undefined,
+  "The separate device-preferences payload must not leak the shared guest saved list.");
 assert.equal(mixedCloudOut.user.notes.notes[0].title, "Cloud note");
 assert.equal(mixedCloudOut.user.notes.notes[0].html, "<p>Keep this learner note.</p>");
 assert.equal(mixedCloudOut.user.notes.notes[0].locked, undefined,
@@ -252,6 +261,7 @@ assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.cloud.val
 assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.cloud.unverifiedPaths.includes("user.notes.content"),
   "Rich HTML note content remains unverified until a maintained HTML allowlist sanitizer is available.");
 const mixedDeviceOut = mixedScopeArchive.payload.workspace.device.parentLocalState;
+assert.equal(mixedDeviceOut.guestSaved, undefined);
 assert.equal(mixedDeviceOut.user.notes.notes[0].title, "Device note");
 assert.equal(mixedDeviceOut.user.notes.notes[0].html, "<p>Keep this device note.</p>");
 assert.equal(mixedDeviceOut.user.notes.notes[0].locked, undefined,
@@ -268,6 +278,7 @@ for (const sentinel of [
 assert.ok(mixedScopeArchive.payload.workspace.excludedSensitivePaths.includes("user.notes[].locked"));
 assert.equal(mixedCloudOut.askThreads[0].messages[0].text, "my learning question");
 assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("queue"));
+assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("guestSaved"));
 assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("audit"));
 assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("space.groups"));
 assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("referral.ledger"));
