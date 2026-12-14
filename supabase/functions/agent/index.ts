@@ -5,7 +5,7 @@ import { buildEinsteinGpuChatRequest, isEinsteinGpuPilotCommand, resolveEinstein
 import { EINSTEIN_GPU_R2_CASES, evaluateEinsteinGpuR2Response, isEinsteinGpuR2BenchmarkCommand, summarizeEinsteinGpuR2Provider } from "../_shared/einstein-gpu-benchmark-r2.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 import { hasLearnerFacingReply, parseProviderCompletion, requestProviderSafely } from "../_shared/provider-resilience.mjs";
-import { resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";
+import { getPrimaryProviderHostname, resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";
 import { hasConsistentSubtractionDirection } from "../_shared/math-integrity.mjs";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
@@ -502,17 +502,19 @@ Deno.serve(async(req:Request)=>{
     const trustedAdmin = isTrustedAdmin(user, Deno.env.get("ADMIN_EMAILS"));
     if(action==="health"){
       if(!trustedAdmin)return respond({error:"Administrator access is required to check provider health.",code:"ADMIN_REQUIRED"},403,requestId);
+      const configuredProviderHost=getPrimaryProviderHostname(Deno.env.get("LLM_BASE_URL"));
+      const providerLabel=configuredProviderHost||"unrecognized";
       const key=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY");
-      if(!key)return respond({ready:false,provider:"Groq",message:"The AI provider key is not configured."},200,requestId);
+      if(!key)return respond({ready:false,provider:providerLabel,provider_host:configuredProviderHost,message:"The AI provider key is not configured."},200,requestId);
       const providerUrl=resolvePrimaryProviderBaseUrl(Deno.env.get("LLM_BASE_URL"));
-      if(!providerUrl.ok)return respond({ready:false,provider:"Groq",message:"The AI provider URL is not approved."},200,requestId);
+      if(!providerUrl.ok)return respond({ready:false,provider:providerLabel,provider_host:configuredProviderHost,message:"The AI provider URL is not approved."},200,requestId);
       const base=providerUrl.base;
       try{
         const response=await fetch(base+"/models",{headers:{Authorization:"Bearer "+key},redirect:"error"});
-        if(!response.ok)return respond({ready:false,provider:new URL(base).hostname,message:response.status===401||response.status===403?"The AI provider rejected its configured key.":"The AI provider is temporarily unavailable (HTTP "+response.status+")."},200,requestId);
-        return respond({ready:true,provider:new URL(base).hostname,message:"AI provider connection verified."},200,requestId);
+        if(!response.ok)return respond({ready:false,provider:configuredProviderHost,provider_host:configuredProviderHost,message:response.status===401||response.status===403?"The AI provider rejected its configured key.":"The AI provider is temporarily unavailable (HTTP "+response.status+")."},200,requestId);
+        return respond({ready:true,provider:configuredProviderHost,provider_host:configuredProviderHost,message:"AI provider connection verified."},200,requestId);
       }catch(error){
-        return respond({ready:false,provider:new URL(base).hostname,message:"Could not reach the AI provider: "+String(error).slice(0,160)},200,requestId);
+        return respond({ready:false,provider:configuredProviderHost,provider_host:configuredProviderHost,message:"Could not reach the AI provider: "+String(error).slice(0,160)},200,requestId);
       }
     }
     const prompt=text(body?.prompt,6000);
