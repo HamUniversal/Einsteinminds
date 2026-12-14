@@ -104,3 +104,43 @@ A fresh read-only inventory confirmed the deployed function versions and JWT set
 The deployed R42 Agent sources were retrieved read-only and confirmed to predate the shared provider URL guard. They validate only that the configured primary URL uses HTTPS (apart from the exact local CI mock exception) and do not enforce the new exact-host/path allowlist. The two R42 functions share the same deployed source hash. The production inventory likewise remains on the previously audited v86/v74 source hash. JWT verification is enabled on all four functions.
 
 No function was deployed or changed during this inventory check. No `LLM_BASE_URL` value, API key, or other Edge Function secret was read. The exact provider destination therefore remains unverified in both projects. The guarded candidate is present only in the architecture branch. Its administrator-only health response reports a hostname without URL credentials, custom port, path, query, or fragment; an unsupported host is rejected before model discovery or inference. A staging canary should use that diagnostic under an authenticated administrator session and have a rollback path ready, because a non-Groq configured host will intentionally leave the new candidate fail-closed. Do not promote to production until the hostname and provider compatibility are verified.
+
+## 8. Additive staging-only provider-host diagnostic — 15 December 2026
+
+A separate Edge Function, \`provider-host-diagnostic\`, was deployed to isolated R42 staging as version 1. It is deliberately separate from \`agent\` and \`agent-tutor-preview\`, so the hostname can be inspected without replacing or interrupting the existing Tutor inference functions.
+
+- Project: \`Einsteinminds-R42-Staging\` (\`ndbqwonnbxhrcgzhnulb\`)
+- Function: \`provider-host-diagnostic\` v1, ACTIVE
+- Supabase gateway JWT verification: enabled (\`verify_jwt: true\`)
+- Deployed source hash: \`ed2f8de48360314b88c638caad4db828c032664a108b8dc7849a34e014af4dfc\`
+- Authentication: validates the caller with Supabase Auth, then uses the same server-trusted \`isTrustedAdmin\` policy as Agent.
+- Response: only \`provider_host\` and \`allowlist_approved\`; responses are \`no-store\`.
+- It does not read Groq/LLM/Cloudflare credentials, make any provider request, or return the raw URL, path, port, query, fragment or user-info.
+- No production function was deployed or modified.
+
+Post-deployment inventory confirmed that R42 staging \`agent\` v33, \`agent-tutor-preview\` v28 and \`account-export-preview\` v2 remain unchanged, ACTIVE and JWT-protected. The new diagnostic function is additive.
+
+### Run the diagnostic from the signed-in R42 staging app
+
+Open the existing R42 staging app, sign in with an account authorized as a server-trusted administrator, and run this in the browser developer console:
+
+\`\`\`js
+(async () => {
+  const client = await ensureSupabaseClient();
+  const projectUrl = (client.supabaseUrl || "").replace(/\\/+$/, "");
+  if (projectUrl !== "https://ndbqwonnbxhrcgzhnulb.supabase.co") {
+    throw new Error("Wrong project. Open the isolated R42 staging app, not production.");
+  }
+  const { data, error } = await client.functions.invoke("provider-host-diagnostic", { body: {} });
+  if (error) throw error;
+  console.log({
+    project: "R42 staging",
+    provider_host: data?.provider_host,
+    allowlist_approved: data?.allowlist_approved,
+  });
+})();
+\`\`\`
+
+Only share the two returned fields. Do not copy or share access tokens, request headers, the full URL, or any secret. A \`403\` means the signed-in account did not satisfy the shared administrator gate; it is not permission to weaken the diagnostic authorization.
+
+This confirms the effective primary provider hostname against the source allowlist, but does not independently prove API-key validity or provider connectivity. After the hostname is confirmed, the next separate staging canary must exercise the Agent's existing administrator-only health action and a controlled inference request. If the hostname is not the approved Groq endpoint, stop; do not loosen the allowlist.
