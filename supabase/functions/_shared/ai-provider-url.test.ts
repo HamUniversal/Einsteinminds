@@ -45,6 +45,9 @@ Deno.test("provider URL rejects empty delimiters and parser-normalized authority
     "https://api.groq.com/openai/v1/../v1",
     "https://api.groq.com/openai/v1" + String.fromCharCode(92) + "evil",
     "https://api.groq.com" + String.fromCharCode(92) + "@evil.test/openai/v1",
+    "https://api.groq.com\n/openai/v1",
+    "https://api.groq.com\t/openai/v1",
+    "https://api.groq.com:0443/openai/v1",
   ];
   for (const candidate of rejected) {
     const result = resolvePrimaryProviderBaseUrl(candidate);
