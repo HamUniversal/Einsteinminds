@@ -67,3 +67,18 @@ Public policies describe provider commitments and available controls; they do no
 5. Define a provider-specific access, export and deletion process and retain evidence of completion before making any processor-held data portability/deletion claim.
 
 **Conclusion:** the production Agent deployment is source-tracked and its two inference destinations are identifiable at the code level, but the primary endpoint remains configurable to any HTTPS host and the account-specific provider settings/contracts are unverified. This processor category must remain `external_unavailable` and the account archive must remain `incomplete`.
+
+
+## 6. Follow-on candidate hardening — 15 December 2026
+
+A subsequent architecture-only change adds a shared primary-provider URL guard in `supabase/functions/_shared/ai-provider-url.mjs`, wired into both tracked Agent entrypoints (`agent/index.ts` and `agent-tutor-preview/index.ts`):
+
+- The production primary inference route is restricted to HTTPS `api.groq.com/openai/v1`.
+- Lookalike/custom hosts, HTTP, URL credentials, non-default ports, query strings, fragments and unexpected base paths are rejected.
+- Provider `fetch` calls use `redirect: "error"`, so a provider redirect cannot move prompt content to a different host.
+- The only local HTTP exception is the exact internal CI endpoint `http://kong:8000/functions/v1/mock-openai`, and only when `ALLOW_LOCAL_LLM_BASE_URL=true`.
+- The same validation is used for provider health checks and the administrator-only Groq benchmark baseline.
+
+**Deployment status:** this is an unreleased architecture candidate, not a production fix yet. Production remains on the previously inspected `agent` v86 / `agent-tutor-preview` v74 bundles, which still lack the source-enforced host allowlist. The production `LLM_BASE_URL` value was not inspected. Do not deploy the new guard until the current configured host is verified without exposing credentials. If it is not `api.groq.com`, stop and separately review a provider-specific adapter rather than allowing arbitrary HTTPS hosts.
+
+CI includes direct allowlist tests for lookalike domains, ports, credentials, query/fragment injection, redirect policy and the exact opt-in local mock exception. No live model request or production secret/routing change is made by those tests.
