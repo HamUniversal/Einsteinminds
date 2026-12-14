@@ -33,6 +33,9 @@ const isString = (value, max, min = 0) => typeof value === "string" && value.len
 const isBool = value => typeof value === "boolean";
 const isCount = value => Number.isSafeInteger(value) && value >= 0;
 const isTimestamp = value => Number.isSafeInteger(value) && value >= 0 && value <= 8640000000000000;
+const isPercent = value => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100;
+const isNullableTimestamp = value => value === null || isTimestamp(value);
+const MAX_WORKSPACE_TEXT_LENGTH = 430000;
 const isDateKey = value => typeof value === "string"
   && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + "T00:00:00.000Z"))
@@ -65,16 +68,29 @@ export function inspectAccountExportWorkspaceV1(value) {
   const invalidPaths = [];
   const validatedPaths = [];
   const unverifiedPaths = new Set(KNOWN_UNVERIFIED_TOP_LEVEL);
+  let unknownPathCount = 0;
 
   const addPath = (list, path) => {
     if (list.length < MAX_REPORTED_PATHS) list.push(path);
   };
   const markValidated = path => {
     validatedPaths.push(path);
-    unverifiedPaths.delete(path.split(".")[0]);
+    unverifiedPaths.delete(path);
   };
   const invalid = path => addPath(invalidPaths, path);
-  const unknown = path => addPath(unknownPaths, path);
+  const unknown = path => {
+    unknownPathCount += 1;
+    addPath(unknownPaths, path);
+  };
+  const inspectRecordArray = (path, records, validateRecord, maximum = 10000) => {
+    if (!Array.isArray(records) || records.length > maximum) return false;
+    let valid = true;
+    for (const record of records) {
+      if (!validateRecord(record, path + "[]")) valid = false;
+    }
+    return valid;
+  };
+  const optional = (record, key, check) => !Object.hasOwn(record, key) || check(record[key]);
 
   if (!isRecord(value)) {
     return {
@@ -232,6 +248,175 @@ export function inspectAccountExportWorkspaceV1(value) {
 
   if (isRecord(value.user)) {
     const user = value.user;
+    const userText = v => isString(v, MAX_WORKSPACE_TEXT_LENGTH);
+    const userShortText = v => isString(v, 2048);
+    const optionalUrl = v => isString(v, 2048) && (v === "" || safeUrl(v));
+
+    if (Object.hasOwn(user, "goals")) {
+      const goalKeys = new Set([
+        "id", "text", "done", "at", "preset", "status", "priority",
+        "target", "notes", "archived", "progress",
+      ]);
+      const valid = inspectRecordArray("user.goals", user.goals, (goal, path) => {
+        if (!isRecord(goal)) return false;
+        const known = hasOnlyKeys(goal, goalKeys, path, unknown);
+        const typed = isString(goal.id, 180, 1)
+          && userText(goal.text)
+          && optional(goal, "done", isBool)
+          && optional(goal, "at", isTimestamp)
+          && optional(goal, "preset", v => v === null || isString(v, 120))
+          && optional(goal, "status", v => ["active", "progress", "completed"].includes(v))
+          && optional(goal, "priority", v => ["high", "med", "low"].includes(v))
+          && optional(goal, "target", v => v === "" || isDateKey(v))
+          && optional(goal, "notes", userText)
+          && optional(goal, "archived", isBool)
+          && optional(goal, "progress", isPercent);
+        return known && typed;
+      });
+      if (valid) markValidated("user.goals");
+      else {
+        invalid("user.goals");
+        unverifiedPaths.add("user.goals");
+      }
+    }
+
+    if (Object.hasOwn(user, "learning")) {
+      const learningKeys = new Set([
+        "id", "kind", "refId", "name", "url", "note", "icon", "progress",
+        "status", "sessions", "lastPractised", "note2", "_celebrated",
+      ]);
+      const valid = inspectRecordArray("user.learning", user.learning, (item, path) => {
+        if (!isRecord(item)) return false;
+        const known = hasOnlyKeys(item, learningKeys, path, unknown);
+        const typed = isString(item.id, 180, 1)
+          && ["db", "game", "web"].includes(item.kind)
+          && optional(item, "refId", v => v === null || isString(v, 180, 1))
+          && isString(item.name, 5000, 1)
+          && optional(item, "url", optionalUrl)
+          && optional(item, "note", userText)
+          && optional(item, "icon", v => isString(v, 100))
+          && optional(item, "progress", isPercent)
+          && optional(item, "status", v => ["notStarted", "inProgress", "completed"].includes(v))
+          && optional(item, "sessions", isCount)
+          && optional(item, "lastPractised", isNullableTimestamp)
+          && optional(item, "note2", userText)
+          && optional(item, "_celebrated", isBool);
+        return known && typed;
+      });
+      if (valid) markValidated("user.learning");
+      else {
+        invalid("user.learning");
+        unverifiedPaths.add("user.learning");
+      }
+    }
+
+    if (Object.hasOwn(user, "assessItems")) {
+      const assessmentKeys = new Set([
+        "id", "refId", "name", "url", "icon", "attempts", "best",
+        "lastPractised", "progress",
+      ]);
+      const valid = inspectRecordArray("user.assessItems", user.assessItems, (item, path) => {
+        if (!isRecord(item)) return false;
+        const known = hasOnlyKeys(item, assessmentKeys, path, unknown);
+        const typed = isString(item.id, 180, 1)
+          && optional(item, "refId", v => v === null || isString(v, 180, 1))
+          && isString(item.name, 5000, 1)
+          && optional(item, "url", optionalUrl)
+          && optional(item, "icon", v => isString(v, 100))
+          && optional(item, "attempts", isCount)
+          && optional(item, "best", v => v === null || isPercent(v))
+          && optional(item, "lastPractised", isNullableTimestamp)
+          && optional(item, "progress", isPercent);
+        return known && typed;
+      });
+      if (valid) markValidated("user.assessItems");
+      else {
+        invalid("user.assessItems");
+        unverifiedPaths.add("user.assessItems");
+      }
+    }
+
+    if (Object.hasOwn(user, "cvs")) {
+      const textCvKeys = new Set(["id", "title", "text", "at", "role"]);
+      const valid = inspectRecordArray("user.cvs", user.cvs, (item, path) => {
+        if (!isRecord(item)) return false;
+        const known = hasOnlyKeys(item, textCvKeys, path, unknown);
+        const typed = isString(item.id, 180, 1)
+          && isString(item.title, 1000, 1)
+          && userText(item.text)
+          && optional(item, "at", isTimestamp)
+          && optional(item, "role", v => isString(v, 120));
+        return known && typed;
+      }, 1000);
+      if (valid) markValidated("user.cvs");
+      else {
+        invalid("user.cvs");
+        unverifiedPaths.add("user.cvs");
+      }
+    }
+
+    if (Object.hasOwn(user, "cv")) {
+      const cv = user.cv;
+      const profileKeys = new Set(["name", "headline", "location", "email", "site", "about"]);
+      const sectionKeys = new Set([
+        "experience", "education", "skills", "projects", "licenses",
+        "languages", "volunteering", "publications", "honors",
+      ]);
+      const entryKeys = new Set(["id", "title", "org", "loc", "start", "end", "desc", "bullets", "links"]);
+      let valid = hasOnlyKeys(cv, new Set(["profile", "sections", "order", "updated"]), "user.cv", unknown)
+        && isRecord(cv.profile)
+        && isRecord(cv.sections);
+      if (isRecord(cv)) {
+        if (isRecord(cv.profile)) {
+          valid = hasOnlyKeys(cv.profile, profileKeys, "user.cv.profile", unknown) && valid;
+          for (const field of Object.values(cv.profile)) {
+            if (!userText(field)) valid = false;
+          }
+        }
+        if (isRecord(cv.sections)) {
+          for (const [section, rows] of Object.entries(cv.sections)) {
+            if (!sectionKeys.has(section)) {
+              unknown("user.cv.sections." + section);
+              valid = false;
+              continue;
+            }
+            const rowsValid = inspectRecordArray("user.cv.sections." + section, rows, (entry, path) => {
+              if (!isRecord(entry)) return false;
+              const known = hasOnlyKeys(entry, entryKeys, path, unknown);
+              const typed = isString(entry.id, 180, 1)
+                && isString(entry.title, MAX_WORKSPACE_TEXT_LENGTH)
+                && optional(entry, "org", userText)
+                && optional(entry, "loc", userText)
+                && optional(entry, "start", userText)
+                && optional(entry, "end", v => v === "__present" || userText(v))
+                && optional(entry, "desc", userText)
+                && optional(entry, "bullets", v => Array.isArray(v) && v.length <= 10000 && v.every(userText))
+                && optional(entry, "links", v => Array.isArray(v) && v.length <= 10000 && v.every(userText));
+              return known && typed;
+            }, 5000);
+            if (!rowsValid) valid = false;
+          }
+        }
+        if (Object.hasOwn(cv, "order")) {
+          const orderValid = Array.isArray(cv.order)
+            && cv.order.length <= sectionKeys.size
+            && cv.order.every((key, index) => sectionKeys.has(key) && cv.order.indexOf(key) === index);
+          if (!orderValid) valid = false;
+        }
+        if (!optional(cv, "updated", isTimestamp)) valid = false;
+      }
+      if (valid) markValidated("user.cv");
+      else {
+        invalid("user.cv");
+        unverifiedPaths.add("user.cv");
+      }
+    }
+
+    // Rich HTML notes and older journal variants have a separate lifecycle.
+    // They remain explicitly unverified until their full schemas are traced.
+    if (Object.hasOwn(user, "notes")) unverifiedPaths.add("user.notes");
+    if (Object.hasOwn(user, "journal")) unverifiedPaths.add("user.journal");
+
     if (Object.hasOwn(user, "saved")) {
       const valid = Array.isArray(user.saved)
         && user.saved.length <= 10000
@@ -250,8 +435,8 @@ export function inspectAccountExportWorkspaceV1(value) {
       if (valid) markValidated("user.history");
       else invalid("user.history");
     }
-    // Other user fields, goals, journals, CVs, learning plans and avatar data
-    // remain unverified until their writers and nested record variants are traced.
+    // The top-level user object remains incomplete because it contains
+    // additional profile, avatar and legacy account fields not yet validated.
     unverifiedPaths.add("user");
   } else if (Object.hasOwn(value, "user") && value.user !== null) {
     invalid("user");
@@ -263,11 +448,9 @@ export function inspectAccountExportWorkspaceV1(value) {
   // These sections have no complete v1 nested contract yet. Keep them explicitly
   // unverified instead of treating a successful top-level type check as coverage.
   for (const path of [
-    "askThreads", "tutor", "assess", "user.goals", "user.journal", "user.cvs",
-    "user.learning", "user.assessItems", "spell", "referral", "provider",
-    "domains", "guestSaved", "billing", "notifications",
+    "askThreads", "tutor", "assess", "user.notes", "user.journal",
+    "spell", "referral", "provider", "domains", "guestSaved", "billing", "notifications",
   ]) unverifiedPaths.add(path);
-
   return {
     schemaVersion: ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
     status: "partial",
@@ -275,7 +458,7 @@ export function inspectAccountExportWorkspaceV1(value) {
     validatedPaths: [...new Set(validatedPaths)].sort(),
     unverifiedPaths: [...unverifiedPaths].sort(),
     unknownPaths,
-    unknownPathCount: Object.keys(value).filter(key => !TOP_LEVEL_KEYS.has(key)).length,
+    unknownPathCount,
     invalidPaths,
     invalidPathCount: invalidPaths.length,
   };
