@@ -19,6 +19,28 @@ assert.equal(fixture.fixtureId, "account-export-contract-synthetic");
 assert.equal(matrix.sources.length, 21);
 assert.deepEqual(ACCOUNT_EXPORT_SOURCE_IDS, matrix.sources.map(source => source.id));
 
+// External provider data must remain explicitly unavailable until the real
+// deployed route, provider-held copies and retention/deletion paths are verified.
+const externalAi = matrix.sources.find(source => source.id === "external_ai_processors");
+assert.ok(externalAi, "The external AI processor category must remain in the coverage matrix.");
+assert.equal(externalAi.coverageStatus, "external_unavailable",
+  "Unverified provider-held copies must never be represented as exported.");
+assert.ok(externalAi.sourceObjects.some(value => value.includes("supabase/functions/agent/index.ts")
+  && value.includes("Groq-compatible")), "The default Agent inference source must be identified.");
+assert.ok(externalAi.sourceObjects.some(value => value.includes("einstein-gpu.mjs")
+  && value.includes("Cloudflare Workers AI")), "The optional Cloudflare Tutor route must be identified.");
+assert.ok(externalAi.existingCoverage.includes("28,000 characters"),
+  "The optional extracted-document content boundary must be documented.");
+assert.ok(externalAi.existingCoverage.includes("current production endpoint/secret/flag values")
+  && externalAi.existingCoverage.includes("remain unverified"),
+  "Source-level route evidence must not be mistaken for current provider configuration or retention proof.");
+assert.ok(externalAi.requiredTreatment.includes("do not represent unverified copies"),
+  "Provider-held copies must stay outside the archive until an owner-scoped retrieval path is approved.");
+const runtimeLogs = matrix.sources.find(source => source.id === "runtime_logs");
+const storageBackups = matrix.sources.find(source => source.id === "storage_and_backups");
+assert.equal(runtimeLogs.coverageStatus, "not_verified");
+assert.equal(storageBackups.coverageStatus, "not_verified");
+
 function makeSourceResults(sourceFixture = fixture, deviceSnapshot = sourceFixture.deviceSnapshots.availableParentManaged) {
   return {
     auth_identity: { state: "loaded", records: sourceFixture.principals },
