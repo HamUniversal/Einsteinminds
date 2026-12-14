@@ -12,7 +12,13 @@ const schema = readJson("schemas/account-export-manifest-v1.schema.json");
 
 assert.equal(fixture.syntheticOnly, true, "Only synthetic fixtures may be used by this test.");
 assert.equal(fixture.fixtureId, "account-export-contract-synthetic");
-assert.equal(matrix.sources.length, 21);
+assert.equal(matrix.sources.length, 22);
+const unscopedDeviceResources = matrix.sources.find(source => source.id === "device_unscoped_resource_state");
+assert.ok(unscopedDeviceResources, "Unscoped device resource state must be disclosed.");
+assert.equal(unscopedDeviceResources.coverageStatus, "not_verified");
+assert.equal(unscopedDeviceResources.environment, "device");
+assert.ok(unscopedDeviceResources.sourceObjects.includes("browser localStorage:einsteinminds.resource-directory.saved.v1"));
+
 
 const forbiddenKeyPatterns = [
   /password/,
