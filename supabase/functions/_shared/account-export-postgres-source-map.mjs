@@ -19,17 +19,19 @@ const READ_SPECS = [
   {
     sourceId: "ask_usage", collection: "records", schema: "private", table: "ask_usage_daily",
     filterMode: "owner_eq", ownerColumn: "user_id", ownerField: "userId",
-    accessMode: "service_only_rpc_or_direct_database",
+    accessMode: "service_only_rpc",
+    rpcName: "account_export_ask_usage_page_v1",
     selectColumns: ["user_id", "usage_date", "prompts_used", "updated_at"], orderBy: ["user_id", "usage_date"],
+    identityColumns: ["user_id", "usage_date"], identityField: "id",
     fields: [["userId", "user_id"], ["day", "usage_date"], ["count", "prompts_used"], ["updatedAt", "updated_at"]],
   },
   {
     sourceId: "entitlements", collection: "records", schema: "public", table: "user_entitlements",
     filterMode: "owner_eq", ownerColumn: "user_id", ownerField: "userId",
     // created_by is an administrator/third-party Auth reference: deliberately not selected.
-    selectColumns: ["user_id", "plan_key", "billing_cycle", "status", "starts_at", "expires_at", "source", "note", "updated_at"],
+    selectColumns: ["user_id", "plan_key", "billing_cycle", "status", "starts_at", "expires_at", "source", "updated_at"],
     orderBy: ["user_id"],
-    fields: [["userId", "user_id"], ["plan", "plan_key"], ["billingCycle", "billing_cycle"], ["status", "status"], ["startsAt", "starts_at"], ["expiresAt", "expires_at"], ["source", "source"], ["note", "note"], ["updatedAt", "updated_at"]],
+    fields: [["userId", "user_id"], ["plan", "plan_key"], ["billingCycle", "billing_cycle"], ["status", "status"], ["startsAt", "starts_at"], ["expiresAt", "expires_at"], ["source", "source"], ["updatedAt", "updated_at"]],
   },
   {
     sourceId: "paypal_subscription_metadata", collection: "records", schema: "public", table: "paypal_subscriptions",

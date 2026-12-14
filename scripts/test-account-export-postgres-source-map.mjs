@@ -45,7 +45,24 @@ const owner = "synthetic-owner-a";
 const foreign = "synthetic-owner-b";
 const usageSpec = getPostgresAccountExportReadSpec("ask_usage");
 assert.equal(usageSpec.schema, "private");
-assert.equal(usageSpec.accessMode, "service_only_rpc_or_direct_database");
+assert.equal(usageSpec.accessMode, "service_only_rpc");
+assert.equal(usageSpec.rpcName, "account_export_ask_usage_page_v1");
+assert.deepEqual(usageSpec.selectColumns, ["user_id", "usage_date", "prompts_used", "updated_at"]);
+assert.deepEqual(usageSpec.orderBy, ["user_id", "usage_date"]);
+assert.deepEqual(usageSpec.identityColumns, ["user_id", "usage_date"]);
+assert.equal(usageSpec.identityField, "id");
+const askUsageProjection = projectPostgresAccountExportRows({
+  sourceId: "ask_usage",
+  ownerSubject: owner,
+  rows: [{
+    user_id: owner, usage_date: "2026-12-14", prompts_used: 5,
+    updated_at: "2026-12-14T12:00:00Z",
+  }],
+});
+assert.deepEqual(askUsageProjection, [{
+  userId: owner, day: "2026-12-14", count: 5,
+  updatedAt: "2026-12-14T12:00:00Z", id: owner + ":2026-12-14",
+}]);
 
 const profileSpec = getPostgresAccountExportReadSpec("profile");
 assert.equal(profileSpec.table, "profiles");
@@ -62,11 +79,13 @@ assert.throws(() => projectPostgresAccountExportRows({
 
 const entitlements = projectPostgresAccountExportRows({
   sourceId: "entitlements", ownerSubject: owner,
-  rows: [{ user_id: owner, plan_key: "pro", status: "active", created_by: "synthetic-admin-user" }],
+  rows: [{ user_id: owner, plan_key: "pro", status: "active", source: "admin_grant", note: "ADMIN_PRIVATE_ENTITLEMENT_NOTE_SENTINEL", created_by: "synthetic-admin-user" }],
 });
 assert.equal(entitlements[0].userId, owner);
 assert.equal(entitlements[0].plan, "pro");
 assert.equal(Object.hasOwn(entitlements[0], "createdBy"), false);
+assert.equal(Object.hasOwn(entitlements[0], "note"), false, "Internal entitlement notes are not part of the user-facing export.");
+assert.equal(JSON.stringify(entitlements).includes("ADMIN_PRIVATE_ENTITLEMENT_NOTE_SENTINEL"), false);
 
 const provider = projectPostgresAccountExportRows({
   sourceId: "provider_directory_submission", ownerSubject: owner,
@@ -120,7 +139,7 @@ assert.equal(Object.hasOwn(audit[0], "actorId"), false);
 assert.equal(Object.hasOwn(audit[0], "note"), false);
 
 const serialized = JSON.stringify({ entitlements, provider, contributions, items, audit });
-for (const secret of ["synthetic-admin-user", "synthetic-reviewer", "Reviewer private note"]) {
+for (const secret of ["synthetic-admin-user", "synthetic-reviewer", "Reviewer private note", "ADMIN_PRIVATE_ENTITLEMENT_NOTE_SENTINEL"]) {
   assert.equal(serialized.includes(secret), false, "Third-party identity and review note must not be exported.");
 }
 

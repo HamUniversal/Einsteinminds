@@ -37,6 +37,24 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+export function resolveAccountExportAccountType(user) {
+  const appMetadata = isRecord(user?.app_metadata) ? user.app_metadata : {};
+  const userMetadata = isRecord(user?.user_metadata) ? user.user_metadata : {};
+  const isParentManagedSignal = value => [
+    "parent_managed_child",
+    "parent_managed_learner",
+    "parent_managed",
+  ].includes(typeof value === "string" ? value.trim().toLowerCase() : "");
+  const parentManaged = isParentManagedSignal(appMetadata.account_type)
+    || isParentManagedSignal(userMetadata.account_type)
+    || isParentManagedSignal(appMetadata.age_band)
+    || isParentManagedSignal(userMetadata.age_band);
+
+  // Auth identity still controls ownership. User-editable metadata can only
+  // select the more restrictive device-local source; it cannot grant access.
+  return parentManaged ? "parent_managed_learner" : "standard";
+}
+
 function requireText(value, label, maximumLength = 180) {
   if (typeof value !== "string" || !value.trim() || value.length > maximumLength) {
     throw new Error(label + " must be a non-empty string within the length limit.");
@@ -66,10 +84,7 @@ function getAuthIdentity(user) {
     .filter(identity => isRecord(identity) && typeof identity.provider === "string")
     .map(identity => identity.provider))];
 
-  const accountType = appMetadata.account_type;
-  if (accountType !== "parent_managed_learner" && accountType !== "standard") {
-    throw new Error("A recognized server-controlled account type is required.");
-  }
+  const accountType = resolveAccountExportAccountType(user);
 
   return {
     subject: user.id,
@@ -250,15 +265,23 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
           receipt.parentManagedState = "not_applicable_or_unavailable";
         }
 
+        const hasWorkspaceSnapshot = snapshot.kind === "parent_managed"
+          ? isRecord(snapshot.parentLocalState)
+          : isRecord(snapshot.currentWorkspaceState);
         if (isRecord(snapshot.ordinaryPreferences)) {
           results.ordinary_device_preferences = {
             state: "loaded",
             records: [{
               ownerSubject,
               preferences: snapshot.ordinaryPreferences,
+              ...(snapshot.kind !== "parent_managed" && isRecord(snapshot.currentWorkspaceState)
+                ? { currentWorkspaceState: snapshot.currentWorkspaceState }
+                : {}),
+              ...(typeof snapshot.revision === "string" ? { revision: snapshot.revision } : {}),
             }],
           };
-          receipt.ordinaryPreferences = "completed";
+          receipt.ordinaryPreferences = hasWorkspaceSnapshot
+            ? "completed" : "workspace_snapshot_missing";
         } else {
           results.ordinary_device_preferences = { state: "loaded", records: [] };
           receipt.ordinaryPreferences = "not_supplied";
@@ -387,7 +410,7 @@ export async function buildAccountExportFromGateways(input = {}) {
     sourceId: "ordinary_device_preferences",
     collection: "current_device_preferences",
     status: device.receipt.ordinaryPreferences === "completed" ? "completed"
-      : device.receipt.ordinaryPreferences === "not_supplied" ? "unverified" : "failed",
+      : ["not_supplied", "workspace_snapshot_missing"].includes(device.receipt.ordinaryPreferences) ? "unverified" : "failed",
     pagesRead: 1,
     itemCount: sourceResults.ordinary_device_preferences.records.length,
     partialDataDiscarded: false,

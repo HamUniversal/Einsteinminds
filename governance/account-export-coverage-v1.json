@@ -565,15 +565,15 @@
       "id": "external_ai_processors",
       "category": "external_processor",
       "sourceObjects": [
-        "active LLM inference route",
-        "optional Cloudflare Workers AI route"
+        "supabase/functions/agent/index.ts: Groq-compatible chat-completions route (GROQ_API_KEY or LLM_API_KEY; LLM_BASE_URL defaults to api.groq.com and may override to another HTTPS endpoint)",
+        "supabase/functions/_shared/einstein-gpu.mjs: optional Cloudflare Workers AI chat-completions route for eligible Tutor requests"
       ],
       "environment": "external",
       "ownerScope": "processor_account_scope",
       "coverageStatus": "external_unavailable",
       "currentExportIds": [],
-      "existingCoverage": "Provider-side prompt/response export, retention and deletion contracts remain unverified.",
-      "requiredTreatment": "Disclose processor categories and unverified provider-held copies; do not represent them as included or deleted."
+      "existingCoverage": "Tracked Agent source defaults to a Groq-compatible API endpoint and allows a server-side HTTPS LLM_BASE_URL override. Model requests can contain system instructions, the current learner prompt, bounded recent conversation history, available Tutor state and bounded mastery context, curated resource context, and optional extracted document text (up to 28,000 characters). The source also contains an optional Cloudflare Workers AI route for eligible advanced/structured/worked-solution Tutor requests when explicit server-side flags, a free-plan attestation, credentials, model allowlisting and benchmark approval permit it; failures fall back to the Groq-compatible route. The 9 December 2026 GPU implementation note records that Cloudflare credentials were absent and the feature was disabled at that implementation checkpoint; current production endpoint/secret/flag values and per-request provider selection were not verified in this export review. Provider-side prompt/response copies, retention, logging, backup and deletion contracts remain unverified.",
+      "requiredTreatment": "Disclose the Groq-compatible/default and optional Cloudflare Workers AI processor categories, any HTTPS endpoint override, and the kinds of learner content that may be sent (including optional document extracts). Keep provider-held prompt/response copies and provider-side usage/security logs outside the archive unless an approved owner-scoped retrieval process exists. Verify actual deployed endpoints/configuration and provider retention/deletion terms before making completeness or deletion claims; do not represent unverified copies as included or erased."
     },
     {
       "id": "storage_and_backups",

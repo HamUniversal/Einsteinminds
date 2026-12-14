@@ -1,9 +1,9 @@
 # Account-export orchestration contract v1
 
-**Status:** source-only architecture and synthetic contract tests.  
+**Status:** source-only orchestration contract and synthetic tests used by the default-off preview handler.  
 **Date:** 2026-12-14.  
 **Parent:** account-export core v1.  
-**Production status:** not connected to an Edge Function, route, database, browser storage API or deployment.
+**Integration status:** used by the draft Auth-verified preview handler; staging snapshot schema/RPC is installed, but the Edge Function remains undeployed and no production route is connected.
 
 ## Purpose
 
@@ -17,7 +17,7 @@ The module is deliberately adapter-injected. Its tests use in-memory synthetic f
 
 The auth gateway method getVerifiedUser() must return a user object only after server-side Supabase Auth getUser() has verified the bearer token presented on the incoming request. A future Edge Function must not derive identity from a request body, query parameter, client-supplied user ID, user-editable metadata, or an unverified local session.
 
-The orchestration layer derives the owner subject from the returned user.id. It rejects a missing/empty subject and does not begin source reads until Auth verification succeeds. The account type must be explicitly set to either standard or parent_managed_learner in the server-controlled app_metadata.account_type field; a missing or unknown value is rejected before any source read. The user_metadata field is ignored for identity and account-type decisions.
+The orchestration layer derives the owner subject exclusively from the verified returned user.id. It rejects a missing/empty subject and does not begin source reads until Auth verification succeeds. It normalizes the device-source classification using a parent-managed signal in app_metadata or user_metadata: parent_managed_child, parent_managed_learner, or age_band=parent_managed selects parent_managed_learner; other values select standard. This metadata classification never grants access, changes owner scope, or overrides user.id. Unknown/future non-parent roles remain eligible for export of their own verified account data and are treated as standard for device-source completeness. User-editable metadata may only select the more restrictive parent-device path.
 
 This gateway is a trust boundary, not a cryptographic verifier implemented by this module. A future handler must implement it correctly and test invalid, expired, missing and cross-user bearer tokens.
 
@@ -53,9 +53,9 @@ If any one of the three contribution collections fails, the complete contributio
 
 ## Current-device boundary
 
-The device gateway method readCurrentDeviceState({ ownerSubject }) represents a same-device snapshot. The supplied snapshot must repeat the Auth-derived subject exactly. Parent-managed learner state is included only for the server-controlled parent-managed account type. If it is unavailable or belongs to a different subject, the core keeps the archive incomplete.
+The device gateway method readCurrentDeviceState({ ownerSubject }) represents a same-device snapshot. The supplied snapshot must repeat the Auth-derived subject exactly. Parent-managed learner state is included whenever the Auth-returned profile carries a recognized parent-managed signal in app_metadata or user_metadata, including the live SPA's user_metadata.account_type=parent_managed_child and age_band=parent_managed values. Such metadata selects only the more restrictive device-local source; the owner remains the verified Auth user.id. If the device snapshot is unavailable or belongs to a different subject, the core keeps the archive incomplete.
 
-The device snapshot is **not cryptographically attested** by this contract. A future client-to-server handoff must make that limitation explicit and must not interpret the subject field as proof that every item in local storage is authentic or complete. Ordinary device preferences remain conditional and do not silently replace signed-in cloud content.
+The device snapshot is **not cryptographically attested** by this contract. The callable SPA preview helper supplies this handoff using the verified session, the live in-memory workspace for standard accounts, or the exact user-scoped einsteinminds.parent-local.<userId> key for parent-managed accounts. The handler verifies the bearer token again and binds the account subject from Auth. The subject field is a consistency check, not proof that every item in local storage is authentic or complete. Ordinary device preferences remain conditional and do not silently replace signed-in cloud content.
 
 ## Execution receipt
 
@@ -83,6 +83,18 @@ The script scripts/test-account-export-orchestrator-synthetic.mjs exercises the 
 
 ## Explicit non-actions and remaining gates
 
-This change does not implement a real Supabase adapter, create a client, add an Edge Function handler, expose an HTTP route, issue a download, query live user data, read localStorage, add a migration, alter secrets or feature flags, deploy, or change production/staging state.
+The preview handler and callable SPA device handoff exist in this draft branch, but the Edge Function remains undeployed and no visible export button or feature flag is active. The orchestration module itself still performs no network, database, browser-storage or filesystem I/O. Three schema/RPC migrations were applied only to isolated R42 staging; no production migration, flag/secret change, or account-row read/write was performed.
 
 Before any live integration, the owner-scoped database mappings, actual Auth verification path, RLS behavior, device snapshot UX, source completeness, user-visible disclosures, unresolved retention/provider/log/backup policies and account-closure decisions must be reviewed and approved. The orchestration contract is not itself approval to access customer records.
+
+
+
+## External AI processor boundary — source-traced, not provider-verified
+
+The current tracked Tutor/Ask Agent source is `supabase/functions/agent/index.ts`. Its default chat-completions route uses the Groq-compatible API with `GROQ_API_KEY` (or the existing `LLM_API_KEY` fallback) and a default `LLM_BASE_URL` of `https://api.groq.com/openai/v1`. The server accepts a configured HTTPS `LLM_BASE_URL` override, so a source-only audit cannot assume every production request goes to Groq. The source also includes an optional Cloudflare Workers AI route in `supabase/functions/_shared/einstein-gpu.mjs`; it is eligible only for advanced/structured/worked-solution Tutor requests and only when the explicit server-side enablement, free-plan attestation, credentials, model allowlist and benchmark-approval conditions pass. A failed Cloudflare request falls back to the Groq-compatible route. This is a source-code description of available routing—not confirmation of the exact provider used for any production request.
+
+The Agent constructs provider messages from the system instructions, current learner prompt, bounded recent conversation history and, where present, normalized Tutor state and bounded mastery context. It can also include curated resource/retrieval context and extracted text from a user-attached document (the Agent input is bounded to 28,000 characters). This means the external processor may receive learner-authored prompts and conversation content, lesson/mastery context, resource context and optional document extracts. The administrator-only synthetic GPU benchmark is a separate path: it uses fixed synthetic prompts and is not evidence that ordinary learner traffic uses Cloudflare.
+
+The GPU implementation note dated 9 December 2026 records that Cloudflare credentials were absent and the optional route was disabled at that implementation checkpoint. This export review did not read current production Edge Function secret values or feature-flag values and did not independently establish the actual provider for live requests. No provider-side export, user-scoped request-history retrieval, retention, logging, backup or deletion contract was verified. Accordingly, `external_ai_processors` remains `external_unavailable`; provider-held copies are disclosed as unverified and are not included in the account archive or represented as deleted.
+
+The separate `runtime_logs` source remains `not_verified`: the available log inventory exposed metadata key names only, not log values, and no approved owner-scoped retrieval process was established. `storage_and_backups` also remains `not_verified`: full project backups and off-device copies are not account-owned archives and must not be packaged as if they were user export data. These categories remain excluded from the default archive until the owner scope, retrieval method, retention/deletion behavior and redaction requirements are independently verified.
