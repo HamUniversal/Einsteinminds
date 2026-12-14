@@ -1700,7 +1700,7 @@ const EM_BACKEND = {
   sdkIntegrity: "sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O"
 };
 let emSupabase = null, emSupabasePromise = null, emCloudReady = false;
-let emCloudTimer = null, emCloudBusy = false, emLastAuthId = null, emAuthRefreshBusy = false;
+let emCloudTimer = null, emCloudBusy = false, emCloudSaveQueued = false, emLastAuthId = null, emAuthRefreshBusy = false;
 let emLastCloudErrorAt = 0;
 async function emGetSupabase() {
   if (emSupabase) return emSupabase;
@@ -2352,7 +2352,7 @@ function emResetGuestState() {
   state = load();
   Object.assign(state, prefs, { guestSaved, user: null, accounts: {}, chat: [], askThreads: [], activeAskThreadId: "", tutor: askTutorCopy({ active: false }), notifications: [] });
   SESSION_ONLY = false; emCloudReady = false; emLastAuthId = null;
-  emCloudTimer && clearTimeout(emCloudTimer); emCloudTimer = null;
+  emCloudTimer && clearTimeout(emCloudTimer); emCloudTimer = null; emCloudSaveQueued = false;
   try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
   try { ntUnlocked = {}; } catch (_) {}
@@ -2360,11 +2360,29 @@ function emResetGuestState() {
 
 function emScheduleCloudSave() {
   if (EM_R35_REVIEW_MODE) return; // review copy: do not write workspace changes to the live account
-  if (!emCloudReady || !state.user || !state.user.userId || emCloudBusy) return;
+  if (!emCloudReady || !state.user || !state.user.userId) return;
+  if (emCloudBusy) {
+    // Preserve any change made while the current request is in flight. The
+    // active save's finally block will schedule one follow-up for the latest state.
+    emCloudSaveQueued = true;
+    return;
+  }
   if (emCloudTimer) clearTimeout(emCloudTimer);
+  const scheduledAuthId = state.user.userId;
   emCloudTimer = setTimeout(async () => {
     emCloudTimer = null;
+    // A timer created under one account must never write that account's
+    // in-memory state through a different account's current Auth session.
+    if (!state.user || state.user.userId !== scheduledAuthId || emLastAuthId !== scheduledAuthId) {
+      emCloudSaveQueued = false;
+      return;
+    }
+    if (emCloudBusy) {
+      emCloudSaveQueued = true;
+      return;
+    }
     emCloudBusy = true;
+    emCloudSaveQueued = false;
     try {
       const payload = emWorkspacePayload();
       const bytes = JSON.stringify(payload);
@@ -2378,9 +2396,18 @@ function emScheduleCloudSave() {
         console.error("Einstein Minds cloud save failed:", err);
         if (typeof toast === "function") toast("Cloud sync is temporarily unavailable. Your latest changes remain on this device.", "info");
       }
-    } finally { emCloudBusy = false; }
+    } finally {
+      emCloudBusy = false;
+      const shouldSaveAgain = emCloudSaveQueued;
+      emCloudSaveQueued = false;
+      if (shouldSaveAgain && emCloudReady && state.user && state.user.userId
+        && state.user.userId === emLastAuthId) {
+        emScheduleCloudSave();
+      }
+    }
   }, 900);
 }
+
 function save() {
   askSyncActiveThread();
   try {
@@ -2410,6 +2437,13 @@ async function emApplySession(session, options = {}) {
   if (!session || !session.user) { emClearLocalSession(); return; }
   if (emAuthRefreshBusy && !options.force) return;
   if (emLastAuthId === session.user.id && emCloudReady && !options.force) return;
+  if (emLastAuthId && emLastAuthId !== session.user.id) {
+    // A debounced save belongs to the previous account; never send its payload
+    // using the next account's refreshed Supabase session.
+    if (emCloudTimer) clearTimeout(emCloudTimer);
+    emCloudTimer = null;
+    emCloudSaveQueued = false;
+  }
   emAuthRefreshBusy = true; emCloudReady = false;
   try {
     const summary = await emPlatform("summary");    const cloud = summary.workspace && typeof summary.workspace === "object" ? summary.workspace : null;
@@ -4056,14 +4090,45 @@ function openAuth(mode, forceHard) {
 }
 async function emFlushCloudBeforeSignOut() {
   if (!emCloudReady || !state.user || !state.user.userId) return;
+  const authId = state.user.userId;
+  if (emLastAuthId !== authId) {
+    throw new Error("The signed-in account changed. Sign in again before syncing this workspace.");
+  }
   if (emCloudBusy) throw new Error("Your latest changes are still syncing. Please try signing out again in a moment.");
   if (emCloudTimer) { clearTimeout(emCloudTimer); emCloudTimer = null; }
-  const payload = emWorkspacePayload();
-  if (JSON.stringify(payload).length > 430000) throw new Error("Your workspace is too large to sync. Export large attachments, then try again.");
+  emCloudSaveQueued = false;
   emCloudBusy = true;
-  try { await emPlatform("workspace_save", { state: payload }); state.cloudSavedAt = Date.now(); }
-  finally { emCloudBusy = false; }
+  let completedPasses = 0;
+  try {
+    // If the workspace changes during the network write, drain the queued
+    // update before returning. Bound retries so continuous edits fail closed.
+    do {
+      emCloudSaveQueued = false;
+      if (!emCloudReady || !state.user || state.user.userId !== authId || emLastAuthId !== authId) {
+        throw new Error("The signed-in account changed while syncing. Sign in again before continuing.");
+      }
+      const payload = emWorkspacePayload();
+      if (JSON.stringify(payload).length > 430000) throw new Error("Your workspace is too large to sync. Export large attachments, then try again.");
+      await emPlatform("workspace_save", { state: payload });
+      state.cloudSavedAt = Date.now();
+      completedPasses += 1;
+      if (emCloudSaveQueued && completedPasses >= 3) {
+        throw new Error("Your workspace kept changing while syncing. Please try again.");
+      }
+    } while (emCloudSaveQueued);
+  } finally {
+    emCloudBusy = false;
+    if (emCloudSaveQueued) {
+      // A newer account may have become active while the previous save was in
+      // flight. Let its current workspace be saved, never the prior payload.
+      emCloudSaveQueued = false;
+      if (emCloudReady && state.user && state.user.userId === emLastAuthId) {
+        emScheduleCloudSave();
+      }
+    }
+  }
 }
+
 async function signOut() {
   try {
     await emFlushCloudBeforeSignOut();
