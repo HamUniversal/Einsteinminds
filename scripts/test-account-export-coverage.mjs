@@ -45,14 +45,14 @@ assert.ok(matrix.existingFeatureExports.every(x => x.completeness !== "complete"
 
 const sourceIds = new Set(matrix.sources.map(x => x.id));
 for (const id of ["auth_identity","profile","cloud_workspace","parent_managed_device_state",
-  "ordinary_device_preferences","ask_usage","entitlements","paypal_subscription_metadata",
+  "ordinary_device_preferences","device_unscoped_resource_state","ask_usage","entitlements","paypal_subscription_metadata",
   "institutional_access_request","provider_directory_submission","resource_contribution_submission",
   "tenant_relationships","learning_evidence_and_consent","age_assurance_records","shared_catalogue",
   "outbound_events","paypal_webhook_ledger","managed_auth_security_artifacts","runtime_logs",
   "external_ai_processors","storage_and_backups"]) {
   assert.ok(sourceIds.has(id), "Missing source coverage row: " + id);
 }
-assert.equal(matrix.sources.length, 21);
+assert.equal(matrix.sources.length, 22);
 for (const source of matrix.sources) {
   assert.ok(source.sourceObjects.length > 0, source.id + " must identify a source object.");
   assert.ok(source.ownerScope, source.id + " must state its ownership boundary.");
@@ -62,6 +62,12 @@ for (const source of matrix.sources) {
 assert.equal(matrix.sources.find(x => x.id === "tenant_relationships").coverageStatus, "staging_only");
 assert.equal(matrix.sources.find(x => x.id === "learning_evidence_and_consent").coverageStatus, "staging_only");
 assert.equal(matrix.sources.find(x => x.id === "age_assurance_records").coverageStatus, "staging_only");
+const unscopedDevice = matrix.sources.find(x => x.id === "device_unscoped_resource_state");
+assert.equal(unscopedDevice.environment, "device");
+assert.equal(unscopedDevice.ownerScope, "unscoped_browser_device_without_account_identity");
+assert.equal(unscopedDevice.coverageStatus, "unattributable");
+assert.ok(unscopedDevice.sourceObjects.includes("browser localStorage:einsteinminds.resource-directory.saved.v1"));
+assert.ok(unscopedDevice.sourceObjects.includes("browser localStorage:einsteinminds.saved-resource-cache.v1"));
 assert.equal(matrix.sources.find(x => x.id === "shared_catalogue").coverageStatus, "shared_not_personal");
 assert.equal(matrix.sources.find(x => x.id === "outbound_events").coverageStatus, "unattributable");
 assert.equal(matrix.sources.find(x => x.id === "managed_auth_security_artifacts").coverageStatus, "credential_excluded");
@@ -111,9 +117,11 @@ assert.match(doc, /A complete account-wide export is not currently available/i);
 assert.match(doc, /seven feature-scoped download paths/i);
 assert.match(doc, /430,000 JavaScript string-length units/);
 assert.match(doc, /parent-managed/i);
+assert.match(doc, /browser-wide/i);
+assert.match(doc, /not attributable to one account/i);
 assert.match(doc, /contribution_mine/i);
 assert.match(doc, /not in production catalog/i);
 assert.match(doc, /must never be exported/i);
 assert.match(doc, /does not build an export endpoint/i);
 
-console.log("Account export coverage contract passed: 17 production and 19 staging tables, seven feature export paths, 21 source categories, workspace sync/local-only risks, provider/source coverage gaps, secret exclusions and incomplete status.");
+console.log("Account export coverage contract passed: 17 production and 19 staging tables, seven feature export paths, 22 source categories, workspace sync/local-only risks, provider/source coverage gaps, secret exclusions and incomplete status.");
