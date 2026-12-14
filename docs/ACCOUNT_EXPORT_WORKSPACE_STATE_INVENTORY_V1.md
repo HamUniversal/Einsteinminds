@@ -361,3 +361,14 @@ The partial v1 schema now grants the parent `user` record validation credit only
 The Portfolio editor creates `user.notes` lazily. When the notes property is absent from the supplied workspace object, the validator records the note structure/content as absent and does not add empty records or mutate the object. When notes are present, folder references, note metadata and every note body's conservative rich-text subset must pass before the note parent validates.
 
 Synthetic tests now cover a fully validated user object, a lean profile with absent optional collections, and an unknown future nested learning field that must keep the parent user object unverified. Invalid profile/record fields and unsafe note markup likewise block parent validation. This is workspace-shape validation only: browser-supplied device provenance and off-platform/operational source coverage remain separate archive gates. The overall archive remains `incomplete`, and every export preview remains disabled/unavailable to learners.
+
+
+## Retained top-level preference boundary — 14 December 2026
+
+The top-level `billing` field is only the monthly/yearly pricing-page selector; the authoritative subscription plan and billing cycle are read from the separate entitlement source, while duplicated `user.plan` / `user.billing` values are stripped from the workspace. The validator accepts only `monthly` or `yearly`.
+
+The SPA currently forces translation configuration to the local phrasebook (`provider.name = "none"`) and clears the provider/API key in device/cloud handoff. The export core recursively removes provider/API key fields; the workspace validator accepts only the post-projection `{ name: "none" }` record.
+
+The SPA does not write `referral.code` through its current UI path; the stored value defaults to an empty string. The local code slot remains bounded to 40 safe characters for older compatible records. Incoming referral tokens, pending attribution and referral ledgers are excluded by the core; a reappearing `pending` or `ledger` property fails the schema check. Selected learning domains are already validated against the fixed 24-domain catalog; a redundant final unverified-list entry was removed so a passing selection is no longer incorrectly reported as unverified.
+
+Synthetic tests now cover valid and invalid cycle values, provider name/key/future-field cases, referral token/ledger leakage attempts, duplicate domain IDs, and the no-data state for absent optional fields. These preference validations do not affect the separate account-entitlement source, browser device provenance, or external processor/log/backup coverage gates.
