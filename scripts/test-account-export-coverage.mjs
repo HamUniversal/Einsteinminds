@@ -20,8 +20,8 @@ for (const key of schema.required) assert.ok(Object.hasOwn(matrix, key), "Missin
 
 assert.equal(matrix.evidenceScope.production.applicationTables, 17);
 assert.equal(matrix.evidenceScope.production.rlsEnabledTables, 17);
-assert.equal(matrix.evidenceScope.staging.applicationTables, 19);
-assert.equal(matrix.evidenceScope.staging.rlsEnabledTables, 19);
+assert.equal(matrix.evidenceScope.staging.applicationTables, 26);
+assert.equal(matrix.evidenceScope.staging.rlsEnabledTables, 26);
 assert.equal(matrix.evidenceScope.production.r42LearningTablesPresent, false);
 assert.equal(matrix.evidenceScope.production.tenantGovernanceTablesPresent, false);
 assert.equal(matrix.evidenceScope.production.ageAssuranceTablesPresent, false);
@@ -30,9 +30,24 @@ assert.equal(matrix.evidenceScope.staging.r42LearningTablesPresent, true);
 assert.equal(matrix.evidenceScope.staging.tenantGovernanceTablesPresent, true);
 assert.equal(matrix.evidenceScope.staging.ageAssuranceTablesPresent, true);
 assert.equal(matrix.evidenceScope.productionApplicationTables.length, 17);
-assert.equal(matrix.evidenceScope.stagingApplicationTables.length, 19);
+assert.equal(matrix.evidenceScope.stagingApplicationTables.length, 26);
 assert.equal(new Set(matrix.evidenceScope.productionApplicationTables).size, 17);
-assert.equal(new Set(matrix.evidenceScope.stagingApplicationTables).size, 19);
+assert.equal(new Set(matrix.evidenceScope.stagingApplicationTables).size, 26);
+const stagingParity = matrix.evidenceScope.staging.accountExportSchemaParity;
+const expectedAddedRelations = [
+  "public.resource_categories", "public.resources",
+  "public.institutional_access_requests", "public.provider_directory_submissions",
+  "public.resource_contribution_submissions", "public.resource_contribution_items",
+  "public.resource_contribution_audit",
+];
+assert.deepEqual(stagingParity.addedRelations, expectedAddedRelations);
+assert.equal(stagingParity.allAddedRelationsHaveRls, true);
+assert.equal(stagingParity.newRelationsCreatedEmpty, true);
+assert.equal(stagingParity.productionRowsCopied, false);
+assert.equal(stagingParity.snapshotRpcInstalled, true);
+assert.equal(stagingParity.privateAskUsageSchemaExposed, false);
+assert.equal(stagingParity.previewEdgeFunctionDeployed, true);
+assert.equal(stagingParity.previewFeatureFlagEnabled, false);
 
 assert.equal(matrix.existingFeatureExports.length, 7);
 const exportIds = new Set(matrix.existingFeatureExports.map(x => x.id));
@@ -124,4 +139,4 @@ assert.match(doc, /not in production catalog/i);
 assert.match(doc, /must never be exported/i);
 assert.match(doc, /does not build an export endpoint/i);
 
-console.log("Account export coverage contract passed: 17 production and 19 staging tables, seven feature export paths, 22 source categories, workspace sync/local-only risks, provider/source coverage gaps, secret exclusions and incomplete status.");
+console.log("Account export coverage contract passed: 17 production and 26 staging tables, seven feature export paths, 22 source categories, workspace sync/local-only risks, provider/source coverage gaps, secret exclusions and incomplete status.");
