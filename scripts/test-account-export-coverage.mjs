@@ -88,7 +88,7 @@ assert.equal(unscopedDeviceResources.environment, "device");
 assert.equal(unscopedDeviceResources.ownerScope, "browser_wide_without_verified_authenticated_account_owner");
 assert.ok(unscopedDeviceResources.sourceObjects.includes("browser localStorage:einsteinminds.saved-resource-cache.v1 (main-app resource metadata cache)"));
 assert.ok(unscopedDeviceResources.sourceObjects.includes("browser localStorage:einsteinminds.resource-directory.saved.v1 (Classic resource-directory saved UUIDs)"));
-assert.match(unscopedDeviceResources.existingCoverage, /not scoped to or verified against the authenticated account/i);
+assert.match(unscopedDeviceResources.existingCoverage, /Neither key is scoped to or verified against the authenticated account/i);
 assert.match(unscopedDeviceResources.requiredTreatment, /Exclude this browser-wide saved-ID state/i);
 
 
