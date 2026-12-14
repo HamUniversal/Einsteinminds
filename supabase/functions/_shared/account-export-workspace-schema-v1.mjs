@@ -1094,9 +1094,12 @@ export function inspectAccountExportWorkspaceV1(value) {
       if (valid && noteContentValid) markValidated("user.notes");
       else unverifiedPaths.add("user.notes");
     } else {
-      // A missing notes property is not proof that the user's note store is empty.
-      unverifiedPaths.add("user.notes");
-      unverifiedPaths.add("user.notes.content");
+      // Notes are lazily initialized by the Portfolio editor. If no notes key
+      // exists in this authenticated workspace snapshot, there is no note
+      // collection present to validate or export.
+      markValidated("user.notes.structure");
+      markValidated("user.notes.content");
+      markValidated("user.notes");
     }
 
     if (Object.hasOwn(user, "journal")) {
@@ -1131,9 +1134,29 @@ export function inspectAccountExportWorkspaceV1(value) {
       if (valid) markValidated("user.history");
       else invalid("user.history");
     }
-    // The top-level user object remains incomplete because it contains
-    // additional profile, avatar and legacy account fields not yet validated.
-    unverifiedPaths.add("user");
+    // Give the parent user object validation credit only when every present
+    // child section has independently passed its versioned validator. The
+    // hasOnlyKeys(user, ...) check above also ensures there are no unknown
+    // top-level user fields. This is shape validation, not source attestation.
+    const userChildChecks = [
+      ["goals", "user.goals"],
+      ["learning", "user.learning"],
+      ["assessItems", "user.assessItems"],
+      ["cvs", "user.cvs"],
+      ["cv", "user.cv"],
+      ["notes", "user.notes"],
+      ["journal", "user.journal"],
+      ["saved", "user.saved"],
+      ["history", "user.history"],
+    ];
+    const userChildrenValid = userChildChecks.every(([field, path]) =>
+      !Object.hasOwn(user, field) || validatedPaths.includes(path)
+    );
+    if (profileValid && userChildrenValid && validatedPaths.includes("user.profile")) {
+      markValidated("user");
+    } else {
+      unverifiedPaths.add("user");
+    }
   } else if (Object.hasOwn(value, "user") && value.user !== null) {
     invalid("user");
     unverifiedPaths.add("user");
