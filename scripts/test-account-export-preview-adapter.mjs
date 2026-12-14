@@ -201,9 +201,11 @@ assert.equal(productionBlocked.status, 404);
 assert.equal(authClientCreations, 0);
 assert.equal(adminClientCreations, 0);
 
+const authCreationsBeforeInvalidBody = authClientCreations;
 const invalidBody = await makeHandler()(request({ body: JSON.stringify({ userId: foreign }) }));
 assert.equal(invalidBody.status, 400);
-assert.equal(authClientCreations, 0);
+assert.equal(authClientCreations, authCreationsBeforeInvalidBody + 1,
+  "A syntactically valid bearer token must be verified before JSON/device validation.");
 const forgedDeviceIdentity = await makeHandler()(request({
   body: JSON.stringify({
     deviceSnapshot: {
@@ -278,9 +280,11 @@ assert.equal(oversizedStreamCancelled, true,
 assert.equal(authClientCreations, authCreationsBeforeOversizedStream,
   "Oversized request streams must be rejected before creating an Auth client.");
 
+const authCreationsBeforeMissingToken = authClientCreations;
 const missingToken = await makeHandler()(request({ token: "" }));
 assert.equal(missingToken.status, 401);
-assert.equal(authClientCreations, 0);
+assert.equal(authClientCreations, authCreationsBeforeMissingToken,
+  "A missing bearer token must be rejected before creating an Auth client.");
 
 const invalidToken = await makeHandler({ tokenValid: false })(request());
 assert.equal(invalidToken.status, 401);
