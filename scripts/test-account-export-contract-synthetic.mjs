@@ -17,7 +17,8 @@ const unscopedDeviceResources = matrix.sources.find(source => source.id === "dev
 assert.ok(unscopedDeviceResources, "Unscoped device resource state must be disclosed.");
 assert.equal(unscopedDeviceResources.coverageStatus, "not_verified");
 assert.equal(unscopedDeviceResources.environment, "device");
-assert.ok(unscopedDeviceResources.sourceObjects.includes("browser localStorage:einsteinminds.resource-directory.saved.v1"));
+assert.ok(unscopedDeviceResources.sourceObjects.some(value => value.includes("einsteinminds.resource-directory.saved.v1")));
+assert.ok(unscopedDeviceResources.sourceObjects.some(value => value.includes("einsteinminds.saved-resource-cache.v1")));
 
 
 const forbiddenKeyPatterns = [
