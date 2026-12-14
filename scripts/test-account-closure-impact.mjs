@@ -15,7 +15,7 @@ const doc = readText("docs/ACCOUNT_CLOSURE_IMPACT_REGISTER_V1.md");
 assert.equal(schema.$id, "https://einsteinminds.com/schemas/account-closure-impact-v1.schema.json");
 assert.equal(register.schemaVersion, "1.0.0");
 assert.equal(register.inventoryId, "account-closure-impact");
-assert.equal(register.observedAt, "2026-12-13");
+assert.equal(register.observedAt, "2026-12-14");
 assert.equal(register.inventoryStatus, "partial");
 for (const required of schema.required) {
   assert.ok(Object.prototype.hasOwnProperty.call(register, required),
@@ -34,7 +34,7 @@ for (const environment of ["production", "staging"]) {
     environment + " must not be described as having a custom Auth deletion orchestrator.");
 }
 assert.equal(register.evidenceScope.production.applicationTables, 17);
-assert.equal(register.evidenceScope.staging.applicationTables, 19);
+assert.equal(register.evidenceScope.staging.applicationTables, 26);
 assert.ok(register.evidenceScope.production.applicationSchemaScope.includes("public/private"));
 assert.ok(register.evidenceScope.staging.applicationSchemaScope.includes("public/private"));
 assert.equal(register.evidenceScope.production.r42EvidenceTablesPresent, false);
@@ -64,6 +64,14 @@ assert.equal(dependency("production", "identities", "user_id")?.schema, "auth");
 assert.equal(dependency("staging", "mfa_factors", "user_id")?.onDelete, "CASCADE");
 assert.equal(dependency("production", "scim_users", "user_id")?.onDelete, "SET NULL");
 assert.equal(dependency("staging", "webauthn_credentials", "user_id")?.onDelete, "CASCADE");
+assert.equal(dependency("staging", "institutional_access_requests", "user_id")?.onDelete, "CASCADE");
+assert.equal(dependency("staging", "provider_directory_submissions", "owner_id")?.onDelete, "CASCADE");
+assert.equal(dependency("staging", "provider_directory_submissions", "reviewed_by")?.onDelete, "SET NULL");
+assert.equal(dependency("staging", "resource_contribution_submissions", "contributor_id")?.onDelete, "CASCADE");
+assert.equal(dependency("staging", "resource_contribution_submissions", "reviewed_by")?.onDelete, "SET NULL");
+assert.equal(dependency("staging", "resource_contribution_audit", "actor_id")?.onDelete, "SET NULL");
+assert.ok(register.indirectDependencies.some(x => x.parentObject === "public.resource_contribution_submissions" && x.childObject === "public.resource_contribution_items" && x.onParentDelete === "CASCADE"));
+assert.ok(register.indirectDependencies.some(x => x.parentObject === "public.resource_contribution_submissions" && x.childObject === "public.resource_contribution_audit" && x.onParentDelete === "SET NULL"));
 
 assert.ok(register.indirectDependencies.some(x =>
   x.parentObject === "private.learning_principal_refs" &&
