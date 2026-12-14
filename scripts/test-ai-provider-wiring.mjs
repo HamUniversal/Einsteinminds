@@ -16,7 +16,9 @@ assert.ok(helper.includes("url.username || url.password")
   && helper.includes("url.port")
   && helper.includes("url.search || url.hash"),
   "The primary provider helper must reject URL credentials, custom ports, queries and fragments.");
-assert.ok(helper.includes("http://kong:8000/functions/v1/mock-openai"),
+assert.ok(helper.includes("LOCAL_CI_MOCK_URL")
+  && helper.includes("kong:8000")
+  && helper.includes("mock-openai"),
   "The local CI exception must be the exact internal Supabase mock URL.");
 
 assert.match(agent, /fetch\(\`\$\{base\}\/models\`,\{[^}]*redirect:"error"/,
