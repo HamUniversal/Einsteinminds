@@ -21,6 +21,12 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+const utf8Encoder = new TextEncoder();
+
+function utf8ByteLength(value) {
+  return utf8Encoder.encode(value).byteLength;
+}
+
 function isAllowedOrigin(origin) {
   if (!origin) return true;
   if (origin === "https://einsteinminds.com"
@@ -111,8 +117,8 @@ function validateDeviceSnapshotBody(body) {
   } catch {
     throw new Error("invalid_device_snapshot");
   }
-  if (workspaceText.length > MAX_DEVICE_WORKSPACE_LENGTH
-    || preferencesText.length > MAX_DEVICE_PREFERENCES_LENGTH) {
+  if (utf8ByteLength(workspaceText) > MAX_DEVICE_WORKSPACE_LENGTH
+    || utf8ByteLength(preferencesText) > MAX_DEVICE_PREFERENCES_LENGTH) {
     throw new Error("device_snapshot_too_large");
   }
   if (Object.keys(snapshot.preferences).some(key => !DEVICE_PREFERENCE_KEYS.has(key))) {
@@ -307,7 +313,7 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
     } catch {
       return reply({ error: "Invalid request." }, 400, origin);
     }
-    if (raw.length > MAX_BODY_LENGTH) return reply({ error: "Request too large." }, 413, origin);
+    if (utf8ByteLength(raw) > MAX_BODY_LENGTH) return reply({ error: "Request too large." }, 413, origin);
 
     let body = {};
     if (raw.trim()) {
