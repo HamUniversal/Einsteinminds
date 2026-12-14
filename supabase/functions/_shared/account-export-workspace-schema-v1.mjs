@@ -79,6 +79,131 @@ const TUTOR_LEVELS = new Set(["unspecified", "foundation", "beginner", "intermed
 const isEnumValue = (value, set) => typeof value === "string" && set.has(value);
 const isTextValue = (value, max, min = 0) => isString(value, max, min);
 
+
+/*
+ * Validate the rich-text subset emitted by the Portfolio note editor.
+ * This is a non-mutating structural check, not an HTML rewrite. Unknown tags,
+ * attributes, malformed nesting and unsafe links stay in the source payload
+ * and keep the note-content source unverified.
+ */
+const NOTE_HTML_TAGS = new Set([
+  "a", "b", "blockquote", "br", "div", "em", "h1", "h2", "hr", "i",
+  "li", "ol", "p", "pre", "s", "strike", "strong", "table", "tbody",
+  "td", "th", "tr", "u", "ul",
+]);
+const NOTE_HTML_VOID_TAGS = new Set(["br", "hr"]);
+const NOTE_HTML_MAX_NODES = 50000;
+const NOTE_HTML_MAX_DEPTH = 100;
+
+function isSafeNoteHtml(value) {
+  if (!isString(value, MAX_WORKSPACE_TEXT_LENGTH)) return false;
+  const stack = [];
+  let cursor = 0;
+  let nodeCount = 0;
+
+  while (cursor < value.length) {
+    const open = value.indexOf("<", cursor);
+    const textEnd = open === -1 ? value.length : open;
+    const text = value.slice(cursor, textEnd);
+    if (/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/u.test(text)) return false;
+    if (open === -1) break;
+
+    let quote = "";
+    let close = -1;
+    for (let i = open + 1; i < value.length; i++) {
+      const ch = value[i];
+      if (quote) {
+        if (ch === quote) quote = "";
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === ">") {
+        close = i;
+        break;
+      } else if (ch === "<") {
+        return false;
+      }
+    }
+    if (close === -1 || quote) return false;
+
+    const token = value.slice(open + 1, close);
+    if (!token || token[0] === "!" || token[0] === "?") return false;
+    const closing = token[0] === "/";
+    const body = closing ? token.slice(1) : token;
+    const tagMatch = /^([A-Za-z][A-Za-z0-9]*)([\\s\\S]*)$/.exec(body);
+    if (!tagMatch) return false;
+    const tag = tagMatch[1].toLowerCase();
+    let rest = tagMatch[2];
+
+    if (!NOTE_HTML_TAGS.has(tag)) return false;
+    nodeCount += 1;
+    if (nodeCount > NOTE_HTML_MAX_NODES) return false;
+
+    if (closing) {
+      if (rest.trim() !== "" || NOTE_HTML_VOID_TAGS.has(tag) || stack.pop() !== tag) return false;
+      cursor = close + 1;
+      continue;
+    }
+
+    let selfClosing = false;
+    rest = rest.trim();
+    if (rest.endsWith("/")) {
+      selfClosing = true;
+      rest = rest.slice(0, -1).trimEnd();
+    }
+    if (selfClosing && !NOTE_HTML_VOID_TAGS.has(tag)) return false;
+
+    const seenAttributes = new Set();
+    let attrCursor = 0;
+    while (attrCursor < rest.length) {
+      while (/\\s/u.test(rest[attrCursor] || "")) attrCursor += 1;
+      if (attrCursor >= rest.length) break;
+      const attrMatch = /^([A-Za-z_:][A-Za-z0-9:._-]*)/.exec(rest.slice(attrCursor));
+      if (!attrMatch) return false;
+      const attribute = attrMatch[1].toLowerCase();
+      attrCursor += attrMatch[1].length;
+      while (/\\s/u.test(rest[attrCursor] || "")) attrCursor += 1;
+      if (rest[attrCursor] !== "=") return false;
+      attrCursor += 1;
+      while (/\\s/u.test(rest[attrCursor] || "")) attrCursor += 1;
+      const delimiter = rest[attrCursor];
+      if (delimiter !== '"' && delimiter !== "'") return false;
+      attrCursor += 1;
+      const valueEnd = rest.indexOf(delimiter, attrCursor);
+      if (valueEnd === -1) return false;
+      const attributeValue = rest.slice(attrCursor, valueEnd);
+      attrCursor = valueEnd + 1;
+      if (seenAttributes.has(attribute)) return false;
+      seenAttributes.add(attribute);
+
+      if (tag === "a" && attribute === "href") {
+        // Require a literal HTTP(S) scheme before URL parsing so entity-obfuscated
+        // schemes cannot be accepted by the structural validator.
+        if (!/^https?:\\/\\//i.test(attributeValue) || !safeUrl(attributeValue)) return false;
+      } else if (tag === "ul" && attribute === "class" && attributeValue === "nt-check") {
+        // The only list class written by the native checklist control.
+      } else if (tag === "li" && attribute === "class" && attributeValue === "done") {
+        // The only list-item class written by checklist interaction.
+      } else if ((tag === "td" || tag === "th")
+        && (attribute === "colspan" || attribute === "rowspan")
+        && /^[1-9][0-9]?$/.test(attributeValue)
+        && Number(attributeValue) <= 100) {
+        // Bounded table cell span.
+      } else {
+        return false;
+      }
+    }
+
+    if (tag === "a" && !seenAttributes.has("href")) return false;
+    if (!NOTE_HTML_VOID_TAGS.has(tag)) {
+      if (stack.length >= NOTE_HTML_MAX_DEPTH) return false;
+      stack.push(tag);
+    }
+    cursor = close + 1;
+  }
+
+  return stack.length === 0;
+}
+
 function validateTutorMisconception(value, path, unknown) {
   const keys = new Set(["subjectArea", "concept", "pattern", "evidence", "repairApproach", "confidence"]);
   return hasOnlyKeys(value, keys, path, unknown)
@@ -923,6 +1048,12 @@ export function inspectAccountExportWorkspaceV1(value) {
         }, 1000);
         if (!folderValid) valid = false;
       }
+      let noteContentValid = validEnvelope
+        && Array.isArray(notes.notes)
+        && notes.notes.length <= 10000
+        && notes.notes.every(note => isRecord(note)
+          && isString(note.html, MAX_WORKSPACE_TEXT_LENGTH)
+          && isSafeNoteHtml(note.html));
       if (validEnvelope) {
         const noteKeys = new Set([
           "id", "folder", "title", "html", "tags", "pinned", "locked",
@@ -954,13 +1085,18 @@ export function inspectAccountExportWorkspaceV1(value) {
       }
       if (valid) markValidated("user.notes.structure");
       else invalid("user.notes");
-      // The record envelope is traced, but rich HTML content remains unverified
-      // until it is passed through a maintained HTML allowlist sanitizer before
-      // any future import/render path. It is preserved as inert archive data.
-      unverifiedPaths.add("user.notes");
-      if (Array.isArray(notes?.notes) && notes.notes.length) {
+      if (noteContentValid) {
+        markValidated("user.notes.content");
+      } else {
+        invalid("user.notes.content");
         unverifiedPaths.add("user.notes.content");
       }
+      if (valid && noteContentValid) markValidated("user.notes");
+      else unverifiedPaths.add("user.notes");
+    } else {
+      // A missing notes property is not proof that the user's note store is empty.
+      unverifiedPaths.add("user.notes");
+      unverifiedPaths.add("user.notes.content");
     }
 
     if (Object.hasOwn(user, "journal")) {
@@ -1008,7 +1144,6 @@ export function inspectAccountExportWorkspaceV1(value) {
   // These sections have no complete v1 nested contract yet. Keep them explicitly
   // unverified instead of treating a successful top-level type check as coverage.
   for (const path of [
-    "user.notes", "user.notes.content",
     "referral", "provider", "domains", "guestSaved", "billing", "notifications",
   ]) unverifiedPaths.add(path);
   return {
