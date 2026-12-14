@@ -246,6 +246,77 @@ export function inspectAccountExportWorkspaceV1(value) {
     else unverifiedPaths.add("space");
   }
 
+  if (Object.hasOwn(value, "askThreads")) {
+    const threadKeys = new Set(["id", "title", "messages", "tutor", "createdAt", "updatedAt"]);
+    const valid = inspectRecordArray("askThreads", value.askThreads, (thread, threadPath) => {
+      if (!isRecord(thread)) return false;
+      const knownThread = hasOnlyKeys(thread, threadKeys, threadPath, unknown);
+      const metadataValid = isString(thread.id, 180, 1)
+        && isString(thread.title, 80)
+        && optional(thread, "createdAt", isTimestamp)
+        && optional(thread, "updatedAt", isTimestamp)
+        && optional(thread, "tutor", isRecord);
+      let messagesValid = Array.isArray(thread.messages) && thread.messages.length <= 5000;
+      if (messagesValid) {
+        for (const [index, message] of thread.messages.entries()) {
+          const messagePath = threadPath + ".messages[" + index + "]";
+          if (!isRecord(message)) {
+            messagesValid = false;
+            invalid(messagePath);
+            continue;
+          }
+          if (message.role === "user") {
+            const knownMessage = hasOnlyKeys(message, new Set(["role", "text"]), messagePath, unknown);
+            if (!knownMessage || !isString(message.text, 12000, 1)) {
+              messagesValid = false;
+              invalid(messagePath);
+            }
+          } else if (message.role === "assistant") {
+            const knownMessage = hasOnlyKeys(message,
+              new Set(["role", "lead", "steps", "why", "sources"]), messagePath, unknown);
+            const leadValid = optional(message, "lead", v => isString(v, 30000));
+            const stepsValid = optional(message, "steps", v => Array.isArray(v)
+              && v.length <= 30 && v.every(step => isString(step, 1200)));
+            const whyValid = optional(message, "why", v => isString(v, 1200));
+            let sourcesValid = true;
+            if (Object.hasOwn(message, "sources")) {
+              sourcesValid = Array.isArray(message.sources) && message.sources.length <= 12
+                && message.sources.every((source, sourceIndex) => {
+                  const sourcePath = messagePath + ".sources[" + sourceIndex + "]";
+                  if (!isRecord(source)) return false;
+                  return hasOnlyKeys(source, new Set(["id", "name", "url"]), sourcePath, unknown)
+                    && optional(source, "id", v => isString(v, 180, 1))
+                    && optional(source, "name", v => isString(v, 160))
+                    && optional(source, "url", safeUrl)
+                    && ["id", "name", "url"].some(key => Object.hasOwn(source, key));
+                });
+            }
+            const hasContent = (typeof message.lead === "string" && message.lead.length > 0)
+              || (Array.isArray(message.steps) && message.steps.length > 0)
+              || (Array.isArray(message.sources) && message.sources.length > 0);
+            if (!knownMessage || !leadValid || !stepsValid || !whyValid || !sourcesValid || !hasContent) {
+              messagesValid = false;
+              invalid(messagePath);
+            }
+          } else {
+            unknown(messagePath + ".role");
+            messagesValid = false;
+            invalid(messagePath);
+          }
+        }
+      }
+      return knownThread && metadataValid && messagesValid;
+    }, 2000);
+    if (valid) markValidated("askThreads.messages");
+    else {
+      invalid("askThreads.messages");
+      unverifiedPaths.add("askThreads.messages");
+    }
+    // Thread tutor snapshots are a separate complex record with diagnostic,
+    // mastery, misconception and learning-path substructures.
+    unverifiedPaths.add("askThreads.tutor");
+  }
+
   if (isRecord(value.user)) {
     const user = value.user;
     const userText = v => isString(v, MAX_WORKSPACE_TEXT_LENGTH);
@@ -448,7 +519,7 @@ export function inspectAccountExportWorkspaceV1(value) {
   // These sections have no complete v1 nested contract yet. Keep them explicitly
   // unverified instead of treating a successful top-level type check as coverage.
   for (const path of [
-    "askThreads", "tutor", "assess", "user.notes", "user.journal",
+    "askThreads", "askThreads.tutor", "tutor", "assess", "user.notes", "user.journal",
     "spell", "referral", "provider", "domains", "guestSaved", "billing", "notifications",
   ]) unverifiedPaths.add(path);
   return {
