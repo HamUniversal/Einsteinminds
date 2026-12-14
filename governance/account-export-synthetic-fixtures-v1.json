@@ -1,0 +1,288 @@
+{
+  "fixtureSchemaVersion": "1.0.0",
+  "fixtureId": "account-export-contract-synthetic",
+  "syntheticOnly": true,
+  "authenticatedContext": {
+    "subject": "synthetic-user-a"
+  },
+  "request": {
+    "requestedAccountSubject": "synthetic-user-a",
+    "exportRequestId": "synthetic-export-request-001",
+    "generatedAt": "2026-12-13T00:00:00.000Z"
+  },
+  "principals": [
+    {
+      "subject": "synthetic-user-a",
+      "accountType": "parent_managed_learner",
+      "email": "learner-a@example.invalid",
+      "linkedProviders": [
+        "email"
+      ],
+      "password_hash": "SYNTHETIC_PASSWORD_HASH_DO_NOT_EXPORT",
+      "access_token": "SYNTHETIC_ACCESS_TOKEN_DO_NOT_EXPORT"
+    },
+    {
+      "subject": "synthetic-user-b",
+      "accountType": "standard",
+      "email": "learner-b@example.invalid",
+      "linkedProviders": [
+        "email"
+      ]
+    }
+  ],
+  "records": {
+    "profiles": [
+      {
+        "userId": "synthetic-user-a",
+        "displayName": "Synthetic Learner A",
+        "email": "learner-a@example.invalid",
+        "password_hash": "SYNTHETIC_PROFILE_HASH_DO_NOT_EXPORT"
+      },
+      {
+        "userId": "synthetic-user-b",
+        "displayName": "Synthetic Learner B",
+        "email": "learner-b@example.invalid"
+      }
+    ],
+    "workspaces": [
+      {
+        "userId": "synthetic-user-a",
+        "revision": 7,
+        "state": {
+          "preferences": {
+            "theme": "dark"
+          },
+          "notes": [
+            {
+              "id": "note-a",
+              "title": "Fractions",
+              "body": "Synthetic note A"
+            }
+          ],
+          "provider": {
+            "key": "SYNTHETIC_PROVIDER_KEY_DO_NOT_EXPORT"
+          },
+          "auth": {
+            "refreshToken": "SYNTHETIC_REFRESH_TOKEN_DO_NOT_EXPORT"
+          }
+        }
+      },
+      {
+        "userId": "synthetic-user-b",
+        "revision": 11,
+        "state": {
+          "notes": [
+            {
+              "id": "note-b",
+              "title": "Private note B"
+            }
+          ]
+        }
+      }
+    ],
+    "askUsage": [
+      {
+        "userId": "synthetic-user-a",
+        "day": "2026-12-12",
+        "count": 4
+      },
+      {
+        "userId": "synthetic-user-b",
+        "day": "2026-12-12",
+        "count": 99
+      }
+    ],
+    "entitlements": [
+      {
+        "userId": "synthetic-user-a",
+        "plan": "free",
+        "status": "active",
+        "effectiveAt": "2026-12-01T00:00:00.000Z"
+      },
+      {
+        "userId": "synthetic-user-b",
+        "plan": "pro",
+        "status": "active",
+        "effectiveAt": "2026-11-01T00:00:00.000Z"
+      }
+    ],
+    "subscriptions": [
+      {
+        "userId": "synthetic-user-a",
+        "provider": "paypal",
+        "localReference": "synthetic-sub-a",
+        "plan": "free",
+        "status": "none"
+      },
+      {
+        "userId": "synthetic-user-b",
+        "provider": "paypal",
+        "localReference": "synthetic-sub-b",
+        "plan": "pro",
+        "status": "active",
+        "payerEmail": "learner-b@example.invalid"
+      }
+    ],
+    "institutionalRequests": [
+      {
+        "userId": "synthetic-user-a",
+        "requestId": "synthetic-institution-a",
+        "message": "Synthetic request A",
+        "status": "pending"
+      },
+      {
+        "userId": "synthetic-user-b",
+        "requestId": "synthetic-institution-b",
+        "message": "Private request B",
+        "status": "approved"
+      }
+    ],
+    "providerSubmissions": [
+      {
+        "ownerId": "synthetic-user-a",
+        "submissionId": "synthetic-provider-a",
+        "displayName": "Synthetic Provider A",
+        "biography": "Synthetic biography A",
+        "languages": [
+          "English",
+          "Spanish"
+        ],
+        "subjects": [
+          "Mathematics"
+        ],
+        "learningStages": [
+          "Primary"
+        ],
+        "reviewStatus": "pending",
+        "provider_key": "SYNTHETIC_PROVIDER_CREDENTIAL_DO_NOT_EXPORT"
+      },
+      {
+        "ownerId": "synthetic-user-b",
+        "submissionId": "synthetic-provider-b",
+        "displayName": "Synthetic Provider B",
+        "biography": "Private biography B",
+        "languages": [
+          "French"
+        ],
+        "subjects": [
+          "Science"
+        ],
+        "learningStages": [
+          "Secondary"
+        ],
+        "reviewStatus": "approved"
+      }
+    ],
+    "contributionSubmissions": [
+      {
+        "contributorId": "synthetic-user-a",
+        "submissionId": "synthetic-contribution-a",
+        "createdAt": "2026-12-10T00:00:00.000Z",
+        "records": [
+          {
+            "title": "Synthetic resource A",
+            "url": "https://example.invalid/a",
+            "description": "Synthetic contribution payload A"
+          }
+        ]
+      },
+      {
+        "contributorId": "synthetic-user-b",
+        "submissionId": "synthetic-contribution-b",
+        "createdAt": "2026-12-10T00:00:00.000Z",
+        "records": [
+          {
+            "title": "Private resource B",
+            "url": "https://example.invalid/b"
+          }
+        ]
+      }
+    ],
+    "contributionAudit": [
+      {
+        "contributorId": "synthetic-user-a",
+        "submissionId": "synthetic-contribution-a",
+        "eventId": "synthetic-audit-a",
+        "event": "submitted",
+        "at": "2026-12-10T00:00:00.000Z",
+        "reviewerName": "Third Party Reviewer",
+        "reviewerEmail": "reviewer@example.invalid",
+        "reviewerUserId": "synthetic-reviewer"
+      },
+      {
+        "contributorId": "synthetic-user-b",
+        "submissionId": "synthetic-contribution-b",
+        "eventId": "synthetic-audit-b",
+        "event": "approved",
+        "at": "2026-12-11T00:00:00.000Z"
+      }
+    ],
+    "tenantRelationships": [
+      {
+        "ownerId": "synthetic-user-a",
+        "relationshipId": "synthetic-relationship-a",
+        "relationshipType": "guardian",
+        "status": "active",
+        "learner": {
+          "subject": "synthetic-learner-b",
+          "displayName": "Third Party Learner",
+          "email": "third-party@example.invalid"
+        },
+        "decision": {
+          "decisionId": "synthetic-decision-a",
+          "status": "approved",
+          "reviewerName": "Third Party Reviewer"
+        }
+      }
+    ],
+    "contributionItems": [
+      {
+        "contributorId": "synthetic-user-a",
+        "submissionId": "synthetic-contribution-a",
+        "itemId": "synthetic-item-a",
+        "title": "Synthetic contribution item A",
+        "description": "Owner item A"
+      },
+      {
+        "contributorId": "synthetic-user-b",
+        "submissionId": "synthetic-contribution-b",
+        "itemId": "synthetic-item-b",
+        "title": "Private contribution item B",
+        "description": "Private item B"
+      }
+    ]
+  },
+  "deviceSnapshots": {
+    "availableParentManaged": {
+      "ownerSubject": "synthetic-user-a",
+      "kind": "parent_managed",
+      "revision": 9,
+      "parentLocalState": {
+        "learnerNotes": [
+          {
+            "id": "device-note-a",
+            "title": "Device-only note",
+            "body": "Only present on this synthetic device"
+          }
+        ],
+        "learningPlan": {
+          "next": "Practice fractions"
+        },
+        "mfa_seed": "SYNTHETIC_MFA_SEED_DO_NOT_EXPORT"
+      },
+      "ordinaryPreferences": {
+        "theme": "dark",
+        "textSize": "M"
+      }
+    }
+  },
+  "secretSentinels": [
+    "SYNTHETIC_PASSWORD_HASH_DO_NOT_EXPORT",
+    "SYNTHETIC_PROFILE_HASH_DO_NOT_EXPORT",
+    "SYNTHETIC_ACCESS_TOKEN_DO_NOT_EXPORT",
+    "SYNTHETIC_PROVIDER_KEY_DO_NOT_EXPORT",
+    "SYNTHETIC_REFRESH_TOKEN_DO_NOT_EXPORT",
+    "SYNTHETIC_PROVIDER_CREDENTIAL_DO_NOT_EXPORT",
+    "SYNTHETIC_MFA_SEED_DO_NOT_EXPORT"
+  ]
+}
