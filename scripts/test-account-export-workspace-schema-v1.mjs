@@ -190,7 +190,7 @@ assert.ok(invalid.invalidPaths.includes("user.goals"));
 assert.ok(invalid.invalidPaths.includes("user.learning"));
 assert.ok(invalid.invalidPaths.includes("user.assessItems"));
 assert.ok(invalid.invalidPaths.includes("user.cv"));
-assert.ok(invalid.invalidPaths.includes("askThreads.messages"));
+assert.ok(invalid.invalidPaths.includes("askThreads[].messages"));
 assert.ok(invalid.invalidPaths.includes("tutor"));
 assert.ok(invalid.invalidPaths.includes("askThreads"));
 assert.ok(invalid.invalidPaths.includes("askThreads[].tutor"));
