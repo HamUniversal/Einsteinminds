@@ -182,7 +182,93 @@
       ]
     },
     "deployedApiEvidence": {
-      "type": "object"
+      "type": "object",
+      "required": [
+        "agent",
+        "agentTutorPreview"
+      ],
+      "properties": {
+        "agent": {
+          "type": "object",
+          "required": [
+            "slug",
+            "version",
+            "status",
+            "verifyJwt",
+            "bundleSha256",
+            "sourcePath",
+            "trackedBlobSha",
+            "trackedSourceMatchesDeployed"
+          ],
+          "properties": {
+            "slug": {
+              "const": "agent"
+            },
+            "version": {
+              "const": 86
+            },
+            "status": {
+              "const": "ACTIVE"
+            },
+            "verifyJwt": {
+              "const": true
+            },
+            "bundleSha256": {
+              "const": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c"
+            },
+            "sourcePath": {
+              "const": "supabase/functions/agent/index.ts"
+            },
+            "trackedBlobSha": {
+              "const": "2a022642ff8537897392752165eb87ce9a8683ea"
+            },
+            "trackedSourceMatchesDeployed": {
+              "const": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "agentTutorPreview": {
+          "type": "object",
+          "required": [
+            "slug",
+            "version",
+            "status",
+            "verifyJwt",
+            "bundleSha256",
+            "sourcePath",
+            "trackedBlobSha",
+            "trackedSourceMatchesDeployed"
+          ],
+          "properties": {
+            "slug": {
+              "const": "agent-tutor-preview"
+            },
+            "version": {
+              "const": 74
+            },
+            "status": {
+              "const": "ACTIVE"
+            },
+            "verifyJwt": {
+              "const": true
+            },
+            "bundleSha256": {
+              "const": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c"
+            },
+            "sourcePath": {
+              "const": "supabase/functions/agent/index.ts"
+            },
+            "trackedBlobSha": {
+              "const": "2a022642ff8537897392752165eb87ce9a8683ea"
+            },
+            "trackedSourceMatchesDeployed": {
+              "const": true
+            }
+          },
+          "additionalProperties": false
+        }
+      }
     },
     "workspacePersistence": {
       "type": "object"
@@ -305,7 +391,8 @@
         "coverageStatus",
         "currentExportIds",
         "existingCoverage",
-        "requiredTreatment"
+        "requiredTreatment",
+        "processorEvidence"
       ],
       "properties": {
         "id": {
@@ -368,6 +455,9 @@
           "items": {
             "type": "string"
           }
+        },
+        "processorEvidence": {
+          "type": "object"
         }
       }
     }
