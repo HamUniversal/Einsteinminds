@@ -21,9 +21,9 @@ assert.ok(helper.includes("LOCAL_CI_MOCK_URL")
   && helper.includes("mock-openai"),
   "The local CI exception must be the exact internal Supabase mock URL.");
 
-assert.match(agent, /fetch\(\`\$\{base\}\/models\`,\{[^}]*redirect:"error"/,
+assert.match(agent, /fetch\(\`\$\{base\}\/models\`,\{[\s\S]*?redirect:"error"\}\)/,
   "Model discovery must reject provider redirects.");
-assert.match(agent, /fetch\(base\+"\/models",\{[^}]*redirect:"error"/,
+assert.match(agent, /fetch\(base\+"\/models",\{[\s\S]*?redirect:"error"\}\)/,
   "The administrator provider-health probe must reject redirects.");
 assert.match(agent, /return fetch\(\`\$\{base\}\/chat\/completions\`,\{[\s\S]*?redirect:"error"/,
   "Normal primary inference must reject provider redirects.");
