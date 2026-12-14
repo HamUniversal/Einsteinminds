@@ -167,6 +167,7 @@ function validateTutorLearningPath(value, path, unknown) {
 }
 
 function validateTutorMasteryEntry(value, path, unknown) {
+  if (!isRecord(value)) return false;
   const keys = new Set([
     "key", "subjectArea", "concept", "status", "lastOutcome", "attempts",
     "correct", "independentCorrect", "partial", "incorrect", "streak",
@@ -449,9 +450,10 @@ export function inspectAccountExportWorkspaceV1(value) {
       const knownThread = hasOnlyKeys(thread, threadKeys, threadPath, unknown);
       const metadataValid = isString(thread.id, 180, 1)
         && isString(thread.title, 80)
-        && optional(thread, "createdAt", isTimestamp)
-        && optional(thread, "updatedAt", isTimestamp)
-        && optional(thread, "tutor", isRecord);
+        && isTimestamp(thread.createdAt)
+        && isTimestamp(thread.updatedAt);
+      const tutorValid = Object.hasOwn(thread, "tutor")
+        && validateTutorSnapshot(thread.tutor, threadPath + ".tutor", unknown);
       let messagesValid = Array.isArray(thread.messages) && thread.messages.length <= 5000;
       if (messagesValid) {
         for (const [index, message] of thread.messages.entries()) {
@@ -501,16 +503,39 @@ export function inspectAccountExportWorkspaceV1(value) {
           }
         }
       }
-      return knownThread && metadataValid && messagesValid;
+      if (!messagesValid) invalid(threadPath + ".messages");
+      if (!tutorValid) invalid(threadPath + ".tutor");
+      return knownThread && metadataValid && messagesValid && tutorValid;
     }, 2000);
-    if (valid) markValidated("askThreads.messages");
-    else {
-      invalid("askThreads.messages");
+    if (valid) {
+      markValidated("askThreads.messages");
+      markValidated("askThreads.tutor");
+      markValidated("askThreads");
+    } else {
+      invalid("askThreads");
       unverifiedPaths.add("askThreads.messages");
+      unverifiedPaths.add("askThreads.tutor");
+      unverifiedPaths.add("askThreads");
     }
-    // Thread tutor snapshots are a separate complex record with diagnostic,
-    // mastery, misconception and learning-path substructures.
-    unverifiedPaths.add("askThreads.tutor");
+  }
+
+  if (Object.hasOwn(value, "activeAskThreadId")) {
+    const valid = isString(value.activeAskThreadId, 180, 1)
+      && Array.isArray(value.askThreads)
+      && value.askThreads.some(thread => isRecord(thread) && thread.id === value.activeAskThreadId);
+    if (valid) markValidated("activeAskThreadId");
+    else {
+      invalid("activeAskThreadId");
+      unverifiedPaths.add("activeAskThreadId");
+    }
+  }
+
+  if (Object.hasOwn(value, "tutor")) {
+    if (validateTutorSnapshot(value.tutor, "tutor", unknown)) markValidated("tutor");
+    else {
+      invalid("tutor");
+      unverifiedPaths.add("tutor");
+    }
   }
 
   if (isRecord(value.user)) {
@@ -715,7 +740,7 @@ export function inspectAccountExportWorkspaceV1(value) {
   // These sections have no complete v1 nested contract yet. Keep them explicitly
   // unverified instead of treating a successful top-level type check as coverage.
   for (const path of [
-    "askThreads", "askThreads.tutor", "tutor", "assess", "user.notes", "user.journal",
+    "assess", "user.notes", "user.journal",
     "spell", "referral", "provider", "domains", "guestSaved", "billing", "notifications",
   ]) unverifiedPaths.add(path);
   return {
