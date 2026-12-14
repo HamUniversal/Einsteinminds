@@ -65,7 +65,7 @@ This is a deliberate fail-closed status gate, not a completed schema solution. B
 4. Add adversarial fixtures for future/unknown keys, credential-shaped keys, third-party identity fields, malformed nested records, and round-trip preservation of known learner data.
 5. Validate cloud workspace, standard current-device state, parent-managed device state, and preference substructures independently.
 
-Until that work is complete, the account-export preview remains incomplete, default-off, and undeployed. No schema/feature-flag/secret or production change is authorized by this draft.
+Until that work is complete, the account-export preview remains incomplete and default-off. It is deployed only to isolated R42 staging; no schema/feature-flag/secret or production change is authorized by this architecture work.
 
 ## Parent-managed device refresh must succeed before handoff — 14 December 2026
 
