@@ -123,9 +123,12 @@ const agentSource = readText("supabase/functions/agent/index.ts");
 const gpuSource = readText("supabase/functions/_shared/einstein-gpu.mjs");
 assert.match(agentSource, /text\(body\?\.prompt,6000\)/);
 assert.match(agentSource, /text\(body\?\.document_context,28000\)/);
-assert.ok(agentSource.includes('Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1"'));
-assert.ok(agentSource.includes("if(!/^https:") && agentSource.includes("i.test(base)"),
-  "The normal inference route must be audited for its actual HTTPS-only URL validation.");
+assert.ok(agentSource.includes('resolvePrimaryProviderBaseUrl(Deno.env.get("LLM_BASE_URL")'));
+assert.ok(agentSource.includes('Deno.env.get("ALLOW_LOCAL_LLM_BASE_URL") === "true"'));
+assert.ok(agentSource.includes('redirect:"error"'));
+const providerUrlSource = readText("supabase/functions/_shared/ai-provider-url.mjs");
+assert.ok(providerUrlSource.includes('url.hostname.toLowerCase() !== "api.groq.com"'));
+assert.ok(providerUrlSource.includes("host_not_allowlisted"));
 assert.match(agentSource, /messages,\s*temperature:/);
 assert.match(gpuSource, /https:\/\/api\.cloudflare\.com\/client\/v4\/accounts/);
 assert.ok(!processor.normalInferenceRoute.urlValidation.includes("allowlisted"));
