@@ -194,6 +194,16 @@ assert.equal(futureSchemaArchive.payload.workspace.schemaValidation.complete, fa
 // harmless settings remain. The manifest stays incomplete until all other
 // nested workspace structures are version-validated.
 const mixedScopeFixture = structuredClone(fixture);
+const mixedDeviceState = mixedScopeFixture.deviceSnapshots.availableParentManaged.parentLocalState;
+mixedDeviceState.user = {
+  displayName: "Device learner",
+  notes: { folders: [], notes: [{
+    id: "note-locked-device", folder: "", title: "Device note", html: "<p>Keep this device note.</p>",
+    tags: ["personal"], pinned: false,
+    locked: { salt: "DEVICE_NOTE_LOCK_SALT_SENTINEL", hash: "DEVICE_NOTE_LOCK_HASH_SENTINEL" },
+    created: 1797250000000, updated: 1797250000000,
+  }] },
+};
 const mixedCloud = mixedScopeFixture.records.workspaces.find(
   row => row.userId === fixture.authenticatedContext.subject
 ).state;
@@ -208,7 +218,15 @@ Object.assign(mixedCloud, {
   queue: [{ contributor: "Other Person", email: "other-person@example.invalid", rows: [{ email: "other-person@example.invalid" }] }],
   referral: { code: "OWN-CODE", ledger: [{ email: "referred-person@example.invalid" }], pending: ["referred-person@example.invalid"] },
   space: { autoTr: true, groups: { "group-1": { members: ["Other Person"] } } },
-  user: { email: "owner@example.invalid", userId: "synthetic-user-a", isAdmin: true, displayName: "Synthetic learner" },
+  user: {
+    email: "owner@example.invalid", userId: "synthetic-user-a", isAdmin: true,
+    displayName: "Synthetic learner",
+    notes: { folders: [], notes: [{
+      id: "note-locked-cloud", folder: "", title: "Cloud note", html: "<p>Keep this learner note.</p>",
+      tags: [], pinned: false, locked: { salt: "NOTE_LOCK_SALT_SENTINEL", hash: "NOTE_LOCK_HASH_SENTINEL" },
+      created: 1797250000000, updated: 1797250000000,
+    }] },
+  },
   askThreads: [{ id: "thread-owned", messages: [{ role: "user", text: "my learning question" }] }],
 });
 const mixedScopeArchive = await buildAccountExportArchive(makeInput({ sourceFixture: mixedScopeFixture }));
@@ -226,6 +244,23 @@ assert.equal(mixedCloudOut.user.email, undefined);
 assert.equal(mixedCloudOut.user.userId, undefined);
 assert.equal(mixedCloudOut.user.isAdmin, undefined);
 assert.equal(mixedCloudOut.user.displayName, "Synthetic learner");
+assert.equal(mixedCloudOut.user.notes.notes[0].title, "Cloud note");
+assert.equal(mixedCloudOut.user.notes.notes[0].html, "<p>Keep this learner note.</p>");
+assert.equal(mixedCloudOut.user.notes.notes[0].locked, undefined,
+  "Cloud note password-derived lock metadata must be excluded while note content remains.");
+const mixedDeviceOut = mixedScopeArchive.payload.workspace.device.parentLocalState;
+assert.equal(mixedDeviceOut.user.notes.notes[0].title, "Device note");
+assert.equal(mixedDeviceOut.user.notes.notes[0].html, "<p>Keep this device note.</p>");
+assert.equal(mixedDeviceOut.user.notes.notes[0].locked, undefined,
+  "Parent-local note password-derived lock metadata must be excluded while note content remains.");
+const mixedOutputText = JSON.stringify(mixedScopeArchive.payload);
+for (const sentinel of [
+  "NOTE_LOCK_SALT_SENTINEL", "NOTE_LOCK_HASH_SENTINEL",
+  "DEVICE_NOTE_LOCK_SALT_SENTINEL", "DEVICE_NOTE_LOCK_HASH_SENTINEL",
+]) {
+  assert.equal(mixedOutputText.includes(sentinel), false, "Note lock verifier material leaked: " + sentinel);
+}
+assert.ok(mixedScopeArchive.payload.workspace.excludedSensitivePaths.includes("user.notes[].locked"));
 assert.equal(mixedCloudOut.askThreads[0].messages[0].text, "my learning question");
 assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("queue"));
 assert.ok(mixedScopeArchive.payload.workspace.excludedMixedScopeSections.includes("audit"));
