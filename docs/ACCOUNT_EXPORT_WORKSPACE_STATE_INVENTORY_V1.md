@@ -377,3 +377,17 @@ Synthetic tests now cover valid and invalid cycle values, provider name/key/futu
 ## Non-personal space preference parent gate — 14 December 2026
 
 The account-export core removes the dynamic `space.groups` map because it contains group and member data, retaining only the `space.autoTr` local translation preference. The schema now validates the parent `space` record only when its remaining shape is exactly the known preference (and any groups map is empty before projection). A non-empty group map or future nested key blocks validation. If the optional space property is absent, the validator records a no-data state without creating or mutating it. The archive remains incomplete and no shared group/member data is exported.
+
+
+## Navigation and session-selector schema — 14 December 2026
+
+A further SPA writer/reader trace establishes fixed vocabularies for the remaining navigation and session selectors:
+
+- `route` is one of the ten rendered pages (`home`, `explore`, `domain`, `games`, `ask`, `portfolio`, `discover`, `assessment`, `focus`, `pricing`, `settings`), with `saved` accepted only as the legacy deep-link alias that the SPA normalizes to Portfolio → Saved.
+- `routeParam` is initialized as `null` and is assigned only by the Explore domain-card path, using that domain's fixed catalog ID. It is not read by the current renderer; `lastDomain` is the active domain selector. The validator therefore accepts only `null` or a known domain ID.
+- `discoverGroup` is a bounded integer selector: persona indices 0–5, plus 6 for the Space chip and 7 for the Booking chip.
+- `pfTab` is one of the nine fixed Portfolio tabs. `settingsTab` is one of the five regular settings tabs or the bounded admin/about/owner-only tabs.
+- `chatAuto` is a boolean local translation toggle. It is assigned only by the chat toggle; older state may omit it before the first interaction.
+- `cloudSavedAt` is a millisecond timestamp written after a successful cloud workspace save and used only to form the next workspace revision value. It is not learner-authored evidence.
+
+The schema validates these exact values and types without mutating the source or converting navigation state into user content. Missing optional `routeParam`, `chatAuto`, or `cloudSavedAt` values are recorded as no-data rather than synthesized. Tests cover valid routes/tabs, the legacy `saved` route allowance, all malformed selector types/ranges, invalid domain parameters and timestamp rejection. This closes the known fixed-selector shape gap only; the overall workspace remains partial and the archive remains incomplete.
