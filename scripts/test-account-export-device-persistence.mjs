@@ -52,7 +52,12 @@ assert.doesNotMatch(snapshotHelper,
   "Unscoped resource caches must not be added to an account device snapshot.");
 
 assert.match(app, /function emWorkspacePayload\(\)/);
-assert.match(app, /setTimeout\(async \(\) => \{[\s\S]{0,500}workspace_save[\s\S]{0,520}\}, 900\)/,
+const schedulerStart = app.indexOf("function emScheduleCloudSave()");
+const schedulerEnd = app.indexOf("\\nfunction save()", schedulerStart);
+assert.ok(schedulerStart >= 0 && schedulerEnd > schedulerStart,
+  "The debounced cloud workspace scheduler must remain present.");
+const schedulerSource = app.slice(schedulerStart, schedulerEnd);
+assert.match(schedulerSource, /setTimeout\\(async \\(\\) => \\{[\\s\\S]*workspace_save[\\s\\S]*\\}, 900\\)/,
   "Cloud workspace persistence remains debounced; it is not an atomic browser/database snapshot.");
 assert.match(app, /out\.askThreads = \[\]/,
   "The shared browser preference store must not retain the signed-in Ask workspace.");
