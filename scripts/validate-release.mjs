@@ -72,6 +72,7 @@ const required = [
   "resource-network.css",
   "supabase/functions/_shared/ai-provider-url.mjs",
   "supabase/functions/_shared/ai-provider-url.test.ts",
+  "scripts/test-ai-provider-wiring.mjs",
   "supabase/functions/agent/index.ts",
   "supabase/functions/agent-rollback-v45/index.ts",
 ];
