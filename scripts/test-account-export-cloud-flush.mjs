@@ -162,7 +162,7 @@ assert.equal(pendingManual.length, 1, "The first manual flush write must start i
 manualRevision = 2;
 manualSandbox.emCloudSaveQueued = true;
 pendingManual[0].resolve({ ok: true });
-await Promise.resolve();
+await new Promise(resolve => setImmediate(resolve));
 assert.equal(pendingManual.length, 2, "The flush must write again when a newer workspace change is queued.");
 assert.equal(pendingManual[1].args.state.revision, 2, "The follow-up write must contain the newest workspace state.");
 pendingManual[1].resolve({ ok: true });
