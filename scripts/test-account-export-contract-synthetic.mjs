@@ -248,11 +248,16 @@ assert.equal(mixedCloudOut.user.notes.notes[0].title, "Cloud note");
 assert.equal(mixedCloudOut.user.notes.notes[0].html, "<p>Keep this learner note.</p>");
 assert.equal(mixedCloudOut.user.notes.notes[0].locked, undefined,
   "Cloud note password-derived lock metadata must be excluded while note content remains.");
+assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.cloud.validatedPaths.includes("user.notes.structure"));
+assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.cloud.unverifiedPaths.includes("user.notes.content"),
+  "Rich HTML note content remains unverified until a maintained HTML allowlist sanitizer is available.");
 const mixedDeviceOut = mixedScopeArchive.payload.workspace.device.parentLocalState;
 assert.equal(mixedDeviceOut.user.notes.notes[0].title, "Device note");
 assert.equal(mixedDeviceOut.user.notes.notes[0].html, "<p>Keep this device note.</p>");
 assert.equal(mixedDeviceOut.user.notes.notes[0].locked, undefined,
   "Parent-local note password-derived lock metadata must be excluded while note content remains.");
+assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.device.validatedPaths.includes("user.notes.structure"));
+assert.ok(mixedScopeArchive.payload.workspace.schemaValidation.sources.device.unverifiedPaths.includes("user.notes.content"));
 const mixedOutputText = JSON.stringify(mixedScopeArchive.payload);
 for (const sentinel of [
   "NOTE_LOCK_SALT_SENTINEL", "NOTE_LOCK_HASH_SENTINEL",
