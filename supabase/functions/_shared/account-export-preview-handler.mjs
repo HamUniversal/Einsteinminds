@@ -27,6 +27,44 @@ function utf8ByteLength(value) {
   return utf8Encoder.encode(value).byteLength;
 }
 
+async function readUtf8BodyWithinLimit(request, maximumBytes) {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maximumBytes) {
+        try {
+          await reader.cancel();
+        } catch {
+          // The request is already being rejected; cancellation is best-effort.
+        }
+        throw new Error("request_too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Ignore cleanup errors after the request has already failed.
+    }
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 function isAllowedOrigin(origin) {
   if (!origin) return true;
   if (origin === "https://einsteinminds.com"
@@ -309,11 +347,13 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
 
     let raw;
     try {
-      raw = await req.text();
-    } catch {
+      raw = await readUtf8BodyWithinLimit(req, MAX_BODY_LENGTH);
+    } catch (error) {
+      if (error?.message === "request_too_large") {
+        return reply({ error: "Request too large." }, 413, origin);
+      }
       return reply({ error: "Invalid request." }, 400, origin);
     }
-    if (utf8ByteLength(raw) > MAX_BODY_LENGTH) return reply({ error: "Request too large." }, 413, origin);
 
     let body = {};
     if (raw.trim()) {
