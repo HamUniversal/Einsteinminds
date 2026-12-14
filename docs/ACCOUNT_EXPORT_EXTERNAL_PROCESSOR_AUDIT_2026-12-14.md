@@ -127,7 +127,7 @@ Open the existing R42 staging app, sign in with an account authorized as a serve
 \`\`\`js
 (async () => {
   const client = await ensureSupabaseClient();
-  const projectUrl = (client.supabaseUrl || "").replace(/\\/+$/, "");
+  const projectUrl = (client.supabaseUrl || "").replace(/\/+$/, "");
   if (projectUrl !== "https://ndbqwonnbxhrcgzhnulb.supabase.co") {
     throw new Error("Wrong project. Open the isolated R42 staging app, not production.");
   }
