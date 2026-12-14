@@ -76,7 +76,7 @@ assert.equal(matrix.sources.find(x => x.id === "shared_catalogue").coverageStatu
 assert.equal(matrix.sources.find(x => x.id === "outbound_events").coverageStatus, "unattributable");
 assert.equal(matrix.sources.find(x => x.id === "managed_auth_security_artifacts").coverageStatus, "credential_excluded");
 const unscopedDeviceResources = matrix.sources.find(x => x.id === "device_unscoped_resource_state");
-assert.equal(unscopedDeviceResources.coverageStatus, "unattributable");
+assert.equal(unscopedDeviceResources.coverageStatus, "not_verified");
 assert.equal(unscopedDeviceResources.environment, "device");
 assert.equal(unscopedDeviceResources.ownerScope, "browser_wide_without_verified_authenticated_account_owner");
 assert.ok(unscopedDeviceResources.sourceObjects.includes("browser localStorage:einsteinminds.resource-directory.saved.v1"));
