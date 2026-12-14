@@ -89,6 +89,10 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/einstein-gpu-benchmark-r2.mjs
       - name: Test explicit-emotion Tutor response guard
         run: deno test --no-check supabase/functions/_shared/tutor-interaction.test.ts
+      - name: Type-check primary AI provider URL allowlist
+        run: deno check --no-config supabase/functions/_shared/ai-provider-url.mjs
+      - name: Test primary AI provider URL allowlist
+        run: deno test --no-check supabase/functions/_shared/ai-provider-url.test.ts
       - name: Type-check Ask Einstein provider resilience helper
         run: deno check --no-config supabase/functions/_shared/provider-resilience.mjs
       - name: Test Ask Einstein provider resilience
