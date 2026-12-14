@@ -752,7 +752,24 @@
           "localMockExactUrlOnly": true,
           "productionDeploymentVerified": false,
           "productionDeploymentVersionRemains": "agent v86 and agent-tutor-preview v74",
-          "activationGate": "Verify the current production LLM_BASE_URL host without exposing secrets. Deploy only after confirming it is api.groq.com or after separately approving and testing a provider-specific adapter."
+          "activationGate": "Verify the current production LLM_BASE_URL host without exposing secrets. Deploy only after confirming it is api.groq.com or after separately approving and testing a provider-specific adapter.",
+          "adminHealthDiagnostic": {
+            "access": "server-trusted-administrator-only",
+            "disclosedField": "provider hostname only",
+            "disclosedUrlComponents": [
+              "hostname"
+            ],
+            "excludedUrlComponents": [
+              "username",
+              "password",
+              "port",
+              "path",
+              "query",
+              "fragment"
+            ],
+            "returnedWhenEndpointRejected": true,
+            "noProviderRequestWhenEndpointRejected": true
+          }
         }
       }
     },
