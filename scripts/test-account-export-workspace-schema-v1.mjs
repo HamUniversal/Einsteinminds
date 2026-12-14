@@ -84,6 +84,9 @@ const workspace = {
   },
   mastery: { mb: true, mm: false, ws: false, awardedAt: null, amount: 0 },
   bonus: 0,
+  billing: "yearly",
+  referral: { code: "learner-ref-abc123" },
+  provider: { name: "none" },
   space: { autoTr: true },
   user: {
     name: "Synthetic Learner",
@@ -173,7 +176,7 @@ assert.equal(report.status, "partial");
 assert.equal(report.complete, false);
 for (const path of [
   "preferences", "domains", "prompts", "preview", "session", "focus", "wellbeing",
-  "arcade", "mastery", "bonus", "space.autoTr", "user.saved", "user.history",
+  "arcade", "mastery", "bonus", "billing", "referral", "provider", "domains", "space.autoTr", "user.saved", "user.history",
   "user.goals", "user.learning", "user.assessItems", "user.cvs", "user.cv",
   "askThreads", "askThreads.messages", "askThreads.tutor", "activeAskThreadId", "tutor",
   "user.notes.structure", "user.journal", "user.profile",
@@ -189,6 +192,18 @@ for (const path of ["user.notes", "user.notes.content"]) {
 }
 assert.equal(JSON.stringify(workspace), original, "Validation must never mutate or drop source content.");
 assert.equal(workspace.user.goals[0].text, "Learn fractions", "Validated authored goal content remains intact.");
+
+const malformedTopLevel = structuredClone(workspace);
+malformedTopLevel.domains = ["math", "math"];
+malformedTopLevel.billing = "annual";
+malformedTopLevel.provider = { name: "none", futureMode: true };
+const malformedTopLevelReport = inspectAccountExportWorkspaceV1(malformedTopLevel);
+assert.ok(malformedTopLevelReport.invalidPaths.includes("domains"));
+assert.ok(malformedTopLevelReport.invalidPaths.includes("billing"));
+assert.ok(malformedTopLevelReport.invalidPaths.includes("provider"));
+assert.ok(malformedTopLevelReport.unknownPaths.includes("provider.futureMode"));
+assert.ok(malformedTopLevelReport.validatedPaths.includes("referral"),
+  "Referral absence is an explicit no-data state.");
 
 const richText = structuredClone(workspace);
 richText.user.notes.notes[0].html = "<div><h1>Title</h1><p><b>bold</b> <i>italic</i> <u>underlined</u> <s>struck</s> <a href=\"https://example.invalid/a?one=1&amp;two=2\">link</a></p><ul class=\"nt-check\"><li class=\"done\">done</li><li>next</li></ul><blockquote>quote</blockquote><pre>code</pre><hr><table><tbody><tr><td colspan=\"2\">cell</td></tr></tbody></table></div>";
@@ -230,6 +245,9 @@ malformed.focus.sessions["2026-02-31"] = 4;
 malformed.domains = ["math", "math", "future-domain"];
 malformed.lastDomain = "unknown-domain";
 malformed.wellbeing.futureMoodField = "preserve me";
+malformed.billing = "weekly";
+malformed.provider = { name: "external", key: "PROVIDER_KEY_SENTINEL" };
+malformed.referral = { code: "x", pending: { code: "OTHER_PERSON_CODE" }, ledger: [] };
 malformed.wellbeing.moods[0].note = "x".repeat(401);
 malformed.user.history[0].url = "javascript:alert(1)";
 malformed.user.goals[0].target = "2026-02-31";
@@ -253,6 +271,12 @@ assert.ok(invalid.invalidPaths.includes("domains"));
 assert.ok(invalid.invalidPaths.includes("lastDomain"));
 assert.ok(invalid.unverifiedPaths.includes("preferences"));
 assert.ok(invalid.invalidPaths.includes("wellbeing"));
+assert.ok(invalid.invalidPaths.includes("billing"));
+assert.ok(invalid.invalidPaths.includes("provider"));
+assert.ok(invalid.invalidPaths.includes("referral"));
+assert.ok(invalid.unknownPaths.includes("provider.key"));
+assert.ok(invalid.unknownPaths.includes("referral.pending"));
+assert.ok(invalid.unknownPaths.includes("referral.ledger"));
 assert.ok(invalid.invalidPaths.includes("user.history"));
 assert.ok(invalid.invalidPaths.includes("user.goals"));
 assert.ok(invalid.invalidPaths.includes("user.learning"));
@@ -339,4 +363,4 @@ const invalidRoot = inspectAccountExportWorkspaceV1([]);
 assert.equal(invalidRoot.complete, false);
 assert.deepEqual(invalidRoot.invalidPaths, ["workspace"]);
 
-console.log("Workspace schema v1 passed: traced preferences, user profile/avatar, focus, wellbeing, game, mastery, assessment, goals, learning links, CVs, Ask/Tutor, note-envelope, legacy journal and resource-history validation; note HTML allowlist, parent-user validation and unsafe-markup rejection; malformed/unknown path reporting; immutable source preservation; and explicit partial status.");
+console.log("Workspace schema v1 passed: traced preferences, user profile/avatar, billing-cycle and projected referral/provider settings, focus, wellbeing, game, mastery, assessment, goals, learning links, CVs, Ask/Tutor, note-envelope, legacy journal and resource-history validation; note HTML allowlist, parent-user validation and unsafe-markup rejection; malformed/unknown path reporting; immutable source preservation; and explicit partial status.");
