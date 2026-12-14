@@ -95,8 +95,6 @@ const workspace = {
     ageBand: "minimum_age_attested",
     supervisedLearner: false,
     createdAt: 1797250000000,
-    plan: "pro",
-    billing: "yearly",
     saved: ["math:fractions:starter", "g:word"],
     history: [{
       id: "math:fractions:starter",
