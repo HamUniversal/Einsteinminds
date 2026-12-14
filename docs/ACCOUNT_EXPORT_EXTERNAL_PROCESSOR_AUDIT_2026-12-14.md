@@ -144,3 +144,5 @@ Open the existing R42 staging app, sign in with an account authorized as a serve
 Only share the two returned fields. Do not copy or share access tokens, request headers, the full URL, or any secret. A \`403\` means the signed-in account did not satisfy the shared administrator gate; it is not permission to weaken the diagnostic authorization.
 
 This confirms the effective primary provider hostname against the source allowlist, but does not independently prove API-key validity or provider connectivity. After the hostname is confirmed, the next separate staging canary must exercise the Agent's existing administrator-only health action and a controlled inference request. If the hostname is not the approved Groq endpoint, stop; do not loosen the allowlist.
+
+The complete CI workflow for the documentation-inclusive head \`f33bbfce1ff8e9fd5588d30925eaa90ba12a4e41\` also completed successfully: **79/79 steps passed, zero failures** (run 49360217701). This includes the repeated diagnostic helper tests, Edge Function type-check and static authorization/data-boundary checks.
