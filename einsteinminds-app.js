@@ -2165,9 +2165,136 @@ function emR42PaintAskMastery() {
   list.appendChild(block);
 }
 function emParentLocalKey(userId) { return "einsteinminds.parent-local." + String(userId || ""); }
+/* Current-device account-export handoff.
+   This is deliberately a callable preview helper, not a visible product control.
+   The server re-verifies the bearer token and derives the owner from Auth. */
+async function emBuildAccountExportDeviceSnapshot(client) {
+  const sb = client || await emGetSupabase();
+  const { data, error } = await sb.auth.getSession();
+  if (error) throw new Error("The signed-in session could not be verified for device export.");
+  const session = data && data.session;
+  const authUser = session && session.user;
+  const authId = authUser && typeof authUser.id === "string" ? authUser.id : "";
+  if (!authId || !emCloudReady || emLastAuthId !== authId
+    || !state.user || state.user.userId !== authId) {
+    throw new Error("Sign in again on the account that owns this workspace before previewing an export.");
+  }
+
+  const appMetadata = authUser.app_metadata && typeof authUser.app_metadata === "object"
+    ? authUser.app_metadata : {};
+  const userMetadata = authUser.user_metadata && typeof authUser.user_metadata === "object"
+    ? authUser.user_metadata : {};
+  const isParentManagedSignal = value => [
+    "parent_managed_child", "parent_managed_learner", "parent_managed",
+  ].includes(typeof value === "string" ? value.trim().toLowerCase() : "");
+  const parentManaged = isParentManagedSignal(appMetadata.account_type)
+    || isParentManagedSignal(userMetadata.account_type)
+    || isParentManagedSignal(appMetadata.age_band)
+    || isParentManagedSignal(userMetadata.age_band);
+  if (parentManaged && state.user.accountType !== "parent_managed_child") {
+    throw new Error("The account type does not match the restored parent-managed device workspace.");
+  }
+  if (!parentManaged && state.user.accountType === "parent_managed_child") {
+    throw new Error("The account type does not match the current device workspace.");
+  }
+  // Flush the pending cloud workspace write before capturing current-device state.
+  // Busy or failed syncs abort the preview rather than exporting a stale cloud/device pair.
+  await emFlushCloudBeforeSignOut();
+  let workspaceState;
+  // Sync the live Ask composer state into its thread record before either
+  // device path snapshots the workspace.
+  askSyncActiveThread();
+
+  if (parentManaged) {
+    // Auth-returned metadata may only select the more restrictive device-only source.
+    // The SPA's restored parent-local label and verified user ID must agree; otherwise fail closed.
+    if (state.user.accountType !== "parent_managed_child") {
+      throw new Error("The account type does not match the restored parent-managed device workspace.");
+    }
+    if (emStoreParentLocalState() !== true) {
+      throw new Error("The parent-managed learner workspace could not be refreshed and is not available on this device.");
+    }
+    const raw = localStorage.getItem(emParentLocalKey(authId));
+    if (!raw) throw new Error("The parent-managed learner workspace is not available on this device.");
+    workspaceState = JSON.parse(raw);
+  } else {
+    if (state.user.accountType === "parent_managed_child") {
+      throw new Error("The account type does not match the current device workspace.");
+    }
+    // Ordinary signed-in content intentionally is not kept in the shared
+    // localStorage key, so capture the live in-memory workspace directly.
+    workspaceState = JSON.parse(JSON.stringify(state));
+  }
+
+  if (!workspaceState || typeof workspaceState !== "object" || Array.isArray(workspaceState)) {
+    throw new Error("The current device workspace is not a valid object.");
+  }
+
+  // Remove duplicated account-control and provider credential fields before
+  // transmission. The server applies its own allowlist/sanitization again.
+  workspaceState.accounts = {};
+  if (workspaceState.user && typeof workspaceState.user === "object") {
+    delete workspaceState.user.email;
+    delete workspaceState.user.userId;
+    delete workspaceState.user.isAdmin;
+  }
+  if (workspaceState.provider && typeof workspaceState.provider === "object") {
+    delete workspaceState.provider.key;
+  }
+
+  const preferences = {
+    lang: state.lang,
+    theme: state.theme,
+    tsize: state.tsize,
+    sbMin: state.sbMin === true,
+    uiDefaultsVersion: Number(state.uiDefaultsVersion || 0),
+    sound: state.sound === true,
+    notificationsEnabled: state.notificationsEnabled !== false,
+    notificationSound: state.notificationSound === true,
+    tsMig: state.tsMig === true,
+    guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved.slice(0, 500) : [],
+  };
+  const workspaceText = JSON.stringify(workspaceState);
+  const preferencesText = JSON.stringify(preferences);
+  if (workspaceText.length > 430000 || preferencesText.length > 24000) {
+    throw new Error("The current device snapshot exceeds the secure preview size limit.");
+  }
+
+  return {
+    workspaceState,
+    preferences,
+    revision: String(state.cloudSavedAt || Date.now()),
+  };
+}
+
+async function emRequestAccountExportPreview() {
+  const sb = await emGetSupabase();
+  const deviceSnapshot = await emBuildAccountExportDeviceSnapshot(sb);
+  const { data, error } = await sb.functions.invoke("account-export-preview", {
+    body: { deviceSnapshot },
+  });
+  if (error) {
+    let detail = error.message || "The account export preview could not be generated.";
+    try {
+      const context = error.context;
+      if (context && typeof context.json === "function") {
+        const payload = await context.json();
+        if (payload && payload.error) detail = payload.error;
+      }
+    } catch (_) {}
+    throw new Error(detail);
+  }
+  if (!data || data.preview !== true || data.deployable !== false
+    || !data.archive || !data.archive.manifest
+    || data.archive.manifest.status !== "incomplete") {
+    throw new Error("The account export service returned an unexpected preview response.");
+  }
+  return data;
+}
+
 function emStoreParentLocalState() {
   const u = state.user;
-  if (!u || !u.userId || u.accountType !== "parent_managed_child") return;
+  if (!u || !u.userId || u.accountType !== "parent_managed_child") return false;
   try {
     const copy = JSON.parse(JSON.stringify(state));
     copy.accounts = {};
@@ -2177,7 +2304,11 @@ function emStoreParentLocalState() {
       copy.user.plan = "free"; copy.user.billing = "monthly";
     }
     localStorage.setItem(emParentLocalKey(u.userId), JSON.stringify(copy));
-  } catch (err) { console.warn("Parent-managed device save failed:", err); }
+    return true;
+  } catch (err) {
+    console.warn("Parent-managed device save failed:", err);
+    return false;
+  }
 }
 function emRestoreParentLocalState(userId, authenticatedUser) {
   try {
