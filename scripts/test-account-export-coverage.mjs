@@ -86,7 +86,8 @@ const unscopedDeviceResources = matrix.sources.find(x => x.id === "device_unscop
 assert.equal(unscopedDeviceResources.coverageStatus, "not_verified");
 assert.equal(unscopedDeviceResources.environment, "device");
 assert.equal(unscopedDeviceResources.ownerScope, "browser_wide_without_verified_authenticated_account_owner");
-assert.ok(unscopedDeviceResources.sourceObjects.includes("browser localStorage:einsteinminds.resource-directory.saved.v1"));
+assert.ok(unscopedDeviceResources.sourceObjects.includes("browser localStorage:einsteinminds.saved-resource-cache.v1 (main-app resource metadata cache)"));
+assert.ok(unscopedDeviceResources.sourceObjects.includes("browser localStorage:einsteinminds.resource-directory.saved.v1 (Classic resource-directory saved UUIDs)"));
 assert.match(unscopedDeviceResources.existingCoverage, /not scoped to or verified against the authenticated account/i);
 assert.match(unscopedDeviceResources.requiredTreatment, /Exclude this browser-wide saved-ID state/i);
 
@@ -137,6 +138,7 @@ assert.match(doc, /seven feature-scoped download paths/i);
 assert.match(doc, /430,000 JavaScript string-length units/);
 assert.match(doc, /parent-managed/i);
 assert.ok(doc.includes("einsteinminds.resource-directory.saved.v1"));
+assert.ok(doc.includes("einsteinminds.saved-resource-cache.v1"));
 assert.match(doc, /Unscoped saved-resource state/);
 assert.match(doc, /contribution_mine/i);
 assert.match(doc, /not in production catalog/i);
