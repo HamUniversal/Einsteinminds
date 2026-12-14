@@ -109,6 +109,17 @@ assert.equal(processor.normalInferenceRoute.actualConfiguredEndpointVerified, fa
 assert.equal(processor.normalInferenceRoute.promptMaxCharacters, 6000);
 assert.equal(processor.normalInferenceRoute.documentContextMaxCharacters, 28000);
 assert.equal(processor.normalInferenceRoute.generalHistoryMaxMessages, 14);
+const candidateUrlGuard = processor.candidateSourceControls;
+assert.equal(candidateUrlGuard.observedAt, "2026-12-15");
+assert.equal(candidateUrlGuard.status, "implemented_in_unreleased_architecture_candidate");
+assert.equal(candidateUrlGuard.primaryAllowedHost, "api.groq.com");
+assert.equal(candidateUrlGuard.requiredProtocol, "https:");
+assert.equal(candidateUrlGuard.requiredBasePath, "/openai/v1");
+assert.equal(candidateUrlGuard.providerRedirectPolicy, "error");
+assert.equal(candidateUrlGuard.localMockExactUrlOnly, true);
+assert.equal(candidateUrlGuard.productionDeploymentVerified, false);
+assert.equal(candidateUrlGuard.productionDeploymentVersionRemains, "agent v86 and agent-tutor-preview v74");
+
 assert.equal(processor.normalInferenceRoute.urlValidation, "HTTPS-only; no provider hostname allowlist in the normal inference path");
 assert.equal(processor.optionalWorkersAI.actualFlagsAndCredentialsVerified, false);
 assert.equal(processor.optionalWorkersAI.fallbackToPrimaryProviderOnGpuFailure, true);
