@@ -3,7 +3,7 @@
 **Status:** source-only orchestration contract and synthetic tests used by the default-off preview handler.  
 **Date:** 2026-12-14.  
 **Parent:** account-export core v1.  
-**Integration status:** used by the draft Auth-verified preview handler; staging snapshot schema/RPC is installed, but the Edge Function remains undeployed and no production route is connected.
+**Integration status:** used by the merged Auth-verified preview handler; staging snapshot schema/RPC is installed and `account-export-preview` v1 is deployed to isolated R42 staging with Supabase JWT verification enabled. The handler remains default-off behind an explicit runtime flag and exact staging-project check; no production route is connected.
 
 ## Purpose
 
