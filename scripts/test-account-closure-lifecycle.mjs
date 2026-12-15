@@ -195,6 +195,13 @@ assert.match(doc, /Cloudflare DPA acceptance.*unverified/);
 assert.match(doc, /archive has not been verified off-device/);
 assert.match(doc, /provider protection, recoverability and deletion completion are not proven/);
 
+assert.match(doc, /Source-level provider routing controls/);
+assert.match(doc, /only `https:\/\/api\.groq\.com\/openai\/v1`/);
+assert.match(doc, /redirect: "error"/);
+assert.match(doc, /administrator-only and uses synthetic tasks/);
+assert.match(doc, /cannot prove Groq Global ZDR is enabled/);
+
+
 assert.match(doc, /not a legal determination/i);
 assert.match(doc, /no individual log values/i);
 assert.match(doc, /Supabase.*Free projects.*automatic daily database backups|Free projects.*automatic daily database backups/i);
