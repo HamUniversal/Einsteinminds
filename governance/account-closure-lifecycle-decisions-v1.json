@@ -110,7 +110,7 @@
       "area": "operational_logs",
       "priority": "high",
       "state": "needs_inventory_and_owner_approval",
-      "evidence": "Read-only production Supabase unified-log query on 2026-12-13 observed 1,995 events across 11 sources in the rolling 24-hour window. Key names included auth actor/user identifiers, IP/request/URL/search metadata, authenticated-user and JWT subject/session references, function execution IDs, and Postgres query/session metadata; no individual log values were read. Organization plan is Free (documented nominal log retention 1 day); query-budget degraded state and non-Supabase sinks remain unverified.",
+      "evidence": "A 13 December 2026 read-only unified-log snapshot observed 1,995 records across 11 Supabase sources. A fresh 15 December 2026 rolling 24-hour query observed 1,577 events across 12 sources. Attribute-key names include auth actor/user identifiers, IP/request/URL/search metadata, JWT subject/session references, function execution IDs, Postgres query/session metadata and Storage tenant/request metadata. Only aggregate counts and attribute names were read in the fresh query; no individual log values were read. Production field values, non-Supabase sinks, query-budget/degraded state and downstream deletion remain unverified.",
       "recommendedDirection": "Inventory all sinks, minimize direct identifiers and prompt content, then apply an approved retention and access policy.",
       "approvalRequired": true,
       "decisionOwner": "security_owner",
