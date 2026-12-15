@@ -132,6 +132,82 @@ assert.match(introduction, /"User-Agent"/);
  assert.equal(abortObserved, true, "The stalled response stream must observe the abort.");
  assert.equal(deadlineCleared, true, "The timer must be cleaned up after the body-read failure.");
 
+ 
+ // Exercise a same-host redirect followed by a successful bounded HTML read.
+ let redirectBodyCancelled = false;
+ let redirectFetchCount = 0;
+ let publicHostChecks = 0;
+ const successfulDeadlines = [];
+ const clearedDeadlines = [];
+ const redirectBody = new ReadableStream({
+   start(controller) {
+     controller.enqueue(new Uint8Array([1]));
+   },
+   cancel() {
+     redirectBodyCancelled = true;
+   }
+ });
+ const successfulRuntime = vm.createContext({
+   URL,
+   Response,
+   TextDecoder,
+   AbortController,
+   assertPublicHost: async host => {
+     assert.equal(host, "provider.example");
+     publicHostChecks += 1;
+   },
+   findDescription: html => html.includes("Safe provider introduction")
+     ? { introduction: "Safe provider introduction", source_kind: "meta:description" }
+     : null,
+   setTimeout: (_callback, delay) => {
+     successfulDeadlines.push(delay);
+     return successfulDeadlines.length;
+   },
+   clearTimeout: handle => {
+     clearedDeadlines.push(handle);
+   },
+   fetch: async (url, options) => {
+     redirectFetchCount += 1;
+     assert.equal(options.method, "GET");
+     assert.equal(options.redirect, "manual");
+     assert.ok(options.signal instanceof AbortSignal);
+     assert.equal(options.headers.Authorization, undefined,
+       "No caller Authorization header may be forwarded to provider pages.");
+     if (redirectFetchCount === 1) {
+       assert.equal(url, "https://provider.example/resource");
+       return new Response(redirectBody, {
+         status: 302,
+         headers: { location: "/final" }
+       });
+     }
+     assert.equal(url, "https://provider.example/final");
+     return new Response(
+       new TextEncoder().encode('<html><meta name="description" content="Safe provider introduction"></html>'),
+       { status: 200, headers: { "content-type": "text/html" } }
+     );
+   }
+ });
+ successfulRuntime.readBounded = vm.runInContext(`${readBoundedSource}\nreadBounded`, successfulRuntime);
+ const successfulFetchProviderDescription = vm.runInContext(
+   `${fetchProviderDescriptionSource}\nfetchProviderDescription`,
+   successfulRuntime
+ );
+ const successfulMetadata = await successfulFetchProviderDescription(
+   "https://provider.example/resource",
+   "provider.example"
+ );
+ assert.equal(successfulMetadata?.introduction, "Safe provider introduction");
+ assert.equal(successfulMetadata?.source_kind, "meta:description");
+ assert.equal(successfulMetadata?.source_url, "https://provider.example/final");
+ assert.equal(redirectBodyCancelled, true, "Redirect response bodies must be cancelled.");
+ assert.equal(redirectFetchCount, 2, "A single same-host redirect must be followed.");
+ assert.equal(publicHostChecks, 2, "The official host must be revalidated on every hop.");
+ assert.deepEqual(successfulDeadlines, [8500, 8500],
+   "Each provider HTTP hop must have its own 8.5-second deadline.");
+ assert.deepEqual(clearedDeadlines, [1, 2],
+   "Each hop deadline must be cleared only after redirect cancellation or body consumption.");
+
+
 assert.doesNotMatch(
   introduction.slice(introduction.indexOf("async function fetchProviderDescription"), introduction.indexOf("Deno.serve")),
   /Authorization\s*:/,
