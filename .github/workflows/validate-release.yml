@@ -105,6 +105,8 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/math-integrity.mjs
       - name: Test Tutor math integrity
         run: deno test --no-check supabase/functions/_shared/math-integrity.test.ts
+      - name: Test R4.1 offline synthetic Tutor evaluator
+        run: node scripts/test-ask-einstein-r4.mjs
       - name: Type-check Ask Einstein agent Edge Function and assessment lifecycle
         run: deno check --no-config supabase/functions/agent/index.ts
       - name: Type-check Ask Einstein preview Agent Edge Function
