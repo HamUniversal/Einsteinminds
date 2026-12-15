@@ -7103,7 +7103,7 @@ async function sendAsk() {
     runUi("conversation save", () => save());
     runUi("thread controls update", () => askRenderThreadControls());
     runUi("quota and home stats update", () => {
-      renderQuota("#askQuota"); renderQuota("#homeQuota"); renderHomeStats();
+      renderQuota("#askQuota"); renderQuota("#homeQuota");
     });
     runUi("conversation render", () => paintChat());
 
@@ -7190,7 +7190,7 @@ async function sendAsk() {
     }
     runUi("successful response save", () => save());
     runUi("successful response render", () => {
-      paintChat(); renderQuota("#askQuota"); renderQuota("#homeQuota"); renderHomeStats();
+      paintChat(); renderQuota("#askQuota"); renderQuota("#homeQuota");
     });
     if (tutoring && !isAdminGpuBenchmarkResponse && emR42Consent.enabled) {
       runUi("Tutor summary refresh", () => { void emR42FetchSummary(true); });
