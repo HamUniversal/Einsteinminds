@@ -184,3 +184,20 @@ The following remain open and must not be inferred from source parity or a succe
 4. Define and evidence provider-specific access, export and deletion procedures before making any provider-held data portability or deletion claim.
 
 **Current conclusion:** the live production Agent and Tutor-preview now run the guarded, source-matched implementation, and the operator has reported a successful live AI round trip. The account-specific provider retention, contract and logging evidence is still incomplete. Keep external processor copies `external_unavailable` and the account archive `incomplete`; do not claim provider-side export/deletion, change retention, or execute account closure based on this verification.
+
+## 10. Current R42 staging function inventory — 15 December 2026
+
+A fresh read-only inventory of the isolated R42 staging project `ndbqwonnbxhrcgzhnulb` confirmed:
+
+| Function | Version | Status | Gateway JWT | Deployed SHA-256 |
+|---|---:|---|---|---|
+| `agent` | 38 | ACTIVE | Enabled | `12f02935db5c30c382e93f7ad4bace710475445cf810670defd58e66fee85b50` |
+| `agent-tutor-preview` | 33 | ACTIVE | Enabled | `12f02935db5c30c382e93f7ad4bace710475445cf810670defd58e66fee85b50` |
+| `account-export-preview` | 3 | ACTIVE | Enabled | `97ad4d493c2734ff35dd052f89653b4e3a411fd78bce8819ff9531c37d98016b` |
+| `provider-host-diagnostic` | 1 | ACTIVE | Enabled | `ed2f8de48360314b88c638caad4db828c032664a108b8dc7849a34e014af4dfc` |
+
+The deployed `account-export-preview` v3 contains six files. All six were compared byte-for-byte with the tracked architecture-branch sources: the function entrypoint, preview handler, export orchestrator, export core, workspace schema v1 and Postgres source map. All six comparisons matched exactly.
+
+The v3 handler remains fail-closed in source: it returns `404` unless `ACCOUNT_EXPORT_PREVIEW_ENABLED` is exactly `"true"`, and it also requires the exact isolated R42 staging project reference (with a separate local-CI exception). The runtime value of that flag was **not** read in this check. No inference function, secret, database schema, table data or learner record was modified.
+
+This inventory verifies the staging backend functions only. It does not establish that the R42 staging browser app or page route opens successfully; the operator previously reported that the staging app did not open, and that UI issue is not resolved by this backend inventory.
