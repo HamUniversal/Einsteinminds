@@ -151,6 +151,6 @@ assert.match(processorAudit, /connected Groq account.s setting was not inspected
 assert.match(processorAudit, /Cloudflare account.s DPA acceptance.*were not inspected/);
 assert.match(processorAudit, /No restore was executed/);
 assert.match(processorAudit, /No current encrypted off-device Supabase dump was verified/);
-assert.match(processorAudit, /No DPA accepted/);
+assert.match(processorAudit, /no DPA was accepted/i);
 
 console.log("Account-closure lifecycle v1.1 passed: all nine policy decisions owner-approved, retention rules and triggers locked, privacy evidence current, Hostinger backup receipt recorded, Supabase/off-device restore gaps remain explicit, and account export is still incomplete/non-deployable.");
