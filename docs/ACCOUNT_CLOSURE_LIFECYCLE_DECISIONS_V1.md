@@ -131,3 +131,29 @@ A self-service account-closure implementation remains blocked until all of the f
 10. The product's closure-complete wording matches only the evidence actually obtained.
 
 **Current decision:** proposal only. Account deletion remains unavailable; this document adds no permission to merge, migrate, deploy, cancel subscriptions, change retention, or erase production data.
+### 2.3 Fresh production log inventory — 15 December 2026
+
+A fresh read-only Supabase unified-log query over the rolling 24-hour window returned **1,577 events across 12 sources**. The observed first and last event timestamps were **14 December 2026 15:52:42.756787 UTC** and **15 December 2026 15:28:30.498000 UTC**. The query returned aggregate counts, source names and attribute-key names only; no individual log values, message bodies, prompts or user identifiers were read.
+
+| Log source | Events |
+|---|---:|
+| auth_audit_logs | 18 |
+| auth_logs | 222 |
+| edge_logs | 469 |
+| function_edge_logs | 292 |
+| function_logs | 246 |
+| pgbouncer_logs | 115 |
+| postgres_logs | 74 |
+| postgrest_logs | 7 |
+| realtime_logs | 13 |
+| storage_logs | 17 |
+| supavisor_logs | 2 |
+| workflow_run_logs | 102 |
+| **Total** | **1,577** |
+
+Attribute names observed include authentication actor/user identifiers; gateway request URL/path/search metadata, IP address and user-agent fields; authenticated-user and JWT subject/session references; function execution/request IDs and timing/memory metrics; PostgreSQL query/session metadata; Storage request/tenant metadata; Realtime trace metadata; and workflow/container identifiers. The Auth log sources also expose a generic `msg` field name. The existence of a key does not establish what its values contain.
+
+The key-name inventory did not expose explicit `prompt`, `messages`, `request.body` or `content` attribute names in the inspected sources. This is **not proof** that prompt/document content is absent: no individual values were inspected, and `request.search`, `request.url` and generic `msg` values remain unreviewed. Production log values, Supabase query-budget/degraded state, non-Supabase sinks and downstream deletion remain unverified. The documented nominal Free-plan platform log retention remains one day; actual retention configuration was not independently tested in this query.
+
+This snapshot supersedes the 13 December 2026 aggregate inventory as the latest observed window. It does not certify deletion, retention compliance or the absence of personal data in logs.
+
