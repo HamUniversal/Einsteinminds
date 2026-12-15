@@ -301,3 +301,52 @@ The production function invocation logs for the preceding 24-hour window showed 
 The latest `main` release validation for commit `d9ceff6e5e5ed3230f8700819781984bee4c1d59` completed successfully (workflow run [49601455518](https://github.com/HamUniversal/Einsteinminds/actions/runs/49601455518)). The current architecture PR #116 head `21d279b8e0f47acd740efa13027041e03477a4d5` also passed its exact-head validation: 79/79 steps, zero failures (run [49586915121](https://github.com/HamUniversal/Einsteinminds/actions/runs/49586915121)).
 
 This was a read-only production/staging verification plus a documentation update. No hosted function, secret, database schema, row, learner record, runtime feature flag, or deployment was changed. The account-lifecycle owner decisions and external-provider/backup evidence gates documented above remain open; this operational check does not resolve or waive them.
+
+
+### Owner-approved processor, telemetry and recovery policy recheck — 16 December 2026
+
+The account owner approved the lifecycle policy baseline on 16 December 2026. This approval sets internal policy requirements; it does not accept an external contract on the account owner's behalf, change provider settings, or prove provider-side deletion.
+
+#### Production inference route and source parity
+
+Production `agent` v89 and `agent-tutor-preview` v77 are ACTIVE with Supabase gateway JWT verification enabled. Their deployed entrypoints were byte-for-byte identical to one another and to the current GitHub `main` source. Both report deployed bundle SHA-256 `f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15`.
+
+The production source uses the Groq-compatible OpenAI chat-completions route by default, with the endpoint override read from server-side `LLM_BASE_URL` and credentials from server-side Groq/LLM key names. Production secret values and the active override value were not read. The optional Cloudflare Workers AI route is present behind server-side flags; the flag values and account activation state were not inspected. No provider secret was exposed or changed.
+
+#### Groq public policy and unresolved account controls
+
+Groq's public [Your Data in GroqCloud](https://console.groq.com/docs/your-data) documentation describes default inference input/output handling that may retain data for reliability and abuse monitoring for up to 30 days unless Global Zero Data Retention (ZDR) is enabled. Global ZDR is a provider-side account control; the connected Groq account's setting was not inspected. The owner's approved internal requirement is to enable Global ZDR for learner inference and avoid batch/file persistence, fine-tuning and LoRA for learner content.
+
+Groq publishes a [Customer Data Processing Addendum](https://console.groq.com/docs/legal/customer-data-processing-addendum), effective 15 October 2025, and a separate [subprocessor list](https://console.groq.com/docs/legal/subprocessors). The existence of those public terms is not evidence that the Einstein Minds account has accepted or is covered by a particular agreement, nor does it prove the applicable service order, region or current subprocessor notice state. Account-specific acceptance, region selection and the live ZDR setting remain **unverified**. No provider deletion request or deletion receipt was obtained.
+
+#### Cloudflare Workers AI public policy and unresolved account controls
+
+Cloudflare's [Workers AI Data Usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/) documentation states that standard stateless inference does not retain Customer Content after processing and is not used to train models. The same policy describes exceptions or separate handling for stateful storage, AI Gateway logging/caching, application logs, batch and uploaded-file paths. Cloudflare's [Customer DPA v6.4](https://www.cloudflare.com/cloudflare-customer-dpa/) is effective 3 April 2026 when signed or otherwise agreed. The connected Cloudflare account's DPA acceptance, enabled features, AI Gateway logging/cache state, model route, region and active production flag values were not inspected. These are still evidence gates; no contract was accepted and no setting was changed.
+
+#### Telemetry and logs
+
+The 16 December read-only production unified-log query observed **1,725 events across 12 Supabase log sources** in its rolling 24-hour window. The observed window ran from 14 December 2026 17:53:12.531839 UTC through 15 December 2026 17:32:55.331267 UTC. Only source totals and attribute-key names were read; individual log values and messages were not read.
+
+Key names include Auth actor/user identifiers; gateway URL/path/search, IP and user-agent metadata; authenticated-user and JWT subject/session references; function execution/request IDs; PostgreSQL session/query metadata; Storage request metadata; and Realtime trace identifiers. Source-code search did not find active PostHog, Datadog, Amplitude, Mixpanel, Logtail or Axiom integration. A `SENTRY_DSN` placeholder occurs only in an unrelated legacy shell file; no active Sentry initialization was found in the reviewed app source. This search does not enumerate platform-side drains or external administrative integrations. GitHub documents a 90-day default retention period for Actions artifacts/logs in public repositories; CI must use synthetic fixtures only. Hostinger Node.js/runtime logs, CDN/support sinks and other non-Supabase logs have not been inspected. Downstream log deletion therefore remains unverified.
+
+The approved internal maximum for Supabase Free platform logs is one day. This approval does not override platform service retention behavior or establish that the current project setting has been changed. Application log minimization requirements must be implemented and tested; they are not presumed enforced merely because the policy now exists.
+
+#### Backup and restore evidence
+
+The Hostinger API showed daily scheduled snapshots of the Einstein Minds account's website files and two hosting databases. The latest scheduled snapshot was **15 December 2026 08:34:05 UTC**; the file snapshot was 292,242,139 bytes and the two database snapshots were 23,699 and 1,420 bytes. The API exposes a 49-day snapshot listing window. A new full Hostinger account backup completed at **15 December 2026 17:44:10 UTC**:
+- Request ID: `01a27acb-586b-7deb-8f33-cf55a1848f37`
+- Archive ID: `b7e3675d675b5188195bb417051ca185`
+
+Hostinger's recent restore-history query returned zero records. No restore was executed, so recoverability is not proven and no production restore was attempted.
+
+The Supabase organization is on the Free plan. Supabase's [Free-plan backup FAQ](https://supabase.com/kb/faqs/platform/free-plan-backups) states that Free projects do not receive automatic daily database backups. The repository's manual logical-backup helper remains partial and excludes managed Auth/Storage data, Storage object bytes, Edge Function source/configuration, project secrets, Auth settings and hosting/DNS. No current encrypted off-device Supabase dump was verified. No closure-tombstone registry, signed tombstone sidecar, restore quarantine, replay worker or replay test currently proves that a pre-closure backup cannot reintroduce a closed account after restoration.
+
+The approved maximum for customer-managed encrypted backup copies is 30 days. Hostinger-managed snapshots remain governed by provider expiry, and the account's exact expiry policy was not verified. Closure tombstones must be retained until every pre-closure snapshot expires plus the additional 30-day safety buffer. Actual restore suppression remains unimplemented.
+
+#### Account export remains held
+
+The account-export matrix is still `status: "incomplete"` and contains 22 source categories. The staging-only preview handler requires `ACCOUNT_EXPORT_PREVIEW_ENABLED=true`, rejects any non-staging hosted Supabase project ref, and always returns `manifest.status = "incomplete"` and `deployable: false`. Production has no `account-export-preview` Edge Function. The preview has no learner-facing UI or customer download path. Keep those boundaries in force until all 22 categories, cloud/current-device reconciliation, third-party redaction, secret exclusion, external processor/log/backup exclusions and all release gates are proven.
+
+#### Disposition
+
+Owner policy approval is complete. The remaining provider/account settings, contractual acceptance, third-party sinks, Supabase backup, restore rehearsal, tombstone replay and real deletion receipts remain unverified or unimplemented. No account was deleted, no subscription was cancelled, no refund issued, no provider deletion request sent, no DPA accepted, no provider setting changed, no hosted schema/function deployed, and no production application behavior modified.
