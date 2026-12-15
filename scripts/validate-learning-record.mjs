@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { isTrustedAdmin } from "../supabase/functions/_shared/admin-auth.mjs";
+import { resolvePrimaryProviderBaseUrl } from "../supabase/functions/_shared/ai-provider-url.mjs";
 import {
   buildTutorEvidenceEvent,
   buildTutorAssessmentSession,
@@ -671,7 +672,19 @@ assert.equal(previewAgentSource, agentSource, "The production and preview tutor 
 assert.ok(workflowSource.includes("deno check --no-config supabase/functions/agent-tutor-preview/index.ts"), "CI must type-check the preview tutor endpoint.");
 assert.ok(localIntegration.includes('"agent-tutor-preview"'), "Local Supabase integration must exercise the preview tutor endpoint.");
 assert.ok(agentSource.includes('Deno.env.get("ALLOW_LOCAL_LLM_BASE_URL") === "true"'), "Only an explicitly enabled local mock provider may use HTTP.");
-assert.ok(agentSource.includes("kong:8000") && agentSource.includes("mock-openai"), "The local mock-provider exception must be restricted to the internal CI mock route.");
+assert.ok(agentSource.includes("resolvePrimaryProviderBaseUrl("), "Both Tutor paths must delegate provider approval to the shared URL allowlist.");
+const approvedLocalMock = resolvePrimaryProviderBaseUrl("http://kong:8000/functions/v1/mock-openai", true);
+assert.ok(approvedLocalMock.ok && approvedLocalMock.provider === "local_mock", "The exact internal mock route is allowed only with explicit CI opt-in.");
+assert.equal(resolvePrimaryProviderBaseUrl("http://kong:8000/functions/v1/mock-openai").ok, false, "The internal mock route is rejected without explicit opt-in.");
+for (const unsafeLocalMock of [
+  "http://kong:8000/functions/v1/mock-openai/extra",
+  "http://localhost:8000/functions/v1/mock-openai",
+  "http://127.0.0.1:8000/functions/v1/mock-openai",
+  "http://kong:8001/functions/v1/mock-openai",
+]) {
+  assert.equal(resolvePrimaryProviderBaseUrl(unsafeLocalMock, true).ok, false,
+    "A non-exact local mock URL must be rejected: " + unsafeLocalMock);
+}
 assert.ok(localIntegration.includes('return invoke(slug, user'), "Local Supabase integration must call the real Agent Edge Function over HTTP with the selected route and test user's Auth/JWT token.");
 assert.ok(localIntegration.includes("R42-CHECK-HINT") && localIntegration.includes("R42-CHECK-PARALLEL"), "Agent integration must cover hint carry-forward and concurrent request leasing.");
 assert.ok(localIntegration.includes("R42-CHECK-HINT-NEW"), "Agent integration must prove a genuinely new question starts a new provenance window.");
