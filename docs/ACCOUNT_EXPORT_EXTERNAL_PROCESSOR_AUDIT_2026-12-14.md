@@ -238,3 +238,15 @@ The actual values of these flags, account ID, token, model and operator attestat
 ### Effect on the account-closure architecture
 
 The public-policy descriptions above refine the evidence questions; they do not close them. Keep each provider as an independently tracked processor until live route/configuration, agreement acceptance, retention controls, logging/storage sinks and disposition evidence are confirmed. Preserve `external_unavailable` for provider-held copies and keep the account archive `incomplete`. No provider deletion request or account setting change was made.
+
+## 12. R42 staging Agent/Tutor source provenance reconciliation — 15 December 2026
+
+Read-only R42 staging inventory confirmed `agent` v38 and `agent-tutor-preview` v33 are both ACTIVE with gateway JWT verification enabled and share deployed bundle SHA-256 `12f02935db5c30c382e93f7ad4bace710475445cf810670defd58e66fee85b50`. Their six deployed files are byte-for-byte identical to each other.
+
+The deployed staging `source/index.ts` is 343,199 characters. It is not byte-identical to the current architecture/production `main` entrypoint (374,700 characters) or the checked R42 feature branch entrypoint (321,835 characters); sampled staging R43–R49, R52, security and reliability branches were also not exact matches. The deployed staging `_shared/learning-evidence.js` is 23,868 characters compared with the current tracked architecture helper at 23,936 characters.
+
+One concrete helper difference: deployed staging `LEARNING_EVENT_COLUMNS` does not select `consent_event_id`, while the tracked helper does. Both helpers construct server-verified evidence events with a consent ID. The deployed staging Agent verifies current consent and binds its assessment sessions to that consent event, but the effect of the missing projection field on consent-scoped history aggregation has not yet been established.
+
+This is tracked as [issue #139](https://github.com/HamUniversal/Einsteinminds/issues/139). It is a source-provenance and potential staging-hardening gap, **not evidence of a confirmed learner-data leak**. The exact deployed staging source should be recovered or archived before any staging remediation; changes should then be tested on an isolated branch for cross-consent isolation and projection correctness.
+
+No staging or production functions, secrets, tables, rows or learner records were changed during this audit.
