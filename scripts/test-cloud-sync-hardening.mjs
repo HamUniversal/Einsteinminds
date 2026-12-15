@@ -198,7 +198,7 @@ function createHarness() {
     h.setOwner("user-b", 3);
     await assert.rejects(
       h.get("emPlatform")("workspace_save", { state: {} }, { expectedUserId: "user-a" }),
-      /account changed before cloud sync/i
+      /does not belong to this workspace owner/i
     );
     assert.equal(h.calls.length, 0);
   }
