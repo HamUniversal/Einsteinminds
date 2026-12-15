@@ -30,3 +30,16 @@ This is an immutable provenance snapshot of the source returned by the staging d
 The deployed `_shared/learning-evidence.js` selects learning-event projection columns without `consent_event_id`; the current tracked helper adds that column. Both versions construct server-verified evidence events with consent IDs, and the deployed Agent binds active assessment sessions to the current consent event. The effect of the missing projection field on historical evidence aggregation remains unverified.
 
 Track the source and behavior review in [issue #139](https://github.com/HamUniversal/Einsteinminds/issues/139). Do not deploy this snapshot. Do not overwrite the current tracked production source with these older staging files.
+
+
+## R42 staging learning-record v18 provenance snapshot
+
+- **Function:** `learning-record` v18, ACTIVE, gateway JWT verification enabled.
+- **Bundle SHA-256:** `6ada42a24bb65540f9d33cc2912c6ccc086cdd34751fd4f94d80af3da7323c03`.
+- **Deployed source entrypoint characters:** 14032.
+- **Shared helper:** deployed `_shared/learning-evidence.js` is byte-identical to the architecture branch helper (23936 characters), including the `consent_event_id` projection column.
+- **Entrypoint diff:** the only line difference from the tracked architecture source is that the deployed `Access-Control-Allow-Headers` omits `idempotency-key`, while the tracked source includes it. The deployed handler supports `delete_record` and requires a UUID `Idempotency-Key`, so a cross-origin browser deletion request will fail CORS preflight until the deployed allowlist is corrected.
+- **Client-call evidence:** no active frontend call site was located in the repository search; do not infer that learners currently invoke the route.
+- **Follow-up:** [issue #141](https://github.com/HamUniversal/Einsteinminds/issues/141). No deletion request was invoked and no learner record was altered.
+
+The exact deployed entrypoint is preserved at `supabase/releases/r42-staging-2026-12-15/learning-record/index.ts`. This is a deployment-source snapshot, not a deployment command or approval.
