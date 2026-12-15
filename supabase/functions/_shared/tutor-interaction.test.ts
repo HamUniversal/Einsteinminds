@@ -1,4 +1,4 @@
-import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "./tutor-interaction.mjs";
+import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorAdaptivePlan, resolveTutorResponseStyle } from "./tutor-interaction.mjs";
 
 Deno.test("acknowledges explicitly stated frustration before the teaching response", () => {
   const prompt = "I'm still frustrated. Why does the denominator stay 4?";
@@ -120,3 +120,72 @@ Deno.test("R51 honours explicit answer-only instructions with a compact output b
 Deno.test("R51 preserves the requested translation mode",()=>{const p=resolveAskResponsePlan("Translate this sentence into Spanish.","translate");if(p.task!=="translate"||p.modelTier!=="economical")throw new Error("Translation route failed.");});
 Deno.test("R51 keeps detailed multi-part tasks proportionately structured",()=>{const p=resolveAskResponsePlan("Please prepare a comprehensive plan:\n1. Assess the current position\n2. Compare options\n3. Explain trade-offs\n4. Recommend next steps","general");const r=resolveAskResponsePlan("Please prepare a comprehensive plan:\n1. Assess the current position\n2. Compare options\n3. Explain trade-offs\n4. Recommend next steps","general");if(r.outputDepth!=="detailed"||r.complexity!=="advanced"||r.maxTokens!==3200)throw new Error("Multi-part route failed.");});
 Deno.test("R51 routing is deterministic, request-local and safe on missing input",()=>{const p=resolveAskResponsePlan(null,"not-a-mode");if(p.task!=="answer"||p.systemInstruction.includes("learner profile"))throw new Error("Safe R51 routing failed.");});
+
+Deno.test("R53 explicit direct-answer requests override a prior incorrect outcome", () => {
+  const plan = resolveTutorAdaptivePlan("Just give me the answer. No more questions.", { lastCheck: "incorrect" }, "direct_answer");
+  if (plan.strategy !== "respect_direct_answer" || !plan.systemInstruction.includes("Do not append a quiz")) {
+    throw new Error("The latest explicit request must outrank prior Tutor state.");
+  }
+});
+
+Deno.test("R53 worked-solution requests remain complete after a prior correct check", () => {
+  const plan = resolveTutorAdaptivePlan("Show the complete worked solution.", { lastCheck: "correct" }, "worked_solution");
+  if (plan.strategy !== "complete_worked_solution") throw new Error("A worked solution must not be reduced to guided practice.");
+});
+
+Deno.test("R53 guided practice preserves one unanswered check", () => {
+  const plan = resolveTutorAdaptivePlan("Quiz me one question at a time.", { lastCheck: "incorrect" }, "guided_practice");
+  if (plan.strategy !== "guided_practice" || !plan.systemInstruction.includes("exactly one focused unanswered check")) {
+    throw new Error("Guided practice must preserve the learner's next attempt.");
+  }
+});
+
+Deno.test("R53 explicit confusion changes the representation rather than repeating the explanation", () => {
+  const plan = resolveTutorAdaptivePlan("I'm still confused. Explain it a different way.", { lastCheck: "correct" }, "adaptive");
+  if (plan.strategy !== "change_representation" || !plan.systemInstruction.includes("Do not repeat the same explanation")) {
+    throw new Error("Explicit confusion must trigger a different teaching route.");
+  }
+});
+
+Deno.test("R53 simpler-explanation requests are temporary and do not change learner level", () => {
+  const plan = resolveTutorAdaptivePlan("This is too difficult; explain it more simply.", { learnerLevel: "advanced" }, "adaptive");
+  if (plan.strategy !== "reduce_explanation_load" || !plan.systemInstruction.includes("do not lower or persistently change the learner level")) {
+    throw new Error("A simpler explanation request must not rewrite learner level.");
+  }
+});
+
+Deno.test("R53 challenge requests adjust only the current example", () => {
+  const plan = resolveTutorAdaptivePlan("This is too easy. Challenge me with something harder.", { learnerLevel: "beginner" }, "adaptive");
+  if (plan.strategy !== "increase_local_challenge" || !plan.systemInstruction.includes("current turn only")) {
+    throw new Error("A challenge request must not infer persistent mastery.");
+  }
+});
+
+Deno.test("R53 prior incorrect outcomes require transcript confirmation", () => {
+  const plan = resolveTutorAdaptivePlan("Can we keep learning?", { lastCheck: "incorrect" }, "adaptive");
+  if (plan.strategy !== "repair_demonstrated_gap" || plan.evidenceBasis !== "prior_tutor_state_requires_transcript_confirmation") {
+    throw new Error("A previous incorrect response must guide repair, not become a learner label.");
+  }
+});
+
+Deno.test("R53 partial outcomes address only the missing step", () => {
+  const plan = resolveTutorAdaptivePlan("Continue.", { lastCheck: "partial" }, "adaptive");
+  if (plan.strategy !== "complete_missing_step" || !plan.systemInstruction.includes("without restarting the whole lesson")) {
+    throw new Error("Partial understanding must continue from the missing piece.");
+  }
+});
+
+Deno.test("R53 correct outcomes advance without claiming mastery or repeating a check", () => {
+  const plan = resolveTutorAdaptivePlan("Continue.", { lastCheck: "correct" }, "adaptive");
+  if (plan.strategy !== "advance_to_unresolved_step" || !plan.systemInstruction.includes("Do not repeat the same check")) {
+    throw new Error("A correct step must advance without redundant retesting.");
+  }
+});
+
+Deno.test("R53 invalid or missing state does not infer mastery", () => {
+  const plan = resolveTutorAdaptivePlan("Explain the concept.", { lastCheck: "mastered", understanding: "secure" }, "adaptive");
+  if (plan.strategy !== "continue_current_goal" || plan.previousCheck !== "not_assessed"
+    || !plan.systemInstruction.includes("Never infer feelings, preferences, mastery")) {
+    throw new Error("Unrecognized state must fall back to an unassessed plan.");
+  }
+});
