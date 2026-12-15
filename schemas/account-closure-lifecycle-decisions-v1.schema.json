@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://einsteinminds.com/schemas/account-closure-lifecycle-decisions-v1.schema.json",
+  "$id": "https://einsteinminds.com/schemas/account-closure-lifecycle-decisions-v1.1.schema.json",
   "title": "Einstein Minds Account Closure Lifecycle Decision Contract v1",
   "type": "object",
   "additionalProperties": false,
@@ -19,11 +19,12 @@
     "releaseGates",
     "prohibitedClaims",
     "explicitNonActions",
-    "operationalEvidence"
+    "operationalEvidence",
+    "ownerAuthorization"
   ],
   "properties": {
     "schemaVersion": {
-      "const": "1.0.0"
+      "const": "1.1.0"
     },
     "contractId": {
       "const": "account-closure-lifecycle-decisions"
@@ -179,7 +180,8 @@
             "degradedStateEnforcement",
             "nonSupabaseLogSinks",
             "downstreamLogDeletion",
-            "documentationUrls"
+            "documentationUrls",
+            "sinkPolicyEvidence"
           ],
           "properties": {
             "querySource": {
@@ -279,6 +281,40 @@
                 "enforced",
                 "unknown"
               ]
+            },
+            "sinkPolicyEvidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sourceCodeSearch",
+                "githubActions",
+                "hostingerRuntimeLogs",
+                "providerAndDownstreamLogs",
+                "individualLogValuesRead"
+              ],
+              "properties": {
+                "sourceCodeSearch": {
+                  "type": "string"
+                },
+                "githubActions": {
+                  "type": "string"
+                },
+                "hostingerRuntimeLogs": {
+                  "enum": [
+                    "not_inspected",
+                    "verified"
+                  ]
+                },
+                "providerAndDownstreamLogs": {
+                  "enum": [
+                    "not_verified",
+                    "verified"
+                  ]
+                },
+                "individualLogValuesRead": {
+                  "const": false
+                }
+              }
             }
           }
         },
@@ -294,7 +330,8 @@
             "offDeviceCopyVerified",
             "expiryPolicyVerified",
             "restoreTombstoneReplayVerified",
-            "documentationUrls"
+            "documentationUrls",
+            "hostingerEvidence"
           ],
           "properties": {
             "documentedFreePlanAutomatedDailyBackups": {
@@ -334,7 +371,118 @@
                 "type": "string",
                 "format": "uri"
               }
+            },
+            "hostingerEvidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "domain",
+                "snapshotListingWindowDays",
+                "latestScheduledSnapshotAt",
+                "latestFileSnapshotBytes",
+                "latestDatabaseSnapshotSizesBytes",
+                "snapshotTypes",
+                "restoreHistoryInspected",
+                "recentRestoreCount",
+                "manualBackupRequestId",
+                "manualBackupRequestState",
+                "expiryPolicyVerified",
+                "restoreTestExecuted"
+              ],
+              "properties": {
+                "domain": {
+                  "const": "einsteinminds.com"
+                },
+                "snapshotListingWindowDays": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "latestScheduledSnapshotAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "latestFileSnapshotBytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "latestDatabaseSnapshotSizesBytes": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "snapshotTypes": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "files",
+                      "databases"
+                    ]
+                  }
+                },
+                "restoreHistoryInspected": {
+                  "const": true
+                },
+                "recentRestoreCount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "manualBackupRequestId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "manualBackupRequestState": {
+                  "enum": [
+                    "pending",
+                    "completed",
+                    "failed"
+                  ]
+                },
+                "expiryPolicyVerified": {
+                  "const": false
+                },
+                "restoreTestExecuted": {
+                  "const": false
+                }
+              }
             }
+          }
+        }
+      }
+    },
+    "ownerAuthorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authorizedAt",
+        "approverRole",
+        "source",
+        "scope",
+        "conditions"
+      ],
+      "properties": {
+        "authorizedAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "approverRole": {
+          "const": "account_owner"
+        },
+        "source": {
+          "const": "explicit_owner_authorization_in_chat"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }
@@ -355,7 +503,13 @@
         "decisionOwner",
         "retentionDurationDays",
         "retentionDurationState",
-        "acceptanceCriteria"
+        "acceptanceCriteria",
+        "approvedAt",
+        "approvedBy",
+        "approvalBasis",
+        "approvedDecision",
+        "retentionRule",
+        "implementationStatus"
       ],
       "properties": {
         "id": {
@@ -375,11 +529,7 @@
         },
         "state": {
           "enum": [
-            "pending_owner_approval",
-            "needs_evidence_and_owner_approval",
-            "needs_route_and_contract_evidence",
-            "needs_inventory_and_owner_approval",
-            "pending_owner_approval_and_provider_evidence"
+            "approved"
           ]
         },
         "evidence": {
@@ -391,7 +541,7 @@
           "minLength": 1
         },
         "approvalRequired": {
-          "const": true
+          "const": false
         },
         "decisionOwner": {
           "type": "string",
@@ -406,7 +556,8 @@
         },
         "retentionDurationState": {
           "enum": [
-            "not_set",
+            "fixed",
+            "event_based",
             "not_applicable"
           ]
         },
@@ -417,6 +568,28 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "approvedBy": {
+          "const": "account_owner"
+        },
+        "approvalBasis": {
+          "const": "explicit_owner_authorization_in_chat"
+        },
+        "approvedDecision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retentionRule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "implementationStatus": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }
