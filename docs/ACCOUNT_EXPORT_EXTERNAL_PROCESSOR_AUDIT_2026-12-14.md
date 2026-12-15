@@ -261,3 +261,13 @@ On 15 December 2026, the six deployed staging Agent v38 files were archived at `
 - No likely hard-coded Groq/API-key or JWT-shaped credential strings were detected by a limited pattern scan; this does not replace a full secret scanner.
 
 This is a preserved deployment snapshot, **not proof of the original Git commit**. The original commit mapping is still outstanding. The archive is not a deployment candidate and must not replace the current production Agent source.
+
+### Projection-path impact of the helper difference — 15 December 2026
+
+A follow-up read-only inspection resolved the projection-path question:
+
+- R42 staging `learning-record` is ACTIVE as **v18**, with Supabase gateway JWT verification enabled. Its deployed `_shared/learning-evidence.js` is 23,936 characters and was compared byte-for-byte with the architecture branch helper; it matches exactly, including `consent_event_id` in `LEARNING_EVENT_COLUMNS`.
+- The deployed `learning-record` v18 entrypoint calls `fetchProjectionHistory(db, user.id)`, so the active cross-thread projection read path uses the consent-aware shared helper.
+- The staging Agent v38 entrypoint has no references to `fetchProjectionHistory`, `projectConcepts` or `learning_evidence_events`, and does not call `buildServerVerifiedTutorEvidenceEvent`. Its older helper copy therefore does not drive the active staging projection endpoint.
+
+**Updated assessment:** the missing `consent_event_id` column in the Agent v38 helper copy is a bundle/source-drift and unused-helper consistency discrepancy. It is **not evidence of an active projection defect or learner-data leak** on the inspected staging read path. Keep issue #139 open for original source-commit recovery and a decision on whether to remove/synchronize the unused helper surface through a separately reviewed change.
