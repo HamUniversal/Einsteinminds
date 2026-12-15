@@ -387,7 +387,9 @@
                 "manualBackupRequestId",
                 "manualBackupRequestState",
                 "expiryPolicyVerified",
-                "restoreTestExecuted"
+                "restoreTestExecuted",
+                "manualBackupArchiveId",
+                "manualBackupCompletedAt"
               ],
               "properties": {
                 "domain": {
@@ -445,6 +447,14 @@
                 },
                 "restoreTestExecuted": {
                   "const": false
+                },
+                "manualBackupArchiveId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "manualBackupCompletedAt": {
+                  "type": "string",
+                  "format": "date-time"
                 }
               }
             }
