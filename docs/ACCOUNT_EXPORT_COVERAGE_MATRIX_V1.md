@@ -139,7 +139,7 @@ The account owner explicitly authorized the lifecycle policy and confirmed that 
 
 - The matrix remains **`status: "incomplete"`** with all 22 source categories represented and evidence gaps disclosed.
 - The archive manifest must remain `incomplete`; `deployable` must remain `false`.
-- The staging preview is not a learner-facing feature. Its handler requires `ACCOUNT_EXPORT_PREVIEW_ENABLED=true`, validates the exact R42 staging project reference, returns 404 for a production project reference and always marks the archive incomplete/non-deployable. The actual runtime value of the staging enable flag was not inspected.
+- The staging preview is not a learner-facing feature. In `einsteinminds-app.js`, `emRequestAccountExportPreview` is present only as a declaration-only helper and has no learner-facing call site. Its handler requires `ACCOUNT_EXPORT_PREVIEW_ENABLED=true`, validates the exact R42 staging project reference, returns 404 for a production project reference and always marks the archive incomplete/non-deployable. The actual runtime value of the staging enable flag was not inspected.
 - Production has no `account-export-preview` Edge Function or account-wide archive route. Do not create or enable either until the owner-approved 22-category coverage, cloud/device reconciliation, access control, redaction, secret exclusion, integrity, expiry, and external processor/log/backup disclosures all pass.
 - Any customer export control or archive endpoint introduced before those gates pass is a release regression and must fail CI.
 
