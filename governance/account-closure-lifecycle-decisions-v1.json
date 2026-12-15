@@ -532,9 +532,11 @@
         "restoreHistoryInspected": true,
         "recentRestoreCount": 0,
         "manualBackupRequestId": "01a27acb-586b-7deb-8f33-cf55a1848f37",
-        "manualBackupRequestState": "pending",
+        "manualBackupRequestState": "completed",
         "expiryPolicyVerified": false,
-        "restoreTestExecuted": false
+        "restoreTestExecuted": false,
+        "manualBackupArchiveId": "b7e3675d675b5188195bb417051ca185",
+        "manualBackupCompletedAt": "2026-12-15T17:44:10Z"
       }
     }
   },
