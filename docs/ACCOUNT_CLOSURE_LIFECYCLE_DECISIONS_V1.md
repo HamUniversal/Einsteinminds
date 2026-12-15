@@ -1,32 +1,36 @@
 # Account Closure Lifecycle Decision Contract v1
 
-**Status:** Proposed engineering contract. All policy decisions remain pending owner approval.
-**Date:** 13 December 2026
+**Status:** Owner-approved policy baseline; implementation, provider-evidence and recovery gates remain open.
+**Date:** 16 December 2026
 **Evidence baseline:** `docs/ACCOUNT_CLOSURE_IMPACT_REGISTER_V1.md`
 **Machine-readable contract:** `governance/account-closure-lifecycle-decisions-v1.json`
 **Schema:** `schemas/account-closure-lifecycle-decisions-v1.schema.json`
 
 ## 1. Purpose and limits
 
-This specification converts the account-closure impact inventory into a safe, testable design target. It is not a legal determination, a retention schedule, an authorization to delete accounts, or proof that any provider deletes data.
+This specification records the account owner's explicit 16 December 2026 authorization of nine conservative account-lifecycle policy dispositions. The approval is a product/engineering policy decision; it is not a legal determination, a provider contract acceptance, proof of lawful basis in every jurisdiction, proof that any provider setting is enabled, or proof that any data has been deleted.
 
-It makes no retention-duration assumptions and does not assert unverified provider capabilities, contracts, regions, log sinks, backup schedules, or deletion APIs. Every policy choice listed below remains **pending owner approval**. No account-closure endpoint, Auth deletion handler, billing cancellation, schema migration, or production feature activation is introduced by this document.
+The policy values below are now approved. Implementation and external evidence remain separately gated. No account-closure endpoint, Auth deletion handler, billing cancellation, schema migration, provider deletion request, or production feature activation is introduced by this document. Statutory financial/tax retention remains event-based and must be set from applicable legal requirements rather than guessed.
 
-## 2. Required policy decisions
+## 2. Owner-approved policy decisions
 
-| Decision | Current evidence / risk | Proposed direction (not approved) | Required approval / evidence |
-|---|---|---|---|
-| Consent and learning audit | Staging consent events cascade with Auth deletion through both user and actor references. | Decide whether each event class must be retained. Where retention is approved, detach retained audit identity from the Auth row and use a separately governed, minimized actor reference. Otherwise delete it according to the approved scope. | Privacy/product owner approves purpose, lawful basis, access controls, and retention period; engineering proves the result in isolated tests. |
-| Eligibility reviewer attribution | Staging reviewer FK uses NO ACTION and can block Auth deletion. | Preserve the event and its integrity where approved, while decoupling the reviewer reference from the account row; never silently drop the event or make deletion fail indefinitely. | Data-governance owner approves the attribution model and retention; test reviewer closure, audit integrity and RLS. |
-| Tenant roles and authority history | Principal-reference deletion cascades role grants and learner relationships; authority events retain opaque actor/subject references. | Revoke active authority first, preserve only approved audit evidence, and make relationship disposition explicit and reviewable. | Institutional/data-governance owner approves role, relationship and audit treatment. |
-| Account-wide export | Reviewed root app provides feature-specific exports; no consolidated account export was located. | Build a manifest-driven export covering every confirmed account-owned category and source. Clearly separate included data from provider-held copies, logs and backups that cannot be exported. | Product/privacy owner approves export scope, formats, delivery controls and expiry; inventory proves completeness. |
-| PayPal subscription | Local subscription reference cascades on Auth deletion; this does not cancel the provider subscription. | Default proposal: request cancellation of renewal through the provider and verify provider status before deleting the local linkage. Treat refunds and disputes as separate workflows. | Finance/product owner approves cancellation behavior, exceptions and customer messaging; provider response is captured and tested. |
-| AI and other processors | Actual active inference route/configuration and provider retention, training, region, subprocessors and deletion terms remain unverified. | Maintain a processor register and obtain route-specific contractual/configuration evidence. Minimize/redact prompt data; submit deletion requests only where the provider supports them. Never represent a request as confirmed deletion. | Security/privacy owner verifies each active route, data fields, contract, region, retention, subprocessors and disposition evidence. |
-| Logs and telemetry | A read-only 24-hour query on 13 December 2026 observed 1,995 events across 11 Supabase log sources. Metadata field names include auth identifiers, actor IDs, IP/request metadata, URLs, search parameters and JWT subject/session references; no individual values were read. The organization is on Free, whose documented platform log retention is 1 day; Supabase's separate log-query guide says its allowance/degraded-state enforcement is not yet active; actual project query usage and non-Supabase sinks remain unverified. | Review field-level values and sinks; minimize/redact identifiers, IP, URLs/search parameters and JWT metadata where not operationally necessary; apply approved access and retention controls. | Security owner approves log classes, retention, access, deletion/exception treatment and verification of external sinks. |
-| Backups and restore | The connected organization is on Free. Supabase documents that Free projects do not receive downloadable automatic database backups. The repository has a manual logical-backup helper, but it excludes managed Auth/Storage schemas, Storage object bytes, Edge Function source/config, secrets and hosting/DNS; a current successful run, off-device copy, expiry and restore replay were not verified. | Inventory every manual and off-device copy; explicitly protect omitted Auth, Storage, function, secret and hosting assets; approve expiry and replay closure tombstones after restore. | Infrastructure/security owner verifies inventory, actual backup timestamps/copies, retention, restore procedure and replay tests. |
-| Completion claims | Current evidence cannot prove immediate physical deletion from all downstream copies. | Issue a per-category receipt with completed, pending, retained, not-applicable and unverified states. Use “account access closed” separately from “all data erased”. | Product/privacy owner approves customer wording; test all partial/failure states. |
+Owner authorization was recorded on **16 December 2026**. These are approved policy defaults, not claims that the corresponding workflow is implemented or every data source is dispositioned.
 
-### 2.1 Production operational evidence observed on 13 December 2026
+| Decision | Approved default | Implementation/evidence state |
+|---|---|---|
+| Consent and learning audit | Retain minimized consent/audit metadata for **90 days** after the later of the final consent event or verified closure; use a pseudonymous actor reference detached from Auth. No prompts, transcripts or raw tutor conversations in the audit record. | Isolated FK/cascade tests and actor-reference implementation pending. |
+| Eligibility reviewer attribution | Retain the decision event for **90 days** from its event timestamp with an opaque reviewer reference; revoke reviewer authority immediately on closure. | NO ACTION FK handling and reviewer closure tests pending. |
+| Tenant roles and authority history | Revoke active grants immediately. Retain minimized authority events for **365 days** after the later of the last event or closure, using opaque actor/subject references. | Tenant relationship, role revocation and audit lifecycle tests pending. |
+| Account-wide export | A future completed archive expires after **7 days** maximum. The current export remains incomplete, non-deployable, staging-only/default-off, and unavailable to learners. | 22-category coverage and all export release gates remain open. |
+| PayPal subscription | Request renewal cancellation for a verified closure; preserve local linkage until PayPal confirms provider status. Cancellation is not a refund. Statutory transaction/tax records use an applicable event-based rule, not an invented universal duration. | Provider API confirmation/retry and synthetic tests pending; no cancellation was run. |
+| AI and external processors | Require Groq Global ZDR for learner inference; do not use batch/file persistence, fine-tuning or LoRA for learner content. Cloudflare Workers AI is permitted only for stateless inference with logging, caching and stateful storage disabled, after contract/route evidence. | Groq ZDR state, agreements and Cloudflare DPA acceptance/route activation remain unverified. |
+| Logs and telemetry | Supabase Free operational logs: **1 day** maximum. GitHub Actions CI logs may follow the public repository's documented **90-day** default only for synthetic fixtures. No learner prompts, transcripts, tokens, session IDs, direct identifiers or full URL/search strings in application logs. | Actual Hostinger runtime and non-Supabase sinks remain unverified; enforcement has not been inspected. |
+| Backups and restore | Customer-controlled encrypted backup copies: **30 days** maximum. Hostinger-managed snapshots remain subject to provider expiry; restore suppression tombstones persist until all pre-closure snapshots expire plus **30 days**. Restores must be quarantined and replay tombstones before traffic or processor egress. | Hostinger backup archive now exists; Supabase off-device dump, expiry controls, restore rehearsal and tombstone replay remain incomplete. |
+| Completion receipt | Retain the per-category receipt for **365 days** from verified closure. Distinguish “account access closed” from “all data erased”. Any pending, retained, unverified or failed required category prohibits a full-erasure claim. | Receipt contract approved; cross-system orchestration and real completion receipts are not implemented. |
+
+No numeric duration is assigned to statutory financial/tax records or to external provider processing until the applicable legal basis and account-specific provider evidence are established. Any legal hold must identify its specific records, authority, scope and review date; it is not a blanket indefinite retention rule.
+
+### 2.1 Historical production operational evidence — 13 December 2026
 
 The production Supabase project was reported `ACTIVE_HEALTHY` in `us-west-2`, on PostgreSQL `17.11.0.018`. The connected organization reports the **Free** plan.
 
@@ -50,11 +54,13 @@ The query inspected **attribute names and counts only**, not log messages or fie
 
 Supabase's current documentation lists 1-day API/database log retention for Free projects. The separate Logs Query usage guide (updated 23 October 2026) is explicitly marked **Not yet enforced**: it says query usage is tracked, but the allowance and degraded-state consequences have not begun and an enforcement timeline will be announced before they take effect. The guide describes a future degraded-state rule that would reduce Free-plan log retention to 1 hour after an allowance overage; that one-hour figure is therefore not an observed or currently enforced control. The organization's actual query usage/degraded state was not inspected. The observed rolling-window snapshot is not proof of complete provider-side deletion or of retention in other systems.
 
-### 2.2 Backup evidence and omissions
+### 2.2 Backup evidence and omissions — historical baseline, superseded where noted below
 
 The connected organization reports the Free plan. Supabase's current backup guide states that automatic daily backups are provided on Pro, Team and Enterprise plans, and recommends manual CLI exports for Free projects. The repository's `scripts/backup-supabase-free-tier.sh` creates private logical dumps of custom roles, application-managed schema and application-managed table data, and checksum files. It expressly excludes Supabase-managed Auth and Storage schemas, Storage object bytes, extension-created schemas, Edge Function source/configuration, project secrets, Auth provider settings, DNS and hosting files.
 
-The helper's existence and passing mocked CI test do not prove that a current production backup has been executed, copied off-device, encrypted elsewhere, or assigned an approved expiry. It is a **partial logical backup**, not a complete platform backup. A deletion workflow must separately inventory and protect every excluded category and every copy.
+The helper's existence and passing mocked CI test do not prove that a current production Supabase backup has been executed, copied off-device, encrypted elsewhere, or assigned an approved expiry. It is a **partial logical backup**, not a complete platform backup. A deletion workflow must separately inventory and protect every excluded category and every copy.
+
+**16 December 2026 Hostinger recheck:** the connected Hostinger account returned daily scheduled file/database snapshots for `einsteinminds.com`; the latest observed scheduled snapshot was 15 December 2026 08:34:05 UTC (files 292,242,139 bytes; database snapshots 23,699 and 1,420 bytes). The API exposed a 49-day snapshot listing window. A fresh account backup request completed at 17:44:10 UTC on 15 December 2026; request `01a27acb-586b-7deb-8f33-cf55a1848f37`, archive `b7e3675d675b5188195bb417051ca185`. The recent restore-history query returned zero records. This verifies a Hostinger backup archive exists, not that it has been downloaded/off-device, that its expiry policy is approved, that it covers Supabase data, or that a restore succeeds. No restore was performed.
 
 **Official provider references (rechecked 14 December 2026):**
 - [Supabase Logs in Studio — plan-based retention](https://supabase.com/docs/guides/observability/logs)
@@ -62,9 +68,9 @@ The helper's existence and passing mocked CI test do not prove that a current pr
 - [Supabase Database Backups — Free-plan manual export guidance](https://supabase.com/docs/guides/platform/backups)
 - [Supabase Free-plan backup FAQ](https://supabase.com/kb/faqs/platform/free-plan-backups)
 
-### Retention is a policy input, not an engineering guess
+### 2.3 Retention implementation rule
 
-No numeric duration is set in this contract. Before implementation, an authorized owner must approve the purpose, category, retention basis, period or event-based expiry, access policy, and exception handling for every retained category. Engineering must consume the approved policy as configuration/data, not hard-code an invented period.
+The owner-approved periods above are policy defaults. Engineering must implement them as explicit, testable lifecycle configuration, not as undocumented hard-coded cleanup behavior. The period does not start until its stated trigger event is recorded. Exceptions must be category-scoped, attributable and reviewable. A retention approval does not establish that a deletion job, provider-side expiry or backup expiry has run.
 
 ## 3. Proposed lifecycle orchestration
 
@@ -130,7 +136,7 @@ A self-service account-closure implementation remains blocked until all of the f
 9. The orchestrator passes authenticated, cross-owner, idempotency, retry, timeout, partial-failure and receipt tests in isolated CI.
 10. The product's closure-complete wording matches only the evidence actually obtained.
 
-**Current decision:** proposal only. Account deletion remains unavailable; this document adds no permission to merge, migrate, deploy, cancel subscriptions, change retention, or erase production data.
+**Current decision:** the nine policy dispositions are owner-approved, but the lifecycle remains **not implemented**. Self-service account deletion remains unavailable. This approval does not authorize production deployment, Auth deletion, hosted schema changes, subscription cancellation, provider deletion requests, or a claim of complete erasure.
 ### 2.3 Fresh production log inventory — 15 December 2026
 
 A fresh read-only Supabase unified-log query over the rolling 24-hour window returned **1,577 events across 12 sources**. The observed first and last event timestamps were **14 December 2026 15:52:42.756787 UTC** and **15 December 2026 15:28:30.498000 UTC**. The query returned aggregate counts, source names and attribute-key names only; no individual log values, message bodies, prompts or user identifiers were read.
@@ -157,3 +163,45 @@ The key-name inventory did not expose explicit `prompt`, `messages`, `request.bo
 
 This snapshot supersedes the 13 December 2026 aggregate inventory as the latest observed window. It does not certify deletion, retention compliance or the absence of personal data in logs.
 
+
+
+## 9. Owner authorization and remaining evidence gates — 16 December 2026
+
+The owner approved all nine policy dispositions described in §2. That approval closes the policy-approval gate only. It does not close technical acceptance or provider evidence gates.
+
+### Provider retention and contractual controls
+
+**Groq (primary production inference route):** the tracked production Agent uses the Groq-compatible OpenAI chat-completions route by default, and the deployed Agent v89/Tutor-preview v77 source files were byte-for-byte identical to current GitHub `main`. Groq's public data documentation says inference inputs/outputs are generally not retained for routine inference, but reliability/abuse monitoring may retain them for up to 30 days unless Global Zero Data Retention is enabled. Global ZDR is a provider-side account setting; it was not inspected in the connected Groq account. Groq's DPA is publicly available and effective 15 October 2025, but account-specific agreement acceptance and the exact applicable order/service terms were not verified. Its current subprocessor list is dynamic and must be rechecked before a processor disposition decision.
+
+**Cloudflare Workers AI (optional route):** Cloudflare's current Workers AI data-usage terms describe standard stateless inference as zero-retention after processing and state that Customer Content is not used to train models. The terms identify exceptions for stateful services, AI Gateway logging/caching, application logs and batch/file paths. Cloudflare's DPA v6.4 is effective 3 April 2026 when signed or otherwise agreed; the account-specific acceptance state was not inspected. Production source contains a gated optional Workers AI route, but production environment flag values and account secret values were not read. Route activation therefore remains unverified.
+
+The policy requirement is stricter than merely relying on public terms: obtain account-specific evidence of Groq Global ZDR and the applicable DPA/terms; verify Cloudflare's DPA acceptance and that any enabled path is stateless with logging/caching/stateful features disabled. Do not record a provider request, public policy statement or timeout as a deletion receipt.
+
+### Telemetry and logging
+
+A fresh read-only production unified-log query on 16 December 2026 returned **1,725 events across 12 Supabase log sources**, from 14 December 2026 17:53:12.531839 UTC through 15 December 2026 17:32:55.331267 UTC. The query read source counts and attribute-key names only, not individual log values. Keys included authentication actor/user IDs, client IP/request URL/search metadata, authenticated-user and JWT subject/session references, function execution IDs and PostgreSQL session/query metadata.
+
+Repository searches did not find active PostHog, Datadog, Amplitude, Mixpanel, Logtail or Axiom integrations. A `SENTRY_DSN` variable appears only in an unrelated legacy shell file; no active Sentry initialization was found in the reviewed app source. This source search is not a complete infrastructure inventory. GitHub Actions public-repository logs/artifacts have a documented 90-day default; CI is required to use synthetic fixtures only. Hostinger Node.js/runtime log settings and any separate CDN, support, customer-success or provider log sinks were not inspected. Those sinks remain unverified and cannot be marked disposed.
+
+### Backup, restore and deletion completion
+
+- Hostinger scheduled snapshots and the fresh completed archive are recorded in the machine-readable register. Hostinger restore history returned no recent restore operations. Backup archive presence does not prove restore readiness.
+- Supabase organization is Free. Supabase documents that Free projects do not have automatic daily database backups; the repository helper is a partial logical dump and does not include managed Auth/Storage objects, secrets, Edge Function source/config, hosting files or DNS. No current Supabase off-device encrypted dump was verified.
+- No restore rehearsal was run. No isolated closure-tombstone registry, signed tombstone sidecar, restore quarantine/replay gate or replay test is implemented. Therefore tombstone replay is **not verified**.
+- No account-closure request was executed and no customer account was deleted. No PayPal cancellation, provider deletion request or refund was issued. The completion receipt contract is specified, but there are no real per-category closure receipts.
+
+### Account export hold
+
+The coverage matrix remains `status: "incomplete"` with 22 source categories. The staging preview handler requires `ACCOUNT_EXPORT_PREVIEW_ENABLED=true`, rejects non-staging Supabase project references, and always returns an archive with `status: "incomplete"` and `deployable: false`. Production has no account-export-preview route. No learner-facing control or production archive endpoint may be added until every source category is proven, cloud/device state reconciles, exclusions are accepted, and the exact-head CI and release gates pass.
+
+### Official provider and platform references
+
+- [Groq — Your Data in GroqCloud](https://console.groq.com/docs/your-data)
+- [Groq — Customer Data Processing Addendum](https://console.groq.com/docs/legal/customer-data-processing-addendum)
+- [Groq — Subprocessors](https://console.groq.com/docs/legal/subprocessors)
+- [Cloudflare — Workers AI Data Usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
+- [Cloudflare — Customer DPA](https://www.cloudflare.com/cloudflare-customer-dpa/)
+- [Supabase — Free-plan backup FAQ](https://supabase.com/kb/faqs/platform/free-plan-backups)
+- [GitHub — Artifact and log retention policies](https://docs.github.com/en/actions/administering-github-actions/usage-limits-billing-and-administration)
+
+**Release disposition:** policy decisions approved; implementation incomplete; provider contracts/settings pending verification; account-wide export remains incomplete and unavailable; complete account closure remains unavailable until all release gates are evidenced.
