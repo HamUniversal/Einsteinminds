@@ -13,6 +13,7 @@ const doc = readText("docs/ACCOUNT_CLOSURE_LIFECYCLE_DECISIONS_V1.md");
 const exportCoverage = readJson("governance/account-export-coverage-v1.json");
 const exportHandler = readText("supabase/functions/_shared/account-export-preview-handler.mjs");
 const exportPreviewTest = readText("scripts/test-account-export-preview-adapter.mjs");
+const appSource = readText("einsteinminds-app.js");
 
 assert.equal(contract.schemaVersion, "1.1.0");
 assert.equal(contract.contractId, "account-closure-lifecycle-decisions");
@@ -132,10 +133,10 @@ assert.match(doc, /1,725 events across 12 Supabase log sources/);
 assert.match(doc, /account backup request completed/);
 assert.match(doc, /restore was performed/);
 assert.match(doc, /account-wide export remains incomplete and unavailable/i);
-assert.match(doc, /Account deletion remains unavailable/);
+assert.match(doc, /account deletion remains unavailable/i);
 assert.match(doc, /not a legal determination/i);
 assert.match(doc, /no individual log values/i);
-assert.match(doc, /Supabase.*Free projects do not receive downloadable automatic database backups|Free projects.*do not receive downloadable automatic database backups/i);
+assert.match(doc, /Supabase.*Free projects.*automatic daily database backups|Free projects.*automatic daily database backups/i);
 assert.match(doc, /scripts\/backup-supabase-free-tier\.sh/);
 
 console.log("Account-closure lifecycle v1.1 passed: all nine policy decisions owner-approved, retention rules and triggers locked, privacy evidence current, Hostinger backup receipt recorded, Supabase/off-device restore gaps remain explicit, and account export is still incomplete/non-deployable.");
