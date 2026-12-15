@@ -250,3 +250,14 @@ One concrete helper difference: deployed staging `LEARNING_EVENT_COLUMNS` does n
 This is tracked as [issue #139](https://github.com/HamUniversal/Einsteinminds/issues/139). It is a source-provenance and potential staging-hardening gap, **not evidence of a confirmed learner-data leak**. The exact deployed staging source should be recovered or archived before any staging remediation; changes should then be tested on an isolated branch for cross-consent isolation and projection correctness.
 
 No staging or production functions, secrets, tables, rows or learner records were changed during this audit.
+
+### Preserved R42 staging deployment source snapshot
+
+On 15 December 2026, the six deployed staging Agent v38 files were archived at `supabase/releases/r42-staging-2026-12-15/agent/` on this architecture branch. The snapshot was re-fetched from GitHub and each file was compared byte-for-byte with the live staging Agent v38 source; all six matched. Since the Tutor-preview v33 deployment had the same bundle hash and all six corresponding files were byte-identical to the Agent v38 files, this snapshot also captures the common source content used by both deployed functions.
+
+- Snapshot commit: `98189792e433b07b06a33acebea95fc0c6b8b51d`
+- Snapshot total: 391,647 characters across six source files.
+- Deployment bundle SHA-256: `12f02935db5c30c382e93f7ad4bace710475445cf810670defd58e66fee85b50`
+- No likely hard-coded Groq/API-key or JWT-shaped credential strings were detected by a limited pattern scan; this does not replace a full secret scanner.
+
+This is a preserved deployment snapshot, **not proof of the original Git commit**. The original commit mapping is still outstanding. The archive is not a deployment candidate and must not replace the current production Agent source.
