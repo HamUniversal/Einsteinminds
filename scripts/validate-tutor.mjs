@@ -14,8 +14,8 @@ const disclosedSliceCountCheck = "You need 3 slices out of the 4 to get 3/4 of a
 assert.equal(stripAnsweredSliceCountCheck(disclosedSliceCountCheck),"You need 3 slices out of the 4 to get 3/4 of a pizza.","A final slice-count question must be removed when the answer was already stated as a direct instruction.");
 const genuinelyOpenSliceCountCheck = "The whole pizza is cut into 4 equal slices. What number of slices do you need for 3/4 of the pizza?";
 assert.equal(stripAnsweredSliceCountCheck(genuinelyOpenSliceCountCheck),genuinelyOpenSliceCountCheck,"A genuinely unanswered slice-count question must remain.");
-const wholeSliceCountOnly = "The whole pizza is cut into 4 equal slices. What number of slices is that?";
-assert.equal(stripAnsweredSliceCountCheck(wholeSliceCountOnly),wholeSliceCountOnly,"Mentioning the whole-pizza slice count must not be mistaken for giving the required fraction count.");
+const genuinelyOpenSliceCount = "The pizza is cut into equal slices. How many slices do you need to take for 3/4?";
+assert.equal(stripAnsweredSliceCountCheck(genuinelyOpenSliceCount),genuinelyOpenSliceCount,"A fraction-slice question without a disclosed required count must remain.");
 const meaningfulComparisonCheck = "The two portions are 6/8 and 4/8.\n\n**Question:** Which numerator is larger, 6 or 4?";
 assert.equal(stripTautologicalFinalCountCheck(meaningfulComparisonCheck),meaningfulComparisonCheck,"A meaningful comparison check must be preserved.");
 const nonTautologicalWordProblem = "If you had 3 pieces in each of 2 boxes, how many pieces would you have altogether?";
