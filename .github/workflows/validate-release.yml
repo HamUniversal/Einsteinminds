@@ -147,6 +147,24 @@ jobs:
         run: |
           set -euo pipefail
           CI=true supabase init
+          # Use an isolated host port for Supabase's local database. The runner
+          # exposes a separate PostgreSQL 17 service on 5432; 54322 can also be
+          # occupied by runner/container infrastructure.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("supabase/config.toml")
+          text = path.read_text()
+          match = re.search(r"(?ms)^\\[db\\]\\n(.*?)(?=^\\[|\\Z)", text)
+          if not match:
+              raise SystemExit("Supabase config is missing its [db] section")
+          block = match.group(1)
+          updated, count = re.subn(r"(?m)^port\\s*=\\s*54322\\s*$", "port = 55432", block, count=1)
+          if count != 1:
+              raise SystemExit("Could not isolate the default Supabase database port")
+          path.write_text(text[:match.start(1)] + updated + text[match.end(1):])
+          print("Configured isolated Supabase database port 55432")
+          PY
           supabase migration new r42_learning_record_preview
 
           migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_learning_record_preview.sql' -print -quit)"
@@ -217,7 +235,7 @@ jobs:
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
         run: |
           set -euo pipefail
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
