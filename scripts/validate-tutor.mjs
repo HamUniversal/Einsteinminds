@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { hasConsistentSubtractionDirection } from "../supabase/functions/_shared/math-integrity.mjs";
 
 const source = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
+const tutorInteractionImport = /import\\s*\\{[^}]*\\bensureExplicitEmotionAcknowledgement\\b[^}]*\\bresolveAskResponsePlan\\b[^}]*\\bresolveTutorResponseStyle\\b[^}]*\\}\\s*from\\s*["\\x27]\\.\\.\\/\\_shared\\/tutor-interaction\\.mjs["\\x27];/;
 const required = [
   "const TUTOR_R40_PROTOCOL =",
   "UNIFIED EVIDENCE-ALIGNED CURRICULUM & ASSESSMENT INTELLIGENCE OPERATING CONTRACT r38",
@@ -234,7 +235,7 @@ assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePla
 
 
 // R46 deterministic acknowledgement guard: no extra provider call, no persistent emotional state.
-assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";'), "R46/R50 explicit-emotion and request-style helper imports are missing.");
+assert.ok(tutorInteractionImport.test(source), "R46/R50 explicit-emotion and request-style helper imports are missing.");
 assert.ok(source.includes('if(mode==="teach") reply=ensureExplicitEmotionAcknowledgement(prompt,reply);'), "R46 guard must run on the final learner-facing Tutor reply.");
 assert.ok(source.includes("Do not store inferred emotional states"), "R46 must preserve the no-emotional-profile constraint.");
 
@@ -339,7 +340,7 @@ for (const phrase of [
   "The latest explicit learner instruction may change the response style mid-lesson"
 ]) assert.ok(r50Policy.toLowerCase().includes(phrase.toLowerCase()), `R50 policy is missing: ${phrase}`);
 assert.ok(source.includes('const tutorResponseStyle=mode==="teach"?resolveTutorResponseStyle(prompt):"adaptive";'), "R50 response-style resolver must run only for Tutor mode.");
-assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";'), "R50 response-style helper import is missing.");
+assert.ok(tutorInteractionImport.test(source), "R50 response-style helper import is missing.");
 assert.ok(source.includes('TUTOR_R42_STATE_OUTPUT_CONTRACT+"\\n\\n"+TUTOR_R50_REQUEST_STYLE_RUNTIME'), "R50 must follow the existing Tutor state contract in the system prompt.");
 
 
@@ -352,7 +353,7 @@ assert.ok(source.includes('const model=await chooseModel(base,key,"",prompt,mode
 assert.ok(source.includes('askPlan?.modelTier==="economical" ? tutorModels.economical : tutorModels.deep'),"R51 economy/deep model routing missing.");
 assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600'),"R51 output budget is not active.");
 assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask || askResponsePlan?.reasoningEffort==="medium" ? "medium" : "low"'),"R51 reasoning depth is not active.");
-assert.ok(source.includes('import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";'),"R51 helper import missing.");
+assert.ok(tutorInteractionImport.test(source),"R51 helper import missing.");
 
 // R52 adaptive cadence: coherent teaching units, explicit response modes, natural pacing and complete worked solutions.
 const r52Policy=readStringConstant("TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME");
