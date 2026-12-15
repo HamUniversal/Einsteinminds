@@ -327,7 +327,7 @@ Cloudflare's [Workers AI Data Usage](https://developers.cloudflare.com/workers-a
 
 The 16 December read-only production unified-log query observed **1,725 events across 12 Supabase log sources** in its rolling 24-hour window. The observed window ran from 14 December 2026 17:53:12.531839 UTC through 15 December 2026 17:32:55.331267 UTC. Only source totals and attribute-key names were read; individual log values and messages were not read.
 
-Key names include Auth actor/user identifiers; gateway URL/path/search, IP and user-agent metadata; authenticated-user and JWT subject/session references; function execution/request IDs; PostgreSQL session/query metadata; Storage request metadata; and Realtime trace identifiers. Source-code search did not find active PostHog, Datadog, Amplitude, Mixpanel, Logtail or Axiom integration. A `SENTRY_DSN` placeholder occurs only in an unrelated legacy shell file; no active Sentry initialization was found in the reviewed app source. This search does not enumerate platform-side drains or external administrative integrations. GitHub documents a 90-day default retention period for Actions artifacts/logs in public repositories; CI must use synthetic fixtures only. Hostinger Node.js/runtime logs, CDN/support sinks and other non-Supabase logs have not been inspected. Downstream log deletion therefore remains unverified.
+Key names include Auth actor/user identifiers; gateway URL/path/search, IP and user-agent metadata; authenticated-user and JWT subject/session references; function execution/request IDs; PostgreSQL session/query metadata; Storage request metadata; and Realtime trace identifiers. Source-code search did not find active PostHog, Datadog, Amplitude, Mixpanel, Logtail or Axiom integration. A `SENTRY_DSN` placeholder occurs only in an unrelated legacy shell file; no active Sentry initialization was found in the reviewed app source. This search does not enumerate platform-side drains or external administrative integrations. GitHub documents a 90-day default retention period for Actions artifacts/logs in public repositories; CI must use synthetic fixtures only. On 16 December 2026, the read-only Hostinger Node.js environment-variable list returned zero managed variable names; the last-day runtime-log query returned `total_lines: 0` and no log entries; the website web-server error-log query returned an empty list. No raw log messages or values were read. This does not inspect hidden `.env` files, CDN/access analytics, support/customer-success systems, external drains or provider-held copies. Those sinks remain unverified, and downstream log deletion therefore remains unverified.
 
 The approved internal maximum for Supabase Free platform logs is one day. This approval does not override platform service retention behavior or establish that the current project setting has been changed. Application log minimization requirements must be implemented and tested; they are not presumed enforced merely because the policy now exists.
 
@@ -350,3 +350,14 @@ The account-export matrix is still `status: "incomplete"` and contains 22 source
 #### Disposition
 
 Owner policy approval is complete. The remaining provider/account settings, contractual acceptance, third-party sinks, Supabase backup, restore rehearsal, tombstone replay and real deletion receipts remain unverified or unimplemented. No account was deleted, no subscription was cancelled, no refund issued, no provider deletion request sent, no DPA accepted, no provider setting changed, no hosted schema/function deployed, and no production application behavior modified.
+
+
+#### Hostinger managed runtime log check — 16 December 2026
+
+A read-only Hostinger API check for `einsteinminds.com` (the Node.js website) returned:
+- Managed Node.js environment-variable names: **0** (values were not read).
+- Last-day Node.js runtime log file: **0 raw lines**, **0 parsed entries** and **0 error/warning entries**.
+- Website web-server error log: **0 lines**.
+- Raw log messages and values inspected: **none**.
+
+This is recorded as `inspected_no_entries`, not as proof that no application data can be logged elsewhere. The read-only APIs do not inventory hidden `.env` files, CDN/access logs, Hostinger support systems, separate analytics integrations or downstream processor logs. All such external sinks remain `not_verified`.
