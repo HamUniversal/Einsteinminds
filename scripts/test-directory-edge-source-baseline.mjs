@@ -207,6 +207,108 @@ assert.match(introduction, /"User-Agent"/);
  assert.deepEqual(clearedDeadlines, [1, 2],
    "Each hop deadline must be cleared only after redirect cancellation or body consumption.");
 
+ // Rejected provider responses must release their bodies before returning.
+ for (const scenario of [
+   { status: 503, contentType: "text/html", expected: /provider_http_503/ },
+   { status: 200, contentType: "application/json", expected: /provider_not_html/ }
+ ]) {
+   let rejectedBodyCancelled = false;
+   let rejectedTimerCleared = false;
+   const rejectedRuntime = vm.createContext({
+     URL,
+     Response,
+     TextDecoder,
+     AbortController,
+     assertPublicHost: async () => {},
+     setTimeout: () => 1,
+     clearTimeout: () => { rejectedTimerCleared = true; },
+     fetch: async () => new Response(new ReadableStream({
+       start(controller) {
+         controller.enqueue(new TextEncoder().encode("rejected response body"));
+       },
+       cancel() {
+         rejectedBodyCancelled = true;
+       }
+     }), {
+       status: scenario.status,
+       headers: { "content-type": scenario.contentType }
+     })
+   });
+   const rejectedFetch = vm.runInContext(
+     `${fetchProviderDescriptionSource}\nfetchProviderDescription`,
+     rejectedRuntime
+   );
+   await assert.rejects(
+     rejectedFetch("https://provider.example/resource", "provider.example"),
+     scenario.expected
+   );
+   assert.equal(rejectedBodyCancelled, true,
+     "Non-success and unsupported-content-type response bodies must be cancelled.");
+   assert.equal(rejectedTimerCleared, true,
+     "Rejected response paths must clear their per-hop deadline.");
+ }
+
+ // The outbound fetch follows no more than two same-host redirects.
+ let redirectLimitFetches = 0;
+ let redirectLimitCancels = 0;
+ let redirectLimitHostChecks = 0;
+ const redirectLimitTimerClears = [];
+ const redirectLimitRuntime = vm.createContext({
+   URL,
+   Response,
+   TextDecoder,
+   AbortController,
+   assertPublicHost: async () => { redirectLimitHostChecks += 1; },
+   setTimeout: (_callback, delay) => {
+     assert.equal(delay, 8500);
+     return redirectLimitFetches + 1;
+   },
+   clearTimeout: handle => { redirectLimitTimerClears.push(handle); },
+   fetch: async () => {
+     redirectLimitFetches += 1;
+     return new Response(new ReadableStream({
+       cancel() { redirectLimitCancels += 1; }
+     }), {
+       status: 302,
+       headers: { location: `/redirect-${redirectLimitFetches}` }
+     });
+   }
+ });
+ const redirectLimitFetch = vm.runInContext(
+   `${fetchProviderDescriptionSource}\nfetchProviderDescription`,
+   redirectLimitRuntime
+ );
+ await assert.rejects(
+   redirectLimitFetch("https://provider.example/resource", "provider.example"),
+   /provider_redirect_limit/
+ );
+ assert.equal(redirectLimitFetches, 3,
+   "The helper may issue the initial request and follow at most two redirects.");
+ assert.equal(redirectLimitHostChecks, 3,
+   "The public-host check must run before every redirect hop.");
+ assert.equal(redirectLimitCancels, 3,
+   "Every redirect response body, including the over-limit response, must be cancelled.");
+ assert.deepEqual(redirectLimitTimerClears, [1, 2, 3],
+   "Every redirect hop must clear its timeout.");
+ 
+ // The streamed byte cap must cancel a response as soon as it is exceeded.
+ let oversizedBodyCancelled = false;
+ const oversizedResponse = new Response(new ReadableStream({
+   start(controller) {
+     controller.enqueue(new Uint8Array(600001));
+   },
+   cancel() {
+     oversizedBodyCancelled = true;
+   }
+ }), { status: 200, headers: { "content-type": "text/html" } });
+ await assert.rejects(
+   actualReadBounded(oversizedResponse, 600000),
+   /provider_page_too_large/
+ );
+ assert.equal(oversizedBodyCancelled, true,
+   "An oversized provider response must be cancelled immediately.");
+
+
 
 assert.doesNotMatch(
   introduction.slice(introduction.indexOf("async function fetchProviderDescription"), introduction.indexOf("Deno.serve")),
