@@ -14,6 +14,8 @@ const exportCoverage = readJson("governance/account-export-coverage-v1.json");
 const exportHandler = readText("supabase/functions/_shared/account-export-preview-handler.mjs");
 const exportPreviewTest = readText("scripts/test-account-export-preview-adapter.mjs");
 const appSource = readText("einsteinminds-app.js");
+const coverageDoc = readText("docs/ACCOUNT_EXPORT_COVERAGE_MATRIX_V1.md");
+const processorAudit = readText("docs/ACCOUNT_EXPORT_EXTERNAL_PROCESSOR_AUDIT_2026-12-14.md");
 
 assert.equal(contract.schemaVersion, "1.1.0");
 assert.equal(contract.contractId, "account-closure-lifecycle-decisions");
@@ -142,5 +144,13 @@ assert.match(doc, /not a legal determination/i);
 assert.match(doc, /no individual log values/i);
 assert.match(doc, /Supabase.*Free projects.*automatic daily database backups|Free projects.*automatic daily database backups/i);
 assert.match(doc, /scripts\/backup-supabase-free-tier\.sh/);
+assert.match(coverageDoc, /Owner-approved release hold/);
+assert.match(coverageDoc, /unavailable to learners/);
+assert.match(coverageDoc, /declaration-only helper/);
+assert.match(processorAudit, /connected Groq account.s setting was not inspected/);
+assert.match(processorAudit, /Cloudflare account.s DPA acceptance.*were not inspected/);
+assert.match(processorAudit, /No restore was executed/);
+assert.match(processorAudit, /No current encrypted off-device Supabase dump was verified/);
+assert.match(processorAudit, /No DPA accepted/);
 
 console.log("Account-closure lifecycle v1.1 passed: all nine policy decisions owner-approved, retention rules and triggers locked, privacy evidence current, Hostinger backup receipt recorded, Supabase/off-device restore gaps remain explicit, and account export is still incomplete/non-deployable.");
