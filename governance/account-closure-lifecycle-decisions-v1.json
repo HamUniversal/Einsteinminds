@@ -233,7 +233,7 @@
     "no_feature_activation"
   ],
   "operationalEvidence": {
-    "observedAt": "2026-12-13",
+    "observedAt": "2026-12-15",
     "productionProject": {
       "status": "ACTIVE_HEALTHY",
       "region": "us-west-2",
@@ -241,49 +241,53 @@
     },
     "organizationPlan": "free",
     "logs": {
-      "querySource": "Supabase unified logs read-only query",
+      "querySource": "Supabase unified logs read-only query; counts and attribute names only",
       "queryWindow": "rolling_24_hours",
       "observedRangeUtc": {
-        "first": "2026-12-12T14:36:03.006Z",
-        "last": "2026-12-13T13:46:27.568Z"
+        "first": "2026-12-14T15:52:42.756787Z",
+        "last": "2026-12-15T15:28:30.498000Z"
       },
-      "totalEvents": 1995,
+      "totalEvents": 1577,
       "sourceCounts": [
         {
           "source": "auth_audit_logs",
-          "eventCount": 22
+          "eventCount": 18
         },
         {
           "source": "auth_logs",
-          "eventCount": 250
+          "eventCount": 222
         },
         {
           "source": "edge_logs",
-          "eventCount": 562
+          "eventCount": 469
         },
         {
           "source": "function_edge_logs",
-          "eventCount": 521
+          "eventCount": 292
         },
         {
           "source": "function_logs",
-          "eventCount": 357
+          "eventCount": 246
         },
         {
           "source": "pgbouncer_logs",
-          "eventCount": 104
+          "eventCount": 115
         },
         {
           "source": "postgres_logs",
-          "eventCount": 89
+          "eventCount": 74
         },
         {
-          "source": "realtime_logs",
+          "source": "postgrest_logs",
           "eventCount": 7
         },
         {
+          "source": "realtime_logs",
+          "eventCount": 13
+        },
+        {
           "source": "storage_logs",
-          "eventCount": 11
+          "eventCount": 17
         },
         {
           "source": "supavisor_logs",
@@ -291,50 +295,123 @@
         },
         {
           "source": "workflow_run_logs",
-          "eventCount": 70
+          "eventCount": 102
         }
       ],
       "observedAttributeNameGroups": {
         "authentication": [
+          "auth_audit_event.action",
           "auth_audit_event.actor_id",
           "auth_audit_event.actor_username",
+          "auth_event.action",
           "auth_event.actor_id",
           "auth_event.actor_username",
           "identifier",
           "user_id",
+          "grant_type",
           "login_method",
-          "grant_type"
+          "remote_addr",
+          "request_id",
+          "msg"
         ],
         "gatewayAndFunctionRequests": [
-          "request.search",
-          "request.url",
-          "request.path",
+          "request.cf.asOrganization",
+          "request.cf.city",
+          "request.cf.clientTrustScore",
+          "request.cf.colo",
+          "request.cf.country",
+          "request.cf.region",
+          "request.headers.accept",
           "request.headers.cf_connecting_ip",
+          "request.headers.cf_ray",
+          "request.headers.content_length",
+          "request.headers.content_type",
+          "request.headers.referer",
           "request.headers.user_agent",
+          "request.host",
+          "request.method",
+          "request.path",
+          "request.pathname",
+          "request.protocol",
           "request.sb.auth_user",
           "request.sb.jwt.authorization.payload.subject",
           "request.sb.jwt.authorization.payload.session_id",
+          "request.url",
+          "request.search",
           "response.status_code"
         ],
         "functionRuntime": [
           "function_id",
           "execution_id",
+          "deployment_id",
           "request_id",
           "execution_time_ms",
           "cpu_time_used",
-          "memory_used.total"
+          "memory_used.external",
+          "memory_used.heap",
+          "memory_used.total",
+          "version",
+          "reason",
+          "event_type"
         ],
         "database": [
+          "parsed.backend_type",
+          "parsed.command_tag",
+          "parsed.connection_from",
+          "parsed.database_name",
+          "parsed.error_severity",
+          "parsed.process_id",
           "parsed.query_id",
           "parsed.session_id",
-          "parsed.database_name",
+          "parsed.session_line_num",
+          "parsed.session_start_time",
+          "parsed.sql_state_code",
+          "parsed.timestamp",
+          "parsed.transaction_id",
           "parsed.user_name",
-          "parsed.error_severity"
+          "parsed.virtual_transaction_id"
         ],
         "storage": [
           "req.remoteAddress",
+          "req.remotePort",
           "req.url",
-          "tenantId"
+          "req.headers.user_agent",
+          "req.traceId",
+          "reqId",
+          "reqMetadata",
+          "tenantId",
+          "resources",
+          "responseTime"
+        ],
+        "postgrest": [
+          "identifier",
+          "path",
+          "project",
+          "region",
+          "source_type"
+        ],
+        "realtime": [
+          "external_id",
+          "request_id",
+          "otel_trace_id",
+          "otel_span_id",
+          "context.application",
+          "context.domain"
+        ],
+        "supavisor": [
+          "peer_ip",
+          "user",
+          "origin",
+          "type",
+          "state",
+          "mode",
+          "db_name"
+        ],
+        "workflow": [
+          "branch",
+          "container_id",
+          "container_name",
+          "workflow_run"
         ]
       },
       "individualLogValuesRead": false,
