@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = fs.readFileSync(path.join(__dirname, "..", "einsteinminds-app.js"), "utf8");
 function section(startMarker, endMarker) {
   const start = app.indexOf(startMarker);
