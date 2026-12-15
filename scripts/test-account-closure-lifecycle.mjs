@@ -196,5 +196,8 @@ assert.match(processorAudit, /no DPA accepted/i);
 assert.match(processorAudit, /maximum 180-day completion period/);
 assert.match(processorAudit, /30 days.*notice|30 days.*advance notice/i);
 assert.match(processorAudit, /10-day objection window/);
+assert.match(processorAudit, /error_log_thesupertalent_welovepin_com/);
+assert.match(processorAudit, /mail\\.log/);
+assert.match(processorAudit, /87 console call sites/);
 
 console.log("Account-closure lifecycle v1.1 passed: all nine policy decisions owner-approved, retention rules and triggers locked, privacy evidence current, Hostinger backup receipt recorded, Supabase/off-device restore gaps remain explicit, and account export is still incomplete/non-deployable.");
