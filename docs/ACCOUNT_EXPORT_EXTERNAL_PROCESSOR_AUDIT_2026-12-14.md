@@ -282,3 +282,7 @@ The deployed R42 staging `learning-record` v18 entrypoint was preserved at `supa
 The deployed endpoint exposes `delete_record` and requires a UUID `Idempotency-Key` header. Since the browser app is cross-origin to the Supabase Edge Function, a browser request using that header will be stopped at CORS preflight until the deployed allowlist includes it. No current learner-facing call site was found in the repository search, so this is a staging readiness blocker for browser-based deletion acceptance, not evidence that a live client is presently invoking the route.
 
 Tracked separately in [issue #141](https://github.com/HamUniversal/Einsteinminds/issues/141). Do not invoke the destructive route for real learner data. Validate the preflight and deletion semantics only with synthetic disposable staging accounts after the source has been reviewed and a staging deployment is approved.
+
+### Production deployment boundary for R42 learning-record
+
+A fresh production Supabase Edge Function inventory confirms that neither `learning-record` nor `learning-record-consent` is currently deployed in production. Production has the Agent v89 and Tutor-preview v77 functions; those remain byte-identical and JWT-protected. Therefore the v18 deletion CORS discrepancy described above is confined to the isolated R42 staging project. It is not a production learner-record deletion endpoint or a current production deletion path.
