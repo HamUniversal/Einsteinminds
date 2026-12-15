@@ -124,6 +124,10 @@ assert.match(exportHandler, /deployable:\s*false/);
 assert.match(exportPreviewTest, /productionBlocked\.status, 404/);
 assert.match(exportPreviewTest, /result\.deployable, false/);
 assert.match(exportPreviewTest, /result\.archive\.manifest\.status, "incomplete"/);
+const previewHelperReferences = appSource.match(/emRequestAccountExportPreview\s*\(/g) || [];
+assert.equal(previewHelperReferences.length, 1,
+  "The account-export helper must remain a declaration-only preview helper with no learner-facing call site.");
+assert.doesNotMatch(appSource, /window\.emRequestAccountExportPreview/);
 
 assert.match(doc, /Owner-approved policy decisions/);
 assert.match(doc, /90 days/);
