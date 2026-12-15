@@ -193,7 +193,7 @@ assert.match(processorAudit, /Cloudflare account.s DPA acceptance.*were not insp
 assert.match(processorAudit, /No restore was executed/);
 assert.match(processorAudit, /No current encrypted off-device Supabase dump was verified/);
 assert.match(processorAudit, /no DPA accepted/i);
-assert.match(processorAudit, /maximum 180 days/);
+assert.match(processorAudit, /maximum 180-day completion period/);
 assert.match(processorAudit, /30 days.*notice|30 days.*advance notice/i);
 assert.match(processorAudit, /10-day objection window/);
 
