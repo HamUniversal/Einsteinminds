@@ -146,7 +146,7 @@
       "area": "operational_logs",
       "priority": "high",
       "state": "approved",
-      "evidence": "A 16 December 2026 read-only production query observed 1,725 events across 12 Supabase log sources during the rolling 24-hour window. Key names include auth actor/user IDs, IP/request/URL/search metadata, JWT subject/session references, function execution IDs and Postgres session/query metadata; no individual log values were read. Source search found no active PostHog/Datadog/Amplitude/Mixpanel/Logtail/Axiom integration; Hostinger runtime logs and other sinks remain unverified. GitHub public-repository Actions logs default to 90 days. A 16 December 2026 read-only Hostinger check returned an empty managed Node.js environment-variable list, zero Node.js runtime log lines/entries in the last-day window and an empty web-server error log; it did not inspect hidden .env files, CDN/support records or external sinks.",
+      "evidence": "A 16 December 2026 read-only production query observed 1,725 events across 12 Supabase log sources during the rolling 24-hour window. Key names include auth actor/user IDs, IP/request/URL/search metadata, JWT subject/session references, function execution IDs and Postgres session/query metadata; no individual log values were read. Source search found no active PostHog/Datadog/Amplitude/Mixpanel/Logtail/Axiom integration; Hostinger runtime logs and other sinks remain unverified. GitHub public-repository Actions logs default to 90 days. A 16 December 2026 read-only Hostinger check returned an empty managed Node.js environment-variable list, zero Node.js runtime log lines/entries in the last-day window and an empty web-server error log; it did not inspect hidden .env files, CDN/support records or external sinks. A 16 December read-only pg_settings query confirmed log_statement=ddl, statement-duration logging disabled, error parameter logging disabled, auto_explain threshold 10 seconds with analyze off, and pgaudit.log=none. A read-only inventory of the nine active production Edge Function bundles found 87 console call sites (52 unique source call sites after counting the byte-identical Agent/preview source once); no direct prompt/transcript/token variables were found in console expressions, but some error objects/messages and resource/request metadata are logged. Hostinger home-level .logs contains two auxiliary files whose contents/site attribution were not inspected.",
       "recommendedDirection": "Inventory all sinks, minimize direct identifiers and prompt content, then apply an approved retention and access policy.",
       "approvalRequired": false,
       "decisionOwner": "security_owner",
@@ -496,8 +496,125 @@
           "nodeJsRuntimeErrorWarningEntries": 0,
           "webServerErrorLogLines": 0,
           "rawLogValuesRead": false,
-          "limitations": "No Hostinger-managed environment variables or log entries were returned by the read-only APIs. This does not inspect hidden .env files, CDN logs, support systems, external sinks or provider-held copies."
+          "limitations": "The read-only Hostinger Node.js API returned no managed environment-variable names, no last-day Node.js runtime log lines/entries and no website error-log lines. However, the account-level .logs directory contains two auxiliary files (error_log_thesupertalent_welovepin_com and mail.log); their contents and association with einsteinminds.com were not inspected. Hidden .env files in subdirectories, CDN/access logs, support systems, external sinks and provider-held copies remain unverified.",
+          "homeLevelAuxiliaryLogFiles": {
+            "path": ".logs",
+            "files": [
+              {
+                "name": "error_log_thesupertalent_welovepin_com",
+                "sizeBytes": 27776
+              },
+              {
+                "name": "mail.log",
+                "sizeBytes": 1117
+              }
+            ],
+            "fileContentsRead": false,
+            "scopeAttribution": "unverified"
+          },
+          "homeRootAndSiteRootListings": {
+            "homeRootListingRead": true,
+            "siteRootListingRead": true,
+            "envFileAtEitherRootLevelFound": false,
+            "recursiveListingPerformed": false,
+            "secretContentsRead": false
+          }
         }
+      },
+      "databaseLoggingConfiguration": {
+        "observedAt": "2026-12-16",
+        "query": "read-only SELECT from pg_settings; configuration names and values only",
+        "settings": {
+          "log_statement": "ddl",
+          "log_min_duration_statement": "-1",
+          "log_min_error_statement": "error",
+          "log_parameter_max_length_on_error": "0",
+          "log_parameter_max_length": "-1",
+          "log_connections": "off",
+          "log_disconnections": "off",
+          "auto_explain.log_min_duration": "10000",
+          "auto_explain.log_analyze": "off",
+          "pgaudit.log": "none",
+          "pgaudit.log_parameter": "off",
+          "pgaudit.log_statement": "on",
+          "pgaudit.log_catalog": "on"
+        },
+        "interpretation": "Current Postgres settings log DDL statements, not routine DML; statement-duration logging is disabled; error log parameter capture is disabled; auto_explain is configured at 10 seconds with analyze off; pgaudit.log class selection is none. This does not characterize API gateway, Auth, Storage, Realtime, Edge Function or host/provider logs.",
+        "rawDataOrLogMessagesRead": false
+      },
+      "deployedFunctionLoggingReview": {
+        "observedAt": "2026-12-16",
+        "projectRef": "fxxjainrhtdezyzbqynn",
+        "activeFunctionCount": 9,
+        "deployedConsoleCallSites": 87,
+        "uniqueSourceArtifactConsoleCallSites": 52,
+        "directPromptTranscriptOrCredentialLoggingFound": false,
+        "sourceReviewNote": "Read-only source scan of all nine active deployed Edge Function bundles found no console call that directly writes the learner prompt, transcript, chat history, raw tutor reply, Authorization header, access token or refresh token. The Agent comparative benchmark logger writes provider A/B mapping and aggregate provider statistics for administrator-only synthetic benchmark tasks and marks learnerDataUsed:false. Error paths do log selected dynamic exception objects/messages, database error messages, request IDs, resource IDs, status codes and model/provider metadata; runtime field values were not read or proven content-free.",
+        "activeFunctions": [
+          {
+            "slug": "agent",
+            "version": 89,
+            "bundleSha256": "f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15",
+            "files": 9,
+            "consoleCallSites": 35
+          },
+          {
+            "slug": "agent-tutor-preview",
+            "version": 77,
+            "bundleSha256": "f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15",
+            "files": 9,
+            "consoleCallSites": 35
+          },
+          {
+            "slug": "platform-api",
+            "version": 24,
+            "bundleSha256": "b38a00dafbd36312fcacc869c37870f18f4c29c867399c9b84d1aad7a47c0a73",
+            "files": 1,
+            "consoleCallSites": 1
+          },
+          {
+            "slug": "resource-search",
+            "version": 43,
+            "bundleSha256": "c4ca1479dd25ae0f4501cf7a28ae745c4ce003c50c4c35ec97efc10aaf5caf42",
+            "files": 1,
+            "consoleCallSites": 8
+          },
+          {
+            "slug": "admin-diagnostics",
+            "version": 18,
+            "bundleSha256": "f207e9b2b21154df17aa66adf63d2830bfdacfe80c9ea2bc705371ac8dbe6e1a",
+            "files": 1,
+            "consoleCallSites": 0
+          },
+          {
+            "slug": "resource-outbound",
+            "version": 34,
+            "bundleSha256": "3e490d71a70e13f013658e64eca591fcec2979091c8a623d2c2a4996f57b418e",
+            "files": 1,
+            "consoleCallSites": 2
+          },
+          {
+            "slug": "provider-introduction",
+            "version": 34,
+            "bundleSha256": "21d42096b6b766bc582856e8844782e9e4aaa4b1c6c7c8ec3ff07477f808ff5a",
+            "files": 1,
+            "consoleCallSites": 3
+          },
+          {
+            "slug": "paypal-subscriptions",
+            "version": 30,
+            "bundleSha256": "eb87b3ba8d741571f477351ca266420f40873fdcf2dc181820c96bff968deac6",
+            "files": 1,
+            "consoleCallSites": 2
+          },
+          {
+            "slug": "paypal-webhook",
+            "version": 27,
+            "bundleSha256": "52baa00bcb6c03fc1f47f14ed9274803bda6a70b269f7141dfdde539479ddafc",
+            "files": 1,
+            "consoleCallSites": 1
+          }
+        ]
       }
     },
     "backup": {
