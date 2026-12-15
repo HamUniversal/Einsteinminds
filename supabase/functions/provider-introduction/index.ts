@@ -77,17 +77,17 @@ async function readBounded(response: Response, maxBytes: number) {
 }
 async function fetchProviderDescription(raw: string, host: string) {
   let current = new URL(raw);
-  // One deadline covers DNS validation, every same-host redirect, response
-  // headers, and the complete bounded response-body read.
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8500);
-  try {
-    for (let redirect = 0; redirect <= 2; redirect++) {
-      if (current.protocol !== "https:" || current.username || current.password
-        || (current.port && current.port !== "443") || current.hostname.toLowerCase() !== host) {
-        throw new Error("provider_host_changed");
-      }
-      await assertPublicHost(host);
+  for (let redirect = 0; redirect <= 2; redirect++) {
+    if (current.protocol !== "https:" || current.username || current.password
+      || (current.port && current.port !== "443") || current.hostname.toLowerCase() !== host) {
+      throw new Error("provider_host_changed");
+    }
+    await assertPublicHost(host);
+    // Keep the 8.5-second deadline active through this hop's complete
+    // response-body read, not just until fetch() returns response headers.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8500);
+    try {
       const response = await fetch(current.href, {
         method: "GET",
         redirect: "manual",
@@ -116,11 +116,11 @@ async function fetchProviderDescription(raw: string, host: string) {
       const html = await readBounded(response, 600000);
       const description = findDescription(html);
       return description ? { ...description, source_url: current.href } : null;
+    } finally {
+      clearTimeout(timer);
     }
-    throw new Error("provider_redirect_limit");
-  } finally {
-    clearTimeout(timer);
   }
+  throw new Error("provider_redirect_limit");
 }
 
 Deno.serve(async (req:Request)=>{
