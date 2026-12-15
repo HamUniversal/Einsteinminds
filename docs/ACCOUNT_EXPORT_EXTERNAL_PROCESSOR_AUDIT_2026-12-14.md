@@ -201,3 +201,27 @@ The deployed `account-export-preview` v3 contains six files. All six were compar
 The v3 handler remains fail-closed in source: it returns `404` unless `ACCOUNT_EXPORT_PREVIEW_ENABLED` is exactly `"true"`, and it also requires the exact isolated R42 staging project reference (with a separate local-CI exception). The runtime value of that flag was **not** read in this check. No inference function, secret, database schema, table data or learner record was modified.
 
 This inventory verifies the staging backend functions only. It does not establish that the R42 staging browser app or page route opens successfully; the operator previously reported that the staging app did not open, and that UI issue is not resolved by this backend inventory.
+
+## 11. Current public AI-provider policy re-check — 15 December 2026
+
+This is a public-document snapshot only. It does not establish which account settings, subscriptions or agreements apply to Einstein Minds.
+
+### GroqCloud
+
+- Groq's current [Your Data in GroqCloud](https://console.groq.com/docs/your-data) page says inference inputs and outputs are not retained by default, but customer content may be retained for platform reliability or abuse/security purposes. It describes retention for up to 30 days in those circumstances unless Zero Data Retention (ZDR) is enabled or an agreement with Groq prohibits that access/storage.
+- Groq's current [Trust Center FAQ](https://trust.groq.com/faq) states that inputs and outputs may be stored for 30 days unless ZDR is enabled, a stated country exception applies, or a customer agreement prohibits the relevant access/storage. It confirms that ZDR can be enabled in the console and that Global ZDR prevents customer-data retention across GroqCloud. Some features that depend on stored data are incompatible with global ZDR.
+- The [Groq Customer Data Processing Addendum](https://console.groq.com/docs/legal/customer-data-processing-addendum) is marked effective 15 October 2025 and is incorporated into the Groq Services Agreement. It provides for a customer request to delete personal data at or around termination, as soon as reasonably practicable and within a maximum of 180 days, subject to legal-retention and archived-backup exceptions.
+
+**Einstein Minds account evidence remains outstanding:** the current Groq organization ZDR setting, per-feature retention controls, applicable Services Agreement/DPA acceptance and any negotiated exception have not been inspected. Do not infer ZDR is enabled or that the DPA applies merely because the public documents exist.
+
+### Cloudflare Workers AI
+
+- Cloudflare's [Workers AI data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/) page (last updated 16 October 2026) says standard inference that does not invoke a stateful feature is processed only as long as needed to provide the service; inputs/outputs are not retained after they are no longer needed to process the request and deliver the response. Cloudflare states that Workers AI Customer Content is not used to train AI models.
+- The same policy identifies storage exceptions where Customer Content is retained through Cloudflare storage products, AI Gateway logging or caching, application logs, asynchronous/batch operations, uploaded files/adapters or other stateful features. Operational metadata may be retained separately.
+- The [Cloudflare Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/) is version 6.4, effective 3 April 2026 as a public document. It forms part of the customer's Enterprise or Self-Serve Subscription Agreement (or other written/electronic agreement), and becomes effective when the customer signs or otherwise agrees to it.
+
+**Einstein Minds account evidence remains outstanding:** whether the optional Workers AI route is enabled or used in production, the Cloudflare account/plan, any AI Gateway logging/caching or storage features, the applicable agreement/DPA and acceptance date, model-specific third-party terms and account-level log settings have not been verified.
+
+### Effect on the account-closure architecture
+
+The public-policy descriptions above refine the evidence questions; they do not close them. Keep each provider as an independently tracked processor until live route/configuration, agreement acceptance, retention controls, logging/storage sinks and disposition evidence are confirmed. Preserve `external_unavailable` for provider-held copies and keep the account archive `incomplete`. No provider deletion request or account setting change was made.
