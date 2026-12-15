@@ -40,6 +40,7 @@ function deferred() {
 
 function createHarness() {
   let sessionUserId = "user-a";
+  let cachedSessionUserId = "user-a";
   let nextTimerId = 1;
   const timers = new Map();
   const calls = [];
@@ -49,10 +50,16 @@ function createHarness() {
       async getSession() {
         return {
           data: { session: sessionUserId ? {
-            user: { id: sessionUserId }, access_token: "token-" + sessionUserId
+            user: { id: cachedSessionUserId }, access_token: "token-" + sessionUserId
           } : null },
           error: null
         };
+      },
+      async getUser(jwt) {
+        const verifiedId = typeof jwt === "string" && jwt.startsWith("token-") ? jwt.slice(6) : null;
+        return verifiedId
+          ? { data: { user: { id: verifiedId } }, error: null }
+          : { data: { user: null }, error: new Error("Invalid test access token") };
       }
     },
     functions: {
@@ -114,15 +121,17 @@ function createHarness() {
   }
   function setOwner(userId, revision) {
     sessionUserId = userId;
+    cachedSessionUserId = userId;
     vm.runInContext(
       "state.user = { userId: " + JSON.stringify(userId) + " }; " +
       "state.revision = " + Number(revision) + "; emLastAuthId = " + JSON.stringify(userId) + "; emCloudReady = true;",
       context
     );
   }
+  function setTokenOwner(userId) { sessionUserId = userId; }
   function get(expression) { return vm.runInContext(expression, context); }
 
-  return { context, calls, timers, responseQueue, waitFor, runNextTimer, setOwner, get };
+  return { context, calls, timers, responseQueue, waitFor, runNextTimer, setOwner, setTokenOwner, get };
 }
 
 (async () => {
@@ -192,6 +201,19 @@ function createHarness() {
       /account changed before cloud sync/i
     );
     assert.equal(h.calls.length, 0);
+  }
+
+  // A tampered cached user object must not override the identity in the signed JWT.
+  {
+    const h = createHarness();
+    h.setOwner("user-b", 3);
+    // The cached session metadata claims B, but the actual signed JWT belongs to A.
+    h.setTokenOwner("user-a");
+    await assert.rejects(
+      h.get("emPlatform")("workspace_save", { state: {} }, { expectedUserId: "user-b" }),
+      /does not belong to this workspace owner/i
+    );
+    assert.equal(h.calls.length, 0, "The verified token owner must gate the write.");
   }
 
   // A manual flush must drain an edit that arrives during the first network write.
