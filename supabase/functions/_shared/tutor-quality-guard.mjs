@@ -6,7 +6,7 @@
  * premise. Explanations, direct answers, and other question forms are kept.
  */
 const TAUTOLOGICAL_COUNT_CHECK =
-  /\bhow many\s+(?:tiny\s+)?([a-z][a-z-]*)\b[\s\S]{0,180}\bif\s+(?:you|we|i)\s+(?:had|have|held|hold)\s+\d+\s+\1\b/i;
+  /\\bhow many\\s+(?:tiny\\s+)?([a-z][a-z-]*)\\s+would\\s+you\\s+have\\s+if\\s+you\\s+had\\s+\\d+\\s+\\1\\b/i;
 
 export function stripTautologicalFinalCountCheck(reply) {
   if (typeof reply !== "string" || !reply.includes("?")) return reply;
