@@ -286,3 +286,18 @@ Tracked separately in [issue #141](https://github.com/HamUniversal/Einsteinminds
 ### Production deployment boundary for R42 learning-record
 
 A fresh production Supabase Edge Function inventory confirms that neither `learning-record` nor `learning-record-consent` is currently deployed in production. Production has the Agent v89 and Tutor-preview v77 functions; those remain byte-identical and JWT-protected. Therefore the v18 deletion CORS discrepancy described above is confined to the isolated R42 staging project. It is not a production learner-record deletion endpoint or a current production deletion path.
+
+
+### Production source-parity and runtime recheck — 16 December 2026
+
+A read-only recheck was completed against production project `fxxjainrhtdezyzbqynn` and the current GitHub `main` source. The production and isolated R42 staging Supabase projects both reported `ACTIVE_HEALTHY`.
+
+- Production `agent` v89 and `agent-tutor-preview` v77 are ACTIVE with gateway JWT verification enabled. Their deployed entrypoint contents are identical to each other and byte-for-byte match the corresponding current `main` source files. Both deployed bundle fingerprints are `f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15`.
+- Production `provider-introduction` v34 is ACTIVE with gateway JWT verification enabled. Its deployed `index.ts` is byte-for-byte identical to `main` at 9,678 characters; deployed bundle SHA-256: `21d42096b6b766bc582856e8844782e9e4aaa4b1c6c7c8ec3ff07477f808ff5a`. The deployed source includes the 8.5-second abort deadline across full response-body consumption. This supersedes the earlier v33 inventory entry for current deployment status; the v33 historical snapshot remains useful provenance.
+- Production `resource-search` remains ACTIVE at v43 with gateway JWT verification disabled and deployed SHA-256 `c4ca1479dd25ae0f4501cf7a28ae745c4ce003c50c4c35ec97efc10aaf5caf42`. Its deployed source remains non-identical to the currently tracked candidate; that source-baseline difference is documented separately in PR #115. No replacement or redeployment was made.
+
+The production function invocation logs for the preceding 24-hour window showed no 5xx responses and no `function_logs` entries at error, warn or warning level. The observed `resource-search` requests included 12 successful POST responses, 35 successful OPTIONS preflights, and 43 OPTIONS preflights rejected with 403. The function's 403 branch is its origin allowlist check; the live apex and `www` domains are explicitly allowlisted. The rejected request Origin values are not present in the available log fields, so their callers cannot be attributed. These events are not evidence of failed live-app POST searches, and the allowlist was not broadened.
+
+The latest `main` release validation for commit `d9ceff6e5e5ed3230f8700819781984bee4c1d59` completed successfully (workflow run [49601455518](https://github.com/HamUniversal/Einsteinminds/actions/runs/49601455518)). The current architecture PR #116 head `21d279b8e0f47acd740efa13027041e03477a4d5` also passed its exact-head validation: 79/79 steps, zero failures (run [49586915121](https://github.com/HamUniversal/Einsteinminds/actions/runs/49586915121)).
+
+This was a read-only production/staging verification plus a documentation update. No hosted function, secret, database schema, row, learner record, runtime feature flag, or deployment was changed. The account-lifecycle owner decisions and external-provider/backup evidence gates documented above remain open; this operational check does not resolve or waive them.
