@@ -107,26 +107,26 @@ No function was deployed or changed during this inventory check. No `LLM_BASE_UR
 
 ## 8. Additive staging-only provider-host diagnostic — 15 December 2026
 
-A separate Edge Function, \`provider-host-diagnostic\`, was deployed to isolated R42 staging as version 1. It is deliberately separate from \`agent\` and \`agent-tutor-preview\`, so the hostname can be inspected without replacing or interrupting the existing Tutor inference functions.
+A separate Edge Function, `provider-host-diagnostic`, was deployed to isolated R42 staging as version 1. It is deliberately separate from `agent` and `agent-tutor-preview`, so the hostname can be inspected without replacing or interrupting the existing Tutor inference functions.
 
-- Project: \`Einsteinminds-R42-Staging\` (\`ndbqwonnbxhrcgzhnulb\`)
-- Function: \`provider-host-diagnostic\` v1, ACTIVE
-- Supabase gateway JWT verification: enabled (\`verify_jwt: true\`)
-- Deployed source hash: \`ed2f8de48360314b88c638caad4db828c032664a108b8dc7849a34e014af4dfc\`
-- Authentication: validates the caller with Supabase Auth, then uses the same server-trusted \`isTrustedAdmin\` policy as Agent.
-- Response: only \`provider_host\` and \`allowlist_approved\`; responses are \`no-store\`.
+- Project: `Einsteinminds-R42-Staging` (`ndbqwonnbxhrcgzhnulb`)
+- Function: `provider-host-diagnostic` v1, ACTIVE
+- Supabase gateway JWT verification: enabled (`verify_jwt: true`)
+- Deployed source hash: `ed2f8de48360314b88c638caad4db828c032664a108b8dc7849a34e014af4dfc`
+- Authentication: validates the caller with Supabase Auth, then uses the same server-trusted `isTrustedAdmin` policy as Agent.
+- Response: only `provider_host` and `allowlist_approved`; responses are `no-store`.
 - It does not read Groq/LLM/Cloudflare credentials, make any provider request, or return the raw URL, path, port, query, fragment or user-info.
 - No production function was deployed or modified.
 
-Post-deployment inventory confirmed that R42 staging \`agent\` v33, \`agent-tutor-preview\` v28 and \`account-export-preview\` v2 remain unchanged, ACTIVE and JWT-protected. The new diagnostic function is additive.
+Post-deployment inventory confirmed that R42 staging `agent` v33, `agent-tutor-preview` v28 and `account-export-preview` v2 remain unchanged, ACTIVE and JWT-protected. The new diagnostic function is additive.
 
 ### Run the diagnostic from the signed-in R42 staging app
 
 Open the existing R42 staging app, sign in with an account authorized as a server-trusted administrator, and run this in the browser developer console:
 
-\`\`\`js
+```js
 (async () => {
-    const getSupabase = window.emGetSupabase;
+  const getSupabase = window.emGetSupabase;
   if (typeof getSupabase !== "function") {
     throw new Error("Open the R42 staging app home page and reload it before running this diagnostic.");
   }
@@ -143,10 +143,10 @@ Open the existing R42 staging app, sign in with an account authorized as a serve
     allowlist_approved: data?.allowlist_approved,
   });
 })();
-\`\`\`
+```
 
-Only share the two returned fields. Do not copy or share access tokens, request headers, the full URL, or any secret. A \`403\` means the signed-in account did not satisfy the shared administrator gate; it is not permission to weaken the diagnostic authorization.
+Only share the two returned fields. Do not copy or share access tokens, request headers, the full URL, or any secret. A `403` means the signed-in account did not satisfy the shared administrator gate; it is not permission to weaken the diagnostic authorization.
 
 This confirms the effective primary provider hostname against the source allowlist, but does not independently prove API-key validity or provider connectivity. After the hostname is confirmed, the next separate staging canary must exercise the Agent's existing administrator-only health action and a controlled inference request. If the hostname is not the approved Groq endpoint, stop; do not loosen the allowlist.
 
-The complete CI workflow for the documentation-inclusive head \`f33bbfce1ff8e9fd5588d30925eaa90ba12a4e41\` also completed successfully: **79/79 steps passed, zero failures** (run 49360217701). This includes the repeated diagnostic helper tests, Edge Function type-check and static authorization/data-boundary checks.
+The complete CI workflow for the documentation-inclusive head `f33bbfce1ff8e9fd5588d30925eaa90ba12a4e41` also completed successfully: **79/79 steps passed, zero failures** (run 49360217701). This includes the repeated diagnostic helper tests, Edge Function type-check and static authorization/data-boundary checks.
