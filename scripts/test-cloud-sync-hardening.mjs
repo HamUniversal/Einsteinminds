@@ -138,7 +138,7 @@ function createHarness() {
     const h = createHarness();
     const first = deferred();
     h.responseQueue.push(() => first.promise);
-    h.get("emScheduleCloudSave()")();
+    h.get("emScheduleCloudSave")();
     const inFlight = h.runNextTimer();
     await h.waitFor(() => h.calls.length === 1, "first autosave request");
     h.get("state.revision = 2; emScheduleCloudSave()");
@@ -154,7 +154,7 @@ function createHarness() {
   // A delayed timer created for a former account must not write after an account switch.
   {
     const h = createHarness();
-    h.get("emScheduleCloudSave()")();
+    h.get("emScheduleCloudSave")();
     h.setOwner("user-b", 7);
     await h.runNextTimer();
     assert.equal(h.calls.length, 0, "Stale account timers must be discarded before network access.");
@@ -165,11 +165,11 @@ function createHarness() {
     const h = createHarness();
     const first = deferred();
     h.responseQueue.push(() => first.promise);
-    h.get("emScheduleCloudSave()")();
+    h.get("emScheduleCloudSave")();
     const inFlight = h.runNextTimer();
     await h.waitFor(() => h.calls.length === 1, "owner-A autosave request");
     h.setOwner("user-b", 22);
-    h.get("emScheduleCloudSave()")();
+    h.get("emScheduleCloudSave")();
     assert.equal(h.get("emCloudQueuedAuthId"), "user-b");
     assert.equal(h.calls[0].authorization, "Bearer token-user-a");
     first.resolve({ data: { saved: true }, error: null });
@@ -186,7 +186,7 @@ function createHarness() {
     const h = createHarness();
     h.setOwner("user-b", 3);
     await assert.rejects(
-      h.get('emPlatform("workspace_save", { state: {} }, { expectedUserId: "user-a" })')(),
+      h.get("emPlatform")("workspace_save", { state: {} }, { expectedUserId: "user-a" }),
       /account changed before cloud sync/i
     );
     assert.equal(h.calls.length, 0);
@@ -197,7 +197,7 @@ function createHarness() {
     const h = createHarness();
     const first = deferred();
     h.responseQueue.push(() => first.promise);
-    const flushing = h.get("emFlushCloudBeforeSignOut()")();
+    const flushing = h.get("emFlushCloudBeforeSignOut")();
     await h.waitFor(() => h.calls.length === 1, "manual flush request");
     h.get("state.revision = 2; emScheduleCloudSave()");
     first.resolve({ data: { saved: true }, error: null });
@@ -210,7 +210,7 @@ function createHarness() {
   {
     const h = createHarness();
     h.get('emWorkspacePayload = () => ({ value: "😀".repeat(110000) })');
-    await assert.rejects(h.get("emFlushCloudBeforeSignOut()")(), /too large to sync/i);
+    await assert.rejects(h.get("emFlushCloudBeforeSignOut")(), /too large to sync/i);
     assert.equal(h.calls.length, 0);
   }
 
