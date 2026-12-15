@@ -662,6 +662,10 @@ assert.ok(consentRpcBody.includes("as " + "$") && consentRpcBody.endsWith("$;"),
 assert.ok(consentRpcBody.includes("v_session.consent_event_id") && consentRpcBody.includes("v_existing_event.consent_event_id is distinct from v_session.consent_event_id"), "The unchanged Agent RPC signature must persist and validate exact consent provenance.");
 assert.ok(evidenceSource.includes("consent_event_id: assessment.consent_event_id"), "The server-side evidence builder must propagate the assessment consent ID.");
 assert.ok(recordFunction.includes("id,consent_event_id,thread_id"), "Learner history projections must expose the event-level consent reference.");
+assert.ok(recordFunction.includes('"Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, idempotency-key"'),
+  "CORS must permit the Idempotency-Key header required by browser-based learner-record deletion.");
+assert.ok(recordFunction.includes('req.headers.get("Idempotency-Key")'),
+  "Learner-record deletion must read its idempotency key from the request header.");
 assert.ok(recordFunction.includes('"delete_record"') && recordFunction.includes("DELETE MY LEARNING RECORD"), "Existing learner record deletion and its confirmation safeguard must remain intact.");
 assert.ok(postgresValidation.includes("Cross-user consent linkage unexpectedly succeeded"), "PostgreSQL tests must reject cross-user consent references.");
 assert.ok(postgresValidation.includes("Legacy user-one evidence was not linked to the unique prior self-grant"), "PostgreSQL tests must exercise deterministic legacy consent backfill.");
