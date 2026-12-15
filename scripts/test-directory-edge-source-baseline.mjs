@@ -69,6 +69,7 @@ assert.match(introduction, /"User-Agent"/);
  };
  const readBoundedSource = extractAsyncFunction("readBounded")
    .replace("response: Response, maxBytes: number", "response, maxBytes");
+   .replace(/:\s*Uint8Array\[\]/g, "");
  const fetchProviderDescriptionSource = extractAsyncFunction("fetchProviderDescription")
    .replace("raw: string, host: string", "raw, host");
 
