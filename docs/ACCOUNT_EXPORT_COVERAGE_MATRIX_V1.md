@@ -1,7 +1,7 @@
 # Einstein Minds Account Export Coverage Matrix v1
 
 **Status:** Incomplete engineering inventory. No account-wide export implementation is included.
-**Observed:** 14 December 2026
+**Evidence matrix observed:** 14 December 2026; **owner release hold reaffirmed:** 16 December 2026
 **Evidence baseline:** `docs/ACCOUNT_CLOSURE_IMPACT_REGISTER_V1.md` and `docs/ACCOUNT_CLOSURE_LIFECYCLE_DECISIONS_V1.md`
 **Machine-readable matrix:** `governance/account-export-coverage-v1.json`
 **Schema:** `schemas/account-export-coverage-v1.schema.json`
@@ -14,7 +14,7 @@ The matrix is based on source code, deployed Edge Function source, and productio
 
 ## 1.1 Implementation progress — 14 December 2026
 
-PR #122's Auth-verified account-export preview handler and Postgres snapshot adapter are merged into the architecture source stack and deployed to isolated R42 staging as version 2 with Supabase JWT verification enabled. The runtime `ACCOUNT_EXPORT_PREVIEW_ENABLED` flag remains off; there is no visible export control or downloadable archive, and the preview always reports an incomplete, non-deployable archive. Production has no account-export route.
+PR #122's Auth-verified account-export preview handler and Postgres snapshot adapter are merged into the architecture source stack and deployed to isolated R42 staging as version 2 with Supabase JWT verification enabled. The staging preview handler requires the server-side `ACCOUNT_EXPORT_PREVIEW_ENABLED=true` flag; the connected project's runtime flag value was not inspected. It rejects non-staging project references, always reports an incomplete, non-deployable archive, and no learner-facing export control or downloadable archive was found. Production has no account-export route.
 
 The isolated R42 staging project received three schema/RPC migrations on 14 December 2026:
 
@@ -131,3 +131,16 @@ Where a user's record refers to another learner, guardian, reviewer or tenant me
 - External processor, log and backup exclusions are represented in the manifest, not hidden in fine print.
 
 **Current decision:** account-wide export coverage remains **incomplete**. This PR is an evidence-backed design/test contract only. It does not deploy or expose an export endpoint, download user data, modify production data/schema, or authorize account deletion. The isolated R42 staging schema prerequisites were provisioned separately as described above.
+
+
+## 8. Owner-approved release hold — 16 December 2026
+
+The account owner explicitly authorized the lifecycle policy and confirmed that account export must remain unavailable to learners until its release conditions are met. This is the controlling disposition:
+
+- The matrix remains **`status: "incomplete"`** with all 22 source categories represented and evidence gaps disclosed.
+- The archive manifest must remain `incomplete`; `deployable` must remain `false`.
+- The staging preview is not a learner-facing feature. Its handler requires `ACCOUNT_EXPORT_PREVIEW_ENABLED=true`, validates the exact R42 staging project reference, returns 404 for a production project reference and always marks the archive incomplete/non-deployable. The actual runtime value of the staging enable flag was not inspected.
+- Production has no `account-export-preview` Edge Function or account-wide archive route. Do not create or enable either until the owner-approved 22-category coverage, cloud/device reconciliation, access control, redaction, secret exclusion, integrity, expiry, and external processor/log/backup disclosures all pass.
+- Any customer export control or archive endpoint introduced before those gates pass is a release regression and must fail CI.
+
+The existing preview contract tests assert the disabled-flag behavior, production-project rejection, and `incomplete`/`deployable: false` receipt. These tests are not a substitute for complete source coverage or a production release approval.
