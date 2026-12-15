@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { hasConsistentSubtractionDirection } from "../supabase/functions/_shared/math-integrity.mjs";
 
 const source = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
-const tutorInteractionImport = /import\\s*\\{[^}]*\\bensureExplicitEmotionAcknowledgement\\b[^}]*\\bresolveAskResponsePlan\\b[^}]*\\bresolveTutorResponseStyle\\b[^}]*\\}\\s*from\\s*["\\x27]\\.\\.\\/\\_shared\\/tutor-interaction\\.mjs["\\x27];/;
+const tutorInteractionImport = /import\s*\{[^}]*\bensureExplicitEmotionAcknowledgement\b[^}]*\bresolveAskResponsePlan\b[^}]*\bresolveTutorResponseStyle\b[^}]*\}\s*from\s*["\x27]\.\.\/\_shared\/tutor-interaction\.mjs["\x27];/;
 const required = [
   "const TUTOR_R40_PROTOCOL =",
   "UNIFIED EVIDENCE-ALIGNED CURRICULUM & ASSESSMENT INTELLIGENCE OPERATING CONTRACT r38",
