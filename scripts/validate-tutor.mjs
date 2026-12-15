@@ -377,7 +377,7 @@ assert.ok(r53Policy.length<2100,"R53 meaningful-progress runtime exceeds its com
 for(const phrase of ["first unresolved step","Never ask a question whose answer this reply states or demonstrates","omit the check and close or advance","keep the same whole and pair","not unrelated 3/8","6/8 > 4/8, so 3/4 > 1/2","do not ask which original fraction is larger","otherwise finish"]) assert.ok(r53Policy.toLowerCase().includes(phrase.toLowerCase()),"R53 progression policy missing: "+phrase);
 assert.ok(source.includes('import { stripAnsweredFractionSliceCheck, stripTautologicalFinalCountCheck } from "../_shared/tutor-quality-guard.mjs";'),"Tutor answer-leak guards import missing.");
 assert.ok(source.includes('stripAnsweredFractionSliceCheck(stripTautologicalFinalCountCheck(cleanTutorReply(extracted.reply)))'),"Tutor must remove a final fraction-slice check when its answer was already disclosed.");
-assert.ok(source.includes('const initialReply=mode==="teach"?stripTautologicalFinalCountCheck(cleanTutorReply(extracted.reply)):cleanTutorReply(extracted.reply);'),"Tutor count guard must run only on cleaned Tutor replies.");
+assert.ok(source.includes('const initialReply=mode==="teach"?stripAnsweredFractionSliceCheck(stripTautologicalFinalCountCheck(cleanTutorReply(extracted.reply))):cleanTutorReply(extracted.reply);'),"Tutor answer-leak guards must run only on cleaned Tutor replies.");
 assert.ok(source.includes('TUTOR_R42_STATE_OUTPUT_CONTRACT+"\\n\\n"+TUTOR_R50_REQUEST_STYLE_RUNTIME+"\\n\\n"+TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME+"\\n\\n"+TUTOR_R53_MEANINGFUL_PROGRESS_RUNTIME+"\\n\\nCURRENT-TURN RESPONSE STYLE: "+tutorResponseStyle'),"R53 must be injected only into Tutor-mode prompt assembly.");
 
 const compactTutorSystem = readStringConstant("TUTOR_SYSTEM");
