@@ -1,4 +1,4 @@
-# Account Closure Lifecycle Decision Contract v1
+# Account Closure Lifecycle Decision Contract v1.1
 
 **Status:** Owner-approved policy baseline; implementation, provider-evidence and recovery gates remain open.
 **Date:** 16 December 2026
