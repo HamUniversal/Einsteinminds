@@ -153,23 +153,23 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           path = Path("supabase/config.toml")
-          text = path.read_text()
-          section_start = text.find("[db]")
+          lines = path.read_text().splitlines(keepends=True)
+          section_start = next((i for i, line in enumerate(lines) if line.strip() == "[db]"), -1)
           if section_start < 0:
               raise SystemExit("Supabase config is missing its [db] section")
-          section_end = text.find("\\n[", section_start + len("[db]"))
-          if section_end < 0:
-              section_end = len(text)
-          block = text[section_start:section_end]
-          lines = block.splitlines()
-          for index, line in enumerate(lines):
-              if line.strip() == "port = 54322":
-                  lines[index] = line.replace("54322", "55432")
+          section_end = section_start + 1
+          while section_end < len(lines):
+              candidate = lines[section_end].strip()
+              if candidate.startswith("[") and candidate.endswith("]"):
+                  break
+              section_end += 1
+          for index in range(section_start + 1, section_end):
+              if lines[index].strip() == "port = 54322":
+                  lines[index] = lines[index].replace("54322", "55432")
                   break
           else:
               raise SystemExit("Could not isolate the default Supabase database port")
-          updated = "\\n".join(lines)
-          path.write_text(text[:section_start] + updated + text[section_end:])
+          path.write_text("".join(lines))
           print("Configured isolated Supabase database port 55432")
           PY
           supabase migration new r42_learning_record_preview
