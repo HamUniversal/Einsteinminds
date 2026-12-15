@@ -129,7 +129,7 @@ assert.match(doc, /90 days/);
 assert.match(doc, /365 days/);
 assert.match(doc, /Global ZDR/);
 assert.match(doc, /1,725 events across 12 Supabase log sources/);
-assert.match(doc, /manual backup request completed/);
+assert.match(doc, /account backup request completed/);
 assert.match(doc, /restore was performed/);
 assert.match(doc, /account-wide export remains incomplete and unavailable/i);
 assert.match(doc, /Account deletion remains unavailable/);
