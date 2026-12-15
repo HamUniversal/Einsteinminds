@@ -77,26 +77,48 @@ async function readBounded(response: Response, maxBytes: number) {
 }
 async function fetchProviderDescription(raw: string, host: string) {
   let current = new URL(raw);
-  for (let redirect=0; redirect<=2; redirect++) {
-    if(current.protocol!=="https:" || current.username || current.password || (current.port && current.port!=="443") || current.hostname.toLowerCase()!==host) throw new Error("provider_host_changed");
-    await assertPublicHost(host);
-    const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),8500);
-    let response:Response;
-    try {
-      response=await fetch(current.href,{method:"GET",redirect:"manual",signal:controller.signal,headers:{
-        "User-Agent":"EinsteinmindsResourceMetadata/1.0 (+https://einsteinminds.com)",
-        "Accept":"text/html,application/xhtml+xml;q=0.9"
-      }});
-    } finally { clearTimeout(timer); }
-    if([301,302,303,307,308].includes(response.status)){
-      const location=response.headers.get("location");if(!location||redirect===2)throw new Error("provider_redirect_limit");
-      current=new URL(location,current);continue;
+  for (let redirect = 0; redirect <= 2; redirect++) {
+    if (current.protocol !== "https:" || current.username || current.password
+      || (current.port && current.port !== "443") || current.hostname.toLowerCase() !== host) {
+      throw new Error("provider_host_changed");
     }
-    if(!response.ok)throw new Error("provider_http_"+response.status);
-    const contentType=response.headers.get("content-type")||"";
-    if(!/text\/html|application\/xhtml\+xml/i.test(contentType))throw new Error("provider_not_html");
-    const description=findDescription(await readBounded(response,600000));
-    return description ? {...description,source_url:current.href} : null;
+    await assertPublicHost(host);
+    // Keep the 8.5-second deadline active through this hop's complete
+    // response-body read, not just until fetch() returns response headers.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8500);
+    try {
+      const response = await fetch(current.href, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          "User-Agent": "EinsteinmindsResourceMetadata/1.0 (+https://einsteinminds.com)",
+          "Accept": "text/html,application/xhtml+xml;q=0.9"
+        }
+      });
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const location = response.headers.get("location");
+        await response.body?.cancel().catch(() => {});
+        if (!location || redirect === 2) throw new Error("provider_redirect_limit");
+        current = new URL(location, current);
+        continue;
+      }
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => {});
+        throw new Error("provider_http_" + response.status);
+      }
+      const contentType = response.headers.get("content-type") || "";
+      if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
+        await response.body?.cancel().catch(() => {});
+        throw new Error("provider_not_html");
+      }
+      const html = await readBounded(response, 600000);
+      const description = findDescription(html);
+      return description ? { ...description, source_url: current.href } : null;
+    } finally {
+      clearTimeout(timer);
+    }
   }
   throw new Error("provider_redirect_limit");
 }
