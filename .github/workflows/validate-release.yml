@@ -81,14 +81,8 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/ai-provider-url.mjs
       - name: Test strict AI provider URL allowlist
         run: deno test --no-check supabase/functions/_shared/ai-provider-url.test.ts
-      - name: Type-check provider-host diagnostic helper
-        run: deno check --no-config supabase/functions/_shared/provider-host-diagnostic.mjs
-      - name: Test provider-host diagnostic helper
-        run: deno test --no-check supabase/functions/_shared/provider-host-diagnostic.test.ts
-      - name: Type-check provider-host diagnostic Edge Function
-        run: deno check --no-config supabase/functions/provider-host-diagnostic/index.ts
-      - name: Test provider-host diagnostic endpoint security boundary
-        run: node scripts/test-provider-host-diagnostic.mjs
+      - name: Test AI provider health diagnostic wiring
+        run: node scripts/test-ai-provider-wiring.mjs
       - name: Type-check Ask Einstein consent Edge Function
         run: deno check --no-config supabase/functions/learning-record-consent/index.ts
       - name: Check trusted Agent admin authorization helper
