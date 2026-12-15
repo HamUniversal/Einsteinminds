@@ -335,7 +335,7 @@
                   "properties": {
                     "inspectedAt": {
                       "type": "string",
-                      "format": "date-time"
+                      "format": "date"
                     },
                     "inspectedPeriod": {
                       "const": "1d"
