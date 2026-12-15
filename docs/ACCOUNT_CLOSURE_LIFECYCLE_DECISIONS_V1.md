@@ -213,3 +213,23 @@ The coverage matrix remains `status: "incomplete"` with 22 source categories. Th
 - [GitHub — Artifact and log retention policies](https://docs.github.com/en/actions/administering-github-actions/usage-limits-billing-and-administration)
 
 **Release disposition:** policy decisions approved; implementation incomplete; provider contracts/settings pending verification; account-wide export remains incomplete and unavailable; complete account closure remains unavailable until all release gates are evidenced.
+
+
+### Production account-closure runtime audit — 16 December 2026
+
+A read-only catalog inspection of production project `fxxjainrhtdezyzbqynn` inspected object names and foreign-key metadata only; it did not read user rows, email addresses, payloads or other account content.
+
+- The inspected application schemas contain **17 tables** (16 in `public`, one in `private`). No account-closure request, tombstone, outbox or completion-receipt table exists.
+- A search of application-owned `public` and `private` routines returned **zero** names matching deletion, closure, tombstone, receipt or retention. There is no deployed application-owned deletion/closure routine in those schemas.
+- The catalog returned **22 foreign keys targeting `auth.users`**: 17 use `ON DELETE CASCADE` and 5 use `ON DELETE SET NULL`. This includes application tables for profiles, workspaces, entitlements, PayPal subscriptions, access requests, contribution submissions, reviewer attribution and usage records, as well as Supabase-managed Auth relations.
+- The database has no independent, restore-safe tombstone sidecar or quarantine/replay mechanism. A restore can therefore roll back any database-local suppression state unless that state is held independently and replayed before service/processor egress.
+
+**Disposition:** this is a hard release blocker. Do not delete any production Auth user or infer that cascading row deletion is a complete closure. A real closure needs a verified request and identity, immediate access/session revocation, durable independent tombstone evidence, per-category processing and provider outcomes, an honest completion receipt, and a restore-time suppression replay proof. The current production database has none of the required closure ledger objects, and this audit did not create them or alter production.
+
+### Provider-account and backup proof boundary — 16 December 2026
+
+The installed integrations expose no Groq or Cloudflare account-control action for inspecting the customer's console settings or accepted agreements. No provider credentials were read. Consequently Groq Global ZDR, the account's Groq DPA acceptance, Cloudflare DPA acceptance, and Cloudflare AI Gateway logging/cache/stateful-feature settings remain **unverified**. Public provider terms and the source-level provider host allowlist are not account-level proof.
+
+Hostinger confirms the manual account archive and two database snapshots described above. The Hostinger backup API exposes snapshot inventory, request history and restore history, but no archive-download link or safe restore-to-isolated-target operation for this production hosting account. Restore history is empty. The archive has not been verified off-device, and its expiry policy has not been verified. Do not restore over the live site. Supabase Free-tier backup coverage remains incomplete for managed Auth/Storage data, Storage object bytes, Edge Function config/source, project secrets and external settings.
+
+**Release disposition:** provider protection, recoverability and deletion completion are not proven. The account-export and account-closure release holds remain in force.
