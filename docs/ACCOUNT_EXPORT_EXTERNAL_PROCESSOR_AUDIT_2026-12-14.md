@@ -150,3 +150,37 @@ Only share the two returned fields. Do not copy or share access tokens, request 
 This confirms the effective primary provider hostname against the source allowlist, but does not independently prove API-key validity or provider connectivity. After the hostname is confirmed, the next separate staging canary must exercise the Agent's existing administrator-only health action and a controlled inference request. If the hostname is not the approved Groq endpoint, stop; do not loosen the allowlist.
 
 The complete CI workflow for the documentation-inclusive head `f33bbfce1ff8e9fd5588d30925eaa90ba12a4e41` also completed successfully: **79/79 steps passed, zero failures** (run 49360217701). This includes the repeated diagnostic helper tests, Edge Function type-check and static authorization/data-boundary checks.
+
+## 9. Current production rollout verification — 15 December 2026
+
+This section supersedes the earlier production deployment-status statements and inventory rows in this document. It records a later read-only verification; the historical sections above are retained to preserve the audit trail.
+
+### Live Supabase functions and source identity
+
+A fresh read-only inventory of production project `fxxjainrhtdezyzbqynn` confirmed:
+
+| Function | Current version | Status | Supabase JWT verification | Deployed bundle SHA-256 |
+|---|---:|---|---|---|
+| `agent` | 89 | ACTIVE | Enabled | `f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15` |
+| `agent-tutor-preview` | 77 | ACTIVE | Enabled | `f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15` |
+
+Both deployed `source/index.ts` files were retrieved and compared byte-for-byte with their respective files on GitHub `main` at commit `bbeb765bef6501540a88cd3c6662243832803a24`. Each deployed entrypoint was 373,937 characters; the two deployed entrypoints were also identical to each other. The deployed Agent source includes the shared primary-provider URL guard and the sanitized administrator-only provider-host diagnostic. Static inspection of the deployed Agent entrypoint found seven `redirect: "error"` settings across provider fetch paths.
+
+The guard restricts the primary production provider to HTTPS `api.groq.com/openai/v1`; it rejects unsupported hosts, credentials, non-default ports, query/fragment components and unexpected paths. Provider redirects are rejected rather than followed. The only HTTP exception remains the exact internal CI mock endpoint with explicit CI-only opt-in.
+
+### Operator-observed live smoke test
+
+The operator reported that the live application's AI connection check returned `api.groq.com` and stated that the server verified the connection. The operator then sent a live prompt and received a reply. This is useful host/connectivity and end-to-end smoke-test evidence. It is not a substitute for a complete route matrix, provider contract review, retention-setting verification or operational-log audit.
+
+No API key, raw provider URL, secret, token or provider credential was read or recorded for this check.
+
+### Remaining evidence gates
+
+The following remain open and must not be inferred from source parity or a successful prompt:
+
+1. Confirm the Groq organization's actual Zero Data Retention (ZDR) setting and the DPA/agreement that governs this account.
+2. Verify whether the optional Cloudflare Workers AI route is enabled in production, which account/plan and agreement apply, and whether any AI Gateway logging, caching, stateful storage or additional telemetry sinks are enabled.
+3. Review production operational logs and external telemetry sinks under an approved read-only audit to determine whether prompts, document context or other learner content are captured.
+4. Define and evidence provider-specific access, export and deletion procedures before making any provider-held data portability or deletion claim.
+
+**Current conclusion:** the live production Agent and Tutor-preview now run the guarded, source-matched implementation, and the operator has reported a successful live AI round trip. The account-specific provider retention, contract and logging evidence is still incomplete. Keep external processor copies `external_unavailable` and the account archive `incomplete`; do not claim provider-side export/deletion, change retention, or execute account closure based on this verification.
