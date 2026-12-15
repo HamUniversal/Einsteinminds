@@ -271,3 +271,14 @@ A follow-up read-only inspection resolved the projection-path question:
 - The staging Agent v38 entrypoint has no references to `fetchProjectionHistory`, `projectConcepts` or `learning_evidence_events`, and does not call `buildServerVerifiedTutorEvidenceEvent`. Its older helper copy therefore does not drive the active staging projection endpoint.
 
 **Updated assessment:** the missing `consent_event_id` column in the Agent v38 helper copy is a bundle/source-drift and unused-helper consistency discrepancy. It is **not evidence of an active projection defect or learner-data leak** on the inspected staging read path. Keep issue #139 open for original source-commit recovery and a decision on whether to remove/synchronize the unused helper surface through a separately reviewed change.
+
+### Staging learning-record v18 deletion CORS discrepancy
+
+The deployed R42 staging `learning-record` v18 entrypoint was preserved at `supabase/releases/r42-staging-2026-12-15/learning-record/index.ts`. Its only source-line difference from the tracked architecture entrypoint is the CORS allow-header list:
+
+- Deployed v18: `authorization, x-client-info, apikey, content-type`
+- Tracked source: `authorization, x-client-info, apikey, content-type, idempotency-key`
+
+The deployed endpoint exposes `delete_record` and requires a UUID `Idempotency-Key` header. Since the browser app is cross-origin to the Supabase Edge Function, a browser request using that header will be stopped at CORS preflight until the deployed allowlist includes it. No current learner-facing call site was found in the repository search, so this is a staging readiness blocker for browser-based deletion acceptance, not evidence that a live client is presently invoking the route.
+
+Tracked separately in [issue #141](https://github.com/HamUniversal/Einsteinminds/issues/141). Do not invoke the destructive route for real learner data. Validate the preflight and deletion semantics only with synthetic disposable staging accounts after the source has been reviewed and a staging deployment is approved.
