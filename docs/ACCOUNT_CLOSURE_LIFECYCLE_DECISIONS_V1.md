@@ -233,3 +233,11 @@ The installed integrations expose no Groq or Cloudflare account-control action f
 Hostinger confirms the manual account archive and two database snapshots described above. The Hostinger backup API exposes snapshot inventory, request history and restore history, but no archive-download link or safe restore-to-isolated-target operation for this production hosting account. Restore history is empty. The archive has not been verified off-device, and its expiry policy has not been verified. Do not restore over the live site. Supabase Free-tier backup coverage remains incomplete for managed Auth/Storage data, Storage object bytes, Edge Function config/source, project secrets and external settings.
 
 **Release disposition:** provider protection, recoverability and deletion completion are not proven. The account-export and account-closure release holds remain in force.
+
+### Source-level provider routing controls — 16 December 2026
+
+The current shared primary-provider URL resolver permits only `https://api.groq.com/openai/v1` for normal inference. It rejects unapproved hosts, non-HTTPS URLs, credentials, non-default ports, query strings, fragments and path changes. The only HTTP exception is the exact internal Supabase mock endpoint when explicitly enabled by CI. The deployed Agent source sets `redirect: "error"` for model discovery, normal inference, optional GPU routes, the administrator GPU pilot and the Groq/Cloudflare comparative benchmark. The provider-health endpoint checks trusted administrator access before returning a sanitized hostname-only diagnostic. `scripts/test-ai-provider-wiring.mjs` asserts these properties.
+
+The production Agent v89 and Agent Tutor-preview v77 remain active and have the same deployed source SHA, matching the reviewed source. The comparative benchmark is administrator-only and uses synthetic tasks (`learnerDataUsed:false`); it is not evidence of a learner-facing Cloudflare route.
+
+**Limit:** these code-level controls reduce destination spoofing and redirect risk. They cannot prove Groq Global ZDR is enabled, prove the Groq DPA has been accepted, prove that account-level abuse/reliability retention is disabled, or prove Cloudflare contracts and account logging/storage settings. Those account-level controls remain unverified.
