@@ -222,6 +222,19 @@ This is a public-document snapshot only. It does not establish which account set
 
 **Einstein Minds account evidence remains outstanding:** whether the optional Workers AI route is enabled or used in production, the Cloudflare account/plan, any AI Gateway logging/caching or storage features, the applicable agreement/DPA and acceptance date, model-specific third-party terms and account-level log settings have not been verified.
 
+
+### Production source-level Cloudflare routing gates
+
+A fresh static review of the deployed production Agent v89 source and the tracked `_shared/einstein-gpu.mjs` helper establishes the route conditions, without revealing configuration values:
+
+- The learner-facing Cloudflare route requires `EINSTEIN_GPU_ENABLED=true`, `EINSTEIN_GPU_FREE_PLAN_CONFIRMED=true`, `EINSTEIN_GPU_BENCHMARK_APPROVED=true`, a syntactically valid Cloudflare account ID, a non-empty `CLOUDFLARE_AI_API_TOKEN`, and an allowlisted `EINSTEIN_GPU_MODEL`.
+- The Free-plan check is explicitly a **server-side operator attestation**, not a remote Cloudflare billing-plan verification. The source comment says not to set it for a paid Workers account.
+- When configured, normal learner traffic uses Cloudflare only for selected `mode === "teach"` requests classified as deep Tutor tasks, structured Tutor tasks, or worked-solution response style. Other requests use Groq.
+- If a normal Cloudflare request fails or returns a non-success HTTP response, the source falls back to Groq. Therefore eligible request content could be sent first to Cloudflare and then to Groq.
+- The separate GPU pilot/paired benchmark path is administrator-gated and uses fixed synthetic tasks; it does not consume learner quota or save persistent learner records.
+
+The actual values of these flags, account ID, token, model and operator attestation have **not** been inspected. The existence of a source branch does not prove that the route is enabled or used. Keep route usage status unverified until a sanitized authorized runtime diagnostic or owner-provided account evidence confirms it. Do not enable the route merely because the attestation input exists.
+
 ### Effect on the account-closure architecture
 
 The public-policy descriptions above refine the evidence questions; they do not close them. Keep each provider as an independently tracked processor until live route/configuration, agreement acceptance, retention controls, logging/storage sinks and disposition evidence are confirmed. Preserve `external_unavailable` for provider-held copies and keep the account archive `incomplete`. No provider deletion request or account setting change was made.
