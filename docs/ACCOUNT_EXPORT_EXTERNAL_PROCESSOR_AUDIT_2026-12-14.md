@@ -398,3 +398,33 @@ Supabase's official Logs-in-Studio documentation states that Free-plan API/datab
 **Cloudflare Workers AI.** The [Workers AI Data Usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/) policy (last updated 16 October 2026) states that standard stateless inference content is not retained after processing/delivery and is not used to train models. It expressly excludes content deliberately stored through R2/KV/Durable Objects/Vectorize, AI Gateway logging/caching, application logs, asynchronous/batch processing, uploaded files/adapters and other stateful features. Cloudflare's [DPA v6.4](https://www.cloudflare.com/cloudflare-customer-dpa/) took effect 3 April 2026 and becomes applicable only when the customer signs or otherwise agrees. Clause 3.1(i) gives the customer the option to require deletion or return of all Personal Data (including copies) after agreement termination/expiry or completion of the service, except where applicable law requires retention; the clause specifies no number of days. Clause 4.4 provides 30 days' advance notice for new/replacement subprocessors and a 10-day objection window. Account-specific DPA acceptance and the actual production route, AI Gateway logging/cache, stateful features, models and region were not inspected.
 
 **Disposition:** Public data terms and DPA clauses have been documented; account-specific contract acceptance and runtime settings remain unverified. No contract was accepted, no provider setting was changed, no provider deletion request was sent, and no provider deletion receipt was received.
+
+
+#### Production database and active Edge Function logging review — 16 December 2026
+
+A read-only `pg_settings` query on the production project returned setting names/values only. Relevant current settings:
+- `log_statement=ddl`; `log_min_duration_statement=-1`.
+- `log_min_error_statement=error`; `log_parameter_max_length_on_error=0`.
+- `log_connections=off`; `log_disconnections=off`.
+- `auto_explain.log_min_duration=10000` (10 seconds); `auto_explain.log_analyze=off`.
+- `pgaudit.log=none`; `pgaudit.log_parameter=off`.
+
+This configuration does not enable routine DML statement logging or error parameter capture. DDL is logged. This is a settings snapshot, not an inspection of SQL log contents.
+
+A read-only retrieval and static scan of all nine ACTIVE production Edge Function bundles found 87 console call sites across the function deployments (52 unique call sites when counting the byte-identical Agent v89 and Tutor-preview v77 source artifact once). Function-level counts and bundle fingerprints:
+
+| Function | Version | Console call sites | Deployed bundle SHA-256 |
+|---|---:|---:|---|
+| agent | 89 | 35 | `f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15` |
+| agent-tutor-preview | 77 | 35 | `f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15` |
+| platform-api | 24 | 1 | `b38a00dafbd36312fcacc869c37870f18f4c29c867399c9b84d1aad7a47c0a73` |
+| resource-search | 43 | 8 | `c4ca1479dd25ae0f4501cf7a28ae745c4ce003c50c4c35ec97efc10aaf5caf42` |
+| admin-diagnostics | 18 | 0 | `f207e9b2b21154df17aa66adf63d2830bfdacfe80c9ea2bc705371ac8dbe6e1a` |
+| resource-outbound | 34 | 2 | `3e490d71a70e13f013658e64eca591fcec2979091c8a623d2c2a4996f57b418e` |
+| provider-introduction | 34 | 3 | `21d42096b6b766bc582856e8844782e9e4aaa4b1c6c7c8ec3ff07477f808ff5a` |
+| paypal-subscriptions | 30 | 2 | `eb87b3ba8d741571f477351ca266420f40873fdcf2dc181820c96bff968deac6` |
+| paypal-webhook | 27 | 1 | `52baa00bcb6c03fc1f47f14ed9274803bda6a70b269f7141dfdde539479ddafc` |
+
+No direct learner prompt, transcript, raw tutor reply, Authorization header, access-token or refresh-token variable was found in a console call expression. The Agent benchmark logger emits provider mapping and aggregate metrics for an administrator-only synthetic benchmark and marks `learnerDataUsed:false`; the examined console call does not log candidate answer text. Some error paths do log dynamic exception objects/messages, resource/request IDs, provider/model metadata and status values. Those dynamic exception values were not sampled in production, so they are not certified free of personal or internal metadata.
+
+Supabase's official Logs-in-Studio documentation states that Free-plan API/database logs have a one-day retention period. The current usage documentation describes possible future degraded-state behavior if a project exceeds its query allowance; the existing-organization grace period and enforcement status must be checked in the project usage dashboard. Production log-query allowance status was not independently inspected. [Supabase API/database log retention](https://supabase.com/docs/guides/observability/logs) · [Supabase Logs Query usage](https://supabase.com/docs/guides/platform/manage-your-usage/logs-query)
