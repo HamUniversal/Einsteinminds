@@ -9,7 +9,7 @@ assert.equal(stripTautologicalFinalCountCheck(circularCountCheck),"In the half-c
 const meaningfulComparisonCheck = "The two portions are 6/8 and 4/8.\n\n**Question:** Which numerator is larger, 6 or 4?";
 assert.equal(stripTautologicalFinalCountCheck(meaningfulComparisonCheck),meaningfulComparisonCheck,"A meaningful comparison check must be preserved.");
 const nonTautologicalWordProblem = "If you had 3 pieces in each of 2 boxes, how many pieces would you have altogether?";
-assert.equal(stripTautologicalFinalCountCheck(nonTautologicalWordProblem),nonTautologicalWordProblem,"A multiplication question must be preserved.");
+assert.equal(stripTautologicalFinalCountCheck(nonTautologicalWordProblem),nonTautologicalWordProblem,"A multiplication question must be preserved.");\nconst realAdditionCountQuestion = "How many pieces would you have in total if you had 3 pieces and received 4 more?";\nassert.equal(stripTautologicalFinalCountCheck(realAdditionCountQuestion),realAdditionCountQuestion,"A legitimate multi-quantity total question must be preserved.");
 const required = [
   "const TUTOR_R40_PROTOCOL =",
   "UNIFIED EVIDENCE-ALIGNED CURRICULUM & ASSESSMENT INTELLIGENCE OPERATING CONTRACT r38",
