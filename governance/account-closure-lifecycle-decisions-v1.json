@@ -146,7 +146,7 @@
       "area": "operational_logs",
       "priority": "high",
       "state": "approved",
-      "evidence": "A 16 December 2026 read-only production query observed 1,725 events across 12 Supabase log sources during the rolling 24-hour window. Key names include auth actor/user IDs, IP/request/URL/search metadata, JWT subject/session references, function execution IDs and Postgres session/query metadata; no individual log values were read. Source search found no active PostHog/Datadog/Amplitude/Mixpanel/Logtail/Axiom integration; Hostinger runtime logs and other sinks remain unverified. GitHub public-repository Actions logs default to 90 days.",
+      "evidence": "A 16 December 2026 read-only production query observed 1,725 events across 12 Supabase log sources during the rolling 24-hour window. Key names include auth actor/user IDs, IP/request/URL/search metadata, JWT subject/session references, function execution IDs and Postgres session/query metadata; no individual log values were read. Source search found no active PostHog/Datadog/Amplitude/Mixpanel/Logtail/Axiom integration; Hostinger runtime logs and other sinks remain unverified. GitHub public-repository Actions logs default to 90 days. A 16 December 2026 read-only Hostinger check returned an empty managed Node.js environment-variable list, zero Node.js runtime log lines/entries in the last-day window and an empty web-server error log; it did not inspect hidden .env files, CDN/support records or external sinks.",
       "recommendedDirection": "Inventory all sinks, minimize direct identifiers and prompt content, then apply an approved retention and access policy.",
       "approvalRequired": false,
       "decisionOwner": "security_owner",
@@ -483,9 +483,21 @@
       "sinkPolicyEvidence": {
         "sourceCodeSearch": "No active PostHog, Datadog, Amplitude, Mixpanel, Logtail or Axiom integration found in the reviewed repository search. A SENTRY_DSN string occurs only in an unrelated legacy shell file; active Sentry initialization was not found.",
         "githubActions": "Public repository; platform default retention for workflow logs and artifacts is 90 days. Existing validation workflows must use synthetic fixtures only.",
-        "hostingerRuntimeLogs": "not_inspected",
+        "hostingerRuntimeLogs": "inspected_no_entries",
         "providerAndDownstreamLogs": "not_verified",
-        "individualLogValuesRead": false
+        "individualLogValuesRead": false,
+        "hostingerRuntimeEvidence": {
+          "inspectedAt": "2026-12-16T00:00:00Z",
+          "inspectedPeriod": "1d",
+          "nodeJsEnvironmentVariableNameCount": 0,
+          "telemetryRelatedEnvironmentVariableNames": [],
+          "nodeJsRuntimeRawLines": 0,
+          "nodeJsRuntimeLogEntries": 0,
+          "nodeJsRuntimeErrorWarningEntries": 0,
+          "webServerErrorLogLines": 0,
+          "rawLogValuesRead": false,
+          "limitations": "No Hostinger-managed environment variables or log entries were returned by the read-only APIs. This does not inspect hidden .env files, CDN logs, support systems, external sinks or provider-held copies."
+        }
       }
     },
     "backup": {
