@@ -206,6 +206,24 @@ function createHarness() {
     assert.equal(h.timers.size, 0, "A completed manual flush must not leave a redundant timer.");
   }
 
+  // A manual flush must stop on an account switch and hand only the new owner to autosave.
+  {
+    const h = createHarness();
+    const first = deferred();
+    h.responseQueue.push(() => first.promise);
+    const flushing = h.get("emFlushCloudBeforeSignOut")();
+    await h.waitFor(() => h.calls.length === 1, "owner-A manual flush");
+    h.setOwner("user-b", 31);
+    h.get("emScheduleCloudSave")();
+    first.resolve({ data: { saved: true }, error: null });
+    await assert.rejects(flushing, /account changed during cloud sync/i);
+    assert.equal(h.timers.size, 1, "The new owner's pending workspace must be rescheduled.");
+    await h.runNextTimer();
+    assert.equal(h.calls[0].authorization, "Bearer token-user-a");
+    assert.equal(h.calls[1].authorization, "Bearer token-user-b");
+    assert.equal(h.calls[1].payload.revision, 31);
+  }
+
   // UTF-8 size caps must reject oversized emoji-rich payloads before the network write.
   {
     const h = createHarness();
