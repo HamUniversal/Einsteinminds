@@ -123,7 +123,7 @@
       "area": "external_processors",
       "priority": "critical",
       "state": "approved",
-      "evidence": "Production Agent v89 and Tutor-preview v77 are byte-identical to main and use a Groq-compatible primary route by default; an optional Cloudflare Workers AI route is gated by server-side flags. Groq publishes a DPA and ZDR control; Cloudflare publishes a Workers AI zero-retention/no-training commitment and DPA. Actual account-level acceptance, Groq ZDR state, Cloudflare route activation and provider deletion receipts remain unverified.",
+      "evidence": "Production Agent v89 and Tutor-preview v77 are byte-identical to main and use a Groq-compatible primary route by default; an optional Cloudflare Workers AI route is gated by server-side flags. Groq publishes a DPA and ZDR control; Cloudflare publishes a Workers AI zero-retention/no-training commitment and DPA. Actual account-level acceptance, Groq ZDR state, Cloudflare route activation and provider deletion receipts remain unverified. Current public Groq terms say inference customer content is not retained by default, but reliability/abuse investigation logs may retain it up to 30 days, batch files 30 days and fine-tuning/LoRA data until customer deletion; Global ZDR is available but the account setting is uninspected. The published Groq DPA allows up to 180 days to delete after a termination request, with legal and archived-backup exceptions; it is not an individual learner deletion receipt. Cloudflare Workers AI public terms (updated 16 October 2026) provide no post-processing retention/no training for stateless inference, but exclude storage, AI Gateway logging/cache, application logs and stateful/batch features. Cloudflare DPA v6.4 (effective 3 April 2026) applies after customer signature or agreement and contains delete/return terms after service/contract end; account acceptance is unverified. No provider setting or contract was changed.",
       "recommendedDirection": "Verify each active route and contract; minimize outbound data; request provider disposition only through verified supported mechanisms and retain the result.",
       "approvalRequired": false,
       "decisionOwner": "security_and_privacy_owner",
@@ -666,6 +666,61 @@
         "restoreTestExecuted": false,
         "manualBackupArchiveId": "b7e3675d675b5188195bb417051ca185",
         "manualBackupCompletedAt": "2026-12-15T17:44:10Z"
+      }
+    },
+    "providerTerms": {
+      "observedAt": "2026-12-16",
+      "groq": {
+        "publicDataPolicyUrl": "https://console.groq.com/docs/your-data",
+        "inferenceCustomerDataDefault": "not_retained_by_default",
+        "reliabilityAndAbuseLoggingMaximumDays": 30,
+        "reliabilityAndAbuseLoggingTrigger": "only when needed for reliability troubleshooting or suspected abuse",
+        "batchInputOutputRetentionDays": 30,
+        "fineTuningAndLoRADataRetention": "until deleted by customer",
+        "globalZeroDataRetentionAvailable": true,
+        "globalZeroDataRetentionSettingInspected": false,
+        "customerContentLocation": "GCP buckets in the United States, per current public documentation",
+        "usageMetadata": "always collected; documented as not containing customer inputs or outputs"
+      },
+      "groqDpa": {
+        "publicDpaUrl": "https://console.groq.com/docs/legal/customer-data-processing-addendum",
+        "publicDpaAvailable": true,
+        "customerAcceptanceState": "unverified",
+        "terminationDeletionMaximumDays": 180,
+        "deletionClauseScope": "Customer may request deletion before or at termination of the Services Agreement; maximum 180 days, with applicable-law and archived-backup exceptions",
+        "perUserClosureDeletionReceipt": "not_provided_by_public_terms"
+      },
+      "cloudflare": {
+        "publicDataPolicyUrl": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "lastUpdated": "2026-10-16",
+        "standardStatelessInference": "no retention after processing and delivery; no training on Customer Content",
+        "storageAndLoggingExceptions": [
+          "R2/KV/Durable Objects/Vectorize or other stateful storage",
+          "AI Gateway logging or caching",
+          "application logs",
+          "batch, uploaded files/adapters or other stateful features"
+        ],
+        "productionRouteEnabledState": "unverified"
+      },
+      "cloudflareDpa": {
+        "publicDpaUrl": "https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "version": "6.4",
+        "effectiveDate": "2026-04-03",
+        "contractualAcceptanceCondition": "effective when the customer signs or otherwise agrees",
+        "acceptanceState": "unverified",
+        "deletionClause": "following termination/expiry of the Main Agreement or completion of Service, customer may choose deletion or return of all Personal Data including copies, except where law requires retention",
+        "subprocessorNoticeDays": 30,
+        "customerObjectionWindowDays": 10
+      },
+      "accountSpecificEvidence": {
+        "groqConsoleSettingChecked": false,
+        "groqDpaAcceptanceChecked": false,
+        "cloudflareAgreementAcceptanceChecked": false,
+        "cloudflareAiGatewayLoggingAndCacheSettingsChecked": false,
+        "cloudflareStatefulFeaturesChecked": false,
+        "rawProviderCredentialsRead": false,
+        "providerDeletionRequestsSent": false,
+        "deletionReceiptsObtained": false
       }
     }
   },
