@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -56,6 +57,80 @@ assert.match(introduction, /30\*24\*60\*60\*1000/);
 assert.match(introduction, /24\*60\*60\*1000/);
 assert.match(introduction, /method:\s*"GET"/);
 assert.match(introduction, /"User-Agent"/);
+
+ // Exercise the production helper bodies with a deterministic response stream
+ // that emits headers and one chunk, then stalls until its AbortSignal fires.
+ const extractAsyncFunction = name => {
+   const start = introduction.indexOf(`async function ${name}(`);
+   assert.ok(start >= 0, name + " helper must be present.");
+   const end = introduction.indexOf("\n}\n", start);
+   assert.ok(end >= 0, name + " helper must have a complete top-level body.");
+   return introduction.slice(start, end + 2);
+ };
+ const readBoundedSource = extractAsyncFunction("readBounded")
+   .replace("response: Response, maxBytes: number", "response, maxBytes");
+ const fetchProviderDescriptionSource = extractAsyncFunction("fetchProviderDescription")
+   .replace("raw: string, host: string", "raw, host");
+
+ let deadlineDelay = null;
+ let deadlineCleared = false;
+ let abortObserved = false;
+ let bodyController;
+ let requestOptions;
+ const runtime = vm.createContext({
+   URL,
+   Response,
+   TextDecoder,
+   AbortController,
+   assertPublicHost: async () => {},
+   setTimeout: (callback, delay) => {
+     deadlineDelay = delay;
+     return setImmediate(callback);
+   },
+   clearTimeout: handle => {
+     deadlineCleared = true;
+     clearImmediate(handle);
+   },
+   fetch: async (_url, options) => {
+     requestOptions = options;
+     const body = new ReadableStream({
+       start(controller) {
+         bodyController = controller;
+         controller.enqueue(new TextEncoder().encode("<html>"));
+       }
+     });
+     options.signal.addEventListener("abort", () => {
+       abortObserved = true;
+       bodyController.error(new DOMException("The operation was aborted.", "AbortError"));
+     }, { once: true });
+     return new Response(body, {
+       status: 200,
+       headers: { "content-type": "text/html" }
+     });
+   }
+ });
+ const actualReadBounded = vm.runInContext(`${readBoundedSource}\nreadBounded`, runtime);
+ runtime.readBounded = async (...args) => {
+   assert.equal(deadlineCleared, false,
+     "The provider deadline must still be active when streamed-body consumption begins.");
+   return actualReadBounded(...args);
+ };
+ const fetchProviderDescription = vm.runInContext(
+   `${fetchProviderDescriptionSource}\nfetchProviderDescription`,
+   runtime
+ );
+ await assert.rejects(
+   fetchProviderDescription("https://provider.example/resource", "provider.example"),
+   error => error?.name === "AbortError",
+   "A provider response that stalls after its first chunk must be aborted."
+ );
+ assert.equal(deadlineDelay, 8500, "The stream deadline must remain 8.5 seconds per HTTP hop.");
+ assert.equal(requestOptions?.method, "GET");
+ assert.equal(requestOptions?.redirect, "manual");
+ assert.ok(requestOptions?.signal?.aborted, "The fetch signal must be aborted during body consumption.");
+ assert.equal(abortObserved, true, "The stalled response stream must observe the abort.");
+ assert.equal(deadlineCleared, true, "The timer must be cleaned up after the body-read failure.");
+
 assert.doesNotMatch(
   introduction.slice(introduction.indexOf("async function fetchProviderDescription"), introduction.indexOf("Deno.serve")),
   /Authorization\s*:/,
