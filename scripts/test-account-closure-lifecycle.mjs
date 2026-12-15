@@ -69,7 +69,17 @@ assert.equal(logs.nominalDocumentedFreePlanRetentionDays, 1);
 assert.equal(logs.degradedQueryBudgetState, "not_checked");
 assert.equal(logs.degradedStateEnforcement, "not_enforced");
 assert.equal(logs.sinkPolicyEvidence.individualLogValuesRead, false);
-assert.equal(logs.sinkPolicyEvidence.hostingerRuntimeLogs, "not_inspected");
+assert.equal(logs.sinkPolicyEvidence.hostingerRuntimeLogs, "inspected_no_entries");
+const hostingerLogs = logs.sinkPolicyEvidence.hostingerRuntimeEvidence;
+assert.equal(hostingerLogs.inspectedAt, "2026-12-16");
+assert.equal(hostingerLogs.inspectedPeriod, "1d");
+assert.equal(hostingerLogs.nodeJsEnvironmentVariableNameCount, 0);
+assert.equal(hostingerLogs.nodeJsRuntimeRawLines, 0);
+assert.equal(hostingerLogs.nodeJsRuntimeLogEntries, 0);
+assert.equal(hostingerLogs.nodeJsRuntimeErrorWarningEntries, 0);
+assert.equal(hostingerLogs.webServerErrorLogLines, 0);
+assert.equal(hostingerLogs.rawLogValuesRead, false);
+assert.match(hostingerLogs.limitations, /hidden \.env files/i);
 assert.equal(logs.sinkPolicyEvidence.providerAndDownstreamLogs, "not_verified");
 
 const backup = contract.operationalEvidence.backup;
