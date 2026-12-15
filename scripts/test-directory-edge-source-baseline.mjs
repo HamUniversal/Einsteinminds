@@ -31,8 +31,8 @@ assert.doesNotMatch(search, /\bfetch\s*\(/,
 assert.match(introduction, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.match(introduction, /fetchProviderDescription/);
 assert.match(introduction, /current\.protocol\s*!==\s*"https:"/);
-assert.match(introduction, /current\.hostname\.toLowerCase\(\)!==host/);
-assert.match(introduction, /redirect<=2/);
+assert.match(introduction, /current\.hostname\.toLowerCase\(\)\s*!==\s*host/);
+assert.match(introduction, /redirect\s*<=\s*2/);
 assert.match(introduction, /8500/);
 assert.match(introduction, /readBounded\(response, ?600000\)/);
 const providerFetch = introduction.slice(
@@ -54,7 +54,7 @@ assert.match(providerFetch, /finally \{\s*clearTimeout\(timer\);\s*\}/,
   "The provider deadline must be cleared after the full fetch/body-read operation.");
 assert.match(introduction, /30\*24\*60\*60\*1000/);
 assert.match(introduction, /24\*60\*60\*1000/);
-assert.match(introduction, /method:"GET"/);
+assert.match(introduction, /method:\s*"GET"/);
 assert.match(introduction, /"User-Agent"/);
 assert.doesNotMatch(
   introduction.slice(introduction.indexOf("async function fetchProviderDescription"), introduction.indexOf("Deno.serve")),
