@@ -63,6 +63,14 @@ jobs:
         run: deno check --no-config supabase/functions/learning-record/index.ts
       - name: Type-check production workspace platform API Edge Function
         run: deno check --no-config supabase/functions/platform-api/index.ts
+      - name: Type-check production resource-outbound Edge Function
+        run: deno check --no-config supabase/functions/resource-outbound/index.ts
+      - name: Type-check production admin-diagnostics Edge Function
+        run: deno check --no-config supabase/functions/admin-diagnostics/index.ts
+      - name: Type-check production paypal-subscriptions Edge Function
+        run: deno check --no-config supabase/functions/paypal-subscriptions/index.ts
+      - name: Type-check production paypal-webhook Edge Function
+        run: deno check --no-config supabase/functions/paypal-webhook/index.ts
       - name: Type-check Ask Einstein consent Edge Function
         run: deno check --no-config supabase/functions/learning-record-consent/index.ts
       - name: Check trusted Agent admin authorization helper
