@@ -290,7 +290,8 @@
                 "githubActions",
                 "hostingerRuntimeLogs",
                 "providerAndDownstreamLogs",
-                "individualLogValuesRead"
+                "individualLogValuesRead",
+                "hostingerRuntimeEvidence"
               ],
               "properties": {
                 "sourceCodeSearch": {
@@ -302,6 +303,8 @@
                 "hostingerRuntimeLogs": {
                   "enum": [
                     "not_inspected",
+                    "inspected_no_entries",
+                    "entries_present_unreviewed",
                     "verified"
                   ]
                 },
@@ -313,6 +316,65 @@
                 },
                 "individualLogValuesRead": {
                   "const": false
+                },
+                "hostingerRuntimeEvidence": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "inspectedAt",
+                    "inspectedPeriod",
+                    "nodeJsEnvironmentVariableNameCount",
+                    "telemetryRelatedEnvironmentVariableNames",
+                    "nodeJsRuntimeRawLines",
+                    "nodeJsRuntimeLogEntries",
+                    "nodeJsRuntimeErrorWarningEntries",
+                    "webServerErrorLogLines",
+                    "rawLogValuesRead",
+                    "limitations"
+                  ],
+                  "properties": {
+                    "inspectedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "inspectedPeriod": {
+                      "const": "1d"
+                    },
+                    "nodeJsEnvironmentVariableNameCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "telemetryRelatedEnvironmentVariableNames": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "nodeJsRuntimeRawLines": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "nodeJsRuntimeLogEntries": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "nodeJsRuntimeErrorWarningEntries": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "webServerErrorLogLines": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "rawLogValuesRead": {
+                      "const": false
+                    },
+                    "limitations": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
                 }
               }
             }
