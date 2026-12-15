@@ -370,7 +370,7 @@ assert.ok(source.includes('const tutorResponseStyle=mode==="teach"?resolveTutorR
 
 const r53Policy=readStringConstant("TUTOR_R53_MEANINGFUL_PROGRESS_RUNTIME");
 assert.ok(r53Policy.length<2100,"R53 meaningful-progress runtime exceeds its compact budget.");
-for(const phrase of ["first genuinely unresolved step","tautological count question","already stated in its own premise","keep the equal-sized-whole context and the current pair of fractions stable","not an unrelated 3/8 count","Ask one meaningful unanswered question only when a real next step remains"]) assert.ok(r53Policy.toLowerCase().includes(phrase.toLowerCase()),"R53 progression policy missing: "+phrase);
+for(const phrase of ["first genuinely unresolved step","tautological count question","already stated in its own premise","keep the equal-sized-whole context and the current pair of fractions stable","not an unrelated 3/8 count","map it back to the established original fractions","6/8 > 4/8 means 3/4 > 1/2","do not ask which original fraction is larger","Ask one meaningful unanswered question only when a real next step remains"]) assert.ok(r53Policy.toLowerCase().includes(phrase.toLowerCase()),"R53 progression policy missing: "+phrase);
 assert.ok(source.includes('import { stripTautologicalFinalCountCheck } from "../_shared/tutor-quality-guard.mjs";'),"Tutor count guard import missing.");
 assert.ok(source.includes('const initialReply=mode==="teach"?stripTautologicalFinalCountCheck(cleanTutorReply(extracted.reply)):cleanTutorReply(extracted.reply);'),"Tutor count guard must run only on cleaned Tutor replies.");
 assert.ok(source.includes('TUTOR_R42_STATE_OUTPUT_CONTRACT+"\\n\\n"+TUTOR_R50_REQUEST_STYLE_RUNTIME+"\\n\\n"+TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME+"\\n\\n"+TUTOR_R53_MEANINGFUL_PROGRESS_RUNTIME+"\\n\\nCURRENT-TURN RESPONSE STYLE: "+tutorResponseStyle'),"R53 must be injected only into Tutor-mode prompt assembly.");
@@ -395,7 +395,7 @@ const ordinaryTutorPolicyChars = [
 assert.ok(ordinaryTutorPolicyChars < 27000, `Ordinary Tutor policy payload is too large (${ordinaryTutorPolicyChars} chars); provider-capacity headroom is required.`);
 assert.ok(source.includes('content:(mode==="teach"?TUTOR_SYSTEM:SYSTEM)+HUMAN_INTERACTION_ENGINE_R43+(mode==="teach"?tutorRuntime:askRuntime)'), "Teach mode must use the compact Tutor system while non-Tutor modes retain the full Agent system.");
 
-console.log("Ask Einstein R52 validation: adaptive Tutor cadence, request-led response styles, bounded worked-solution output, R37–R50 safeguards, byte parity and platform isolation checks passed.");
+console.log("Ask Einstein R53 validation: adaptive Tutor cadence, fraction-comparison completion, request-led response styles, and existing platform safeguards passed.");
 
 assert.ok(source.includes('import { hasLearnerFacingReply, parseProviderCompletion, requestProviderSafely } from "../_shared/provider-resilience.mjs";'), "Tutor must use the learner-facing completion validator.");
 assert.ok(source.includes('const hasLearnerFacingTutorText=(candidate:string)=>mode!=="teach"'), "Tutor must evaluate visible text after hidden-state cleanup.");
