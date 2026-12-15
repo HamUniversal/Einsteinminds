@@ -1754,16 +1754,25 @@ async function emPlatform(action, fields = {}, options = {}) {
   const sb = await emGetSupabase();
   const expectedUserId = options && options.expectedUserId ? String(options.expectedUserId) : "";
   let requestHeaders = null;
+  let ownerPinnedSession = null;
   if (expectedUserId) {
     const { data: authData, error: authError } = await sb.auth.getSession();
     if (authError) throw authError;
     const session = authData && authData.session;
-    if (!session || !session.user || session.user.id !== expectedUserId || !session.access_token) {
+    if (!session || !session.access_token) {
       throw new Error("The signed-in account changed before cloud sync. The workspace was not sent.");
     }
-    // Pin the request to the verified owner's token. This prevents a refresh or
-    // account switch between getSession() and functions.invoke() from retargeting
-    // an in-flight workspace payload to another account.
+    // getSession() supplies the token, but its cached user object is not an
+    // ownership proof. Verify this exact JWT with Supabase Auth before sending.
+    const { data: verifiedAuthData, error: verifiedAuthError } = await sb.auth.getUser(session.access_token);
+    if (verifiedAuthError) throw verifiedAuthError;
+    const verifiedUser = verifiedAuthData && verifiedAuthData.user;
+    if (!verifiedUser || verifiedUser.id !== expectedUserId) {
+      throw new Error("The active Supabase session does not belong to this workspace owner. The workspace was not sent.");
+    }
+    ownerPinnedSession = session;
+    // Pin the request to the verified owner's exact token so an account switch
+    // between verification and functions.invoke() cannot retarget the payload.
     requestHeaders = { Authorization: "Bearer " + session.access_token };
   }
   const invokeOptions = {
@@ -1778,11 +1787,21 @@ async function emPlatform(action, fields = {}, options = {}) {
   }
   if (data && data.error) throw new Error(data.error);
   if (expectedUserId) {
-    const { data: verifiedData, error: verifiedError } = await sb.auth.getSession();
-    if (verifiedError) throw verifiedError;
-    const currentSession = verifiedData && verifiedData.session;
-    if (!currentSession || !currentSession.user || currentSession.user.id !== expectedUserId) {
+    const { data: currentData, error: currentError } = await sb.auth.getSession();
+    if (currentError) throw currentError;
+    const currentSession = currentData && currentData.session;
+    if (!currentSession || !currentSession.access_token) {
       throw new Error("The signed-in account changed during cloud sync. The save status could not be confirmed.");
+    }
+    // The original token was server-verified above. If Auth refreshed or the
+    // active token changed during the write, verify the replacement token too.
+    if (currentSession.access_token !== ownerPinnedSession.access_token) {
+      const { data: currentAuthData, error: currentAuthError } = await sb.auth.getUser(currentSession.access_token);
+      if (currentAuthError) throw currentAuthError;
+      const currentUser = currentAuthData && currentAuthData.user;
+      if (!currentUser || currentUser.id !== expectedUserId) {
+        throw new Error("The signed-in account changed during cloud sync. The save status could not be confirmed.");
+      }
     }
   }
   return data || {};
