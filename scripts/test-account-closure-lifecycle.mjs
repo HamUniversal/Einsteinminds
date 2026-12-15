@@ -10,59 +10,82 @@ const readText = relative => fs.readFileSync(path.join(root, relative), "utf8");
 const contract = readJson("governance/account-closure-lifecycle-decisions-v1.json");
 const schema = readJson("schemas/account-closure-lifecycle-decisions-v1.schema.json");
 const doc = readText("docs/ACCOUNT_CLOSURE_LIFECYCLE_DECISIONS_V1.md");
+const exportCoverage = readJson("governance/account-export-coverage-v1.json");
+const exportHandler = readText("supabase/functions/_shared/account-export-preview-handler.mjs");
+const exportPreviewTest = readText("scripts/test-account-export-preview-adapter.mjs");
 
-assert.equal(contract.schemaVersion, "1.0.0");
+assert.equal(contract.schemaVersion, "1.1.0");
 assert.equal(contract.contractId, "account-closure-lifecycle-decisions");
-assert.equal(contract.contractDate, "2026-12-13");
-assert.equal(contract.status, "proposal");
-assert.equal(contract.approvalState, "pending_owner_approval");
+assert.equal(contract.contractDate, "2026-12-16");
+assert.equal(contract.status, "approved");
+assert.equal(contract.approvalState, "approved");
 assert.equal(schema.additionalProperties, false);
 for (const required of schema.required) {
   assert.ok(Object.hasOwn(contract, required), "Lifecycle decision contract is missing " + required);
 }
+assert.equal(contract.ownerAuthorization.source, "explicit_owner_authorization_in_chat");
+assert.equal(contract.ownerAuthorization.approverRole, "account_owner");
 assert.equal(contract.policyDecisions.length, 9);
-assert.ok(contract.operationalEvidence, "Operational evidence snapshot is required.");
+assert.equal(new Set(contract.policyDecisions.map(x => x.id)).size, 9);
+
+const expected = {
+  consent_and_learning_audit: [90, "fixed"],
+  eligibility_reviewer_attribution: [90, "fixed"],
+  tenant_roles_and_authority_history: [365, "fixed"],
+  account_wide_export: [7, "fixed"],
+  paypal_subscription_cancellation: [null, "event_based"],
+  ai_and_external_processors: [null, "event_based"],
+  logs_and_telemetry: [1, "fixed"],
+  backups_and_restore: [null, "event_based"],
+  completion_receipt: [365, "fixed"],
+};
+for (const decision of contract.policyDecisions) {
+  assert.equal(decision.state, "approved", decision.id + " must be owner-approved");
+  assert.equal(decision.approvalRequired, false, decision.id + " must not remain approval-gated");
+  assert.equal(decision.approvedBy, "account_owner");
+  assert.equal(decision.approvedAt, "2026-12-16");
+  assert.equal(decision.approvalBasis, "explicit_owner_authorization_in_chat");
+  assert.ok(decision.approvedDecision, decision.id + " requires a recorded disposition");
+  assert.ok(decision.retentionRule, decision.id + " requires an explicit retention trigger/rule");
+  assert.ok(decision.implementationStatus, decision.id + " must expose implementation state");
+  assert.ok(decision.evidence, decision.id + " must be evidence-linked");
+  assert.ok(decision.acceptanceCriteria.length > 0, decision.id + " must be testable");
+  assert.deepEqual([decision.retentionDurationDays, decision.retentionDurationState], expected[decision.id]);
+}
+
+const logs = contract.operationalEvidence.logs;
 assert.equal(contract.operationalEvidence.organizationPlan, "free");
 assert.equal(contract.operationalEvidence.productionProject.status, "ACTIVE_HEALTHY");
-assert.equal(contract.operationalEvidence.logs.individualLogValuesRead, false);
-assert.equal(contract.operationalEvidence.logs.totalEvents, 1577);
-assert.equal(contract.operationalEvidence.logs.sourceCounts.length, 12);
-assert.equal(contract.operationalEvidence.logs.sourceCounts.reduce((sum, item) => sum + item.eventCount, 0), 1577);
-assert.ok(contract.operationalEvidence.logs.observedAttributeNameGroups.gatewayAndFunctionRequests.includes("request.search"));
-assert.ok(contract.operationalEvidence.logs.observedAttributeNameGroups.gatewayAndFunctionRequests.includes("request.sb.jwt.authorization.payload.subject"));
-assert.equal(contract.operationalEvidence.logs.nominalDocumentedFreePlanRetentionDays, 1);
-assert.equal(contract.operationalEvidence.logs.degradedQueryBudgetState, "not_checked");
-assert.equal(contract.operationalEvidence.logs.degradedStateEnforcement, "not_enforced");
-assert.equal(contract.operationalEvidence.backup.documentedFreePlanAutomatedDailyBackups, false);
-assert.equal(contract.operationalEvidence.backup.latestSuccessfulRunVerified, false);
-assert.ok(contract.operationalEvidence.backup.excludes.includes("Supabase-managed auth schema"));
-assert.ok(contract.operationalEvidence.backup.excludes.includes("Storage object bytes"));
-assert.equal(contract.operationalEvidence.backup.offDeviceCopyVerified, false);
-assert.equal(contract.operationalEvidence.backup.restoreTombstoneReplayVerified, false);
-const logDecision = contract.policyDecisions.find(x => x.id === "logs_and_telemetry");
-const backupDecision = contract.policyDecisions.find(x => x.id === "backups_and_restore");
-assert.ok(logDecision.evidence.includes("1,577 events across 12 sources"));
-assert.ok(contract.operationalEvidence.logs.sourceCounts.some(item => item.source === "postgrest_logs"));
-assert.ok(backupDecision.evidence.includes("Free projects"));
-assert.equal(new Set(contract.policyDecisions.map(x => x.id)).size, contract.policyDecisions.length);
+assert.equal(logs.individualLogValuesRead, false);
+assert.equal(logs.totalEvents, 1725);
+assert.equal(logs.sourceCounts.length, 12);
+assert.equal(logs.sourceCounts.reduce((sum, item) => sum + item.eventCount, 0), 1725);
+assert.ok(logs.observedAttributeNameGroups.gatewayAndFunctionRequests.includes("request.search"));
+assert.ok(logs.observedAttributeNameGroups.gatewayAndFunctionRequests.includes("request.sb.jwt.authorization.payload.subject"));
+assert.equal(logs.nominalDocumentedFreePlanRetentionDays, 1);
+assert.equal(logs.degradedQueryBudgetState, "not_checked");
+assert.equal(logs.degradedStateEnforcement, "not_enforced");
+assert.equal(logs.sinkPolicyEvidence.individualLogValuesRead, false);
+assert.equal(logs.sinkPolicyEvidence.hostingerRuntimeLogs, "not_inspected");
+assert.equal(logs.sinkPolicyEvidence.providerAndDownstreamLogs, "not_verified");
 
-for (const decision of contract.policyDecisions) {
-  assert.equal(decision.approvalRequired, true, decision.id + " must remain approval-gated");
-  assert.ok(decision.decisionOwner, decision.id + " must have an accountable owner role");
-  assert.ok(decision.evidence, decision.id + " must be evidence-linked");
-  assert.ok(decision.recommendedDirection, decision.id + " must have a proposed direction");
-  assert.ok(decision.acceptanceCriteria.length > 0, decision.id + " must be testable");
-  if (decision.retentionDurationState === "not_set") {
-    assert.equal(decision.retentionDurationDays, null,
-      decision.id + " must not invent a numeric retention duration");
-  }
-}
-assert.ok(contract.policyDecisions.some(x => x.id === "consent_and_learning_audit"));
-assert.ok(contract.policyDecisions.some(x => x.id === "eligibility_reviewer_attribution"));
-assert.ok(contract.policyDecisions.some(x => x.id === "paypal_subscription_cancellation"));
-assert.ok(contract.policyDecisions.some(x => x.id === "ai_and_external_processors"));
-assert.ok(contract.policyDecisions.some(x => x.id === "logs_and_telemetry"));
-assert.ok(contract.policyDecisions.some(x => x.id === "backups_and_restore"));
+const backup = contract.operationalEvidence.backup;
+assert.equal(backup.documentedFreePlanAutomatedDailyBackups, false);
+assert.equal(backup.latestSuccessfulRunVerified, false);
+assert.ok(backup.excludes.includes("Supabase-managed auth schema"));
+assert.ok(backup.excludes.includes("Storage object bytes"));
+assert.equal(backup.offDeviceCopyVerified, false);
+assert.equal(backup.restoreTombstoneReplayVerified, false);
+const hostinger = backup.hostingerEvidence;
+assert.equal(hostinger.snapshotListingWindowDays, 49);
+assert.equal(hostinger.latestScheduledSnapshotAt, "2026-12-15T08:34:05Z");
+assert.equal(hostinger.restoreHistoryInspected, true);
+assert.equal(hostinger.recentRestoreCount, 0);
+assert.equal(hostinger.manualBackupRequestState, "completed");
+assert.ok(hostinger.manualBackupArchiveId);
+assert.equal(hostinger.manualBackupCompletedAt, "2026-12-15T17:44:10Z");
+assert.equal(hostinger.expiryPolicyVerified, false);
+assert.equal(hostinger.restoreTestExecuted, false);
 
 for (const state of ["requested", "verified", "activity_frozen", "export_prepared",
   "billing_resolved", "primary_data_disposition", "processor_disposition_pending",
@@ -87,25 +110,32 @@ assert.ok(contract.releaseGates.length >= 10);
 assert.ok(contract.prohibitedClaims.some(x => x.includes("all_data_erased")));
 assert.ok(contract.explicitNonActions.includes("no_auth_user_deletion"));
 assert.ok(contract.explicitNonActions.includes("no_production_deployment"));
-assert.ok(contract.explicitNonActions.includes("no_retention_duration_assignment"));
+assert.ok(contract.explicitNonActions.includes("no_account_export_release_until_all_22_categories_and_release_gates_pass"));
+assert.ok(contract.explicitNonActions.includes("no_contract_acceptance_without_account_level_evidence"));
+assert.ok(!contract.explicitNonActions.includes("no_retention_duration_assignment"));
 
-assert.match(doc, /Status:\*\* Proposed engineering contract/);
-assert.match(doc, /pending owner approval/i);
-assert.match(doc, /No numeric duration is set/);
-assert.match(doc, /NO ACTION/);
-assert.match(doc, /PayPal/);
-assert.match(doc, /durable outbox/i);
-assert.match(doc, /restore.*tombstone/i);
-assert.match(doc, /closed_with_receipt/);
+assert.equal(exportCoverage.status, "incomplete");
+assert.equal(exportCoverage.sources.length, 22);
+assert.match(exportHandler, /ACCOUNT_EXPORT_PREVIEW_ENABLED/);
+assert.match(exportHandler, /STAGING_PROJECT_REF/);
+assert.match(exportHandler, /manifest\.status = "incomplete"/);
+assert.match(exportHandler, /deployable:\s*false/);
+assert.match(exportPreviewTest, /productionBlocked\.status, 404/);
+assert.match(exportPreviewTest, /result\.deployable, false/);
+assert.match(exportPreviewTest, /result\.archive\.manifest\.status, "incomplete"/);
+
+assert.match(doc, /Owner-approved policy decisions/);
+assert.match(doc, /90 days/);
+assert.match(doc, /365 days/);
+assert.match(doc, /Global ZDR/);
+assert.match(doc, /1,725 events across 12 Supabase log sources/);
+assert.match(doc, /manual backup request completed/);
+assert.match(doc, /restore was performed/);
+assert.match(doc, /account-wide export remains incomplete and unavailable/i);
 assert.match(doc, /Account deletion remains unavailable/);
-assert.match(doc, /authorization to delete accounts/i);
-assert.match(doc, /1,577 events across 12 sources/);
-assert.match(doc, /request\.search/);
-assert.match(doc, /no individual values were read/i);
-assert.ok(doc.includes("explicitly marked **Not yet enforced**"));
-assert.match(doc, /not an observed or currently enforced control/i);
-assert.match(doc, /Free projects do not receive downloadable automatic database backups/i);
+assert.match(doc, /not a legal determination/i);
+assert.match(doc, /no individual log values/i);
+assert.match(doc, /Supabase.*Free projects do not receive downloadable automatic database backups|Free projects.*do not receive downloadable automatic database backups/i);
 assert.match(doc, /scripts\/backup-supabase-free-tier\.sh/);
-assert.match(doc, /Supabase-managed Auth and Storage schemas/);
 
-console.log("Account-closure lifecycle contract passed: nine approval-gated decisions, no invented retention durations, tested state/receipt contract, idempotency, provider/billing boundaries, restore suppression and explicit no-production-action boundary.");
+console.log("Account-closure lifecycle v1.1 passed: all nine policy decisions owner-approved, retention rules and triggers locked, privacy evidence current, Hostinger backup receipt recorded, Supabase/off-device restore gaps remain explicit, and account export is still incomplete/non-deployable.");
