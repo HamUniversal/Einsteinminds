@@ -181,7 +181,9 @@
             "nonSupabaseLogSinks",
             "downstreamLogDeletion",
             "documentationUrls",
-            "sinkPolicyEvidence"
+            "sinkPolicyEvidence",
+            "databaseLoggingConfiguration",
+            "deployedFunctionLoggingReview"
           ],
           "properties": {
             "querySource": {
@@ -330,7 +332,9 @@
                     "nodeJsRuntimeErrorWarningEntries",
                     "webServerErrorLogLines",
                     "rawLogValuesRead",
-                    "limitations"
+                    "limitations",
+                    "homeLevelAuxiliaryLogFiles",
+                    "homeRootAndSiteRootListings"
                   ],
                   "properties": {
                     "inspectedAt": {
@@ -373,6 +377,187 @@
                     "limitations": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "homeLevelAuxiliaryLogFiles": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "path",
+                        "files",
+                        "fileContentsRead",
+                        "scopeAttribution"
+                      ],
+                      "properties": {
+                        "path": {
+                          "const": ".logs"
+                        },
+                        "files": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "name",
+                              "sizeBytes"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "sizeBytes": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            }
+                          }
+                        },
+                        "fileContentsRead": {
+                          "const": false
+                        },
+                        "scopeAttribution": {
+                          "enum": [
+                            "unverified",
+                            "verified"
+                          ]
+                        }
+                      }
+                    },
+                    "homeRootAndSiteRootListings": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "homeRootListingRead",
+                        "siteRootListingRead",
+                        "envFileAtEitherRootLevelFound",
+                        "recursiveListingPerformed",
+                        "secretContentsRead"
+                      ],
+                      "properties": {
+                        "homeRootListingRead": {
+                          "const": true
+                        },
+                        "siteRootListingRead": {
+                          "const": true
+                        },
+                        "envFileAtEitherRootLevelFound": {
+                          "const": false
+                        },
+                        "recursiveListingPerformed": {
+                          "const": false
+                        },
+                        "secretContentsRead": {
+                          "const": false
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "databaseLoggingConfiguration": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "observedAt",
+                "query",
+                "settings",
+                "interpretation",
+                "rawDataOrLogMessagesRead"
+              ],
+              "properties": {
+                "observedAt": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "query": {
+                  "type": "string"
+                },
+                "settings": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "minProperties": 1
+                },
+                "interpretation": {
+                  "type": "string"
+                },
+                "rawDataOrLogMessagesRead": {
+                  "const": false
+                }
+              }
+            },
+            "deployedFunctionLoggingReview": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "observedAt",
+                "projectRef",
+                "activeFunctionCount",
+                "deployedConsoleCallSites",
+                "uniqueSourceArtifactConsoleCallSites",
+                "directPromptTranscriptOrCredentialLoggingFound",
+                "sourceReviewNote",
+                "activeFunctions"
+              ],
+              "properties": {
+                "observedAt": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "projectRef": {
+                  "const": "fxxjainrhtdezyzbqynn"
+                },
+                "activeFunctionCount": {
+                  "type": "integer",
+                  "const": 9
+                },
+                "deployedConsoleCallSites": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "uniqueSourceArtifactConsoleCallSites": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "directPromptTranscriptOrCredentialLoggingFound": {
+                  "const": false
+                },
+                "sourceReviewNote": {
+                  "type": "string"
+                },
+                "activeFunctions": {
+                  "type": "array",
+                  "minItems": 9,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "slug",
+                      "version",
+                      "bundleSha256",
+                      "files",
+                      "consoleCallSites"
+                    ],
+                    "properties": {
+                      "slug": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "integer"
+                      },
+                      "bundleSha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "files": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "consoleCallSites": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
                     }
                   }
                 }
