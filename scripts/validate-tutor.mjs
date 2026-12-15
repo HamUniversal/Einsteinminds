@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { hasConsistentSubtractionDirection } from "../supabase/functions/_shared/math-integrity.mjs";
-import { stripAnsweredFractionSliceCheck, stripTautologicalFinalCountCheck } from "../supabase/functions/_shared/tutor-quality-guard.mjs";
+import { stripAnsweredFractionSliceCheck, stripAnsweredSliceCountCheck, stripTautologicalFinalCountCheck } from "../supabase/functions/_shared/tutor-quality-guard.mjs";
 
 const source = fs.readFileSync("supabase/functions/agent/index.ts", "utf8");
 const circularCountCheck = "In the half-cake, you have 4 of the 8 equal pieces.\n\n**Question:** If you had 6 pieces out of 8, how many pieces would you have if you had 3 pieces out of 8?";
@@ -10,6 +10,12 @@ const answeredFractionSliceCheck = "3/4 of a pizza means taking 3 of those 4 sli
 assert.equal(stripAnsweredFractionSliceCheck(answeredFractionSliceCheck),"3/4 of a pizza means taking 3 of those 4 slices.","A check must be removed when the same reply already states the exact fraction-to-slices answer.");
 const unansweredFractionSliceCheck = "Each pizza is cut into 4 equal slices.\n\n**Check:** How many slices represent 1/2 of a pizza?";
 assert.equal(stripAnsweredFractionSliceCheck(unansweredFractionSliceCheck),unansweredFractionSliceCheck,"A genuinely unanswered fraction-slice check must be preserved.");
+const disclosedSliceCountCheck = "You need 3 slices out of the 4 to get 3/4 of a pizza. What number of slices is that?";
+assert.equal(stripAnsweredSliceCountCheck(disclosedSliceCountCheck),"You need 3 slices out of the 4 to get 3/4 of a pizza.","A final slice-count question must be removed when the answer was already stated as a direct instruction.");
+const genuinelyOpenSliceCountCheck = "The whole pizza is cut into 4 equal slices. What number of slices do you need for 3/4 of the pizza?";
+assert.equal(stripAnsweredSliceCountCheck(genuinelyOpenSliceCountCheck),genuinelyOpenSliceCountCheck,"A genuinely unanswered slice-count question must remain.");
+const wholeSliceCountOnly = "The whole pizza is cut into 4 equal slices. What number of slices is that?";
+assert.equal(stripAnsweredSliceCountCheck(wholeSliceCountOnly),wholeSliceCountOnly,"Mentioning the whole-pizza slice count must not be mistaken for giving the required fraction count.");
 const meaningfulComparisonCheck = "The two portions are 6/8 and 4/8.\n\n**Question:** Which numerator is larger, 6 or 4?";
 assert.equal(stripTautologicalFinalCountCheck(meaningfulComparisonCheck),meaningfulComparisonCheck,"A meaningful comparison check must be preserved.");
 const nonTautologicalWordProblem = "If you had 3 pieces in each of 2 boxes, how many pieces would you have altogether?";
@@ -376,7 +382,7 @@ const r53Policy=readStringConstant("TUTOR_R53_MEANINGFUL_PROGRESS_RUNTIME");
 assert.ok(r53Policy.length<2100,"R53 meaningful-progress runtime exceeds its compact budget.");
 for(const phrase of ["first unresolved step","Never ask a question whose answer this reply states or demonstrates","omit the check and close or advance","keep the same whole and pair","not unrelated 3/8","6/8 > 4/8, so 3/4 > 1/2","do not ask which original fraction is larger","otherwise finish"]) assert.ok(r53Policy.toLowerCase().includes(phrase.toLowerCase()),"R53 progression policy missing: "+phrase);
 assert.ok(source.includes('import { stripAnsweredFractionSliceCheck, stripTautologicalFinalCountCheck } from "../_shared/tutor-quality-guard.mjs";'),"Tutor answer-leak guards import missing.");
-assert.ok(source.includes('stripAnsweredFractionSliceCheck(stripTautologicalFinalCountCheck(cleanTutorReply(extracted.reply)))'),"Tutor must remove a final fraction-slice check when its answer was already disclosed.");
+assert.ok(source.includes('stripAnsweredSliceCountCheck(stripAnsweredFractionSliceCheck(stripTautologicalFinalCountCheck(cleanTutorReply(extracted.reply))))'),"Tutor must remove a slice-count check when its answer was already disclosed.");
 assert.ok(source.includes('const initialReply=mode==="teach"?stripAnsweredFractionSliceCheck(stripTautologicalFinalCountCheck(cleanTutorReply(extracted.reply))):cleanTutorReply(extracted.reply);'),"Tutor answer-leak guards must run only on cleaned Tutor replies.");
 assert.ok(source.includes('TUTOR_R42_STATE_OUTPUT_CONTRACT+"\\n\\n"+TUTOR_R50_REQUEST_STYLE_RUNTIME+"\\n\\n"+TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME+"\\n\\n"+TUTOR_R53_MEANINGFUL_PROGRESS_RUNTIME+"\\n\\nCURRENT-TURN RESPONSE STYLE: "+tutorResponseStyle'),"R53 must be injected only into Tutor-mode prompt assembly.");
 

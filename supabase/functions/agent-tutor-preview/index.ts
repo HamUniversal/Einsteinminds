@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";
-import { stripAnsweredFractionSliceCheck, stripTautologicalFinalCountCheck } from "../_shared/tutor-quality-guard.mjs";
+import { stripAnsweredFractionSliceCheck, stripAnsweredSliceCountCheck, stripTautologicalFinalCountCheck } from "../_shared/tutor-quality-guard.mjs";
 import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
 import { buildEinsteinGpuChatRequest, isEinsteinGpuPilotCommand, resolveEinsteinGpuConfig, shouldUseEinsteinGpu } from "../_shared/einstein-gpu.mjs";
 import { EINSTEIN_GPU_R2_CASES, evaluateEinsteinGpuR2Response, isEinsteinGpuR2BenchmarkCommand, summarizeEinsteinGpuR2Provider } from "../_shared/einstein-gpu-benchmark-r2.mjs";
@@ -1215,7 +1215,7 @@ Deno.serve(async(req:Request)=>{
     const extracted=mode==="teach" ? extractTutorLearningState(rawReply,tutorState) : {reply:rawReply,learningState:null};
     let learningStateUpdated = "updated" in extracted && extracted.updated === true;
     let assessmentLearningState=extracted.learningState;
-    const initialReply=mode==="teach"?stripAnsweredFractionSliceCheck(stripTautologicalFinalCountCheck(cleanTutorReply(extracted.reply))):cleanTutorReply(extracted.reply);
+    const initialReply=mode==="teach"?stripAnsweredSliceCountCheck(stripAnsweredFractionSliceCheck(stripTautologicalFinalCountCheck(cleanTutorReply(extracted.reply)))):cleanTutorReply(extracted.reply);
     const arithmeticAssessment=mode==="teach"
       && activeAssessment?.subject_area==="mathematics"
       && priorAssessmentQuestionVerified

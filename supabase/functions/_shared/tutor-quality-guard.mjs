@@ -93,3 +93,53 @@ export function stripAnsweredFractionSliceCheck(reply) {
   return (reply.slice(0, removalStart) +
     (removeTrailingInstruction ? "" : suffix)).trim();
 }
+
+/**
+ * Removes a final slice-count question when the same reply has already
+ * directly stated how many slices the learner needs.
+ *
+ * This is intentionally limited to slice-count prompts and explicit
+ * quantity statements; it does not remove open questions from context
+ * that merely mentions how many slices the whole pizza contains.
+ */
+const SLICE_COUNT_QUESTION =
+  /\b(?:what\s+(?:number|count)\s+of\s+slices\b|how\s+many\s+slices\b)/i;
+const DIRECT_SLICE_COUNT_STATEMENT =
+  /\b(?:you\s+)?(?:need|take|taking|use|using|choose|choosing|must\s+take|should\s+take)\s+(\d+)\s+slices\b|\b(?:the\s+answer|that|this)\s+(?:is|would\s+be|equals)\s+(\d+)\s+slices\b|\b(\d+)\s+slices\s+(?:are\s+)?(?:needed|required)\b/i;
+
+export function stripAnsweredSliceCountCheck(reply) {
+  if (typeof reply !== "string" || !reply.includes("?")) return reply;
+
+  const questionEnd = reply.lastIndexOf("?");
+  const prefix = reply.slice(0, questionEnd);
+  const labelRegex = /(?:^|\n)\s*(?:\*\*|__)?(?:question|check):?(?:\*\*|__)?\s*/ig;
+  let labelMatch = null;
+  for (const match of prefix.matchAll(labelRegex)) labelMatch = match;
+
+  let questionStart;
+  let removalStart;
+  if (labelMatch) {
+    questionStart = labelMatch.index + labelMatch[0].length;
+    removalStart = labelMatch.index;
+  } else {
+    const boundaries = [...prefix.matchAll(/[.!?]\s+/g)];
+    const lastBoundary = boundaries.length ? boundaries[boundaries.length - 1] : null;
+    const newlineStart = prefix.lastIndexOf("\n") + 1;
+    questionStart = Math.max(
+      newlineStart,
+      lastBoundary ? lastBoundary.index + lastBoundary[0].length : 0
+    );
+    removalStart = questionStart;
+  }
+
+  const finalQuestion = reply.slice(questionStart, questionEnd + 1);
+  if (!SLICE_COUNT_QUESTION.test(finalQuestion)) return reply;
+
+  const statedCount = reply.slice(0, removalStart).match(DIRECT_SLICE_COUNT_STATEMENT);
+  if (!statedCount) return reply;
+
+  const suffix = reply.slice(questionEnd + 1);
+  const removeTrailingInstruction = /^\s*(?:\([^()\n]{1,120}\)\s*)?$/.test(suffix);
+  return (reply.slice(0, removalStart) +
+    (removeTrailingInstruction ? "" : suffix)).trim();
+}
