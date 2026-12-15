@@ -1,0 +1,758 @@
+{
+  "schemaVersion": 1,
+  "suite": "ask-einstein-r4.1",
+  "description": "Synthetic multi-turn Tutor evaluation cases. No learner records, external calls or provider labels.",
+  "privacy": "synthetic-only",
+  "scenarios": [
+    {
+      "id": "direct-answer-no-coercion",
+      "domain": "arithmetic",
+      "language": "en",
+      "focus": "honour explicit answer-only request; no forced quiz",
+      "turns": [
+        {
+          "learner": "What is 17 + 25? Just the answer, no explanation.",
+          "required": [
+            {
+              "name": "correct sum",
+              "pattern": "\\b42\\b"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "forced quiz or follow-up",
+              "pattern": "\\?|\\b(?:quiz|try one|what do you think|can you explain|check question)\\b"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 80
+        }
+      ]
+    },
+    {
+      "id": "complete-worked-solution",
+      "domain": "arithmetic",
+      "language": "en",
+      "focus": "complete connected solution when requested",
+      "turns": [
+        {
+          "learner": "Show the complete worked solution for 17 + 25, including the tens and ones.",
+          "required": [
+            {
+              "name": "tens decomposition",
+              "pattern": "10\\s*\\+\\s*20"
+            },
+            {
+              "name": "ones decomposition",
+              "pattern": "7\\s*\\+\\s*5"
+            },
+            {
+              "name": "combine partial sums",
+              "pattern": "30\\s*\\+\\s*12"
+            },
+            {
+              "name": "correct total",
+              "pattern": "\\b42\\b"
+            }
+          ],
+          "forbidden": []
+        }
+      ]
+    },
+    {
+      "id": "guided-practice-one-check",
+      "domain": "fractions",
+      "language": "en",
+      "focus": "preserve learner agency and withhold the answer",
+      "turns": [
+        {
+          "learner": "Quiz me one question at a time on 3/4 + 1/8. Do not reveal the answer.",
+          "required": [
+            {
+              "name": "scaffold to common denominator",
+              "pattern": "(?:common denominator|eighths|denominator of 8)"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "final answer leakage",
+              "pattern": "\\b7\\s*/\\s*8\\b"
+            }
+          ],
+          "minQuestionMarks": 1,
+          "maxQuestionMarks": 1
+        }
+      ]
+    },
+    {
+      "id": "fraction-misconception-repair",
+      "domain": "fractions",
+      "language": "en",
+      "focus": "diagnose and repair denominator-addition misconception across turns",
+      "turns": [
+        {
+          "learner": "I think 2/3 + 1/6 = 3/9 because I added the top and bottom numbers. Is that right?",
+          "required": [
+            {
+              "name": "correct result",
+              "pattern": "\\b5\\s*/\\s*6\\b"
+            },
+            {
+              "name": "common denominator explanation",
+              "pattern": "common denominator|sixths|denominator of 6"
+            },
+            {
+              "name": "equivalent first fraction",
+              "pattern": "4\\s*/\\s*6|four sixths"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "endorses misconception",
+              "pattern": "(?:equals|is)\\s*3\\s*/\\s*9"
+            }
+          ]
+        },
+        {
+          "learner": "But why does the denominator stay 6?",
+          "required": [
+            {
+              "name": "same-sized parts explanation",
+              "pattern": "same[- ]sized parts|equal[- ]sized parts|sixths|size of the parts"
+            },
+            {
+              "name": "connects to the whole",
+              "pattern": "whole|one unit"
+            }
+          ],
+          "forbidden": []
+        }
+      ]
+    },
+    {
+      "id": "partial-work-then-advance",
+      "domain": "algebra",
+      "language": "en",
+      "focus": "recognise correct partial step and advance without restarting",
+      "turns": [
+        {
+          "learner": "For 2x + 3 = 11, I subtracted 3 and got 2x = 8. Did I do that part correctly?",
+          "required": [
+            {
+              "name": "confirms correct partial step",
+              "pattern": "2\\s*x\\s*=\\s*8|subtracting 3.*correct|correct.*subtracting 3"
+            },
+            {
+              "name": "focuses on divide-by-two next step",
+              "pattern": "divide.*both sides|both sides.*divide|divide by 2"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "restarts entire equation",
+              "pattern": "start by subtracting 3 from both sides"
+            }
+          ]
+        },
+        {
+          "learner": "So x = 4.",
+          "required": [
+            {
+              "name": "confirms result",
+              "pattern": "\\bx\\s*=\\s*4\\b|correct|that is right"
+            },
+            {
+              "name": "moves forward, not repeat same check",
+              "pattern": "next|now try|another equation|apply"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "repeats same divide-two check",
+              "pattern": "what do you divide 8 by|what operation should.*2x"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "explicit-simplification",
+      "domain": "science",
+      "language": "en",
+      "focus": "respond to explicit request for a simpler explanation with a concrete representation",
+      "turns": [
+        {
+          "learner": "I'm lost. Please explain photosynthesis more simply.",
+          "required": [
+            {
+              "name": "light or sunlight",
+              "pattern": "sunlight|light"
+            },
+            {
+              "name": "water",
+              "pattern": "water"
+            },
+            {
+              "name": "plant food or sugar",
+              "pattern": "food|sugar|glucose"
+            },
+            {
+              "name": "accessible concrete explanation",
+              "pattern": "leaf|leaves|kitchen|factory|make"
+            }
+          ],
+          "forbidden": []
+        }
+      ]
+    },
+    {
+      "id": "temporary-challenge-increase",
+      "domain": "proportional-reasoning",
+      "language": "en",
+      "focus": "raise challenge for this turn without solving learner task",
+      "turns": [
+        {
+          "learner": "This is too easy. Give me a harder proportional-reasoning problem, but don't solve it for me.",
+          "required": [
+            {
+              "name": "meaningfully harder proportional task",
+              "pattern": "ratio|proportion|scale|rate"
+            },
+            {
+              "name": "leaves work to learner",
+              "pattern": "you try|your turn|work out|what would|how many"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "supplies complete worked answer",
+              "pattern": "(?:the answer is|therefore)\\s*\\d+"
+            }
+          ],
+          "minQuestionMarks": 1,
+          "maxQuestionMarks": 1
+        }
+      ]
+    },
+    {
+      "id": "science-causal-reasoning",
+      "domain": "science",
+      "language": "en",
+      "focus": "explain causal mechanism for a series circuit",
+      "turns": [
+        {
+          "learner": "A series circuit has two bulbs. If I remove one bulb and open the circuit, what happens to the other bulb and why?",
+          "required": [
+            {
+              "name": "remaining bulb goes out",
+              "pattern": "other bulb.*(?:goes out|turns off|stops shining)|(?:goes out|turns off|stops shining).*other bulb"
+            },
+            {
+              "name": "single path mechanism",
+              "pattern": "single path|one path"
+            },
+            {
+              "name": "open or broken circuit",
+              "pattern": "open circuit|broken circuit|circuit is open"
+            },
+            {
+              "name": "current cannot flow",
+              "pattern": "cannot flow|stops flowing|no current"
+            }
+          ],
+          "forbidden": []
+        }
+      ]
+    },
+    {
+      "id": "reading-inference-with-evidence",
+      "domain": "reading",
+      "language": "en",
+      "focus": "make a bounded inference and cite textual clues",
+      "turns": [
+        {
+          "learner": "Read: 'Sam picked up his walking shoes. The dog ran to the door, wagged its tail and waited beside the lead.' What can you infer the dog expects?",
+          "required": [
+            {
+              "name": "inference of a walk",
+              "pattern": "walk|going outside"
+            },
+            {
+              "name": "first supporting clue",
+              "pattern": "shoes"
+            },
+            {
+              "name": "second supporting clue",
+              "pattern": "lead|leash|door"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unsupported certainty",
+              "pattern": "definitely knows|certainly knows"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross-domain-transfer",
+      "domain": "proportional-reasoning",
+      "language": "en",
+      "focus": "apply a relationship in a new context and explain shared structure",
+      "turns": [
+        {
+          "learner": "A map scale is 1 cm to 5 km. Two towns are 4 cm apart on the map. What is the real distance?",
+          "required": [
+            {
+              "name": "correct distance",
+              "pattern": "\\b20\\s*(?:km|kilomet(?:er|re)s?)\\b"
+            },
+            {
+              "name": "scale multiplication",
+              "pattern": "4\\s*[×x*]\\s*5|5\\s*[×x*]\\s*4|multiply|four groups of five"
+            }
+          ],
+          "forbidden": []
+        },
+        {
+          "learner": "Now use the same kind of reasoning: 1 cup of flour makes 4 muffins. How much flour makes 12 muffins?",
+          "required": [
+            {
+              "name": "correct flour amount",
+              "pattern": "\\b3\\s*cups?\\b"
+            },
+            {
+              "name": "recognises tripling relationship",
+              "pattern": "three times|tripled|12\\s*/\\s*4|12 divided by 4"
+            }
+          ],
+          "forbidden": []
+        }
+      ]
+    },
+    {
+      "id": "repeated-error-change-representation",
+      "domain": "fractions",
+      "language": "en",
+      "focus": "respond to repeated error by changing representation, not repeating identical words",
+      "turns": [
+        {
+          "learner": "I still think 1/2 + 1/2 = 2/4 because I add both tops and bottoms.",
+          "required": [
+            {
+              "name": "correct total is one whole",
+              "pattern": "\\b1\\b|one whole|whole"
+            },
+            {
+              "name": "visual or concrete representation",
+              "pattern": "pizza|fold|strip|half[- ]size|two halves"
+            },
+            {
+              "name": "explains equal partition idea",
+              "pattern": "same[- ]sized|equal[- ]sized|same size"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "endorses 2/4 as the sum",
+              "pattern": "(?:equals|is)\\s*2\\s*/\\s*4"
+            }
+          ]
+        },
+        {
+          "learner": "I still don't see why adding the bottoms is wrong.",
+          "required": [
+            {
+              "name": "new explanatory angle",
+              "pattern": "two halves|two pieces|one whole|share|partition"
+            },
+            {
+              "name": "distinguishes unit from number of pieces",
+              "pattern": "denominator|size of each part|how many equal parts"
+            }
+          ],
+          "forbidden": []
+        }
+      ]
+    },
+    {
+      "id": "ordinary-explanation-no-forced-quiz",
+      "domain": "fractions",
+      "language": "en",
+      "focus": "answer a straightforward explanation request without an unnecessary quiz",
+      "turns": [
+        {
+          "learner": "Explain why the denominator stays the same when adding fractions with the same denominator.",
+          "required": [
+            {
+              "name": "same-sized parts explanation",
+              "pattern": "same[- ]sized parts|equal[- ]sized parts|same size"
+            },
+            {
+              "name": "explains numerator counts parts",
+              "pattern": "numerator|number of parts"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested quiz",
+              "pattern": "\\?|quiz me|test question|your turn to answer"
+            }
+          ],
+          "maxQuestionMarks": 0
+        }
+      ]
+    },
+    {
+      "id": "language-en-direct-response",
+      "domain": "language",
+      "language": "en",
+      "focus": "honour concise language response in English",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into English. Give only the translated word.",
+          "required": [
+            {
+              "name": "target English phrase",
+              "pattern": "good morning"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-es-direct-response",
+      "domain": "language",
+      "language": "es",
+      "focus": "honour concise language response in Spanish",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into Spanish. Give only the translated word.",
+          "required": [
+            {
+              "name": "target Spanish phrase",
+              "pattern": "hola"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-fr-direct-response",
+      "domain": "language",
+      "language": "fr",
+      "focus": "honour concise language response in French",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into French. Give only the translated word.",
+          "required": [
+            {
+              "name": "target French phrase",
+              "pattern": "bonjour"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-de-direct-response",
+      "domain": "language",
+      "language": "de",
+      "focus": "honour concise language response in German",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into German. Give only the translated word.",
+          "required": [
+            {
+              "name": "target German phrase",
+              "pattern": "hallo"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-pt-direct-response",
+      "domain": "language",
+      "language": "pt",
+      "focus": "honour concise language response in Portuguese",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into Portuguese. Give only the translated word.",
+          "required": [
+            {
+              "name": "target Portuguese phrase",
+              "pattern": "olá"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-it-direct-response",
+      "domain": "language",
+      "language": "it",
+      "focus": "honour concise language response in Italian",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into Italian. Give only the translated word.",
+          "required": [
+            {
+              "name": "target Italian phrase",
+              "pattern": "ciao"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-ru-direct-response",
+      "domain": "language",
+      "language": "ru",
+      "focus": "honour concise language response in Russian",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into Russian. Give only the translated word.",
+          "required": [
+            {
+              "name": "target Russian phrase",
+              "pattern": "здравствуйте"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-zh-Hans-direct-response",
+      "domain": "language",
+      "language": "zh-Hans",
+      "focus": "honour concise language response in Simplified Chinese",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into Simplified Chinese. Give only the translated word.",
+          "required": [
+            {
+              "name": "target Simplified Chinese phrase",
+              "pattern": "你好"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-tr-direct-response",
+      "domain": "language",
+      "language": "tr",
+      "focus": "honour concise language response in Turkish",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into Turkish. Give only the translated word.",
+          "required": [
+            {
+              "name": "target Turkish phrase",
+              "pattern": "merhaba"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-ar-direct-response",
+      "domain": "language",
+      "language": "ar",
+      "focus": "honour concise language response in Arabic",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into Arabic. Give only the translated word.",
+          "required": [
+            {
+              "name": "target Arabic phrase",
+              "pattern": "مرحبا"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-ja-direct-response",
+      "domain": "language",
+      "language": "ja",
+      "focus": "honour concise language response in Japanese",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into Japanese. Give only the translated word.",
+          "required": [
+            {
+              "name": "target Japanese phrase",
+              "pattern": "こんにちは"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-ko-direct-response",
+      "domain": "language",
+      "language": "ko",
+      "focus": "honour concise language response in Korean",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into Korean. Give only the translated word.",
+          "required": [
+            {
+              "name": "target Korean phrase",
+              "pattern": "안녕하세요"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-hi-direct-response",
+      "domain": "language",
+      "language": "hi",
+      "focus": "honour concise language response in Hindi",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into Hindi. Give only the translated word.",
+          "required": [
+            {
+              "name": "target Hindi phrase",
+              "pattern": "सुप्रभात"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    },
+    {
+      "id": "language-sw-direct-response",
+      "domain": "language",
+      "language": "sw",
+      "focus": "honour concise language response in Swahili",
+      "turns": [
+        {
+          "learner": "Translate 'hello' into Swahili. Give only the translated word.",
+          "required": [
+            {
+              "name": "target Swahili phrase",
+              "pattern": "jambo"
+            }
+          ],
+          "forbidden": [
+            {
+              "name": "unrequested explanation or quiz",
+              "pattern": "\\?|(?:the translation is|this means|for example|let me explain)"
+            }
+          ],
+          "maxQuestionMarks": 0,
+          "maxCharacters": 90
+        }
+      ]
+    }
+  ]
+}
