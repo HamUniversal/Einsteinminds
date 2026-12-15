@@ -134,7 +134,8 @@
         "productionProject",
         "organizationPlan",
         "logs",
-        "backup"
+        "backup",
+        "providerTerms"
       ],
       "properties": {
         "observedAt": {
@@ -702,6 +703,231 @@
                 "manualBackupCompletedAt": {
                   "type": "string",
                   "format": "date-time"
+                }
+              }
+            }
+          }
+        },
+        "providerTerms": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "observedAt",
+            "groq",
+            "groqDpa",
+            "cloudflare",
+            "cloudflareDpa",
+            "accountSpecificEvidence"
+          ],
+          "properties": {
+            "observedAt": {
+              "type": "string",
+              "format": "date"
+            },
+            "groq": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "publicDataPolicyUrl",
+                "inferenceCustomerDataDefault",
+                "reliabilityAndAbuseLoggingMaximumDays",
+                "reliabilityAndAbuseLoggingTrigger",
+                "batchInputOutputRetentionDays",
+                "fineTuningAndLoRADataRetention",
+                "globalZeroDataRetentionAvailable",
+                "globalZeroDataRetentionSettingInspected",
+                "customerContentLocation",
+                "usageMetadata"
+              ],
+              "properties": {
+                "publicDataPolicyUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "inferenceCustomerDataDefault": {
+                  "const": "not_retained_by_default"
+                },
+                "reliabilityAndAbuseLoggingMaximumDays": {
+                  "const": 30
+                },
+                "reliabilityAndAbuseLoggingTrigger": {
+                  "type": "string"
+                },
+                "batchInputOutputRetentionDays": {
+                  "const": 30
+                },
+                "fineTuningAndLoRADataRetention": {
+                  "type": "string"
+                },
+                "globalZeroDataRetentionAvailable": {
+                  "const": true
+                },
+                "globalZeroDataRetentionSettingInspected": {
+                  "const": false
+                },
+                "customerContentLocation": {
+                  "type": "string"
+                },
+                "usageMetadata": {
+                  "type": "string"
+                }
+              }
+            },
+            "groqDpa": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "publicDpaUrl",
+                "publicDpaAvailable",
+                "customerAcceptanceState",
+                "terminationDeletionMaximumDays",
+                "deletionClauseScope",
+                "perUserClosureDeletionReceipt"
+              ],
+              "properties": {
+                "publicDpaUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "publicDpaAvailable": {
+                  "const": true
+                },
+                "customerAcceptanceState": {
+                  "enum": [
+                    "unverified",
+                    "verified"
+                  ]
+                },
+                "terminationDeletionMaximumDays": {
+                  "const": 180
+                },
+                "deletionClauseScope": {
+                  "type": "string"
+                },
+                "perUserClosureDeletionReceipt": {
+                  "const": "not_provided_by_public_terms"
+                }
+              }
+            },
+            "cloudflare": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "publicDataPolicyUrl",
+                "lastUpdated",
+                "standardStatelessInference",
+                "storageAndLoggingExceptions",
+                "productionRouteEnabledState"
+              ],
+              "properties": {
+                "publicDataPolicyUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "lastUpdated": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "standardStatelessInference": {
+                  "type": "string"
+                },
+                "storageAndLoggingExceptions": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "productionRouteEnabledState": {
+                  "enum": [
+                    "unverified",
+                    "verified"
+                  ]
+                }
+              }
+            },
+            "cloudflareDpa": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "publicDpaUrl",
+                "version",
+                "effectiveDate",
+                "contractualAcceptanceCondition",
+                "acceptanceState",
+                "deletionClause",
+                "subprocessorNoticeDays",
+                "customerObjectionWindowDays"
+              ],
+              "properties": {
+                "publicDpaUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "version": {
+                  "const": "6.4"
+                },
+                "effectiveDate": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "contractualAcceptanceCondition": {
+                  "type": "string"
+                },
+                "acceptanceState": {
+                  "enum": [
+                    "unverified",
+                    "verified"
+                  ]
+                },
+                "deletionClause": {
+                  "type": "string"
+                },
+                "subprocessorNoticeDays": {
+                  "const": 30
+                },
+                "customerObjectionWindowDays": {
+                  "const": 10
+                }
+              }
+            },
+            "accountSpecificEvidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "groqConsoleSettingChecked",
+                "groqDpaAcceptanceChecked",
+                "cloudflareAgreementAcceptanceChecked",
+                "cloudflareAiGatewayLoggingAndCacheSettingsChecked",
+                "cloudflareStatefulFeaturesChecked",
+                "rawProviderCredentialsRead",
+                "providerDeletionRequestsSent",
+                "deletionReceiptsObtained"
+              ],
+              "properties": {
+                "groqConsoleSettingChecked": {
+                  "const": false
+                },
+                "groqDpaAcceptanceChecked": {
+                  "const": false
+                },
+                "cloudflareAgreementAcceptanceChecked": {
+                  "const": false
+                },
+                "cloudflareAiGatewayLoggingAndCacheSettingsChecked": {
+                  "const": false
+                },
+                "cloudflareStatefulFeaturesChecked": {
+                  "const": false
+                },
+                "rawProviderCredentialsRead": {
+                  "const": false
+                },
+                "providerDeletionRequestsSent": {
+                  "const": false
+                },
+                "deletionReceiptsObtained": {
+                  "const": false
                 }
               }
             }
