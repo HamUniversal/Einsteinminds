@@ -181,6 +181,20 @@ assert.match(doc, /account backup request completed/);
 assert.match(doc, /restore was performed/);
 assert.match(doc, /account-wide export remains incomplete and unavailable/i);
 assert.match(doc, /account deletion remains unavailable/i);
+
+assert.match(doc, /Production account-closure runtime audit/);
+assert.match(doc, /17 tables/);
+assert.match(doc, /No account-closure request, tombstone, outbox or completion-receipt table exists/);
+assert.match(doc, /zero.*deletion, closure, tombstone, receipt or retention/i);
+assert.match(doc, /22 foreign keys targeting `auth\.users`/);
+assert.match(doc, /17 use `ON DELETE CASCADE` and 5 use `ON DELETE SET NULL`/);
+assert.match(doc, /restore-safe tombstone sidecar or quarantine\/replay mechanism/);
+assert.match(doc, /hard release blocker/);
+assert.match(doc, /Groq Global ZDR.*unverified/);
+assert.match(doc, /Cloudflare DPA acceptance.*unverified/);
+assert.match(doc, /archive has not been verified off-device/);
+assert.match(doc, /provider protection, recoverability and deletion completion are not proven/);
+
 assert.match(doc, /not a legal determination/i);
 assert.match(doc, /no individual log values/i);
 assert.match(doc, /Supabase.*Free projects.*automatic daily database backups|Free projects.*automatic daily database backups/i);
