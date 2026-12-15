@@ -34,7 +34,24 @@ assert.match(introduction, /current\.protocol\s*!==\s*"https:"/);
 assert.match(introduction, /current\.hostname\.toLowerCase\(\)!==host/);
 assert.match(introduction, /redirect<=2/);
 assert.match(introduction, /8500/);
-assert.match(introduction, /readBounded\(response,600000\)/);
+assert.match(introduction, /readBounded\(response, ?600000\)/);
+const providerFetch = introduction.slice(
+  introduction.indexOf("async function fetchProviderDescription"),
+  introduction.indexOf("\nDeno.serve")
+);
+const deadlineStart = providerFetch.indexOf("setTimeout");
+const responseBodyRead = providerFetch.indexOf("await readBounded(response, 600000)");
+const deadlineCleanup = providerFetch.indexOf("clearTimeout(timer)");
+assert.ok(deadlineStart >= 0 && deadlineStart < responseBodyRead,
+  "The provider deadline must start before fetching the provider response.");
+assert.ok(responseBodyRead >= 0 && responseBodyRead < deadlineCleanup,
+  "The provider timeout must remain active until the response body has been fully consumed.");
+assert.match(providerFetch, /signal: controller\.signal/,
+  "The same abort signal must cover provider fetch and response-body consumption.");
+assert.match(providerFetch, /await response\.body\?\.cancel\(\)/,
+  "Redirect and rejected response bodies must be cancelled before continuing.");
+assert.match(providerFetch, /finally \{\s*clearTimeout\(timer\);\s*\}/,
+  "The provider deadline must be cleared after the full fetch/body-read operation.");
 assert.match(introduction, /30\*24\*60\*60\*1000/);
 assert.match(introduction, /24\*60\*60\*1000/);
 assert.match(introduction, /method:"GET"/);
