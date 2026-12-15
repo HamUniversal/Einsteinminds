@@ -43,6 +43,8 @@ jobs:
           node-version: "22"
       - name: Test Ask request timeout guard
         run: node scripts/test-ask-send-reliability.cjs
+      - name: Test cloud workspace sync concurrency and owner isolation
+        run: node scripts/test-cloud-sync-hardening.mjs
       - name: Install and verify node-forge security dependency
         run: |
           npm ci --ignore-scripts --no-audit --no-fund

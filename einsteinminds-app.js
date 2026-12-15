@@ -1700,7 +1700,7 @@ const EM_BACKEND = {
   sdkIntegrity: "sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O"
 };
 let emSupabase = null, emSupabasePromise = null, emCloudReady = false;
-let emCloudTimer = null, emCloudBusy = false, emLastAuthId = null, emAuthRefreshBusy = false;
+let emCloudTimer = null, emCloudBusy = false, emCloudQueuedAuthId = null, emLastAuthId = null, emAuthRefreshBusy = false;
 let emLastCloudErrorAt = 0;
 async function emGetSupabase() {
   if (emSupabase) return emSupabase;
@@ -1750,17 +1750,60 @@ async function emGetSupabase() {
   }
   return emSupabasePromise;
 }
-async function emPlatform(action, fields = {}) {
+async function emPlatform(action, fields = {}, options = {}) {
   const sb = await emGetSupabase();
-  const { data, error } = await sb.functions.invoke("platform-api", {
+  const expectedUserId = options && options.expectedUserId ? String(options.expectedUserId) : "";
+  let requestHeaders = null;
+  let ownerPinnedSession = null;
+  if (expectedUserId) {
+    const { data: authData, error: authError } = await sb.auth.getSession();
+    if (authError) throw authError;
+    const session = authData && authData.session;
+    if (!session || !session.access_token) {
+      throw new Error("The signed-in account changed before cloud sync. The workspace was not sent.");
+    }
+    // getSession() supplies the token, but its cached user object is not an
+    // ownership proof. Verify this exact JWT with Supabase Auth before sending.
+    const { data: verifiedAuthData, error: verifiedAuthError } = await sb.auth.getUser(session.access_token);
+    if (verifiedAuthError) throw verifiedAuthError;
+    const verifiedUser = verifiedAuthData && verifiedAuthData.user;
+    if (!verifiedUser || verifiedUser.id !== expectedUserId) {
+      throw new Error("The active Supabase session does not belong to this workspace owner. The workspace was not sent.");
+    }
+    ownerPinnedSession = session;
+    // Pin the request to the verified owner's exact token so an account switch
+    // between verification and functions.invoke() cannot retarget the payload.
+    requestHeaders = { Authorization: "Bearer " + session.access_token };
+  }
+  const invokeOptions = {
     body: Object.assign({ action, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }, fields)
-  });
+  };
+  if (requestHeaders) invokeOptions.headers = requestHeaders;
+  const { data, error } = await sb.functions.invoke("platform-api", invokeOptions);
   if (error) {
     let detail = error.message || "The account service could not complete the request.";
     try { const ctx = error.context; if (ctx && typeof ctx.json === "function") { const j = await ctx.json(); if (j && j.error) detail = j.error; } } catch (_) {}
     throw new Error(detail);
   }
   if (data && data.error) throw new Error(data.error);
+  if (expectedUserId) {
+    const { data: currentData, error: currentError } = await sb.auth.getSession();
+    if (currentError) throw currentError;
+    const currentSession = currentData && currentData.session;
+    if (!currentSession || !currentSession.access_token) {
+      throw new Error("The signed-in account changed during cloud sync. The save status could not be confirmed.");
+    }
+    // The original token was server-verified above. If Auth refreshed or the
+    // active token changed during the write, verify the replacement token too.
+    if (currentSession.access_token !== ownerPinnedSession.access_token) {
+      const { data: currentAuthData, error: currentAuthError } = await sb.auth.getUser(currentSession.access_token);
+      if (currentAuthError) throw currentAuthError;
+      const currentUser = currentAuthData && currentAuthData.user;
+      if (!currentUser || currentUser.id !== expectedUserId) {
+        throw new Error("The signed-in account changed during cloud sync. The save status could not be confirmed.");
+      }
+    }
+  }
   return data || {};
 }
 
@@ -2214,6 +2257,9 @@ function emWorkspacePayload() {
   }
   return copy;
 }
+function emWorkspacePayloadBytes(payload) {
+  return new TextEncoder().encode(JSON.stringify(payload)).byteLength;
+}
 function emResetGuestState() {
   const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, uiDefaultsVersion: state.uiDefaultsVersion, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
   const guestSaved = Array.isArray(state.guestSaved) ? state.guestSaved.slice(0, 500) : [];
@@ -2221,7 +2267,7 @@ function emResetGuestState() {
   state = load();
   Object.assign(state, prefs, { guestSaved, user: null, accounts: {}, chat: [], askThreads: [], activeAskThreadId: "", tutor: askTutorCopy({ active: false }), notifications: [] });
   SESSION_ONLY = false; emCloudReady = false; emLastAuthId = null;
-  emCloudTimer && clearTimeout(emCloudTimer); emCloudTimer = null;
+  emCloudTimer && clearTimeout(emCloudTimer); emCloudTimer = null; emCloudQueuedAuthId = null;
   try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
   try { ntUnlocked = {}; } catch (_) {}
@@ -2229,16 +2275,30 @@ function emResetGuestState() {
 
 function emScheduleCloudSave() {
   if (EM_R35_REVIEW_MODE) return; // review copy: do not write workspace changes to the live account
-  if (!emCloudReady || !state.user || !state.user.userId || emCloudBusy) return;
+  if (!emCloudReady || !state.user || !state.user.userId) return;
+  const scheduledAuthId = state.user.userId;
+  if (emCloudBusy) {
+    // Keep one owner-scoped follow-up for edits made during an in-flight write.
+    emCloudQueuedAuthId = scheduledAuthId;
+    return;
+  }
   if (emCloudTimer) clearTimeout(emCloudTimer);
   emCloudTimer = setTimeout(async () => {
     emCloudTimer = null;
+    // A delayed callback must not write after its originating account changes.
+    if (!emCloudReady || !state.user || state.user.userId !== scheduledAuthId || emLastAuthId !== scheduledAuthId) return;
+    if (emCloudBusy) {
+      emCloudQueuedAuthId = scheduledAuthId;
+      return;
+    }
     emCloudBusy = true;
     try {
       const payload = emWorkspacePayload();
-      const bytes = JSON.stringify(payload);
-      if (bytes.length > 430000) throw new Error("Your workspace is larger than the secure sync limit. Export or remove large attachments before syncing.");
-      await emPlatform("workspace_save", { state: payload });
+      if (emWorkspacePayloadBytes(payload) > 430000) throw new Error("Your workspace is larger than the secure sync limit. Export or remove large attachments before syncing.");
+      await emPlatform("workspace_save", { state: payload }, { expectedUserId: scheduledAuthId });
+      if (!emCloudReady || !state.user || state.user.userId !== scheduledAuthId || emLastAuthId !== scheduledAuthId) {
+        throw new Error("The signed-in account changed during cloud sync. The save status could not be confirmed.");
+      }
       state.cloudSavedAt = Date.now();
     } catch (err) {
       const now = Date.now();
@@ -2247,7 +2307,14 @@ function emScheduleCloudSave() {
         console.error("Einstein Minds cloud save failed:", err);
         if (typeof toast === "function") toast("Cloud sync is temporarily unavailable. Your latest changes remain on this device.", "info");
       }
-    } finally { emCloudBusy = false; }
+    } finally {
+      emCloudBusy = false;
+      const queuedAuthId = emCloudQueuedAuthId;
+      emCloudQueuedAuthId = null;
+      if (queuedAuthId && emCloudReady && state.user && state.user.userId === queuedAuthId && emLastAuthId === queuedAuthId) {
+        emScheduleCloudSave();
+      }
+    }
   }, 900);
 }
 function save() {
@@ -2279,6 +2346,12 @@ async function emApplySession(session, options = {}) {
   if (!session || !session.user) { emClearLocalSession(); return; }
   if (emAuthRefreshBusy && !options.force) return;
   if (emLastAuthId === session.user.id && emCloudReady && !options.force) return;
+  if (emLastAuthId && emLastAuthId !== session.user.id) {
+    // Pending timers and queued edits are bound to the previous owner.
+    if (emCloudTimer) clearTimeout(emCloudTimer);
+    emCloudTimer = null;
+    if (emCloudQueuedAuthId === emLastAuthId) emCloudQueuedAuthId = null;
+  }
   emAuthRefreshBusy = true; emCloudReady = false;
   try {
     const summary = await emPlatform("summary");    const cloud = summary.workspace && typeof summary.workspace === "object" ? summary.workspace : null;
@@ -3925,13 +3998,43 @@ function openAuth(mode, forceHard) {
 }
 async function emFlushCloudBeforeSignOut() {
   if (!emCloudReady || !state.user || !state.user.userId) return;
+  const authId = state.user.userId;
+  if (emLastAuthId !== authId) {
+    throw new Error("The signed-in account changed. Sign in again before syncing this workspace.");
+  }
   if (emCloudBusy) throw new Error("Your latest changes are still syncing. Please try signing out again in a moment.");
   if (emCloudTimer) { clearTimeout(emCloudTimer); emCloudTimer = null; }
-  const payload = emWorkspacePayload();
-  if (JSON.stringify(payload).length > 430000) throw new Error("Your workspace is too large to sync. Export large attachments, then try again.");
+  if (emCloudQueuedAuthId === authId) emCloudQueuedAuthId = null;
   emCloudBusy = true;
-  try { await emPlatform("workspace_save", { state: payload }); state.cloudSavedAt = Date.now(); }
-  finally { emCloudBusy = false; }
+  let completedPasses = 0;
+  try {
+    // Drain edits made during the network write before sign-out can proceed.
+    // The bounded loop fails closed if the workspace keeps changing.
+    do {
+      if (emCloudQueuedAuthId === authId) emCloudQueuedAuthId = null;
+      if (!emCloudReady || !state.user || state.user.userId !== authId || emLastAuthId !== authId) {
+        throw new Error("The signed-in account changed while syncing. Sign in again before continuing.");
+      }
+      const payload = emWorkspacePayload();
+      if (emWorkspacePayloadBytes(payload) > 430000) throw new Error("Your workspace is too large to sync. Export large attachments, then try again.");
+      await emPlatform("workspace_save", { state: payload }, { expectedUserId: authId });
+      if (!emCloudReady || !state.user || state.user.userId !== authId || emLastAuthId !== authId) {
+        throw new Error("The signed-in account changed while syncing. Sign in again before continuing.");
+      }
+      state.cloudSavedAt = Date.now();
+      completedPasses += 1;
+      if (emCloudQueuedAuthId === authId && completedPasses >= 3) {
+        throw new Error("Your workspace kept changing while syncing. Please try again.");
+      }
+    } while (emCloudQueuedAuthId === authId);
+  } finally {
+    emCloudBusy = false;
+    const queuedAuthId = emCloudQueuedAuthId;
+    emCloudQueuedAuthId = null;
+    if (queuedAuthId && emCloudReady && state.user && state.user.userId === queuedAuthId && emLastAuthId === queuedAuthId) {
+      emScheduleCloudSave();
+    }
+  }
 }
 async function signOut() {
   try {
