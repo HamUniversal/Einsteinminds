@@ -89,6 +89,10 @@ const source = root + "\n" + app;
 const classic = fs.existsSync("classic/index.html") ? fs.readFileSync("classic/index.html", "utf8") : "";
 const agent = fs.existsSync("supabase/functions/agent/index.ts") ? fs.readFileSync("supabase/functions/agent/index.ts", "utf8") : "";
 const htaccess = fs.existsSync(".htaccess") ? fs.readFileSync(".htaccess", "utf8") : "";
+const processorAudit = fs.readFileSync("docs/ACCOUNT_EXPORT_EXTERNAL_PROCESSOR_AUDIT_2026-12-14.md", "utf8");
+if (!processorAudit.includes("const getSupabase = window.emGetSupabase;") || processorAudit.includes("ensureSupabaseClient()")) {
+  fail.push("The staging provider-host diagnostic runbook must use the active root-SPA Supabase helper, not the legacy classic-workspace helper");
+} else pass.push("Staging provider-host diagnostic runbook uses the active root-SPA Supabase helper");
 const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8"));
 const releaseMarker = `${packageJson.version}-production-2026-12-07`;
 if (root && !root.includes(`name="einsteinminds-root-release" content="${releaseMarker}"`)) fail.push("Root homepage release marker does not match package.json and the current production date");
