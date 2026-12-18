@@ -352,3 +352,76 @@ Before treating payment lifecycle reliability as fully proven, implement and tes
 6. A reconciliation path comparing local subscription state with the provider's current subscription state.
 
 The existing unique event ID is a useful deduplication safeguard, not proof of exactly-once processing. Exactly-once delivery is not assumed; the target is at-least-once delivery with atomic idempotent processing and reconciliation. No live webhook, payment plan, subscription, or webhook ledger row was changed by this audit.
+
+
+---
+
+## 13. Production hosting and release-control re-verification — 18 December 2026
+
+This section is based on read-only Hostinger, GitHub and repository-source inspection. No Hostinger setting, production file, secret, build, database or DNS record was changed.
+
+### Exact production source/build parity
+
+- Hostinger lists one enabled Node.js website for `einsteinminds.com`; its document root is `domains/einsteinminds.com/public_html`.
+- Hostinger Git auto-deployment is enabled for `HamUniversal/Einsteinminds`, branch `main`, repository root.
+- The current GitHub `main` head at the audit time is `d9ceff6e5e5ed3230f8700819781984bee4c1d59`. Hostinger's latest completed build `01a27aba-0b8f-7a10-85d8-bc68ab11a08f` reports that exact commit. Therefore the deployed source SHA and `main` match at this snapshot.
+- Current build configuration: Node.js 22, npm, app type `other`, no application build command, no output directory and no custom Node entry file. The package declares only `node-forge@1.4.4`; the browser SPA is served from the root static files. The Node.js deployment wrapper is not evidence of a separate Express/Next.js application server.
+- Hostinger's environment-variable listing returned zero keys, and the build log reported no `.env` file. The root browser application carries the Supabase project URL and public publishable key needed by the browser SDK. The AI and payment requests are routed through Supabase Edge Functions; provider/service credentials must stay in Supabase-managed server secrets. An empty Hostinger environment list is therefore not, by itself, a misconfiguration.
+- Hostinger reports active SSL, HTTP-to-HTTPS redirect enabled, CDN enabled and server-side cache disabled.
+
+### Production document-root privacy
+
+The live Hostinger file listing shows the Git checkout and source/development files beneath `public_html`, including `.git`, `.github`, `docs/`, `scripts/`, `schemas/`, `supabase/`, `domain-packs/` and the build-installed `node_modules/` directory.
+
+The deployed `.htaccess` currently configures:
+
+- `Options -Indexes`;
+- deny rules for `.git`, `.github`, `.svn`, `.env`, metadata and npm package manifests;
+- deny rules for source/development directories, internal file extensions, Qwen artifacts and unapproved asset/build folders;
+- approved Home mascot/logo/favicon allowlist entries before the broad assets-directory deny;
+- `nosniff`, clickjacking, referrer, permissions and HSTS headers; and
+- HTML no-cache directives plus bounded static-asset caching.
+
+At the audit snapshot, `.htaccess` did **not** contain an explicit `node_modules/` deny rule even though that directory exists in the web root. Draft PR #145 adds this rule and a CI test to preserve the full web-root privacy policy. It does not affect Node.js server-side dependency loading.
+
+The external HTTP status of `/.git/config`, `/node_modules/`, `/docs/`, `/scripts/` and `/supabase/` was not independently verified from the available network path. The rules above are observed configuration, not a claim that those URLs returned a specific HTTP status. External route probes are a required release check after PR #145 is promoted.
+
+### GitHub-to-Hostinger promotion boundary
+
+- Hostinger reacts to changes on `main`; merging or directly pushing to `main` can therefore trigger a production build.
+- GitHub Actions PR validation and Hostinger auto-deployment are separate systems. Hostinger is not configured to wait for CI as a deployment gate. The safe gate is branch protection and the owner-approved PR merge process **before** `main` changes.
+- The repository Rulesets API returned an empty list. The classic branch-protection endpoint was not readable by the current integration (HTTP 403), so whether `main` has classic required checks/reviews is **unverified**. Do not state that production branch protection is enabled until an owner-level read confirms it.
+- Until branch protection is confirmed, treat direct pushes to `main` as unsafe because they may start Hostinger deployment without an approved PR gate.
+- The repository's current workflow validates PRs and pushes, but that does not create a deployment approval gate by itself.
+
+### Release and rollback sequence
+
+1. Keep feature work on a dedicated branch and require full exact-head CI on the PR.
+2. Review production/staging references, migrations, permissions, provider routing, secret boundaries and file changes.
+3. Confirm the `main` protection rule requires PR review and successful release validation before merge.
+4. Merge only an approved, production-ready slice. The merge is the deployment trigger.
+5. Read Hostinger deployment state and confirm the build's source SHA equals the approved merge commit.
+6. Run external HTTPS/access-control probes plus safe Home, login/session, Ask Einstein, Explore/resource-search, Settings and changed-feature smoke tests.
+7. Record build UUID, source SHA, completion state and smoke evidence.
+8. For application rollback, create a reviewed revert/fix-forward PR to `main`; its merge starts the redeployment. A Git revert does not reverse Supabase migrations, Edge Function deployments, provider-side actions or external side effects. Never use a database restore to address a frontend-only regression.
+
+A Hostinger history-based rollback/redeploy control was not independently verified in this audit and must not be assumed as the only rollback path.
+
+### Target deployment architecture
+
+The current deployment publishes the repository root to the web root and relies on `.htaccess` to hide internal source/build files. The target should be a curated, CI-produced static deployment artifact containing only:
+
+- the root HTML shell;
+- the exact browser JS/CSS modules referenced by the shell;
+- explicitly approved public images, icons, fonts and other runtime assets;
+- the production `.htaccess` file and other required public web-server routing metadata.
+
+It should exclude Git metadata, CI files, tests, source migrations, server function source, internal docs, package manifests/lockfiles, development scripts, local backups and `node_modules/`. This artifact-only transition must first pass a file-reference completeness test, checksum/manifest test, asset and route smoke tests, and an isolated Hostinger preview. Do not change the active Hostinger auto-deployment directory or deploy type until that validation is complete.
+
+### Documentation reconciliation
+
+- `DEPLOYMENT-HOSTINGER.md` is the canonical production runbook and now records the 18 December deployment, current runtime settings, secret boundary and release/rollback requirements.
+- `docs:DEPLOYMENT.md` now points to Hostinger as production and explicitly marks other hosts as preview/alternative only.
+- The main HTML root release meta marker remains `5.0.0-production-2026-12-07` while the deployed source commit is 15 December. This is non-functional metadata drift; the next intentional frontend release should update it as part of the same reviewed release, not through a live hot patch.
+
+No live hosting configuration was altered by this audit. The CORS and web-root hardening changes remain draft PRs and have not been deployed.
