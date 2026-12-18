@@ -24,9 +24,10 @@ Deno.serve(async(req:Request)=>{
   const event=JSON.parse(raw);if(!event?.id||!event?.event_type)return new Response("Invalid event",{status:400});
   const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!url||!service)throw new Error("supabase_not_configured");
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const token=await paypalToken();if(!await verify(token,event,req.headers))return new Response("Invalid PayPal signature",{status:400});
+  // Authenticate the event before using its ID for deduplication or acknowledging it.
   const {data:seen}=await admin.from("paypal_webhook_events").select("event_id").eq("event_id",event.id).maybeSingle();
   if(seen)return new Response("Already processed",{status:200});
-  const token=await paypalToken();if(!await verify(token,event,req.headers))return new Response("Invalid PayPal signature",{status:400});
   const type=String(event.event_type),resource=event.resource||{};
   const subscriptionEvents=new Set(["BILLING.SUBSCRIPTION.CREATED","BILLING.SUBSCRIPTION.ACTIVATED","BILLING.SUBSCRIPTION.UPDATED","BILLING.SUBSCRIPTION.CANCELLED","BILLING.SUBSCRIPTION.SUSPENDED","BILLING.SUBSCRIPTION.EXPIRED","BILLING.SUBSCRIPTION.PAYMENT.FAILED"]);
   if(subscriptionEvents.has(type)){

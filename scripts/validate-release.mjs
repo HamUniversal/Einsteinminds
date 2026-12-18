@@ -15,6 +15,7 @@ const required = [
   "supabase/functions/provider-introduction/index.ts",
   "docs/PRODUCTION_DIRECTORY_EDGE_SOURCE_BASELINE_2026-12-13.md",
   "scripts/test-directory-edge-source-baseline.mjs",
+  "scripts/test-production-cors-origin-policy.mjs",
   "scripts/test-production-webroot-privacy.mjs",
   "supabase/functions/_shared/ai-provider-url.mjs",
   "supabase/functions/_shared/ai-provider-url.test.ts",
@@ -32,6 +33,9 @@ const required = [
   "einsteinminds-resource-network.js",
   "resource-network-core.js",
   "resource-network.css",
+  "supabase/functions/paypal-webhook/index.ts",
+  "scripts/test-paypal-webhook-auth-order.mjs",
+  "docs/PAYPAL_WEBHOOK_AUTHENTICITY_AND_IDEMPOTENCY_BOUNDARY_2026-12-18.md",
   "supabase/functions/agent/index.ts",
   "supabase/functions/agent-rollback-v45/index.ts",
 ];
