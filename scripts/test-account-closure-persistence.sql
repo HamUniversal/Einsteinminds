@@ -238,6 +238,36 @@ BEGIN
   );
   IF NOT v_settled THEN RAISE EXCEPTION 'Outbox settlement failed'; END IF;
 
+  -- An expired lease is recoverable, and the stale worker cannot settle after takeover.
+  SELECT * INTO v_task FROM public.enqueue_account_closure_task_v1(
+    v_create.closure_id,'runtime_logs','log_disposition',
+    repeat('d',64),'evd_cccccccccccc2',3
+  );
+  SELECT * INTO v_task FROM public.claim_account_closure_outbox_v1('worker_bbbbbbbbbbbb1',30);
+  IF v_task.state <> 'leased' OR v_task.attempts <> 1 THEN
+    RAISE EXCEPTION 'Second outbox claim did not create a first lease';
+  END IF;
+  UPDATE private.account_closure_outbox
+  SET lease_expires_at = clock_timestamp() - interval '1 second'
+  WHERE outbox_id = v_task.outbox_id;
+  SELECT * INTO v_dup FROM public.claim_account_closure_outbox_v1('worker_cccccccccccc1',30);
+  IF v_dup.outbox_id <> v_task.outbox_id
+    OR v_dup.lease_owner <> 'worker_cccccccccccc1'
+    OR v_dup.attempts <> 2 OR v_dup.version <> v_task.version + 1 THEN
+    RAISE EXCEPTION 'Expired outbox lease was not reclaimed by the next worker';
+  END IF;
+  BEGIN
+    PERFORM public.settle_account_closure_outbox_v1(
+      v_dup.outbox_id,v_task.version,'worker_bbbbbbbbbbbb1','processed',NULL,NULL
+    );
+    RAISE EXCEPTION 'Stale worker settled a task after lease takeover';
+  EXCEPTION WHEN SQLSTATE '40001' THEN NULL;
+  END;
+  v_settled := public.settle_account_closure_outbox_v1(
+    v_dup.outbox_id,v_dup.version,'worker_cccccccccccc1','processed',NULL,NULL
+  );
+  IF NOT v_settled THEN RAISE EXCEPTION 'Current lease owner could not settle task'; END IF;
+
   BEGIN
     PERFORM * FROM public.finalize_account_closure_v1(
       v_create.closure_id,10,'rcpt_aaaaaaaaaaaa1','actor_aaaaaaaaaaaa1','evd_dddddddddddd1'
