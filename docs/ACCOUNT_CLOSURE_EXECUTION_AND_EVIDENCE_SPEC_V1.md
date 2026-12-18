@@ -191,6 +191,39 @@ A read-only TinyFish browser audit was completed while signed into the Cloudflar
 - Supabase Agent optional Cloudflare route activation flag: unverified by this Cloudflare console review.
 - Cloudflare Workers AI usage: dashboard showed zero Neuron use for displayed day; no active Workers binding was found. This does not independently establish historical/no usage across the full retention period.
 - Individual provider deletion request / receipt: none exists; do not claim provider-held data deletion.
-- Groq Global ZDR: remains owner-attested, not independently account-console verified. Groq DPA/account contract status remains account-specific and unverified.
+- Groq Global ZDR: independently verified enabled in the signed-in account on 18 December 2026; inference ZDR enabled, Batch off and fine-tuning/LoRA off. Groq DPA terms are publicly available, but account-specific Services Agreement acceptance, contracting entity and DPA effective date remain unverified.
 
 **Disposition:** Cloudflare's visible Workers/Observability configuration is currently lean and no account-level log drains or AI Gateway persistence are configured. However, Cloudflare DPA applicability/acceptance and the production Agent route flag remain unverified. Keep the processor evidence gate open until those account-specific facts are established.
+
+## 10. Groq account-level data controls audit — 18 December 2026
+
+A read-only TinyFish browser audit of the signed-in Groq organization completed on 18 December 2026 (run: `6dcc7e59-9fde-4f87-b3d3-5c5cd4dbd1eb`). No settings, organization membership, model terms, billing, or data were changed.
+
+### Directly observed Data Controls state
+
+- **Global Zero Data Retention: Enabled.** The console toggle was checked/on and displayed: “Enabled – API specific settings are overridden.”
+- **Inference API ZDR: Enabled.** The account opted out of input/output logging for system reliability and abuse monitoring.
+- **Batch/file persistence: Off.** Batch processing/storage is disabled for the organization.
+- **Fine-tuning and LoRA persistence: Off.** Fine-tuning and LoRA storage features are disabled for the organization.
+- **Usage metadata:** Groq's documentation states usage metadata is always collected and does not contain customer inputs or outputs. ZDR is not zero-metadata retention.
+
+### Documented retention behavior
+
+Groq's current public “Your Data in GroqCloud” documentation says inference inputs/outputs may otherwise be retained for up to 30 days for reliability and abuse monitoring; batch input/output files may be retained for up to 30 days; and fine-tuning weights and training datasets may be retained until deleted. It describes Global ZDR as disabling input/output retention for reliability/abuse and disabling features that require data persistence. The account UI showed the relevant ZDR and persistence controls in the protective state described above.
+
+### DPA and contractual evidence
+
+- The public Groq Customer Data Processing Addendum states an effective date of **15 October 2025** and says Customer's electronic acceptance of the Groq Services Agreement constitutes Customer's signature to the DPA.
+- The current Groq Services Agreement page is publicly available and was last modified **22 June 2026**.
+- The account console audit did **not** expose an account-specific Services Agreement acceptance record, timestamp, contracting legal entity, or DPA effective date. Accordingly, the DPA's published effective date is not proof that this specific Einstein Minds customer entity accepted the agreement or that its DPA became effective for this account.
+- Two third-party model terms were marked “Acceptance Required”; these are model-specific terms and are not evidence of DPA acceptance.
+- Groq Audit Logs were locked behind a plan upgrade, so historical setting changes could not be reviewed.
+
+### Provider disposition
+
+- **Technical data-retention controls:** verified configured as required for the inspected Groq organization at audit time.
+- **Historical control-change audit trail:** unavailable on the current plan.
+- **Account-specific DPA / Services Agreement acceptance and effective date:** unverified; requires customer-side contract/acceptance evidence or written confirmation from Groq.
+- **Provider deletion request/receipt:** not performed and not evidenced. ZDR prevents the covered content-retention paths going forward while enabled; it does not prove historical content deletion, provider backup expiry, or deletion of always-retained usage metadata.
+
+**Disposition:** Groq's live Data Controls now satisfy the owner-approved ZDR and no-persistence configuration check. Keep the contractual evidence gate open until the Services Agreement acceptance and correct contracting entity are evidenced. Do not represent the account as having zero metadata or as having completed historical provider deletion.
