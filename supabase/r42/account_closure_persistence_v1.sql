@@ -1020,7 +1020,7 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.create_account_closure_request_v1(uuid,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.transition_account_closure_v1(text,bigint,text,text,text,text,text,text,text) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.set_account_closure_disposition_v1(text,text,bigint,text,text,text,text,timestamptz) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.set_account_closure_disposition_v1(text,text,bigint,text,text,text,text,text,timestamptz) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.enqueue_account_closure_task_v1(text,text,text,text,text,integer) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.claim_account_closure_outbox_v1(text,integer) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.settle_account_closure_outbox_v1(text,bigint,text,text,text,timestamptz) FROM PUBLIC,anon,authenticated;
@@ -1033,7 +1033,7 @@ REVOKE ALL ON FUNCTION public.detach_closed_account_subject_ref_v1(text,bigint) 
 
 GRANT EXECUTE ON FUNCTION public.create_account_closure_request_v1(uuid,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.transition_account_closure_v1(text,bigint,text,text,text,text,text,text,text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.set_account_closure_disposition_v1(text,text,bigint,text,text,text,text,timestamptz) TO service_role;
+GRANT EXECUTE ON FUNCTION public.set_account_closure_disposition_v1(text,text,bigint,text,text,text,text,text,timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.enqueue_account_closure_task_v1(text,text,text,text,text,integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.claim_account_closure_outbox_v1(text,integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.settle_account_closure_outbox_v1(text,bigint,text,text,text,timestamptz) TO service_role;
