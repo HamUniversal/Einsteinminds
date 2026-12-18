@@ -27,7 +27,7 @@ The Hostinger build observed for production cloned `main`, installed the declare
 6. Hostinger auto-deployment is enabled, so the merge to `main` triggers the production deployment. Check Hostinger deployment history and confirm the deployed commit and final status.
 7. Smoke-test both `https://einsteinminds.com/` and `https://www.einsteinminds.com/`, then test Home, Ask Einstein, a client-side route refresh, sign-in and the changed feature.
 
-**Important:** GitHub Actions validation and Hostinger deployment are separate systems. Do not assume Hostinger waits for GitHub Actions to finish. The safety gate is the pull-request review and successful checks before merging to `main`.
+**Important:** GitHub Actions validation and Hostinger deployment are separate systems. Do not assume Hostinger waits for GitHub Actions to finish. The current `main` branch is unprotected, so direct pushes may bypass PR checks and deploy immediately. An owner must add a `main` branch ruleset (Repository Settings → Rules → Rulesets): require PRs, require the `validate` status check, block force pushes and deletion, and enforce for administrators. Require one approval only when a second maintainer is available.
 
 
 ## Production deployment evidence snapshot — 18 December 2026
@@ -39,7 +39,7 @@ The Hostinger build observed for production cloned `main`, installed the declare
 - Hostinger SSL is active, HTTP-to-HTTPS redirect is enabled, CDN is enabled, and Hostinger server-side cache is disabled.
 - The deployed document root contains the Git checkout and source/development folders as well as the browser app. The current `.htaccess` blocks `.git`, `.github`, `.env`, package manifests, source directories (`supabase/`, `scripts/`, `docs/`, `schemas/`, `tests/`, `domain-packs/`) and internal file extensions. It did not yet explicitly block the root `node_modules/` directory at this snapshot; draft PR #145 adds that deny rule and a CI regression test.
 - The public HTTP status of those protected paths was not independently verified during this read-only audit. Treat the `.htaccess` rules as configured policy until external HTTP probes confirm the expected denial responses.
-- GitHub repository rulesets API returned an empty list. The classic branch-protection endpoint was not readable with the current integration permissions, so the effective protection/required-review status of `main` remains **unverified**. Do not assume the production branch has required checks or approvals until an owner-level settings check confirms it.
+- The read-only GitHub `GET /branches/main` response reports `protected: false`; required-status-check enforcement is `off`, and the repository Rulesets API returns an empty list. This confirms that `main` currently has no active branch-protection rule or ruleset. The detailed classic branch-protection endpoint is not accessible to the current integration (HTTP 403), so repository settings must be changed by an owner with administration permission.
 
 ### Release-control rule
 
