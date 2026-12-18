@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
   if (!origin || allowedOrigins.has(origin)) return true;
-  try { const url = new URL(origin); return url.protocol === "https:" && !url.port && url.hostname.endsWith(".hostingersite.com"); }
+  try { const url = new URL(origin); return false; }
   catch { return false; }
 };
 const cors = (origin: string | null) => ({
