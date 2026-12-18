@@ -56,8 +56,17 @@ const command = (sequence, toState, expectedVersion, extra = {}) => ({
   ...extra,
 });
 
-assert.throws(() => transitionClosure(record, command(1, "billing_resolved")),
+assert.throws(() => transitionClosure(record, command(1, "billing_resolved", record.version)),
   /non_monotonic_or_skipped_closure_transition/);
+assert.throws(() => transitionClosure(record, {
+  eventId: ref("evt", "000000000098"),
+  expectedVersion: record.version,
+  toState: "verified",
+  actorRef: actor,
+  evidenceRef: evidence,
+  occurredAt: at,
+  reasonCode: "learner@example.invalid",
+}), /normalized code/);
 
 let current = record;
 let moved = transitionClosure(current, command(1, "verified", record.version));
