@@ -48,7 +48,7 @@ BEGIN
   FOREACH v_function IN ARRAY ARRAY[
     'public.create_account_closure_request_v1(uuid,text)'::regprocedure,
     'public.transition_account_closure_v1(text,bigint,text,text,text,text,text,text,text)'::regprocedure,
-    'public.set_account_closure_disposition_v1(text,text,bigint,text,text,text,text,timestamptz)'::regprocedure,
+    'public.set_account_closure_disposition_v1(text,text,bigint,text,text,text,text,text,timestamptz)'::regprocedure,
     'public.enqueue_account_closure_task_v1(text,text,text,text,text,integer)'::regprocedure,
     'public.claim_account_closure_outbox_v1(text,integer)'::regprocedure,
     'public.settle_account_closure_outbox_v1(text,bigint,text,text,text,timestamptz)'::regprocedure,
