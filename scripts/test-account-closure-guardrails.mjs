@@ -334,8 +334,10 @@ const processed = settleClosureOutboxTask(expiredLeaseClaim.task, {
   now: "2026-12-18T10:00:02.500Z",
   outcome: "processed",
 });
-assert.equal(processed.state, "processed");
-assert.equal(processed.leaseOwner, null);
+assert.equal(processed.task.state, "processed");
+assert.equal(processed.task.leaseOwner, null);
+assert.equal(processed.compareAndSet.expectedVersion, 3);
+assert.equal(processed.compareAndSet.expectedLeaseOwner, ref("worker", "000000000002"));
 
 const retryTask = createClosureOutboxTask({
   outboxId: ref("out", "000000000004"),
@@ -362,8 +364,9 @@ const retry = settleClosureOutboxTask(retryClaim.task, {
   nextAttemptAt: "2026-12-18T10:05:00.000Z",
   errorCode: "provider_timeout",
 });
-assert.equal(retry.state, "retryable_failure");
-assert.equal(retry.lastErrorCode, "provider_timeout");
+assert.equal(retry.task.state, "retryable_failure");
+assert.equal(retry.task.lastErrorCode, "provider_timeout");
+assert.equal(retry.compareAndSet.expectedVersion, 2);
 assert.throws(() => settleClosureOutboxTask(retryClaim.task, {
   workerRef: ref("worker", "000000000003"),
   expectedVersion: 2,
