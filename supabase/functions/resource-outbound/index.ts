@@ -1,11 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigins=new Set(["https://einsteinminds.com","https://www.einsteinminds.com","https://darkturquoise-magpie-142020.hostingersite.com","https://honeydew-giraffe-234540.hostingersite.com","http://localhost:8888"]);
+const allowedOrigins=new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin:string|null) => {
   if (!origin || allowedOrigins.has(origin)) return true;
   try {
     const url = new URL(origin);
-    return url.protocol === "https:" && !url.port && url.hostname.endsWith(".hostingersite.com");
+    return false;
   } catch { return false; }
 };
 const cors=(origin:string|null)=>({"Access-Control-Allow-Origin":origin&&isAllowedOrigin(origin)?origin:"https://einsteinminds.com","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"});
