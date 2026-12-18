@@ -354,6 +354,12 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-account-closure-persistence.sql
+      - name: Validate institutional tenant dual-control, isolation, educator scope and revocation
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-tenant-authority-integration.sql
       - name: Validate production-derived account-export source fixture constraints, RLS and grants
         run: |
           set -euo pipefail
