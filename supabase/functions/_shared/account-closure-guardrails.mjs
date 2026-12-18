@@ -78,7 +78,7 @@ const ASSURANCE_KEYS = Object.freeze([
 const OPAQUE_REF = /^(?:clo|sub|actor|evt|evd|rcpt|out|snap|worker|tmb)_[a-zA-Z0-9_-]{12,96}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const SAFE_CODE = /^[a-z][a-z0-9_]{0,63}$/;
-const UTC_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+const UTC_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -109,8 +109,12 @@ function assertCode(value, label) {
 }
 
 function assertUtcDate(value, label) {
-  if (typeof value !== "string" || !UTC_ISO.test(value) ||
-      Number.isNaN(Date.parse(value)) || new Date(value).toISOString() !== value) {
+  if (typeof value !== "string" || !UTC_ISO.test(value) || Number.isNaN(Date.parse(value))) {
+    throw new TypeError(label + " must be a UTC ISO timestamp");
+  }
+  const normalized = new Date(value).toISOString();
+  const withoutMilliseconds = normalized.replace(".000Z", "Z");
+  if (value !== normalized && value !== withoutMilliseconds) {
     throw new TypeError(label + " must be a canonical UTC ISO timestamp");
   }
 }
@@ -492,7 +496,8 @@ export async function createTombstoneEnvelope(input) {
     throw new TypeError("categoryDispositionDigest must be a SHA-256 hex digest");
   }
   assertRecord(input.retention, "retention calculation");
-  if (input.retention.verified !== true || typeof input.retention.retentionUntil !== "string") {
+  if (input.retention.verified !== true || input.retention.bufferDays !== 30 ||
+      typeof input.retention.retentionUntil !== "string") {
     throw new Error("independent_tombstone_retention_not_verified");
   }
   assertUtcDate(input.retention.retentionUntil, "retentionUntil");
@@ -584,8 +589,43 @@ export function createClosureOutboxTask(input) {
  * conditional UPDATE using expectedVersion; this pure helper cannot provide
  * cross-worker atomicity by itself.
  */
-export function claimClosureOutboxTask(task, input) {
+function assertOutboxTaskRecord(task) {
   assertRecord(task, "outbox task");
+  assertOnlyKeys(task, [
+    "outboxId", "closureId", "subjectRef", "categoryKey", "destination",
+    "idempotencyKeyHash", "payloadRef", "createdAt", "availableAt",
+    "maxAttempts", "attempts", "state", "version", "leaseOwner",
+    "leaseUntil", "lastErrorCode",
+  ], "outbox task");
+  assertOpaqueRef(task.outboxId, "outboxId", "out");
+  assertOpaqueRef(task.closureId, "closureId", "clo");
+  assertOpaqueRef(task.subjectRef, "subjectRef", "sub");
+  assertOpaqueRef(task.payloadRef, "payloadRef", "evd");
+  assertCode(task.categoryKey, "categoryKey");
+  if (!OUTBOX_DESTINATIONS.has(task.destination)) throw new TypeError("unsupported_outbox_destination");
+  if (typeof task.idempotencyKeyHash !== "string" || !SHA256.test(task.idempotencyKeyHash)) {
+    throw new TypeError("invalid_outbox_idempotency_hash");
+  }
+  assertUtcDate(task.createdAt, "createdAt");
+  assertUtcDate(task.availableAt, "availableAt");
+  if (!Number.isInteger(task.maxAttempts) || task.maxAttempts < 1 || task.maxAttempts > 20 ||
+      !Number.isInteger(task.attempts) || task.attempts < 0 || task.attempts > task.maxAttempts ||
+      !Number.isInteger(task.version) || task.version < 1) {
+    throw new TypeError("invalid_outbox_counters");
+  }
+  if (!["pending", "processing", "retryable_failure", "processed", "failed"].includes(task.state)) {
+    throw new TypeError("invalid_outbox_task_state");
+  }
+  if (task.state === "processing") {
+    assertOpaqueRef(task.leaseOwner, "leaseOwner", "worker");
+    assertUtcDate(task.leaseUntil, "leaseUntil");
+  } else if (task.leaseOwner !== null || task.leaseUntil !== null) {
+    throw new TypeError("non_processing_outbox_task_cannot_have_a_lease");
+  }
+}
+
+export function claimClosureOutboxTask(task, input) {
+  assertOutboxTaskRecord(task);
   assertRecord(input, "outbox claim");
   assertOnlyKeys(input, ["workerRef", "expectedVersion", "now", "leaseMilliseconds"], "outbox claim");
   assertOpaqueRef(input.workerRef, "workerRef", "worker");
@@ -643,7 +683,7 @@ export function claimClosureOutboxTask(task, input) {
  * accepted; only normalized error codes are recorded.
  */
 export function settleClosureOutboxTask(task, input) {
-  assertRecord(task, "outbox task");
+  assertOutboxTaskRecord(task);
   assertRecord(input, "outbox settlement");
   assertOnlyKeys(input, [
     "workerRef", "expectedVersion", "now", "outcome", "nextAttemptAt", "errorCode",
