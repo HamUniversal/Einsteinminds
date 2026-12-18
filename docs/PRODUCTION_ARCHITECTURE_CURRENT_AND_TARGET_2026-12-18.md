@@ -332,3 +332,23 @@ The production Postgres permission check confirmed:
 - PR #143 is source-only and unmerged. The deployed production functions still retain their current CORS policy until a reviewed deployment is separately approved.
 
 No production function, Auth setting, database grant, table policy, provider key or website file was modified during this audit.
+
+
+## 12. PayPal webhook delivery and idempotency — production source audit
+
+The production `paypal-webhook` v27 handler uses PayPal's signature-verification API before accepting a new event. It checks `public.paypal_webhook_events` by `event_id`, processes supported subscription/payment events, then inserts the event ID into the ledger. The production table has a unique primary key on `event_id`. Duplicate deliveries that arrive after the ledger insert are therefore recognized and acknowledged without a second normal processing pass.
+
+The current handler writes the deduplication ledger **after** the subscription mutation. Two identical deliveries arriving concurrently can both observe that the event is not yet in the ledger and both proceed. The unique key prevents two successful ledger rows, but it is not an atomic pre-processing claim. The reviewed event handlers primarily perform a subscription upsert or state update; this audit did not establish an additional external side effect or demonstrate a harmful duplicate outcome. Nevertheless, the event-claim boundary is weaker than the target standard for financial lifecycle processing.
+
+### Target hardening
+
+Before treating payment lifecycle reliability as fully proven, implement and test:
+
+1. A server-side atomic event claim keyed by provider + event ID, with explicit states such as received, processing, processed, retryable failure and terminal failure.
+2. A lease/claim rule so only one worker owns a given event at a time; expired processing claims can be safely retried.
+3. A transactional outbox for any downstream entitlement or customer-notification side effect, with its own deterministic idempotency key.
+4. Ordering protection for state transitions, based on authoritative provider event/resource timestamps and current provider state rather than arrival order alone.
+5. Synthetic concurrent duplicate, late duplicate, out-of-order event, provider timeout, database timeout and retry tests.
+6. A reconciliation path comparing local subscription state with the provider's current subscription state.
+
+The existing unique event ID is a useful deduplication safeguard, not proof of exactly-once processing. Exactly-once delivery is not assumed; the target is at-least-once delivery with atomic idempotent processing and reconciliation. No live webhook, payment plan, subscription, or webhook ledger row was changed by this audit.
