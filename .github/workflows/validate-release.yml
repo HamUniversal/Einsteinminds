@@ -79,6 +79,8 @@ jobs:
         run: deno check --no-config supabase/functions/provider-introduction/index.ts
       - name: Test tracked production directory Edge Function source boundaries
         run: node scripts/test-directory-edge-source-baseline.mjs
+      - name: Test production CORS origin allowlists
+        run: node scripts/test-production-cors-origin-policy.mjs
       - name: Type-check strict AI provider URL allowlist
         run: deno check --no-config supabase/functions/_shared/ai-provider-url.mjs
       - name: Test strict AI provider URL allowlist
