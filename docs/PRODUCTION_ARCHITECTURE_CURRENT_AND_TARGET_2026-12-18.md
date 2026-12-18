@@ -286,3 +286,49 @@ These are separate dependent stacks/workstreams. Do not flatten, retarget, merge
 - Current draft workstreams: PRs #103–#116 in the repository.
 
 This document is a dated operational architecture snapshot. Revalidate the live host, Supabase function registry, schema, provider runtime gates, and open PR dependency graph before treating it as the current state of a later release.
+
+
+---
+
+## 11. Production authorization and provider-hardening audit — 18 December 2026
+
+This section records a read-only review of production function source, table grants, RLS policies, RPC ACLs and current Auth plan limits. It did not read learner records or change database settings.
+
+### Edge Function source parity
+
+- The deployed `agent` v89, `agent-tutor-preview` v77, `platform-api` v24, `resource-outbound` v34, `provider-introduction` v34, `paypal-subscriptions` v30, `paypal-webhook` v27, `admin-diagnostics` v18 and `agent-rollback-v45` v17 entrypoints byte-match their tracked `main` source at the snapshot.
+- The eight shared Agent modules also byte-match tracked `main`.
+- Deployed `resource-search` v43 differs from tracked `main` only in the previously documented source-only strict-TypeScript/null-return normalization; its query scope and response behavior are unchanged. This is an intentional documented source delta, not an unrecorded runtime feature.
+- The `verify_jwt=false` routes are not all equivalent: public resource search/outbound operations use the public catalogue surface; `platform-api` verifies the bearer token inside its handler for private actions and exposes only the approved provider directory publicly; `paypal-webhook` validates PayPal's webhook signature. Gateway JWT flags must always be read together with deployed handler logic.
+
+### Table and schema grants
+
+The production Postgres permission check confirmed:
+
+- The `private` schema denies `USAGE` to both `anon` and `authenticated`; `private.ask_usage_daily` has no direct client table privileges and RLS is enabled.
+- All seven public RLS-enabled/no-policy tables have no direct `anon` or `authenticated` table privileges: `paypal_webhook_events`, `provider_directory_submissions`, `resource_contribution_audit`, `resource_contribution_items`, `resource_contribution_submissions`, and `user_entitlements`, plus the private Ask usage table above.
+- `profiles`, `user_workspaces`, `paypal_subscriptions` and `institutional_access_requests` have authenticated grants paired with `auth.uid()` ownership policies. The profile/workspace UPDATE policies include both `USING` and `WITH CHECK`.
+- Catalogue read policies limit public access to active/published resources, categories, links and provenance; catalogue mutation policies are based on trusted `app_metadata.role` values. No authorization policy inspected here relies on user-editable `user_metadata`.
+- `resource_outbound_events` accepts only minimal insert data whose resource is published and whose provider host equals the stored official domain. The public insert surface is intentionally limited; analytics integrity/rate-abuse controls remain a separate operational concern.
+
+### RPC execute ACLs and default privileges
+
+- The current public application RPCs `consume_ask_quota`, `merge_resource_contribution`, `read_ask_quota` and `undo_resource_contribution` are owned by `postgres`, are not SECURITY DEFINER, and have explicit EXECUTE grants to `service_role` only.
+- `resource_category_counts()` is the only app-schema function found callable by `anon` and `authenticated`. It is STABLE, SECURITY INVOKER, uses `search_path=public`, and returns only active category names/slugs plus counts of published resources.
+- The default function ACL for objects created by `postgres` is restricted to `postgres` and `service_role`; the observed application functions are owned by `postgres` and carry explicit ACLs.
+- Supabase also reports a separate, broader default function ACL for objects created by `supabase_admin`. No current application RPC inspected is owned by that role. Future migrations must keep the actual object-creation role explicit and preserve least-privilege function defaults; do not assume the `postgres` defaults apply when a different owner executes DDL.
+
+### Authentication plan limitation
+
+- The production Supabase organization currently reports the **Free** plan.
+- Supabase's current Password Security documentation states that leaked-password protection (HaveIBeenPwned Pwned Passwords API checks) is available on **Pro and above**: https://supabase.com/docs/guides/auth/password-security.
+- The production security advisor reports leaked-password protection disabled. This is a known Auth hardening gap, not a database/RLS defect. Do not claim the control is enabled. No plan upgrade or paid change was made.
+- Minimum password length and strength settings are separate from the Pro-only leaked-password feature and should be assessed independently in the hosted Auth configuration.
+
+### CORS origin hardening
+
+- The live source review found that eight active production function sources still accepted historical Hostinger preview origins or arbitrary `*.hostingersite.com` origins in their browser CORS allowlists. This does not bypass bearer-token authentication or replace server authorization, but it unnecessarily broadens which browser origins can invoke the API surface.
+- Draft PR #143 removes that wildcard and retains only `https://einsteinminds.com`, `https://www.einsteinminds.com`, and `http://localhost:8888`; it adds a CI regression check for the eight active sources.
+- PR #143 is source-only and unmerged. The deployed production functions still retain their current CORS policy until a reviewed deployment is separately approved.
+
+No production function, Auth setting, database grant, table policy, provider key or website file was modified during this audit.
