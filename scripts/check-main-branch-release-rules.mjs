@@ -41,6 +41,11 @@ if (!result.ok) {
   process.exit(1);
 }
 
-console.log("Main branch release protection passed.");
-console.log("Required check: validate; force pushes and deletion blocked; active rulesets have no bypass actors.");
+console.log("Main branch structural release protection passed.");
+console.log("Required check: validate; PRs required; force pushes and deletion blocked; active rulesets enabled.");
+if (result.bypassActorsVerified) {
+  console.log("Ruleset bypass actors verified empty.");
+} else {
+  console.warn("BYPASS_ACTORS_UNVERIFIED: GitHub hides bypass_actors from this read-only token. An owner must confirm the ruleset has no bypass actors in Repository Settings before release.");
+}
 console.log("Applicable active ruleset IDs: " + result.activeRulesetIds.join(", "));
