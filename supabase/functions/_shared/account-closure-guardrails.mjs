@@ -530,12 +530,36 @@ export async function createTombstoneEnvelope(input) {
 }
 
 export async function verifyTombstoneEnvelope(envelope) {
-  assertRecord(envelope, "tombstone envelope");
-  const { integritySha256, ...payload } = envelope;
-  if (typeof integritySha256 !== "string" || !SHA256.test(integritySha256)) {
+  try {
+    assertRecord(envelope, "tombstone envelope");
+    assertOnlyKeys(envelope, [
+      "schemaVersion", "tombstoneId", "closureId", "subjectRef", "closureEpoch",
+      "policyVersion", "createdAt", "retentionUntil", "backupInventoryEvidenceRef",
+      "backupSnapshotRefs", "categoryDispositionDigest", "integritySha256",
+    ], "tombstone envelope");
+    if (envelope.schemaVersion !== 1) return false;
+    assertOpaqueRef(envelope.tombstoneId, "tombstoneId", "tmb");
+    assertOpaqueRef(envelope.closureId, "closureId", "clo");
+    assertOpaqueRef(envelope.subjectRef, "subjectRef", "sub");
+    assertPolicyVersion(envelope.policyVersion);
+    assertUtcDate(envelope.createdAt, "createdAt");
+    assertUtcDate(envelope.retentionUntil, "retentionUntil");
+    assertOpaqueRef(envelope.backupInventoryEvidenceRef, "backupInventoryEvidenceRef", "evd");
+    if (!Array.isArray(envelope.backupSnapshotRefs)) return false;
+    for (const ref of envelope.backupSnapshotRefs) assertOpaqueRef(ref, "backupSnapshotRef", "snap");
+    if (!Number.isSafeInteger(envelope.closureEpoch) || envelope.closureEpoch < 1 ||
+        typeof envelope.categoryDispositionDigest !== "string" ||
+        !SHA256.test(envelope.categoryDispositionDigest) ||
+        typeof envelope.integritySha256 !== "string" ||
+        !SHA256.test(envelope.integritySha256) ||
+        Date.parse(envelope.retentionUntil) <= Date.parse(envelope.createdAt)) {
+      return false;
+    }
+    const { integritySha256, ...payload } = envelope;
+    return (await sha256Hex(stableJson(payload))) === integritySha256;
+  } catch {
     return false;
   }
-  return (await sha256Hex(stableJson(payload))) === integritySha256;
 }
 
 /**
