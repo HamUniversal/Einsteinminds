@@ -36,7 +36,7 @@ ON CONFLICT (category_key) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS private.account_subject_refs (
   subject_ref text PRIMARY KEY DEFAULT ('sub_' || replace(gen_random_uuid()::text, '-', '')),
-  auth_user_id uuid UNIQUE REFERENCES auth.users(id) ON DELETE RESTRICT,
+  auth_user_id uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
   binding_state text NOT NULL DEFAULT 'active' CHECK (binding_state IN ('active','detached')),
   closure_epoch bigint NOT NULL DEFAULT 0 CHECK (closure_epoch >= 0),
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -945,13 +945,13 @@ BEGIN
     ),
     'issuedAt',clock_timestamp()
   ) INTO v_body;
-  v_hash := encode(digest(convert_to(v_body::text,'UTF8'),'sha256'),'hex');
+  v_hash := encode(extensions.digest(convert_to(v_body::text,'UTF8'),'sha256'),'hex');
   INSERT INTO private.account_closure_completion_receipts(
     receipt_ref,closure_id,overall_status,all_data_erased_claim_allowed,
     policy_version,category_count,receipt_body,receipt_sha256,expires_at
   ) VALUES (
     p_receipt_ref,p_closure_id,overall_status,all_data_erased_claim_allowed,
-    v_closure.policy_version,22,v_body,v_hash,clock_timestamp()+interval '365 days'
+    v_closure.policy_version,22,v_body,v_hash,clock_timestamp()+interval '365 days'+interval '1 second'
   );
   INSERT INTO private.account_closure_events(
     event_id,closure_id,sequence,from_state,to_state,actor_ref,evidence_ref,receipt_ref,details_digest
