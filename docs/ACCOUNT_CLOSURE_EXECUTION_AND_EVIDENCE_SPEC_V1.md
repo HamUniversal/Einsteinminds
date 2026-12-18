@@ -239,3 +239,35 @@ A second read-only console inspection checked the signed-in Groq API Keys page a
 - These labels and timestamps do not map any specific key to the key configured in the production Supabase secret store. The dashboard cannot establish that the production credential is one of these keys or that it belongs to this same Personal organization.
 
 **Disposition:** Groq ZDR configuration is verified for the inspected Personal organization, but its relationship to the actual production inference credential is **unverified**. Do not claim production-path ZDR compliance conclusively until the production secret is safely matched to an organization/key without exposing the secret, or the server-side production connection check returns trusted organization/key ownership metadata. Do not reveal or copy the secret into chat, logs, PR comments, or a browser automation transcript. Do not rotate credentials merely to close this evidence gap.
+
+
+## 12. Groq contractual framework and owner-confirmed production account linkage — 18 December 2026
+
+The owner confirmed in this conversation that the audited Groq **Personal** organization is the same Groq account used for the Einstein Minds production API connection. This is an owner attestation of account linkage; the production secret was not read or compared, and no key material was exposed.
+
+### Public Services Agreement and DPA mechanics
+
+The current public Groq Services Agreement (last modified 22 June 2026) states that the agreement is between the person or entity agreeing to it and the Groq Contracting Party. It says the Customer agrees by clicking “I agree,” accepting an Order Form, **or using the Cloud Services**. Its defined Effective Date is when the Agreement is entered into, whether by online acceptance, Order Form, or signature. It also defines the DPA as the then-current addendum to the Agreement. See https://console.groq.com/docs/legal/services-agreement.
+
+The public Groq DPA (published effective date 15 October 2025) says it is incorporated into and made part of the Services Agreement. Annex I states that the Customer's electronic acceptance of the Services Agreement constitutes the Customer's signature to the DPA. Therefore the DPA is not dependent on a separate visible DPA checkbox if the Services Agreement was accepted by use, as its text expressly provides. See https://console.groq.com/docs/legal/customer-data-processing-addendum.
+
+The read-only Groq console audit showed Einsteinminds-labelled API key entries with last-used events on 18 November and 15 December 2026. Combined with the owner's account-linkage confirmation and the Services Agreement's express use-based acceptance clause, this supports that the account used GroqCloud under the published agreement **no later than 15 December 2026**. The console did not establish an earlier first-use date or provide a separate acceptance timestamp. No offline negotiated agreement was surfaced; if one exists, the public-form agreement may not be the governing version.
+
+### Contracting party and DPA effective date limits
+
+The public Services Agreement selects the Groq Contracting Party by the Customer's domicile: Groq LLC for Customers outside the EEA, Switzerland, and Saudi Arabia; Groq UK Limited for Customers domiciled in the EEA or Switzerland; Groq Limited for Customers domiciled in Saudi Arabia; or Groq Public Sector, LLC if named on an Order Form. The Groq dashboard label **Personal** is an organization display name, not proof of the Customer's legal name or domicile. Accordingly, the specific contracting Groq entity and Customer legal entity remain to be confirmed against the business's legal domicile/registration or an Order Form. The public DPA's 15 October 2025 publication/effective date is not the customer's account-specific Services Agreement Effective Date; under the public-form mechanics, the DPA is incorporated with that Services Agreement.
+
+### DPA deletion and backup terms relevant to lifecycle proof
+
+DPA Section 10 permits a Customer, prior to or at termination of the Services Agreement, to request deletion of Personal Data in Groq's possession/control as soon as reasonably practicable and within a maximum of **180 days**, except for legally required retention and data archived on backup systems. Backup-archived Personal Data must be securely isolated and protected from further processing, except as required by law. This is a contractual deletion window, not proof that Einstein Minds has submitted a request or that Groq has completed deletion.
+
+### Updated disposition
+
+- **Groq organization-level technical controls:** passed the read-only account check (Global ZDR on; inference ZDR on; Batch and fine-tuning/LoRA persistence off).
+- **Production account linkage:** owner-attested to the inspected Personal organization; no secret/key-value matching performed.
+- **Public contractual framework:** located and reviewed. The Services Agreement expressly treats use of Cloud Services as acceptance; the DPA is incorporated and electronic acceptance of the Agreement signs the DPA.
+- **Use-based acceptance evidence:** account key last-used metadata and owner attestation support use no later than 15 December 2026. The exact first-use / acceptance timestamp and any offline side agreement are not established.
+- **Correct legal parties:** customer legal name/domicile and resulting Groq Contracting Party remain unverified from the dashboard.
+- **Provider deletion:** no request or completion receipt exists. The contractual 180-day ceiling (subject to its exceptions) does not close the deletion-evidence gate.
+
+No new account settings, keys, data, or contracts were changed or accepted during this review. The owner confirmation is recorded as an attestation, not represented as cryptographic credential matching or legal advice.
