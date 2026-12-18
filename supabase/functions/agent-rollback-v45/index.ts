@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -171,7 +172,7 @@ async function chooseModel(base:string,key:string,configured:string) {
   if (configured) return configured;
   if (modelCache && Date.now()-modelCache.at<300000) return modelCache.id;
   try {
-    const r=await fetch(`${base}/models`,{headers:{Authorization:`Bearer ${key}`},signal:AbortSignal.timeout(8000)});
+    const r=await fetch(`${base}/models`,{headers:{Authorization:`Bearer ${key}`},signal:AbortSignal.timeout(8000),redirect:"error"});
     if(r.ok){
       const d=await r.json();
       const ids:string[]=(d?.data||[]).map((m:any)=>m?.id).filter((v:any)=>typeof v==="string");
@@ -220,15 +221,15 @@ Deno.serve(async(req:Request)=>{
     const key=Deno.env.get("GROQ_API_KEY")||Deno.env.get("LLM_API_KEY");
     if(action==="health"){
       if(!key)return respond({ready:false,provider:"Groq",message:"The AI provider key is not configured."},200,requestId);
-      let base=Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1";
-      while(base.endsWith("/"))base=base.slice(0,-1);
-      if(!base.toLowerCase().startsWith("https://"))return respond({ready:false,provider:"AI",message:"The AI provider URL is invalid."},200,requestId);
+      const providerUrl=resolvePrimaryProviderBaseUrl(Deno.env.get("LLM_BASE_URL"));
+      if(!providerUrl.ok)return respond({ready:false,provider:"AI",message:"The configured AI provider is not approved."},200,requestId);
+      const base=providerUrl.base;
       try{
-        const response=await fetch(base+"/models",{headers:{Authorization:"Bearer "+key}});
-        if(!response.ok)return respond({ready:false,provider:new URL(base).hostname,message:response.status===401||response.status===403?"The AI provider rejected its configured key.":"The AI provider is temporarily unavailable (HTTP "+response.status+")."},200,requestId);
-        return respond({ready:true,provider:new URL(base).hostname,message:"AI provider connection verified."},200,requestId);
-      }catch(error){
-        return respond({ready:false,provider:new URL(base).hostname,message:"Could not reach the AI provider: "+String(error?.message||error).slice(0,160)},200,requestId);
+        const response=await fetch(base+"/models",{headers:{Authorization:"Bearer "+key},redirect:"error"});
+        if(!response.ok)return respond({ready:false,provider:"Groq",message:response.status===401||response.status===403?"The AI provider rejected its configured key.":"The AI provider is temporarily unavailable (HTTP "+response.status+")."},200,requestId);
+        return respond({ready:true,provider:"Groq",message:"AI provider connection verified."},200,requestId);
+      }catch{
+        return respond({ready:false,provider:"Groq",message:"Could not reach the approved AI provider."},200,requestId);
       }
     }
     const prompt=text(body?.prompt,6000);
@@ -294,8 +295,9 @@ Deno.serve(async(req:Request)=>{
     const intentRaw=text(body?.intent,40).toLowerCase();
     const mode=modes.has(modeRaw)?modeRaw:"general";
     const intent=intents.has(intentRaw)?intentRaw:"hint";
-    const base=(Deno.env.get("LLM_BASE_URL")||"https://api.groq.com/openai/v1").replace(/\/+$/,"");
-    if(!/^https:\/\//i.test(base)) return respond({error:"The AI provider configuration is invalid.",code:"AI_PROVIDER_CONFIG"},503,requestId);
+    const providerUrl=resolvePrimaryProviderBaseUrl(Deno.env.get("LLM_BASE_URL"));
+    if(!providerUrl.ok) return respond({error:"The AI provider configuration is not approved.",code:"AI_PROVIDER_CONFIG"},503,requestId);
+    const base=providerUrl.base;
     const model=await chooseModel(base,key,"");
     const history=historyOf(body?.history, documentContext ? 4 : 14, documentContext ? 1200 : 2500);
     let resources=resourcesOf(body?.resources);
@@ -350,7 +352,8 @@ Deno.serve(async(req:Request)=>{
         method:"POST",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${key}`},
         body:JSON.stringify({model,messages,temperature:0.35,max_tokens:1800,top_p:0.9,stream:false}),
-        signal:controller.signal
+        signal:controller.signal,
+        redirect:"error"
       });
     } finally { clearTimeout(timer); }
     if(!response.ok){
