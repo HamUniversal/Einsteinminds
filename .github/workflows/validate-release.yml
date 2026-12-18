@@ -103,6 +103,10 @@ jobs:
         run: node scripts/test-provider-host-diagnostic.mjs
       - name: Test all AI provider request wiring and redirect controls
         run: node scripts/test-ai-provider-wiring.mjs
+      - name: Type-check legacy rollback Agent provider guard
+        run: deno check --no-config supabase/functions/agent-rollback-v45/index.ts
+      - name: Test legacy rollback Agent provider guard
+        run: node scripts/test-rollback-agent-provider-guard.mjs
       - name: Type-check Ask Einstein provider resilience helper
         run: deno check --no-config supabase/functions/_shared/provider-resilience.mjs
       - name: Test Ask Einstein provider resilience
