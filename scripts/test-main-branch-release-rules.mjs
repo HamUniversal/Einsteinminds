@@ -77,7 +77,10 @@ const inactive = inspectMainBranchReleaseRules(rules, [
 ]);
 assert.ok(inactive.missing.includes("all_effective_rulesets_must_be_active"));
 
-const classicOnlyOrNoRuleset = inspectMainBranchReleaseRules(rules, []);
+const classicOnlyOrNoRuleset = inspectMainBranchReleaseRules(
+  rules.map(({ ruleset_id, ...rule }) => rule),
+  [],
+);
 assert.ok(classicOnlyOrNoRuleset.missing.includes("active_ruleset_required"));
 
 const bypassVisibilityHidden = inspectMainBranchReleaseRules(rules, [
