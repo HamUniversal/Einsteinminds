@@ -107,3 +107,60 @@ The local CI path uses only synthetic users, tenant and registry fixtures in dis
 **Current disposition remains unchanged:** all 18 existing R42 staging evidence events remain held for Universal projection. This branch does not retrospectively add Tutor policy provenance, tenant membership, tenant-specific purpose pseudonyms, domain mappings or tenant disclosure to historical records. The resolver, disclosure tables and Edge Function have not been deployed to hosted staging or production. Existing learning-record, Ask Einstein/Tutor, workspace and export routes are still not wired through end-to-end tenant authorization. Production R42 remains disabled.
 
 **Next release gates:** pass the full local Supabase/Auth/JWT CI suite; separately review and approve policy content, registry population, identity/key management and retention rules; integrate and test request-time authorization at every protected read/write/review/export route; run cross-tenant, revocation, expiry, multiple-membership, deletion and backup tests; then request explicit staging and production release decisions. Until those gates pass, this is an engineering preflight—not institutional data sharing or tenant isolation certification.
+## 8. Educator assigned-learner read boundary (source-only)
+
+A separate `tenant-learning-evidence` Edge Function now provides the first institution-facing read boundary. It does not reuse the learner's self-service record endpoint and does not expose the learner's Auth ID, original source-event UUID, Tutor thread, raw concept text or hidden/held-event reasons.
+
+Every request is bound to the caller's verified JWT and an exact tenant + purpose-specific learner pseudonym. Before resolving any source event, a service-only RPC checks that the educator currently holds `learning.evidence.read.assigned` for that exact learner scope in that exact tenant. The function then independently verifies the learner's current collection consent and eligibility, the tenant-specific disclosure grant and notice integrity, the learner's own tenant-scoped disclosure authority, the event-time Tutor provenance, and the reviewed published domain-pack/crosswalk mapping. Only validated canonical v1.1 events are returned.
+
+The route deliberately does not enumerate learners, rosters or source records. An unassigned or cross-tenant learner reference returns a generic unavailable response; an assigned educator receives an empty result when the learner has not shared records or has withdrawn disclosure. Withdrawal therefore blocks subsequent educator reads even while the educator's separate assignment remains active. Each request is bounded to at most 50 source-event candidates and returns only validated shareable items; pagination, class-wide rosters, batch reads, educator review and export are intentionally outside this first increment.
+
+Local CI now exercises an educator with a valid exact-learner grant, an unassigned caller, a valid canonical record, a first-tenant educator attempting a different tenant, and a post-withdrawal educator read. These fixtures exist only in disposable local Supabase.
+
+**Limit:** this is a new server-side route, not yet wired into an educator-facing UI, roster integration, gradebook, review workflow or export feature. No existing learner-private route is being converted into an institution-facing route. It remains source-only and undeployed to hosted staging or production.
+
+## 9. Hosted R42 staging deployment record — 19 December 2026
+
+**Disposition:** the disclosure resolver and assigned-educator read boundary have now been deployed to the isolated R42 staging project only. This supersedes the earlier source-only / not-yet-hosted statements in Sections 7–8. It does not change the production release boundary.
+
+### Applied staging migrations
+
+| Migration version | Name | Result |
+|---|---|---|
+| `20261218191725` | `r42_universal_evidence_disclosure_resolver_v1` | Applied successfully to R42 staging |
+| `20261218191726` | `r42_tenant_assigned_evidence_read_v1` | Applied successfully to R42 staging |
+
+### Deployed staging Edge Functions
+
+| Function | Version | Status | JWT verification |
+|---|---:|---|---|
+| `agent` | 39 | ACTIVE | enabled |
+| `agent-tutor-preview` | 34 | ACTIVE | enabled |
+| `learning-evidence-disclosure` | 1 | ACTIVE | enabled |
+| `tenant-learning-evidence` | 1 | ACTIVE | enabled |
+
+The staging `agent` and `agent-tutor-preview` bundles have the same source hash:
+`7ae4f67496a20d813cabaf6bc04e7ff74e2b437b3b640222803a9111d57da835`.
+Both contain the R52 assessment-policy provenance call to `issue_learning_assessment_v2`.
+
+### Staging authorization verification
+
+- All seven new private evidence tables have RLS enabled.
+- The `private` schema grants usage only to `service_role`; neither `anon` nor `authenticated` has schema usage or table access.
+- The new disclosure, assessment-issuance, universal-resolver and assigned-evidence SQL functions are executable only by `service_role`.
+- Append-only disclosure, tenant-event-reference and Tutor-provenance tables do not grant update/delete to `service_role`.
+- Synthetic read-only preflight checks returned: no current disclosure (`decision: none`), no matching source event (`found: false`), and no educator assignment (`learner_not_assigned`).
+
+### Data and activation boundaries
+
+No tenant, role grant, learner relationship, purpose-specific learner reference, disclosure decision, domain pack, competency crosswalk, purpose-policy mapping, tenant projection or Tutor-provenance row was seeded. The staging source evidence table contains 18 pre-existing events; this deployment did not create, backfill, project, disclose, or modify those events. They remain unavailable for institutional delivery unless every separate provenance, consent, eligibility, tenant, pack and crosswalk gate is met.
+
+The educator and learner disclosure interfaces in PRs #111 and #112 are not part of this backend deployment. No class roster, tenant administration, gradebook, batch review, or institutional export is available from this release.
+
+### CI and production separation
+
+The exact source heads for PR #109 (`fce9b2f1af2768dcb987e499edfb97a6b40b0cd8`) and PR #110 (`2776aa620afa1b4605471f0966a981060c852037`) had successful release-validation workflow runs #741 and #747 respectively. The hosted staging migrations and deployment were then independently read back from the staging project.
+
+Production remains unchanged: it still has 15 applied migrations and the existing ten production Edge Functions; neither `learning-evidence-disclosure` nor `tenant-learning-evidence` is deployed there. The production R42 learner-record feature remains disabled.
+
+**Current result:** the server-side staging preflight and assigned-read boundary are deployed and permission-checked. This is not production institutional multi-tenancy activation, not proof of an end-to-end educator UI, and not a learner-record collection or disclosure authorization.
