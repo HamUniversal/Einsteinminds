@@ -433,3 +433,53 @@ Supabase's official Logs-in-Studio documentation states that Free-plan API/datab
 #### Hostinger auxiliary account logs — 16 December 2026
 
 The read-only Hostinger Node.js environment-variable inventory returned no managed variable names, the last-day Node.js runtime-log API returned `total_lines: 0` and no entries, and the website web-server error-log API returned an empty list. However, listing the hosting account's home-level `.logs` directory revealed two auxiliary files: `error_log_thesupertalent_welovepin_com` (27,776 bytes) and `mail.log` (1,117 bytes). Their contents and site attribution were not inspected. Home-root and site-root listings did not reveal a root-level `.env`, but no recursive hidden-file scan was performed. CDN/access logs, support/customer-success systems, external drains and downstream provider logs remain unverified. No log contents or raw secret values were read.
+
+
+
+## 10. Owner-supplied Cloudflare account and route evidence — 18 December 2026
+
+The account owner supplied Cloudflare dashboard screenshots while signed in to the account displayed as **Default account**.
+
+### Account plan and Workers AI usage
+
+- Cloudflare Billing → Subscriptions showed **Workers Free — Active**.
+- The same subscription page separately showed **R2 Paid** (renewal displayed as 16 January 2027). This is a distinct storage subscription and does not change the Workers compute plan.
+- Cloudflare AI → Workers AI overview showed **0/10k Neurons used today**, Text Generation at 0 Neurons, and “No usage in this time range” for the displayed Last 24 hours view.
+- These screenshots verify the displayed account plan and usage snapshot only. They do not establish future spend limits beyond Workers Free behavior, provider contract acceptance, or the absence of non-Workers-AI logging.
+
+### R2 scope
+
+The R2 overview showed one bucket, `ham-designstudio-files`, containing 15 objects (973.05 KB) and displayed $0.00 current billable usage, with zero Class A and Class B operations for the displayed period. The account owner explicitly confirmed that Einstein Minds does **not** use this bucket. It is therefore excluded from Einstein Minds' application data-flow, learner-data retention, backup and deletion scope based on owner confirmation. No new R2 bucket is required for the current application or AI inference architecture. No bucket, object, subscription or billing setting was changed.
+
+### Production Cloudflare architecture
+
+Read-only retrieval of live production Supabase `agent` v89 confirmed that the optional Workers AI adapter calls the Cloudflare account API directly:
+
+`https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions`
+
+No dedicated `workers.dev` application Worker or AI Gateway is required by this implementation. Groq remains the default provider. Normal Cloudflare routing remains gated by the explicit server-side enablement, Workers Free operator attestation, benchmark approval, valid account ID/token and model allowlist. The administrator-only pilot/benchmark uses synthetic tasks. The account's actual Edge Function secret values and the current value of each routing flag were not read; do not infer runtime enablement from source code alone.
+
+The owner also identified two unrelated Workers in the Cloudflare dashboard. `restless-queen-0c0b` opens an old Welovepin site, and `winter-lab-9f58` does not open an application. No repository reference ties either Worker to Einstein Minds. Neither is required by the current production integration. Neither was modified or deleted.
+
+### Latest production function inventory and route-log check
+
+A fresh production inventory returns **10 ACTIVE Edge Functions**, correcting earlier nine-function inventories:
+- `agent` v89 and `agent-tutor-preview` v77 (same deployed bundle SHA-256: `f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15`);
+- `agent-rollback-v45` v17;
+- `platform-api` v24;
+- `resource-search` v43;
+- `admin-diagnostics` v18;
+- `resource-outbound` v34;
+- `provider-introduction` v34;
+- `paypal-subscriptions` v30; and
+- `paypal-webhook` v27.
+
+The extra `agent-rollback-v45` function remains ACTIVE and JWT-protected. Its source does not include the current strict Groq host allowlist/redirect guard; its provider route reads `LLM_BASE_URL` directly. No rolling 24-hour runtime events were returned for that function UUID, and no matching Hostinger frontend reference was found in the inspected current application files. This suggests it is dormant but callable; absence of recent log events does not prove it cannot be invoked. Its disposition requires a separately approved controlled change and regression/rollback plan. It was not disabled or modified.
+
+A read-only rolling log query found 12 occurrences of “Cloudflare”/“Workers AI” in Supabase `function_edge_logs`; all corresponded to request-ingress metadata for `platform-api` (8 events) and `resource-search` (4 events), not the `agent` function. This query does not establish that the optional Workers AI route was used. The Cloudflare dashboard showed no Workers AI usage in its displayed 24-hour period. No prompt or response log values were inspected.
+
+### Current disposition
+
+The Cloudflare Workers Free plan and displayed Workers AI usage have now been evidenced by owner-provided screenshots. The Einstein Minds R2 non-use is owner-confirmed. The direct Cloudflare Workers AI integration is source-verified, but its production secret/flag values, Cloudflare DPA acceptance, account-level logging/storage exceptions and complete external telemetry-sink inventory remain unverified. The optional GPU route remains gated; do not enable it or create another Worker/bucket as part of this evidence reconciliation.
+
+No Cloudflare settings, credentials, routes, Workers, R2 objects, subscriptions, production Edge Functions or live application settings were modified. This addendum does not close the remaining provider-contract, backup/restore or account-closure/deletion proof gates.
