@@ -51,3 +51,31 @@ This source layer is not a complete closure product. It still requires a reviewe
 The existing Dropbox-synced encrypted backup image is not, by itself, a per-account tombstone store or proof of read-back/immutability. No existing unrelated R2 bucket is assumed to be available for Einstein Minds. Until an actual independent sidecar backend and key-management path are configured and tested, the database deliberately cannot complete a closure.
 
 The account-wide export remains incomplete, `deployable: false`, staging-only and unavailable to learners. R42 learner-record collection remains disabled in production. No hosted staging migration, function deployment, export activation or production release is authorized by this source addition alone.
+
+## Hosted R42 staging deployment and verification — 19 December 2026
+
+The persistence migration has now been applied successfully to the isolated R42 staging project as migration version `20261218193846` (`r42_account_closure_persistence_v1`). It has **not** been deployed to production.
+
+Read-only staging catalog checks confirmed:
+- All 14 closure/restore tables have RLS enabled.
+- The `private` schema has no `USAGE` for `anon` or `authenticated`; all new tables deny browser-role SELECT.
+- All 12 RPCs are `SECURITY INVOKER`, pin an empty search path and are executable only by `service_role`.
+- Append-only closure events, disposition events, assurance evidence, backup snapshots, tombstone sidecar receipts, completion receipts and tombstone replay records deny service-role UPDATE/DELETE.
+- The 22 category definitions are present. No subject refs, closure requests/events/dispositions, outbox rows, backup inventory entries, sidecar receipts, completion receipts or restore-quarantine records exist.
+
+The same SQL integration test was executed against staging inside a rollback-only transaction and returned:
+`PASS: account closure is durable, idempotent, versioned, service-role-only; restore remains quarantined until replay reconciliation.`
+A follow-up read-only count confirmed **zero** synthetic Auth users, subject refs, closure operations, events, dispositions, outbox items, backup snapshots, sidecars, receipts or quarantines remained. This staging test did not perform a real account closure, provider request, backup upload, Auth deletion or restore.
+
+The latest full GitHub Actions run for the matching code/test head is #1853 and was still completing local-stack cleanup at the evidence capture moment; no failure was present and 77 validation steps had succeeded. Do not describe that workflow as fully completed until GitHub reports the run conclusion.
+
+### Remaining operational limits
+
+- No JWT-verified account-closure request/status UI or administrator workflow is deployed.
+- No app-wide activity freeze/session revocation is wired to closure state.
+- No outbox consumer or provider/PayPal adapter is deployed; queue records cannot cause external side effects.
+- The sidecar table stores an external-storage receipt, not the encrypted tombstone itself. No independent immutable object store, external KMS binding or read-back adapter has been configured.
+- No backup inventory/expiry feed or restore-time quarantine hook is connected to Hostinger or Supabase restore operations.
+- No restore rehearsal has replayed an actual independent tombstone into an isolated restored copy.
+
+Therefore the durable state machine and release gates are deployed to staging and verified with synthetic tests, but real account closure, complete provider disposition and full-platform recovery remain blocked. Learner export remains `incomplete`, `deployable: false`, staging-only and unavailable. R42 collection remains disabled in production.
