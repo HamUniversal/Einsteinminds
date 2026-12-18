@@ -762,7 +762,7 @@ export function settleClosureOutboxTask(task, input) {
     throw new TypeError("unknown_outbox_outcome");
   }
 
-  return Object.freeze({
+  const nextTask = Object.freeze({
     ...task,
     state,
     version: task.version + 1,
@@ -770,5 +770,14 @@ export function settleClosureOutboxTask(task, input) {
     leaseOwner: null,
     leaseUntil: null,
     lastErrorCode,
+  });
+  return Object.freeze({
+    task: nextTask,
+    compareAndSet: Object.freeze({
+      outboxId: task.outboxId,
+      expectedVersion: task.version,
+      expectedLeaseOwner: input.workerRef,
+      expectedLeaseUntil: task.leaseUntil,
+    }),
   });
 }
