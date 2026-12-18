@@ -157,6 +157,7 @@ const completed = evaluateClosureReceipt({
   requiredCategoryKeys,
   dispositions: completeDispositions,
   assurance,
+  approvedRetentionBasisCodes: [],
 });
 assert.equal(completed.overallStatus, "completed");
 assert.equal(completed.canClose, true);
@@ -171,6 +172,7 @@ const retained = evaluateClosureReceipt({
     { categoryKey: "paypal_billing", status: "not_applicable", evidenceRef: ref("evd", "000000000033") },
   ],
   assurance,
+  approvedRetentionBasisCodes: ["approved_retention"],
 });
 assert.equal(retained.overallStatus, "completed_with_retention");
 assert.equal(retained.canClose, true);
@@ -180,6 +182,7 @@ const missing = evaluateClosureReceipt({
   requiredCategoryKeys,
   dispositions: [completeDispositions[0]],
   assurance,
+  approvedRetentionBasisCodes: [],
 });
 assert.equal(missing.overallStatus, "pending");
 assert.equal(missing.canClose, false);
@@ -193,6 +196,7 @@ const failed = evaluateClosureReceipt({
     completeDispositions[2],
   ],
   assurance,
+  approvedRetentionBasisCodes: [],
 });
 assert.equal(failed.overallStatus, "failed");
 assert.equal(failed.canClose, false);
@@ -383,6 +387,7 @@ const retention = calculateTombstoneRetention({
   inventoryEvidenceRef: evidence,
   asOf: at,
   bufferDays: 30,
+  noPreClosureBackupsAttested: false,
   preClosureBackups: [
     { snapshotRef: ref("snap"), expiresAt: "2027-01-01T00:00:00.000Z", expiryVerified: true },
     { snapshotRef: ref("snap", "000000000002"), expiresAt: "2027-01-03T00:00:00.000Z", expiryVerified: true },
@@ -408,6 +413,28 @@ const unknownExpiry = calculateTombstoneRetention({
 });
 assert.equal(unknownExpiry.verified, false);
 assert.equal(unknownExpiry.retentionUntil, null);
+
+const emptyUnattested = calculateTombstoneRetention({
+  inventoryComplete: true,
+  inventoryEvidenceRef: evidence,
+  asOf: at,
+  bufferDays: 30,
+  noPreClosureBackupsAttested: false,
+  preClosureBackups: [],
+});
+assert.equal(emptyUnattested.verified, false);
+assert.equal(emptyUnattested.reasonCode, "empty_backup_inventory_not_attested");
+
+const emptyAttested = calculateTombstoneRetention({
+  inventoryComplete: true,
+  inventoryEvidenceRef: evidence,
+  asOf: at,
+  bufferDays: 30,
+  noPreClosureBackupsAttested: true,
+  preClosureBackups: [],
+});
+assert.equal(emptyAttested.verified, true);
+assert.equal(emptyAttested.retentionUntil, "2027-01-17T10:00:00.000Z");
 
 const envelope = await createTombstoneEnvelope({
   tombstoneId: ref("tmb"),
