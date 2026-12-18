@@ -19,6 +19,7 @@ BEGIN
     'private.account_closure_backup_snapshots',
     'private.account_closure_assurance_evidence',
     'private.account_closure_tombstone_sidecars',
+    'private.account_closure_assurance_evidence',
     'private.account_closure_completion_receipts',
     'private.account_restore_quarantines',
     'private.account_restore_tombstone_replays'
@@ -278,6 +279,13 @@ BEGIN
 
   -- A restore remains isolated until the manifest and every tombstone replay reconcile.
   PERFORM public.start_account_restore_quarantine_v1('rst_aaaaaaaaaaaa1','snap_aaaaaaaaaaaa1');
+  BEGIN
+    PERFORM public.attest_account_restore_sidecar_manifest_v1(
+      'rst_aaaaaaaaaaaa1',NULL,repeat('c',64),'evd_eeeeeeeeeeee1'
+    );
+    RAISE EXCEPTION 'Restore manifest accepted a NULL tombstone count';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
   IF NOT public.attest_account_restore_sidecar_manifest_v1(
     'rst_aaaaaaaaaaaa1',2,repeat('c',64),'evd_eeeeeeeeeeee1'
   ) THEN RAISE EXCEPTION 'Restore sidecar attestation failed'; END IF;
@@ -295,8 +303,16 @@ BEGIN
   PERFORM public.record_account_restore_tombstone_replay_v1(
     'rst_aaaaaaaaaaaa1','tmb_bbbbbbbbbbbb1','sub_bbbbbbbbbbbb1',1,true,'evd_eeeeeeeeeeee4'
   );
+  BEGIN
+    PERFORM public.release_account_restore_quarantine_v1(
+      'rst_aaaaaaaaaaaa1','actor_aaaaaaaaaaaa1','evd_eeeeeeeeeeee5',
+      NULL,true,true,true,true,true
+    );
+    RAISE EXCEPTION 'Restore released with a NULL Auth validation flag';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
   IF NOT public.release_account_restore_quarantine_v1(
-    'rst_aaaaaaaaaaaa1','actor_aaaaaaaaaaaa1','evd_eeeeeeeeeeee5',
+    'rst_aaaaaaaaaaaa1','actor_aaaaaaaaaaaa1','evd_eeeeeeeeeeee6',
     true,true,true,true,true,true
   ) THEN
     RAISE EXCEPTION 'Restore release did not follow all successful gates';
