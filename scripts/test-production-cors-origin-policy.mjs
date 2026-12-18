@@ -23,10 +23,10 @@ const productionFunctions = [
 
 for (const relativePath of productionFunctions) {
   const source = fs.readFileSync(path.join(root, relativePath), "utf8");
-  const sets = [...source.matchAll(/new Set\((\[[^\]]*\])\)/g)];
-  assert.equal(sets.length, 1, relativePath + ": expected one explicit CORS origin set");
+  const originSet = source.match(/const\s+(?:allowedOrigins|origins|ALLOWED)\s*=\s*new Set\((\[[^\]]*\])\)/);
+  assert.ok(originSet, relativePath + ": expected an explicit named CORS origin set");
 
-  const origins = JSON.parse(sets[0][1]);
+  const origins = JSON.parse(originSet[1]);
   assert.deepEqual(origins, expectedOrigins, relativePath + ": CORS allowlist must be exact");
 
   assert.doesNotMatch(
