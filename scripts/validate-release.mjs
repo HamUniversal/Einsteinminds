@@ -15,6 +15,7 @@ const required = [
   "supabase/functions/provider-introduction/index.ts",
   "docs/PRODUCTION_DIRECTORY_EDGE_SOURCE_BASELINE_2026-12-13.md",
   "scripts/test-directory-edge-source-baseline.mjs",
+  "scripts/test-production-cors-origin-policy.mjs",
   "supabase/functions/_shared/ai-provider-url.mjs",
   "supabase/functions/_shared/ai-provider-url.test.ts",
   "scripts/test-ai-provider-wiring.mjs",
