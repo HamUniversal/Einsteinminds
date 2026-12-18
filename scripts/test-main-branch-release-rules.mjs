@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { inspectMainBranchReleaseRules } from "./main-branch-release-rules.mjs";
+
+const policyDoc = fs.readFileSync(new URL("../docs/MAIN_BRANCH_RELEASE_PROTECTION_V1.md", import.meta.url), "utf8");
 
 const rulesetId = 4812;
 const rules = [
@@ -80,5 +83,10 @@ assert.ok(classicOnlyOrNoRuleset.missing.includes("active_ruleset_required"));
 const unavailable = inspectMainBranchReleaseRules(null, []);
 assert.equal(unavailable.ok, false);
 assert.ok(unavailable.missing.includes("effective_branch_rules_unavailable"));
+
+assert.match(policyDoc, /Hostinger production is connected to .*main.* automatic deployment enabled/);
+assert.match(policyDoc, /Required status check: `validate`/);
+assert.match(policyDoc, /Do not configure bypass actors/);
+assert.match(policyDoc, /expected to fail/);
 
 console.log("Main-branch release rule tests passed: PR-only updates, strict validate status, no force pushes/deletion, active enforcement and zero bypass actors.");
