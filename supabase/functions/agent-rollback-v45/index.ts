@@ -196,7 +196,7 @@ function cleanTutorReply(value:string) {
 Deno.serve(async(req:Request)=>{
   const requestId=crypto.randomUUID();
   const origin=req.headers.get("Origin");
-  const respond=(data:Record<string,unknown>,status=200)=>json(data,status,requestId,origin);
+  const respond=(data:Record<string,unknown>,status=200,requestIdOverride=requestId)=>json(data,status,requestIdOverride,origin);
   if(!isAllowedOrigin(origin)) return respond({error:"Origin not allowed.",code:"ORIGIN_NOT_ALLOWED"},403);
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors(origin)});
   if(req.method!=="POST") return respond({error:"Method not allowed.",code:"METHOD_NOT_ALLOWED"},405);
