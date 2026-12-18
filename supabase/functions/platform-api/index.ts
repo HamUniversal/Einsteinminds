@@ -5,7 +5,7 @@ const isAllowed = (origin: string | null) => {
   if (!origin || ALLOWED.has(origin)) return true;
   try {
     const u = new URL(origin);
-    return u.protocol === "https:" && !u.port && u.hostname.endsWith(".hostingersite.com");
+    return false;
   } catch { return false; }
 };
 const cors = (origin: string | null) => ({
