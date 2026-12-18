@@ -227,3 +227,15 @@ Groq's current public “Your Data in GroqCloud” documentation says inference 
 - **Provider deletion request/receipt:** not performed and not evidenced. ZDR prevents the covered content-retention paths going forward while enabled; it does not prove historical content deletion, provider backup expiry, or deletion of always-retained usage metadata.
 
 **Disposition:** Groq's live Data Controls now satisfy the owner-approved ZDR and no-persistence configuration check. Keep the contractual evidence gate open until the Services Agreement acceptance and correct contracting entity are evidenced. Do not represent the account as having zero metadata or as having completed historical provider deletion.
+
+
+## 11. Groq production credential-to-organization match — 18 December 2026
+
+A second read-only console inspection checked the signed-in Groq API Keys page and organization context (TinyFish run: `ff401207-8552-4fea-99e0-779b7eb4cca1`). No key material was revealed, copied, created, rotated, revoked, or modified.
+
+- The signed-in Groq organization is named **Personal**, with one **Default Project** and no team members listed.
+- Three API key display entries were present. All are named `Einsteinminds` or `Einsteinminds 1`; none identifies an environment such as production or staging.
+- Two entries were last used on 15 December 2026; one was last used on 18 November 2026. The dashboard showed zero calls in the last 24 hours for all three at audit time.
+- These labels and timestamps do not map any specific key to the key configured in the production Supabase secret store. The dashboard cannot establish that the production credential is one of these keys or that it belongs to this same Personal organization.
+
+**Disposition:** Groq ZDR configuration is verified for the inspected Personal organization, but its relationship to the actual production inference credential is **unverified**. Do not claim production-path ZDR compliance conclusively until the production secret is safely matched to an organization/key without exposing the secret, or the server-side production connection check returns trusted organization/key ownership metadata. Do not reveal or copy the secret into chat, logs, PR comments, or a browser automation transcript. Do not rotate credentials merely to close this evidence gap.
