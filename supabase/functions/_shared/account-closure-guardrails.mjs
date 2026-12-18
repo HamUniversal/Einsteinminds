@@ -216,6 +216,10 @@ export function transitionClosure(record, command) {
   assertOpaqueRef(command.eventId, "eventId", "evt");
   assertOpaqueRef(command.actorRef, "actorRef", "actor");
   assertOpaqueRef(command.evidenceRef, "evidenceRef", "evd");
+  if (command.blockerCode !== undefined) assertCode(command.blockerCode, "blockerCode");
+  if (command.reasonCode !== undefined) assertCode(command.reasonCode, "reasonCode");
+  if (command.resolutionRef !== undefined) assertOpaqueRef(command.resolutionRef, "resolutionRef", "evd");
+  if (command.receiptRef !== undefined) assertOpaqueRef(command.receiptRef, "receiptRef", "rcpt");
 
   if (!ACCOUNT_CLOSURE_STATES.includes(record.state) ||
       !ACCOUNT_CLOSURE_STATES.includes(command.toState)) {
@@ -360,6 +364,15 @@ export function evaluateClosureReceipt(input) {
     assertCode(disposition.categoryKey, "categoryKey");
     if (!ACCOUNT_CLOSURE_CATEGORY_STATES.includes(disposition.status)) {
       throw new TypeError("unknown_receipt_category_state");
+    }
+    if (disposition.evidenceRef !== undefined && disposition.evidenceRef !== null) {
+      assertOpaqueRef(disposition.evidenceRef, "evidenceRef", "evd");
+    }
+    if (disposition.retentionUntil !== undefined && disposition.retentionUntil !== null) {
+      assertUtcDate(disposition.retentionUntil, "retentionUntil");
+    }
+    if (disposition.retentionBasisCode !== undefined && disposition.retentionBasisCode !== null) {
+      assertCode(disposition.retentionBasisCode, "retentionBasisCode");
     }
     if (map.has(disposition.categoryKey)) {
       throw new Error("duplicate_category_disposition");
@@ -640,6 +653,7 @@ function assertOutboxTaskRecord(task) {
   if (!["pending", "processing", "retryable_failure", "processed", "failed"].includes(task.state)) {
     throw new TypeError("invalid_outbox_task_state");
   }
+  if (task.lastErrorCode !== null) assertCode(task.lastErrorCode, "lastErrorCode");
   if (task.state === "processing") {
     assertOpaqueRef(task.leaseOwner, "leaseOwner", "worker");
     assertUtcDate(task.leaseUntil, "leaseUntil");
