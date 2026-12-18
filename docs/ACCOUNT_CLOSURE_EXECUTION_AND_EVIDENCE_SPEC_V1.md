@@ -149,3 +149,48 @@ Do not deploy a closure endpoint or enable self-service deletion until:
 Account export remains incomplete, non-deployable and unavailable to learners. This specification does not authorize an export control, a deletion button, a production schema migration, an Auth user deletion, a provider deletion request, a PayPal cancellation, a DPA acceptance, a backup restore over production, or a live deployment.
 
 **Current conclusion:** the policy decisions exist, and the Supabase application-schema logical backup now has an isolated restore verification. The end-to-end account-closure workflow, independent tombstone sidecar, restore quarantine/replay, processor completion receipts and production deletion path remain implementation and evidence gaps.
+
+## 9. Cloudflare account-level configuration audit — 18 December 2026
+
+A read-only TinyFish browser audit was completed while signed into the Cloudflare account. No settings, subscriptions, routes, or data were changed.
+
+### Account and plan snapshot
+- Account displayed as `Default account`.
+- Workers plan: Free, active.
+- Observability plan: Free; dashboard displays 0.5 GB ingestion/day and 7-day retention.
+- Billing page displayed Workers Free active and a separate R2 Paid subscription renewing 16 January 2027.
+- Billable Usage page displayed R2 Data Storage only and $0.00 for the displayed January 2027 billing period. This is a dated dashboard snapshot, not a guarantee of future cost.
+- Owner previously confirmed the existing `ham-designstudio-files` R2 bucket is unrelated to Einstein Minds. No Einstein-specific R2 bucket is required by the current production AI adapter.
+
+### Workers AI / AI Gateway
+- Workers AI is available on Free. The dashboard displayed 0/10k Neurons used today and no usage in the displayed period.
+- The two Cloudflare Workers visible in the account, `winter-lab-9f58` and `restless-queen-0c0b`, each showed zero bindings. Neither displayed a Workers AI binding or Einstein Minds AI route. The production Agent adapter uses the Cloudflare account API directly if enabled; absence of a Worker binding does not by itself prove the server-side Agent flag is off.
+- AI Gateway page was empty/uninitialized. No gateways were configured; no AI Gateway logging or caching was configured.
+- This account-level review did not read Supabase Edge Function secret values or establish the production `CLOUDFLARE_WORKERS_AI_ENABLED` state. The Agent adapter remains a gated optional integration; Groq remains the primary production inference route. Cloudflare dashboard Neuron usage of zero is a snapshot, not proof that the route is technically impossible or permanently disabled.
+
+### Account observability and external sinks
+- Logpush: no jobs configured; page displayed an unavailable/upsell landing.
+- OpenTelemetry: no destinations configured.
+- Observability Settings showed one dataset named `Agent traces`; no sampling, destination or override was configured and the Enable action was not activated.
+- Workers Logs and Workers Traces were disabled on both inspected Workers.
+- The Observability Logs page was accessible and showed an HTTP request dataset selector; no external drain was configured.
+- The account had no Cloudflare zones/domains, so zone-level log-drain configuration could not be inspected.
+- Vectorize and Durable Objects showed no configured namespaces. Cloudflare Agents was not inspected in detail and is explicitly not certified by this audit.
+- Cloudflare Observability plan's displayed seven-day retention is the plan-level period; it is not evidence that all Cloudflare product logs, service metadata, or all provider-side records share one retention period.
+
+### DPA / agreement evidence
+- Account Home displayed a banner announcing updated Enterprise Subscription Agreement, Self-Serve Subscription Agreement and Privacy Policy terms effective 15 January 2027. This is a notice of future terms, not account-specific acceptance evidence.
+- Billing Subscriptions displayed plan/payment details only. No signed DPA, DPA acceptance checkbox, account-specific DPA effective date, or acceptance record was visible in the inspected account pages.
+- The current public Cloudflare DPA v6.4 is effective 3 April 2026 and says it forms part of a Main Agreement; the DPA itself becomes effective when the customer signs or the parties otherwise agree to it. Public terms do not prove that this particular account/customer entity is covered or show its DPA Effective Date. The new SSA page found during public review is effective 15 January 2027 and therefore is a future document as of this audit date.
+- Cloudflare Workers AI public data-usage policy, last updated 16 October 2026, states standard stateless inference inputs/outputs are not retained after processing/delivery and are not used to train models. The policy separately identifies storage/logging exceptions (R2/KV/Durable Objects/Vectorize, AI Gateway logging/cache, application logs, batch/asynchronous features and uploaded files/adapters) and operational metadata that may be retained.
+- Accordingly, the observed empty AI Gateway, no Logpush/OTel destinations, disabled Workers Logs/Traces on the inspected Workers, and no Vectorize/Durable Object namespaces materially reduce visible Cloudflare content-persistence paths. They do not constitute a DPA acceptance record or prove absence of every application/platform log or external sink.
+
+### Provider disposition
+- Cloudflare account-level telemetry configuration: inspected for the specific pages above; no configured account Logpush or OpenTelemetry destinations were found.
+- DPA applicability / effective acceptance date for the legal entity responsible for Einstein Minds: unverified.
+- Supabase Agent optional Cloudflare route activation flag: unverified by this Cloudflare console review.
+- Cloudflare Workers AI usage: dashboard showed zero Neuron use for displayed day; no active Workers binding was found. This does not independently establish historical/no usage across the full retention period.
+- Individual provider deletion request / receipt: none exists; do not claim provider-held data deletion.
+- Groq Global ZDR: remains owner-attested, not independently account-console verified. Groq DPA/account contract status remains account-specific and unverified.
+
+**Disposition:** Cloudflare's visible Workers/Observability configuration is currently lean and no account-level log drains or AI Gateway persistence are configured. However, Cloudflare DPA applicability/acceptance and the production Agent route flag remain unverified. Keep the processor evidence gate open until those account-specific facts are established.
