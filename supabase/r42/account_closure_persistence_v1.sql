@@ -345,7 +345,8 @@ DECLARE
   v_event text;
   v_actor text;
 BEGIN
-  IF p_auth_user_id IS NULL OR p_idempotency_key_hash !~ '^[a-f0-9]{64}$' THEN
+  IF p_auth_user_id IS NULL OR p_idempotency_key_hash IS NULL
+    OR p_idempotency_key_hash !~ '^[a-f0-9]{64}$' THEN
     RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'invalid_closure_request';
   END IF;
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_auth_user_id::text, 0));
@@ -423,10 +424,11 @@ DECLARE
   v_resume text;
   v_blocker text;
 BEGIN
-  IF p_event_id !~ '^evt_[A-Za-z0-9_-]{12,96}$'
+  IF p_event_id IS NULL OR p_actor_ref IS NULL OR p_evidence_ref IS NULL
+    OR p_expected_version IS NULL OR p_expected_version < 1
+    OR p_event_id !~ '^evt_[A-Za-z0-9_-]{12,96}$'
     OR p_actor_ref !~ '^actor_[A-Za-z0-9_-]{12,96}$'
-    OR p_evidence_ref !~ '^evd_[A-Za-z0-9_-]{12,96}$'
-    OR p_expected_version < 1 THEN
+    OR p_evidence_ref !~ '^evd_[A-Za-z0-9_-]{12,96}$' THEN
     RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'invalid_closure_transition';
   END IF;
   SELECT * INTO v_row FROM private.account_closure_operations
@@ -519,7 +521,9 @@ AS $function$
 DECLARE
   v_row private.account_closure_dispositions%rowtype;
 BEGIN
-  IF p_event_id !~ '^evt_[A-Za-z0-9_-]{12,96}$'
+  IF p_event_id IS NULL OR p_actor_ref IS NULL OR p_status IS NULL
+    OR p_expected_revision IS NULL OR p_expected_revision < 1
+    OR p_event_id !~ '^evt_[A-Za-z0-9_-]{12,96}$'
     OR p_actor_ref !~ '^actor_[A-Za-z0-9_-]{12,96}$'
     OR p_status NOT IN ('completed','pending','retained','not_applicable','unverified','failed') THEN
     RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'invalid_closure_disposition';
@@ -588,7 +592,8 @@ SET search_path = ''
 AS $function$
 DECLARE v_row private.account_closure_operations%rowtype; v_id text;
 BEGIN
-  IF p_idempotency_key_hash !~ '^[a-f0-9]{64}$'
+  IF p_idempotency_key_hash IS NULL OR p_payload_ref IS NULL
+    OR p_idempotency_key_hash !~ '^[a-f0-9]{64}$'
     OR p_payload_ref !~ '^evd_[A-Za-z0-9_-]{12,96}$'
     OR p_destination NOT IN ('paypal_subscription_cancel','processor_disposition','log_disposition','backup_inventory','tombstone_publish','completion_receipt')
     OR p_max_attempts NOT BETWEEN 1 AND 20 THEN
@@ -622,7 +627,8 @@ SET search_path = ''
 AS $function$
 DECLARE v_row private.account_closure_outbox%rowtype;
 BEGIN
-  IF p_worker_ref !~ '^worker_[A-Za-z0-9_-]{12,96}$'
+  IF p_worker_ref IS NULL OR p_lease_seconds IS NULL
+    OR p_worker_ref !~ '^worker_[A-Za-z0-9_-]{12,96}$'
     OR p_lease_seconds NOT BETWEEN 5 AND 900 THEN
     RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'invalid_outbox_lease';
   END IF;
@@ -674,7 +680,7 @@ BEGIN
     OR v_row.lease_expires_at <= clock_timestamp() THEN
     RAISE EXCEPTION USING ERRCODE = '40001', MESSAGE = 'outbox_lease_not_owned_or_expired';
   END IF;
-  IF p_outcome NOT IN ('processed','retryable_failure','failed') THEN
+  IF p_outcome IS NULL OR p_outcome NOT IN ('processed','retryable_failure','failed') THEN
     RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'invalid_outbox_outcome';
   END IF;
   IF p_outcome <> 'processed' AND (p_error_code IS NULL OR p_error_code !~ '^[a-z][a-z0-9_]{0,63}$') THEN
@@ -707,8 +713,9 @@ SECURITY INVOKER
 SET search_path = ''
 AS $function$
 BEGIN
-  IF p_restore_ref !~ '^rst_[A-Za-z0-9_-]{12,96}$'
-    OR p_expected_tombstone_count < 0
+  IF p_restore_ref IS NULL OR p_expected_tombstone_count IS NULL
+    OR p_expected_tombstone_count < 0 OR p_manifest_sha256 IS NULL OR p_evidence_ref IS NULL
+    OR p_restore_ref !~ '^rst_[A-Za-z0-9_-]{12,96}$'
     OR p_manifest_sha256 !~ '^[a-f0-9]{64}$'
     OR p_evidence_ref !~ '^evd_[A-Za-z0-9_-]{12,96}$' THEN
     RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'invalid_restore_sidecar_manifest';
@@ -814,9 +821,13 @@ BEGIN
   SELECT count(*), count(*) FILTER (WHERE r.disposition_applied = false)
     INTO v_actual, v_unapplied
   FROM private.account_restore_tombstone_replays r WHERE r.restore_ref = p_restore_ref;
-  IF v_actual <> v_expected OR v_unapplied <> 0
-    OR NOT (p_auth_verified AND p_rls_verified AND p_foreign_keys_verified
-      AND p_billing_links_verified AND p_export_disabled_verified AND p_provider_egress_verified) THEN
+  IF v_expected IS NULL OR v_actual <> v_expected OR v_unapplied <> 0
+    OR p_auth_verified IS DISTINCT FROM true
+    OR p_rls_verified IS DISTINCT FROM true
+    OR p_foreign_keys_verified IS DISTINCT FROM true
+    OR p_billing_links_verified IS DISTINCT FROM true
+    OR p_export_disabled_verified IS DISTINCT FROM true
+    OR p_provider_egress_verified IS DISTINCT FROM true THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restore_release_validation_incomplete';
   END IF;
   UPDATE private.account_restore_quarantines
