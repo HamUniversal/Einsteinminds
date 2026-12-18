@@ -1,0 +1,151 @@
+# Account Closure Execution and Evidence Specification v1
+
+**Status:** architecture-only specification; not a production deletion implementation.
+**Owner policy baseline:** `governance/account-closure-lifecycle-decisions-v1.json` (approved 16 December 2026).
+**Authority boundary:** documentation and isolated synthetic design only. This document does not authorize production schema changes, Auth deletion, provider requests, billing actions, deployments, or account export activation.
+
+## 1. Purpose and completion semantics
+
+A verified account-closure request is a coordinated, idempotent, cross-system workflow. A Supabase Auth row deletion or database cascade is only one operation within that workflow and must never be treated as proof of complete account erasure.
+
+The implementation must preserve a durable, privacy-minimized record of:
+- the closure request and its verification;
+- every in-scope data category and its disposition;
+- access and authority revocation;
+- billing-provider outcome;
+- external-processor and operational-log outcomes;
+- backup expiry and restore-protection status;
+- the final scoped completion receipt.
+
+A request is **not fully complete** while any required category is pending, retained without a documented approved basis, unverified, failed, or not addressable. A receipt must report those categories explicitly. A request being accepted, queued, timed out, or sent to a provider is not a deletion receipt.
+
+## 2. Required state model
+
+Use a state machine with monotonic transitions and no success-by-timeout:
+
+1. `requested` — request accepted; no deletion has occurred.
+2. `identity_verified` — account owner identity and authority to request closure verified.
+3. `access_frozen` — new account-scoped sessions, writes, exports, and asynchronous work are blocked; active sessions/recovery mechanisms are revoked using the approved Auth/session procedure.
+4. `billing_pending` — PayPal renewal cancellation requested where an active subscription exists. Keep the local provider linkage until provider confirmation. Cancellation is not a refund.
+5. `authority_revocation_pending` — tenant roles, delegated capabilities, reviewer/operator authority and learner relationships receive their approved dispositions.
+6. `first_party_disposition_pending` — application data is deleted, anonymized, or retained according to the owner-approved category rules and legal holds.
+7. `processor_disposition_pending` — every active processor and relevant sink has an evidence-backed disposition; an unavailable provider or missing individual deletion mechanism remains pending/unverified.
+8. `log_disposition_pending` — platform and external operational log sinks have been inventoried and categorized; retention/expiry evidence is recorded.
+9. `backup_hold_pending` — pre-closure backups are identified, expiry dates recorded, and the independent tombstone is preserved through the last applicable expiry plus the approved 30-day buffer.
+10. `reconciliation_pending` — all category outcomes and evidence references are reconciled; any mismatch returns the request to the relevant pending state.
+11. `completed` — allowed only when every mandatory disposition has evidence and no unresolved category remains.
+12. `completed_with_retention` — permitted only as an explicitly scoped lifecycle outcome if policy allows documented retained categories; must not be described as full erasure.
+13. `blocked` / `failed` — preserves all evidence and stops destructive work until an authorized retry or resolution.
+
+Each transition must be compare-and-set / versioned, timestamped, actor-attributed through an opaque identifier, and idempotent under retries. Replaying the same request key must return the same closure operation; it must not repeat provider cancellation, delete unrelated accounts, or create duplicate receipts.
+
+## 3. Durable evidence components
+
+The following are logical components, not an instruction to create them in production now:
+
+### 3.1 Closure request ledger
+An access-restricted record keyed by an opaque closure ID. It stores state, idempotency key hash, timestamps, policy version, minimal subject reference and per-category status. Avoid raw email, prompts, transcripts, provider tokens, or direct learner content.
+
+### 3.2 Append-only closure event journal
+Records state transitions and evidence references, not payload copies. Actor attribution uses a server-issued pseudonymous actor reference detached from `auth.users`. Do not retain prompts, transcripts, or tutor conversations as audit proof.
+
+### 3.3 Independent tombstone sidecar
+A restore-independent, encrypted, append-only record of closed subject references and closure epochs. It must live outside the database backup being restored and have independent access control and integrity protection. Its retention end is the latest expiry of any pre-closure backup containing the subject's data, plus the approved 30-day safety buffer. A tombstone stored only inside the restored database is insufficient because an older restore could omit it.
+
+### 3.4 Transactional outbox
+Provider and external-system requests are created atomically with the state transition that requires them. Each message has an idempotency key, destination, minimized subject reference, attempt count, next-attempt time, and outcome. Secrets are resolved only at execution time from the server secret store. Never persist raw prompts, API keys, authorization headers, or full provider URLs.
+
+### 3.5 Scoped completion receipt
+An immutable receipt contains:
+- closure ID and policy/schema version;
+- request/verification/completion timestamps;
+- category status and disposition;
+- processor name and evidence reference, where applicable;
+- retained category, reason, legal/policy basis and review/expiry date;
+- backup snapshots covered and tombstone retention-until date;
+- unresolved exceptions and an explicit overall status.
+
+A receipt must not contain raw personal data or imply that a provider request is a provider deletion confirmation. The owner-approved receipt retention period is 365 days.
+
+## 4. Ordered execution controls
+
+1. Verify the account owner and request scope before any destructive operation.
+2. Freeze new account work and revoke sessions/tokens/active access before data deletion.
+3. Resolve PayPal renewal through the provider; retain the local subscription link until the provider confirms cancellation. If status is ambiguous or provider calls fail, preserve the link and stop completion.
+4. Revoke tenant roles/delegated capabilities immediately. Close learner relationships unless a separately authorized successor is recorded. Preserve minimized authority events under the approved 365-day rule.
+5. Apply the explicit disposition rules to workspaces, profiles, entitlements, access requests, provider/contribution submissions, evidence, consent and eligibility events. Resolve reviewer NO ACTION references without dropping unrelated attribution.
+6. Delete or de-identify first-party application records and Storage objects only after their ownership and retention classification has been verified.
+7. Record all active processors, outbound fields/purpose, route, applicable agreement, subprocessors, region, feature state and retention behavior. Obtain supported provider confirmation where available. If a provider does not expose an individual request/receipt, preserve that as a disclosed limitation; never invent confirmation.
+8. Inspect and classify the actual operational log sinks. Source review and a zero-result query are bounded evidence, not proof that no other sink exists.
+9. Record every backup containing pre-closure data. Do not claim physical backup erasure before provider expiry is known and confirmed. Apply the independent tombstone rule.
+10. Reconcile category results and issue a scoped receipt. Do not report full erasure if any mandatory result remains pending, retained, unverified, or failed.
+
+## 5. Restore quarantine and tombstone replay
+
+Every restore from a backup that may predate a closure event must start in quarantine:
+- block learner traffic, scheduled jobs, outbound provider calls, billing callbacks and external egress;
+- verify backup identity, timestamp, scope, checksum and software/schema compatibility;
+- load the independent tombstone sidecar from its separately protected source;
+- replay all tombstones newer than the restored snapshot, applying the approved data-category disposition and revoking any restored identity/session/authority state;
+- reconcile tombstone count, closure IDs, subject references and affected table/object categories;
+- run auth, RLS, foreign-key, payment-link, export-disabled and provider-egress tests;
+- keep the environment quarantined on any missing, mismatched, expired, or unverified tombstone;
+- release traffic only after an authorized restore-validation receipt is signed.
+
+A successful SQL import alone does not pass this gate. The 18 December 2026 local Supabase restore proved the application-managed logical schema/data can be imported into an isolated local stack, with 17 application tables and RLS enabled on all 17. That dump excludes managed Auth/Storage schemas, Storage object bytes, Edge Function source/config, secrets and project settings; it is not a full-platform restore. The Hostinger account archive passed archive listing/integrity checks, but no Hostinger isolated restore or production restore was performed.
+
+## 6. Approved retention rules to encode (not infer)
+
+The implementation must read the policy values from the approved machine-readable governance contract and refuse unknown/missing values. Current owner-approved rules include:
+
+| Category | Approved rule |
+|---|---|
+| Consent/learning audit metadata | 90 days after the later of final consent event or verified closure; opaque pseudonymous actor reference; no prompts/transcripts |
+| Eligibility reviewer attribution | 90 days from decision event; opaque reviewer reference; reviewer authority revoked immediately |
+| Tenant authority events | 365 days after later of last event or verified closure; opaque actor/subject references; grants revoked immediately |
+| Closure completion receipts | 365 days |
+| Encrypted customer-managed backups | Maximum 30 days |
+| Tombstone sidecar | Through expiry of all pre-closure backups plus 30 days |
+| Future complete account archive | Maximum 7 days; no current complete learner export is authorized |
+| PayPal | Provider cancellation confirmation before local unlinking; transaction/tax retention only as independently required |
+| Groq learner inference | Global ZDR required; no batch/file persistence, fine-tuning or LoRA for learner content |
+| Cloudflare Workers AI | Standard stateless inference only; no customer-content logging/caching/stateful storage before route approval |
+| Platform / external logs | Do not presume the approved maximum is already enforced by the provider; record actual plan and retention evidence |
+
+The approved JSON remains the source of policy truth. This table is a concise implementation checklist, not a new policy approval.
+
+## 7. Required isolated test matrix
+
+Use synthetic accounts and synthetic data only. Tests must not call a real provider, use a real learner account, send real email, cancel a real subscription, or operate against production.
+
+- duplicate closure request: one closure record and one side effect per idempotency key;
+- wrong/unverified caller: no transition and no side effect;
+- freeze/session revocation occurs before data disposition;
+- concurrent workers: only one lease owner advances a transition;
+- provider timeout, 429, 5xx, malformed response and ambiguous status: pending/blocked, never complete;
+- PayPal cancellation confirmed vs pending: local linkage removed only after provider confirmation;
+- reviewer NO ACTION dependency: approved attribution migration is required; no silent data drop;
+- cascade/SET NULL behavior: all expected rows are counted and unrelated records remain;
+- RLS and tenant isolation: closed subject cannot read/write or retain authority;
+- legal hold: only scoped records are held; expiry is reviewed and recorded;
+- backup contains pre-closure state: restore quarantine and tombstone replay remove/retain exactly the approved categories before traffic;
+- missing or corrupted tombstone sidecar: restore remains quarantined;
+- stale worker/retry: no duplicate provider call or repeated deletion side effect;
+- receipt generation: reflects completed, pending, retained, unverified and failed categories exactly;
+- export gate: all paths remain unavailable to learners while export manifest is incomplete/non-deployable.
+
+## 8. Release gates and explicit non-goals
+
+Do not deploy a closure endpoint or enable self-service deletion until:
+- each production/staging FK and data category is re-inventoried against the current schema;
+- all retention and legal-hold rules are implemented and tested;
+- Auth/session revocation and PayPal adapter tests pass;
+- processor routes, agreements, actual account controls, telemetry sinks and deletion semantics are evidenced;
+- independent tombstone storage, backup-expiry registry and restore-time replay are implemented and tested;
+- all synthetic failure/retry/RLS/tenant-isolation tests pass;
+- operators have a reviewed rollback and incident procedure;
+- a separate owner-authorized release gate is satisfied.
+
+Account export remains incomplete, non-deployable and unavailable to learners. This specification does not authorize an export control, a deletion button, a production schema migration, an Auth user deletion, a provider deletion request, a PayPal cancellation, a DPA acceptance, a backup restore over production, or a live deployment.
+
+**Current conclusion:** the policy decisions exist, and the Supabase application-schema logical backup now has an isolated restore verification. The end-to-end account-closure workflow, independent tombstone sidecar, restore quarantine/replay, processor completion receipts and production deletion path remain implementation and evidence gaps.
