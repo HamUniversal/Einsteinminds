@@ -71,6 +71,8 @@ jobs:
         run: deno check --no-config supabase/functions/admin-diagnostics/index.ts
       - name: Type-check production paypal-subscriptions Edge Function
         run: deno check --no-config supabase/functions/paypal-subscriptions/index.ts
+      - name: Test PayPal webhook signature-before-deduplication order
+        run: node scripts/test-paypal-webhook-auth-order.mjs
       - name: Type-check production paypal-webhook Edge Function
         run: deno check --no-config supabase/functions/paypal-webhook/index.ts
       - name: Type-check tracked production resource-search source
