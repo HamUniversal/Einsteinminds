@@ -344,7 +344,9 @@ export function transitionClosure(record, command) {
  */
 export function evaluateClosureReceipt(input) {
   assertRecord(input, "receipt evaluation");
-  assertOnlyKeys(input, ["requiredCategoryKeys", "dispositions", "assurance"], "receipt evaluation");
+  assertOnlyKeys(input, [
+    "requiredCategoryKeys", "dispositions", "assurance", "approvedRetentionBasisCodes",
+  ], "receipt evaluation");
 
   const required = input.requiredCategoryKeys;
   const dispositions = input.dispositions;
@@ -354,6 +356,13 @@ export function evaluateClosureReceipt(input) {
     throw new TypeError("requiredCategoryKeys must be a non-empty unique list of policy keys");
   }
   if (!Array.isArray(dispositions)) throw new TypeError("dispositions must be an array");
+  const approvedRetentionBasisCodes = input.approvedRetentionBasisCodes;
+  if (!Array.isArray(approvedRetentionBasisCodes) ||
+      approvedRetentionBasisCodes.some((code) => typeof code !== "string" || !SAFE_CODE.test(code)) ||
+      new Set(approvedRetentionBasisCodes).size !== approvedRetentionBasisCodes.length) {
+    throw new TypeError("approvedRetentionBasisCodes must be an explicit unique policy-code list");
+  }
+  const approvedRetentionBases = new Set(approvedRetentionBasisCodes);
 
   const map = new Map();
   for (const disposition of dispositions) {
@@ -384,6 +393,9 @@ export function evaluateClosureReceipt(input) {
     if (disposition.status === "retained") {
       assertOpaqueRef(disposition.evidenceRef, "evidenceRef", "evd");
       assertCode(disposition.retentionBasisCode, "retentionBasisCode");
+      if (!approvedRetentionBases.has(disposition.retentionBasisCode)) {
+        throw new Error("unapproved_retention_basis_code");
+      }
       assertUtcDate(disposition.retentionUntil, "retentionUntil");
     }
     map.set(disposition.categoryKey, Object.freeze({ ...disposition }));
@@ -447,7 +459,8 @@ export function evaluateClosureReceipt(input) {
 export function calculateTombstoneRetention(input) {
   assertRecord(input, "backup inventory");
   assertOnlyKeys(input, [
-    "inventoryComplete", "inventoryEvidenceRef", "asOf", "preClosureBackups", "bufferDays",
+    "inventoryComplete", "inventoryEvidenceRef", "asOf", "preClosureBackups",
+    "bufferDays", "noPreClosureBackupsAttested",
   ], "backup inventory");
 
   assertUtcDate(input.asOf, "asOf");
@@ -462,6 +475,13 @@ export function calculateTombstoneRetention(input) {
 
   let latestExpiry = Date.parse(input.asOf);
   const backupRefs = [];
+
+  if (input.preClosureBackups.length === 0 && input.noPreClosureBackupsAttested !== true) {
+    return Object.freeze({ verified: false, retentionUntil: null, reasonCode: "empty_backup_inventory_not_attested" });
+  }
+  if (input.preClosureBackups.length > 0 && input.noPreClosureBackupsAttested === true) {
+    throw new Error("backup_inventory_attestation_conflicts_with_snapshot_list");
+  }
 
   for (const backup of input.preClosureBackups) {
     assertRecord(backup, "backup snapshot");
