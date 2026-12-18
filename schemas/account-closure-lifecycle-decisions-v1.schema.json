@@ -1,0 +1,1080 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://einsteinminds.com/schemas/account-closure-lifecycle-decisions-v1.1.schema.json",
+  "title": "Einstein Minds Account Closure Lifecycle Decision Contract v1.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "contractId",
+    "contractDate",
+    "status",
+    "evidenceBaseline",
+    "approvalState",
+    "policyDecisions",
+    "lifecycleStates",
+    "requiredOrchestration",
+    "receiptCategoryStates",
+    "engineeringInvariants",
+    "releaseGates",
+    "prohibitedClaims",
+    "explicitNonActions",
+    "operationalEvidence",
+    "ownerAuthorization"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.1.0"
+    },
+    "contractId": {
+      "const": "account-closure-lifecycle-decisions"
+    },
+    "contractDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "enum": [
+        "proposal",
+        "approved",
+        "implemented"
+      ]
+    },
+    "evidenceBaseline": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approvalState": {
+      "enum": [
+        "pending_owner_approval",
+        "approved"
+      ]
+    },
+    "policyDecisions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/policyDecision"
+      }
+    },
+    "lifecycleStates": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "requiredOrchestration": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "receiptCategoryStates": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "completed",
+          "pending",
+          "retained",
+          "not_applicable",
+          "unverified",
+          "failed"
+        ]
+      }
+    },
+    "engineeringInvariants": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "releaseGates": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "prohibitedClaims": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "explicitNonActions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "operationalEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observedAt",
+        "productionProject",
+        "organizationPlan",
+        "logs",
+        "backup",
+        "providerTerms"
+      ],
+      "properties": {
+        "observedAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "productionProject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "region",
+            "databaseVersion"
+          ],
+          "properties": {
+            "status": {
+              "const": "ACTIVE_HEALTHY"
+            },
+            "region": {
+              "type": "string"
+            },
+            "databaseVersion": {
+              "type": "string"
+            }
+          }
+        },
+        "organizationPlan": {
+          "const": "free"
+        },
+        "logs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "querySource",
+            "queryWindow",
+            "observedRangeUtc",
+            "totalEvents",
+            "sourceCounts",
+            "observedAttributeNameGroups",
+            "individualLogValuesRead",
+            "nominalDocumentedFreePlanRetentionDays",
+            "degradedQueryBudgetState",
+            "degradedStateEnforcement",
+            "nonSupabaseLogSinks",
+            "downstreamLogDeletion",
+            "documentationUrls",
+            "sinkPolicyEvidence",
+            "databaseLoggingConfiguration",
+            "deployedFunctionLoggingReview"
+          ],
+          "properties": {
+            "querySource": {
+              "type": "string"
+            },
+            "queryWindow": {
+              "const": "rolling_24_hours"
+            },
+            "observedRangeUtc": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "first",
+                "last"
+              ],
+              "properties": {
+                "first": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "last": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            },
+            "totalEvents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sourceCounts": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source",
+                  "eventCount"
+                ],
+                "properties": {
+                  "source": {
+                    "type": "string"
+                  },
+                  "eventCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "observedAttributeNameGroups": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "individualLogValuesRead": {
+              "const": false
+            },
+            "nominalDocumentedFreePlanRetentionDays": {
+              "type": "integer",
+              "const": 1
+            },
+            "degradedQueryBudgetState": {
+              "enum": [
+                "not_checked",
+                "normal",
+                "degraded"
+              ]
+            },
+            "nonSupabaseLogSinks": {
+              "enum": [
+                "not_verified",
+                "verified"
+              ]
+            },
+            "downstreamLogDeletion": {
+              "enum": [
+                "not_verified",
+                "verified"
+              ]
+            },
+            "documentationUrls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "degradedStateEnforcement": {
+              "enum": [
+                "not_enforced",
+                "enforced",
+                "unknown"
+              ]
+            },
+            "sinkPolicyEvidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sourceCodeSearch",
+                "githubActions",
+                "hostingerRuntimeLogs",
+                "providerAndDownstreamLogs",
+                "individualLogValuesRead",
+                "hostingerRuntimeEvidence"
+              ],
+              "properties": {
+                "sourceCodeSearch": {
+                  "type": "string"
+                },
+                "githubActions": {
+                  "type": "string"
+                },
+                "hostingerRuntimeLogs": {
+                  "enum": [
+                    "not_inspected",
+                    "inspected_no_entries",
+                    "entries_present_unreviewed",
+                    "verified"
+                  ]
+                },
+                "providerAndDownstreamLogs": {
+                  "enum": [
+                    "not_verified",
+                    "verified"
+                  ]
+                },
+                "individualLogValuesRead": {
+                  "const": false
+                },
+                "hostingerRuntimeEvidence": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "inspectedAt",
+                    "inspectedPeriod",
+                    "nodeJsEnvironmentVariableNameCount",
+                    "telemetryRelatedEnvironmentVariableNames",
+                    "nodeJsRuntimeRawLines",
+                    "nodeJsRuntimeLogEntries",
+                    "nodeJsRuntimeErrorWarningEntries",
+                    "webServerErrorLogLines",
+                    "rawLogValuesRead",
+                    "limitations",
+                    "homeLevelAuxiliaryLogFiles",
+                    "homeRootAndSiteRootListings"
+                  ],
+                  "properties": {
+                    "inspectedAt": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "inspectedPeriod": {
+                      "const": "1d"
+                    },
+                    "nodeJsEnvironmentVariableNameCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "telemetryRelatedEnvironmentVariableNames": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "nodeJsRuntimeRawLines": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "nodeJsRuntimeLogEntries": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "nodeJsRuntimeErrorWarningEntries": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "webServerErrorLogLines": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "rawLogValuesRead": {
+                      "const": false
+                    },
+                    "limitations": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "homeLevelAuxiliaryLogFiles": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "path",
+                        "files",
+                        "fileContentsRead",
+                        "scopeAttribution"
+                      ],
+                      "properties": {
+                        "path": {
+                          "const": ".logs"
+                        },
+                        "files": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "name",
+                              "sizeBytes"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "sizeBytes": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            }
+                          }
+                        },
+                        "fileContentsRead": {
+                          "const": false
+                        },
+                        "scopeAttribution": {
+                          "enum": [
+                            "unverified",
+                            "verified"
+                          ]
+                        }
+                      }
+                    },
+                    "homeRootAndSiteRootListings": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "homeRootListingRead",
+                        "siteRootListingRead",
+                        "envFileAtEitherRootLevelFound",
+                        "recursiveListingPerformed",
+                        "secretContentsRead"
+                      ],
+                      "properties": {
+                        "homeRootListingRead": {
+                          "const": true
+                        },
+                        "siteRootListingRead": {
+                          "const": true
+                        },
+                        "envFileAtEitherRootLevelFound": {
+                          "const": false
+                        },
+                        "recursiveListingPerformed": {
+                          "const": false
+                        },
+                        "secretContentsRead": {
+                          "const": false
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "databaseLoggingConfiguration": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "observedAt",
+                "query",
+                "settings",
+                "interpretation",
+                "rawDataOrLogMessagesRead"
+              ],
+              "properties": {
+                "observedAt": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "query": {
+                  "type": "string"
+                },
+                "settings": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "minProperties": 1
+                },
+                "interpretation": {
+                  "type": "string"
+                },
+                "rawDataOrLogMessagesRead": {
+                  "const": false
+                }
+              }
+            },
+            "deployedFunctionLoggingReview": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "observedAt",
+                "projectRef",
+                "activeFunctionCount",
+                "deployedConsoleCallSites",
+                "uniqueSourceArtifactConsoleCallSites",
+                "directPromptTranscriptOrCredentialLoggingFound",
+                "sourceReviewNote",
+                "activeFunctions"
+              ],
+              "properties": {
+                "observedAt": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "projectRef": {
+                  "const": "fxxjainrhtdezyzbqynn"
+                },
+                "activeFunctionCount": {
+                  "type": "integer",
+                  "const": 9
+                },
+                "deployedConsoleCallSites": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "uniqueSourceArtifactConsoleCallSites": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "directPromptTranscriptOrCredentialLoggingFound": {
+                  "const": false
+                },
+                "sourceReviewNote": {
+                  "type": "string"
+                },
+                "activeFunctions": {
+                  "type": "array",
+                  "minItems": 9,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "slug",
+                      "version",
+                      "bundleSha256",
+                      "files",
+                      "consoleCallSites"
+                    ],
+                    "properties": {
+                      "slug": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "integer"
+                      },
+                      "bundleSha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "files": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "consoleCallSites": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "backup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "documentedFreePlanAutomatedDailyBackups",
+            "helperScript",
+            "includes",
+            "excludes",
+            "latestSuccessfulRunVerified",
+            "offDeviceCopyVerified",
+            "expiryPolicyVerified",
+            "restoreTombstoneReplayVerified",
+            "documentationUrls",
+            "hostingerEvidence"
+          ],
+          "properties": {
+            "documentedFreePlanAutomatedDailyBackups": {
+              "const": false
+            },
+            "helperScript": {
+              "type": "string"
+            },
+            "includes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "excludes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "latestSuccessfulRunVerified": {
+              "const": false
+            },
+            "offDeviceCopyVerified": {
+              "const": false
+            },
+            "expiryPolicyVerified": {
+              "const": false
+            },
+            "restoreTombstoneReplayVerified": {
+              "const": false
+            },
+            "documentationUrls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "hostingerEvidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "domain",
+                "snapshotListingWindowDays",
+                "latestScheduledSnapshotAt",
+                "latestFileSnapshotBytes",
+                "latestDatabaseSnapshotSizesBytes",
+                "snapshotTypes",
+                "restoreHistoryInspected",
+                "recentRestoreCount",
+                "manualBackupRequestId",
+                "manualBackupRequestState",
+                "expiryPolicyVerified",
+                "restoreTestExecuted",
+                "manualBackupArchiveId",
+                "manualBackupCompletedAt"
+              ],
+              "properties": {
+                "domain": {
+                  "const": "einsteinminds.com"
+                },
+                "snapshotListingWindowDays": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "latestScheduledSnapshotAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "latestFileSnapshotBytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "latestDatabaseSnapshotSizesBytes": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "snapshotTypes": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "files",
+                      "databases"
+                    ]
+                  }
+                },
+                "restoreHistoryInspected": {
+                  "const": true
+                },
+                "recentRestoreCount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "manualBackupRequestId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "manualBackupRequestState": {
+                  "enum": [
+                    "pending",
+                    "completed",
+                    "failed"
+                  ]
+                },
+                "expiryPolicyVerified": {
+                  "const": false
+                },
+                "restoreTestExecuted": {
+                  "const": false
+                },
+                "manualBackupArchiveId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "manualBackupCompletedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        },
+        "providerTerms": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "observedAt",
+            "groq",
+            "groqDpa",
+            "cloudflare",
+            "cloudflareDpa",
+            "accountSpecificEvidence"
+          ],
+          "properties": {
+            "observedAt": {
+              "type": "string",
+              "format": "date"
+            },
+            "groq": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "publicDataPolicyUrl",
+                "inferenceCustomerDataDefault",
+                "reliabilityAndAbuseLoggingMaximumDays",
+                "reliabilityAndAbuseLoggingTrigger",
+                "batchInputOutputRetentionDays",
+                "fineTuningAndLoRADataRetention",
+                "globalZeroDataRetentionAvailable",
+                "globalZeroDataRetentionSettingInspected",
+                "customerContentLocation",
+                "usageMetadata"
+              ],
+              "properties": {
+                "publicDataPolicyUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "inferenceCustomerDataDefault": {
+                  "const": "not_retained_by_default"
+                },
+                "reliabilityAndAbuseLoggingMaximumDays": {
+                  "const": 30
+                },
+                "reliabilityAndAbuseLoggingTrigger": {
+                  "type": "string"
+                },
+                "batchInputOutputRetentionDays": {
+                  "const": 30
+                },
+                "fineTuningAndLoRADataRetention": {
+                  "type": "string"
+                },
+                "globalZeroDataRetentionAvailable": {
+                  "const": true
+                },
+                "globalZeroDataRetentionSettingInspected": {
+                  "const": false
+                },
+                "customerContentLocation": {
+                  "type": "string"
+                },
+                "usageMetadata": {
+                  "type": "string"
+                }
+              }
+            },
+            "groqDpa": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "publicDpaUrl",
+                "publicDpaAvailable",
+                "customerAcceptanceState",
+                "terminationDeletionMaximumDays",
+                "deletionClauseScope",
+                "perUserClosureDeletionReceipt"
+              ],
+              "properties": {
+                "publicDpaUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "publicDpaAvailable": {
+                  "const": true
+                },
+                "customerAcceptanceState": {
+                  "enum": [
+                    "unverified",
+                    "verified"
+                  ]
+                },
+                "terminationDeletionMaximumDays": {
+                  "const": 180
+                },
+                "deletionClauseScope": {
+                  "type": "string"
+                },
+                "perUserClosureDeletionReceipt": {
+                  "const": "not_provided_by_public_terms"
+                }
+              }
+            },
+            "cloudflare": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "publicDataPolicyUrl",
+                "lastUpdated",
+                "standardStatelessInference",
+                "storageAndLoggingExceptions",
+                "productionRouteEnabledState"
+              ],
+              "properties": {
+                "publicDataPolicyUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "lastUpdated": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "standardStatelessInference": {
+                  "type": "string"
+                },
+                "storageAndLoggingExceptions": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "productionRouteEnabledState": {
+                  "enum": [
+                    "unverified",
+                    "verified"
+                  ]
+                }
+              }
+            },
+            "cloudflareDpa": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "publicDpaUrl",
+                "version",
+                "effectiveDate",
+                "contractualAcceptanceCondition",
+                "acceptanceState",
+                "deletionClause",
+                "subprocessorNoticeDays",
+                "customerObjectionWindowDays"
+              ],
+              "properties": {
+                "publicDpaUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "version": {
+                  "const": "6.4"
+                },
+                "effectiveDate": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "contractualAcceptanceCondition": {
+                  "type": "string"
+                },
+                "acceptanceState": {
+                  "enum": [
+                    "unverified",
+                    "verified"
+                  ]
+                },
+                "deletionClause": {
+                  "type": "string"
+                },
+                "subprocessorNoticeDays": {
+                  "const": 30
+                },
+                "customerObjectionWindowDays": {
+                  "const": 10
+                }
+              }
+            },
+            "accountSpecificEvidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "groqConsoleSettingChecked",
+                "groqDpaAcceptanceChecked",
+                "cloudflareAgreementAcceptanceChecked",
+                "cloudflareAiGatewayLoggingAndCacheSettingsChecked",
+                "cloudflareStatefulFeaturesChecked",
+                "rawProviderCredentialsRead",
+                "providerDeletionRequestsSent",
+                "deletionReceiptsObtained"
+              ],
+              "properties": {
+                "groqConsoleSettingChecked": {
+                  "const": false
+                },
+                "groqDpaAcceptanceChecked": {
+                  "const": false
+                },
+                "cloudflareAgreementAcceptanceChecked": {
+                  "const": false
+                },
+                "cloudflareAiGatewayLoggingAndCacheSettingsChecked": {
+                  "const": false
+                },
+                "cloudflareStatefulFeaturesChecked": {
+                  "const": false
+                },
+                "rawProviderCredentialsRead": {
+                  "const": false
+                },
+                "providerDeletionRequestsSent": {
+                  "const": false
+                },
+                "deletionReceiptsObtained": {
+                  "const": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ownerAuthorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authorizedAt",
+        "approverRole",
+        "source",
+        "scope",
+        "conditions"
+      ],
+      "properties": {
+        "authorizedAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "approverRole": {
+          "const": "account_owner"
+        },
+        "source": {
+          "const": "explicit_owner_authorization_in_chat"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "policyDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "area",
+        "priority",
+        "state",
+        "evidence",
+        "recommendedDirection",
+        "approvalRequired",
+        "decisionOwner",
+        "retentionDurationDays",
+        "retentionDurationState",
+        "acceptanceCriteria",
+        "approvedAt",
+        "approvedBy",
+        "approvalBasis",
+        "approvedDecision",
+        "retentionRule",
+        "implementationStatus"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1
+        },
+        "priority": {
+          "enum": [
+            "critical",
+            "high",
+            "medium"
+          ]
+        },
+        "state": {
+          "enum": [
+            "approved"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recommendedDirection": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvalRequired": {
+          "const": false
+        },
+        "decisionOwner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retentionDurationDays": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "retentionDurationState": {
+          "enum": [
+            "fixed",
+            "event_based",
+            "not_applicable"
+          ]
+        },
+        "acceptanceCriteria": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "approvedBy": {
+          "const": "account_owner"
+        },
+        "approvalBasis": {
+          "const": "explicit_owner_authorization_in_chat"
+        },
+        "approvedDecision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retentionRule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "implementationStatus": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -533,6 +533,8 @@ const postgresValidation = fs.readFileSync("scripts/learning-record-postgres-val
 const postgresRunner = fs.readFileSync("scripts/test-learning-record-postgres.sh", "utf8");
 const localIntegration = fs.readFileSync("scripts/test-learning-record-supabase-local.mjs", "utf8");
 const mockProviderSource = fs.readFileSync("supabase/functions/mock-openai/index.ts", "utf8");
+const aiProviderUrlSource = fs.readFileSync("supabase/functions/_shared/ai-provider-url.mjs", "utf8");
+const aiProviderUrlTests = fs.readFileSync("supabase/functions/_shared/ai-provider-url.test.ts", "utf8");
 assert.ok(agentSource.includes("hasTrustedLearningRecordEligibility(user)"), "Agent event writes require server-trusted eligibility.");
 assert.ok(agentSource.includes("getLatestLearningRecordConsent(serverDb,user)"), "Agent event writes read the latest consent ledger event.");
 assert.ok(agentSource.includes("verifySimpleIntegerAdditionAssessment(priorAssessmentReply,prompt,initialReply)"),
@@ -660,6 +662,10 @@ assert.ok(consentRpcBody.includes("as " + "$") && consentRpcBody.endsWith("$;"),
 assert.ok(consentRpcBody.includes("v_session.consent_event_id") && consentRpcBody.includes("v_existing_event.consent_event_id is distinct from v_session.consent_event_id"), "The unchanged Agent RPC signature must persist and validate exact consent provenance.");
 assert.ok(evidenceSource.includes("consent_event_id: assessment.consent_event_id"), "The server-side evidence builder must propagate the assessment consent ID.");
 assert.ok(recordFunction.includes("id,consent_event_id,thread_id"), "Learner history projections must expose the event-level consent reference.");
+assert.ok(recordFunction.includes('"Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, idempotency-key"'),
+  "CORS must permit the Idempotency-Key header required by browser-based learner-record deletion.");
+assert.ok(recordFunction.includes('req.headers.get("Idempotency-Key")'),
+  "Learner-record deletion must read its idempotency key from the request header.");
 assert.ok(recordFunction.includes('"delete_record"') && recordFunction.includes("DELETE MY LEARNING RECORD"), "Existing learner record deletion and its confirmation safeguard must remain intact.");
 assert.ok(postgresValidation.includes("Cross-user consent linkage unexpectedly succeeded"), "PostgreSQL tests must reject cross-user consent references.");
 assert.ok(postgresValidation.includes("Legacy user-one evidence was not linked to the unique prior self-grant"), "PostgreSQL tests must exercise deterministic legacy consent backfill.");
@@ -689,8 +695,25 @@ assert.ok(postgresRunner.includes("ON_ERROR_STOP=1"), "PostgreSQL harness errors
 assert.equal(previewAgentSource, agentSource, "The production and preview tutor entrypoints must remain byte-identical to prevent provenance drift.");
 assert.ok(workflowSource.includes("deno check --no-config supabase/functions/agent-tutor-preview/index.ts"), "CI must type-check the preview tutor endpoint.");
 assert.ok(localIntegration.includes('"agent-tutor-preview"'), "Local Supabase integration must exercise the preview tutor endpoint.");
-assert.ok(agentSource.includes('Deno.env.get("ALLOW_LOCAL_LLM_BASE_URL") === "true"'), "Only an explicitly enabled local mock provider may use HTTP.");
-assert.ok(agentSource.includes("kong:8000") && agentSource.includes("mock-openai"), "The local mock-provider exception must be restricted to the internal CI mock route.");
+assert.ok(agentSource.includes('import { getPrimaryProviderHostname, resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";'),
+  "Agent and preview must use the shared primary-provider URL allowlist.");
+assert.ok(agentSource.includes('Deno.env.get("ALLOW_LOCAL_LLM_BASE_URL") === "true"'),
+  "Only an explicitly enabled local mock provider may use HTTP.");
+assert.ok(aiProviderUrlSource.includes('url.hostname.toLowerCase() !== "api.groq.com"'),
+  "The primary provider must be pinned to the exact Groq hostname.");
+assert.ok(aiProviderUrlSource.includes("url.username || url.password")
+  && aiProviderUrlSource.includes("url.port")
+  && aiProviderUrlSource.includes("url.search || url.hash"),
+  "The primary provider URL must reject credentials, custom ports, query strings and fragments.");
+assert.ok(aiProviderUrlSource.includes("kong:8000") && aiProviderUrlSource.includes("mock-openai"),
+  "The local mock exception must be limited to the exact internal CI endpoint.");
+assert.ok(aiProviderUrlTests.includes("api.groq.com.evil.test")
+  && aiProviderUrlTests.includes("explicit CI opt-in"),
+  "Provider URL tests must cover lookalike hosts and the explicit local-mock exception.");
+assert.ok(agentSource.includes('redirect:"error"'),
+  "Provider fetches must not follow redirects to an unapproved host.");
+assert.ok(workflowSource.includes("deno test --no-check supabase/functions/_shared/ai-provider-url.test.ts"),
+  "CI must run the provider URL allowlist test suite.");
 assert.ok(localIntegration.includes('return invoke(slug, user'), "Local Supabase integration must call the real Agent Edge Function over HTTP with the selected route and test user's Auth/JWT token.");
 assert.ok(localIntegration.includes("R42-CHECK-HINT") && localIntegration.includes("R42-CHECK-PARALLEL"), "Agent integration must cover hint carry-forward and concurrent request leasing.");
 assert.ok(localIntegration.includes("R42-CHECK-HINT-NEW"), "Agent integration must prove a genuinely new question starts a new provenance window.");

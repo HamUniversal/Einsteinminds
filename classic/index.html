@@ -1940,7 +1940,7 @@ async checkProvider(){
 const status=$('#aiProviderStatus'),eduStatus=$('#eduAiStatus');
 if(!Auth.signedIn){this.providerReady=false;if(status)status.textContent='Sign in to check AI provider';if(eduStatus)eduStatus.textContent='Sign in required';return {ready:false}}
 if(status)status.textContent='Checking AI provider…';if(eduStatus)eduStatus.textContent='Checking…';
-try{const {data,error}=await supabaseClient.functions.invoke('agent',{body:{action:'health'}});if(error)throw error;this.providerReady=data?.ready===true;const message=this.providerReady?'AI connected · '+(data.provider||'provider'):('AI not ready · '+(data?.message||'provider configuration required'));if(status)status.textContent=message;if(eduStatus)eduStatus.textContent=message;return data||{ready:false}}
+try{const {data,error}=await supabaseClient.functions.invoke('agent',{body:{action:'health'}});if(error)throw error;this.providerReady=data?.ready===true;const providerLabel=data?.provider_host||data?.provider||'';const message=this.providerReady?'AI connected · '+(providerLabel||'provider'):('AI not ready · '+(data?.message||'provider configuration required')+(providerLabel?' · '+providerLabel:''));if(status)status.textContent=message;if(eduStatus)eduStatus.textContent=message;return data||{ready:false}}
 catch(error){this.providerReady=false;const message='AI status unavailable · '+(error?.message||'check connection');if(status)status.textContent=message;if(eduStatus)eduStatus.textContent=message;return {ready:false,message}}
 },
 async restore(){

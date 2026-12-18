@@ -1,0 +1,894 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://einsteinminds.com/schemas/account-export-coverage-v1.schema.json",
+  "title": "Einstein Minds Account Export Coverage Matrix v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "matrixId",
+    "observedAt",
+    "status",
+    "evidenceScope",
+    "deployedApiEvidence",
+    "workspacePersistence",
+    "existingFeatureExports",
+    "sources",
+    "crossCuttingRisks",
+    "archiveContract",
+    "prohibitedExportFields",
+    "releaseGates",
+    "explicitNonActions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "matrixId": {
+      "const": "account-export-coverage"
+    },
+    "observedAt": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "enum": [
+        "incomplete",
+        "complete"
+      ]
+    },
+    "evidenceScope": {
+      "type": "object",
+      "properties": {
+        "staging": {
+          "type": "object",
+          "required": [
+            "projectRef",
+            "applicationSchemas",
+            "applicationTables",
+            "rlsEnabledTables",
+            "r42LearningTablesPresent",
+            "tenantGovernanceTablesPresent",
+            "ageAssuranceTablesPresent",
+            "storageBuckets",
+            "accountExportSchemaParity"
+          ],
+          "properties": {
+            "projectRef": {
+              "const": "ndbqwonnbxhrcgzhnulb"
+            },
+            "applicationSchemas": {
+              "const": [
+                "public",
+                "private"
+              ]
+            },
+            "applicationTables": {
+              "const": 26
+            },
+            "rlsEnabledTables": {
+              "const": 26
+            },
+            "r42LearningTablesPresent": {
+              "const": true
+            },
+            "tenantGovernanceTablesPresent": {
+              "const": true
+            },
+            "ageAssuranceTablesPresent": {
+              "const": true
+            },
+            "storageBuckets": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "public",
+                  "objectCountAtInspection"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "r42-staging-callback"
+                  },
+                  "public": {
+                    "const": false
+                  },
+                  "objectCountAtInspection": {
+                    "const": 0
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "accountExportSchemaParity": {
+              "type": "object",
+              "required": [
+                "observedAt",
+                "addedRelations",
+                "allAddedRelationsHaveRls",
+                "newRelationsCreatedEmpty",
+                "productionRowsCopied",
+                "snapshotRpcInstalled",
+                "privateAskUsageSchemaExposed",
+                "previewEdgeFunctionDeployed",
+                "previewFeatureFlagEnabled",
+                "previewEdgeFunctionVersion",
+                "previewEdgeFunctionVerifyJwt"
+              ],
+              "properties": {
+                "observedAt": {
+                  "const": "2026-12-14"
+                },
+                "addedRelations": {
+                  "const": [
+                    "public.resource_categories",
+                    "public.resources",
+                    "public.institutional_access_requests",
+                    "public.provider_directory_submissions",
+                    "public.resource_contribution_submissions",
+                    "public.resource_contribution_items",
+                    "public.resource_contribution_audit"
+                  ]
+                },
+                "allAddedRelationsHaveRls": {
+                  "const": true
+                },
+                "newRelationsCreatedEmpty": {
+                  "const": true
+                },
+                "productionRowsCopied": {
+                  "const": false
+                },
+                "snapshotRpcInstalled": {
+                  "const": true
+                },
+                "privateAskUsageSchemaExposed": {
+                  "const": false
+                },
+                "previewEdgeFunctionDeployed": {
+                  "const": true
+                },
+                "previewFeatureFlagEnabled": {
+                  "const": false
+                },
+                "previewEdgeFunctionVersion": {
+                  "const": 2
+                },
+                "previewEdgeFunctionVerifyJwt": {
+                  "const": true
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "stagingApplicationTables": {
+          "type": "array",
+          "minItems": 26,
+          "maxItems": 26,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "staging",
+        "stagingApplicationTables"
+      ]
+    },
+    "deployedApiEvidence": {
+      "type": "object",
+      "required": [
+        "agent",
+        "agentTutorPreview"
+      ],
+      "properties": {
+        "agent": {
+          "type": "object",
+          "required": [
+            "slug",
+            "version",
+            "status",
+            "verifyJwt",
+            "bundleSha256",
+            "sourcePath",
+            "trackedBlobSha",
+            "trackedSourceMatchesDeployed"
+          ],
+          "properties": {
+            "slug": {
+              "const": "agent"
+            },
+            "version": {
+              "const": 86
+            },
+            "status": {
+              "const": "ACTIVE"
+            },
+            "verifyJwt": {
+              "const": true
+            },
+            "bundleSha256": {
+              "const": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c"
+            },
+            "sourcePath": {
+              "const": "supabase/functions/agent/index.ts"
+            },
+            "trackedBlobSha": {
+              "const": "2a022642ff8537897392752165eb87ce9a8683ea"
+            },
+            "trackedSourceMatchesDeployed": {
+              "const": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "agentTutorPreview": {
+          "type": "object",
+          "required": [
+            "slug",
+            "version",
+            "status",
+            "verifyJwt",
+            "bundleSha256",
+            "sourcePath",
+            "trackedBlobSha",
+            "trackedSourceMatchesDeployed"
+          ],
+          "properties": {
+            "slug": {
+              "const": "agent-tutor-preview"
+            },
+            "version": {
+              "const": 74
+            },
+            "status": {
+              "const": "ACTIVE"
+            },
+            "verifyJwt": {
+              "const": true
+            },
+            "bundleSha256": {
+              "const": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c"
+            },
+            "sourcePath": {
+              "const": "supabase/functions/agent/index.ts"
+            },
+            "trackedBlobSha": {
+              "const": "2a022642ff8537897392752165eb87ce9a8683ea"
+            },
+            "trackedSourceMatchesDeployed": {
+              "const": true
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "workspacePersistence": {
+      "type": "object"
+    },
+    "existingFeatureExports": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "feature",
+          "format",
+          "scope",
+          "completeness",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "feature": {
+            "type": "string"
+          },
+          "format": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scope": {
+            "type": "string"
+          },
+          "completeness": {
+            "enum": [
+              "partial",
+              "aggregate_only",
+              "complete"
+            ]
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "crossCuttingRisks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "severity",
+          "description",
+          "requiredControl"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "requiredControl": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "archiveContract": {
+      "type": "object"
+    },
+    "prohibitedExportFields": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "releaseGates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "explicitNonActions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "category",
+        "sourceObjects",
+        "environment",
+        "ownerScope",
+        "coverageStatus",
+        "currentExportIds",
+        "existingCoverage",
+        "requiredTreatment"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceObjects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "environment": {
+          "enum": [
+            "production",
+            "staging_only",
+            "device",
+            "external"
+          ]
+        },
+        "ownerScope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "coverageStatus": {
+          "enum": [
+            "partial",
+            "not_exported",
+            "device_only",
+            "staging_only",
+            "shared_not_personal",
+            "unattributable",
+            "credential_excluded",
+            "not_verified",
+            "external_unavailable"
+          ]
+        },
+        "currentExportIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "existingCoverage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requiredTreatment": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "processorEvidence": {
+          "type": "object",
+          "required": [
+            "observedAt",
+            "deployedFunctions",
+            "normalInferenceRoute",
+            "optionalWorkersAI",
+            "loggingReview",
+            "publicPolicySnapshot",
+            "candidateSourceControls"
+          ],
+          "properties": {
+            "observedAt": {
+              "const": "2026-12-14"
+            },
+            "deployedFunctions": {
+              "type": "object",
+              "required": [
+                "agent",
+                "agentTutorPreview",
+                "trackedSourcePath",
+                "trackedSourceBlobSha",
+                "bothBundlesMatchTrackedSource"
+              ],
+              "properties": {
+                "agent": {
+                  "type": "object",
+                  "required": [
+                    "version",
+                    "status",
+                    "verifyJwt",
+                    "bundleSha256"
+                  ],
+                  "properties": {
+                    "version": {
+                      "const": 86
+                    },
+                    "status": {
+                      "const": "ACTIVE"
+                    },
+                    "verifyJwt": {
+                      "const": true
+                    },
+                    "bundleSha256": {
+                      "const": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "agentTutorPreview": {
+                  "type": "object",
+                  "required": [
+                    "version",
+                    "status",
+                    "verifyJwt",
+                    "bundleSha256"
+                  ],
+                  "properties": {
+                    "version": {
+                      "const": 74
+                    },
+                    "status": {
+                      "const": "ACTIVE"
+                    },
+                    "verifyJwt": {
+                      "const": true
+                    },
+                    "bundleSha256": {
+                      "const": "5cd2b1f350c38b969393e63a0e08093ef5d189c62b2610f72e153cb60120d63c"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "trackedSourcePath": {
+                  "const": "supabase/functions/agent/index.ts"
+                },
+                "trackedSourceBlobSha": {
+                  "const": "2a022642ff8537897392752165eb87ce9a8683ea"
+                },
+                "bothBundlesMatchTrackedSource": {
+                  "const": true
+                }
+              },
+              "additionalProperties": false
+            },
+            "normalInferenceRoute": {
+              "type": "object",
+              "required": [
+                "provider",
+                "configuredBaseEnvironmentVariable",
+                "defaultBaseUrl",
+                "acceptedCredentialEnvironmentVariables",
+                "urlValidation",
+                "actualConfiguredEndpointVerified",
+                "promptMaxCharacters",
+                "documentContextMaxCharacters",
+                "generalHistoryMaxMessages",
+                "generalHistoryMaxCharactersPerMessage",
+                "transmittedContentClasses"
+              ],
+              "properties": {
+                "provider": {
+                  "const": "Groq-compatible OpenAI chat completions"
+                },
+                "configuredBaseEnvironmentVariable": {
+                  "const": "LLM_BASE_URL"
+                },
+                "defaultBaseUrl": {
+                  "const": "https://api.groq.com/openai/v1"
+                },
+                "acceptedCredentialEnvironmentVariables": {
+                  "const": [
+                    "GROQ_API_KEY",
+                    "LLM_API_KEY"
+                  ]
+                },
+                "urlValidation": {
+                  "const": "HTTPS-only; no provider hostname allowlist in the normal inference path"
+                },
+                "actualConfiguredEndpointVerified": {
+                  "const": false
+                },
+                "promptMaxCharacters": {
+                  "const": 6000
+                },
+                "documentContextMaxCharacters": {
+                  "const": 28000
+                },
+                "generalHistoryMaxMessages": {
+                  "const": 14
+                },
+                "generalHistoryMaxCharactersPerMessage": {
+                  "const": 2500
+                },
+                "transmittedContentClasses": {
+                  "type": "array",
+                  "minItems": 5
+                }
+              },
+              "additionalProperties": false
+            },
+            "optionalWorkersAI": {
+              "type": "object",
+              "required": [
+                "provider",
+                "endpointTemplate",
+                "routeGates",
+                "eligibleTasksOnly",
+                "fallbackToPrimaryProviderOnGpuFailure",
+                "actualFlagsAndCredentialsVerified"
+              ],
+              "properties": {
+                "provider": {
+                  "const": "Cloudflare Workers AI"
+                },
+                "endpointTemplate": {
+                  "const": "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions"
+                },
+                "routeGates": {
+                  "type": "array",
+                  "minItems": 4
+                },
+                "eligibleTasksOnly": {
+                  "const": true
+                },
+                "fallbackToPrimaryProviderOnGpuFailure": {
+                  "const": true
+                },
+                "actualFlagsAndCredentialsVerified": {
+                  "const": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "loggingReview": {
+              "type": "object",
+              "required": [
+                "sourceInspectionPerformed",
+                "normalRequestMessagesDirectlyLoggedByInspectedSource",
+                "productionRuntimeLogsInspected",
+                "externalLogSinksInspected",
+                "loggedDiagnosticCategories",
+                "note"
+              ],
+              "properties": {
+                "sourceInspectionPerformed": {
+                  "const": true
+                },
+                "normalRequestMessagesDirectlyLoggedByInspectedSource": {
+                  "const": false
+                },
+                "productionRuntimeLogsInspected": {
+                  "const": false
+                },
+                "externalLogSinksInspected": {
+                  "const": false
+                },
+                "loggedDiagnosticCategories": {
+                  "type": "array",
+                  "minItems": 3
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            "publicPolicySnapshot": {
+              "type": "object",
+              "required": [
+                "checkedAt",
+                "groq",
+                "cloudflareWorkersAI"
+              ],
+              "properties": {
+                "checkedAt": {
+                  "const": "2026-12-14"
+                },
+                "groq": {
+                  "type": "object",
+                  "required": [
+                    "yourDataUrl",
+                    "dpaUrl",
+                    "inferenceDefault",
+                    "reliabilityAndAbuseLogging",
+                    "zeroDataRetentionAvailable",
+                    "accountZdrSettingVerified",
+                    "dpaEffectiveDate",
+                    "dpaTerminationDeletionMaximumDays",
+                    "backupAndLegalRetentionExceptions",
+                    "dpaAcceptanceVerified"
+                  ],
+                  "properties": {
+                    "yourDataUrl": {
+                      "const": "https://console.groq.com/docs/your-data"
+                    },
+                    "dpaUrl": {
+                      "const": "https://console.groq.com/docs/legal/customer-data-processing-addendum"
+                    },
+                    "zeroDataRetentionAvailable": {
+                      "const": true
+                    },
+                    "accountZdrSettingVerified": {
+                      "const": false
+                    },
+                    "dpaEffectiveDate": {
+                      "const": "2025-10-15"
+                    },
+                    "dpaTerminationDeletionMaximumDays": {
+                      "const": 180
+                    },
+                    "backupAndLegalRetentionExceptions": {
+                      "const": true
+                    },
+                    "dpaAcceptanceVerified": {
+                      "const": false
+                    }
+                  }
+                },
+                "cloudflareWorkersAI": {
+                  "type": "object",
+                  "required": [
+                    "dataUsageUrl",
+                    "dpaUrl",
+                    "statelessInference",
+                    "modelTraining",
+                    "operationalMetadataMayBeRetained",
+                    "statefulStorageOrLoggingExceptions",
+                    "dpaVersion",
+                    "dpaEffectiveDate",
+                    "dpaAcceptanceVerified"
+                  ],
+                  "properties": {
+                    "dataUsageUrl": {
+                      "const": "https://developers.cloudflare.com/workers-ai/platform/data-usage/"
+                    },
+                    "dpaUrl": {
+                      "const": "https://www.cloudflare.com/cloudflare-customer-dpa/"
+                    },
+                    "operationalMetadataMayBeRetained": {
+                      "const": true
+                    },
+                    "statefulStorageOrLoggingExceptions": {
+                      "const": true
+                    },
+                    "dpaVersion": {
+                      "const": "6.4"
+                    },
+                    "dpaEffectiveDate": {
+                      "const": "2026-04-03"
+                    },
+                    "dpaAcceptanceVerified": {
+                      "const": false
+                    }
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "candidateSourceControls": {
+              "type": "object",
+              "required": [
+                "observedAt",
+                "status",
+                "primaryAllowedHost",
+                "requiredProtocol",
+                "requiredBasePath",
+                "rejectsCredentials",
+                "rejectsNonDefaultPorts",
+                "rejectsQueryAndFragment",
+                "providerRedirectPolicy",
+                "localMockException",
+                "localMockRequiresExplicitFlag",
+                "localMockExactUrlOnly",
+                "productionDeploymentVerified",
+                "productionDeploymentVersionRemains",
+                "activationGate",
+                "adminHealthDiagnostic"
+              ],
+              "properties": {
+                "observedAt": {
+                  "const": "2026-12-15"
+                },
+                "status": {
+                  "const": "implemented_in_unreleased_architecture_candidate"
+                },
+                "primaryAllowedHost": {
+                  "const": "api.groq.com"
+                },
+                "requiredProtocol": {
+                  "const": "https:"
+                },
+                "requiredBasePath": {
+                  "const": "/openai/v1"
+                },
+                "rejectsCredentials": {
+                  "const": true
+                },
+                "rejectsNonDefaultPorts": {
+                  "const": true
+                },
+                "rejectsQueryAndFragment": {
+                  "const": true
+                },
+                "providerRedirectPolicy": {
+                  "const": "error"
+                },
+                "localMockException": {
+                  "const": "http://kong:8000/functions/v1/mock-openai"
+                },
+                "localMockRequiresExplicitFlag": {
+                  "const": "ALLOW_LOCAL_LLM_BASE_URL=true"
+                },
+                "localMockExactUrlOnly": {
+                  "const": true
+                },
+                "productionDeploymentVerified": {
+                  "const": false
+                },
+                "productionDeploymentVersionRemains": {
+                  "const": "agent v86 and agent-tutor-preview v74"
+                },
+                "activationGate": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "adminHealthDiagnostic": {
+                  "type": "object",
+                  "required": [
+                    "access",
+                    "disclosedField",
+                    "disclosedUrlComponents",
+                    "excludedUrlComponents",
+                    "returnedWhenEndpointRejected",
+                    "noProviderRequestWhenEndpointRejected"
+                  ],
+                  "properties": {
+                    "access": {
+                      "const": "server-trusted-administrator-only"
+                    },
+                    "disclosedField": {
+                      "const": "provider hostname only"
+                    },
+                    "disclosedUrlComponents": {
+                      "const": [
+                        "hostname"
+                      ]
+                    },
+                    "excludedUrlComponents": {
+                      "const": [
+                        "username",
+                        "password",
+                        "port",
+                        "path",
+                        "query",
+                        "fragment"
+                      ]
+                    },
+                    "returnedWhenEndpointRejected": {
+                      "const": true
+                    },
+                    "noProviderRequestWhenEndpointRejected": {
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "const": "external_ai_processors"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "required": [
+              "processorEvidence"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

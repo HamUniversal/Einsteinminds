@@ -1,0 +1,739 @@
+{
+  "schemaVersion": "1.1.0",
+  "contractId": "account-closure-lifecycle-decisions",
+  "contractDate": "2026-12-16",
+  "status": "approved",
+  "evidenceBaseline": "docs/ACCOUNT_CLOSURE_IMPACT_REGISTER_V1.md",
+  "approvalState": "approved",
+  "policyDecisions": [
+    {
+      "id": "consent_and_learning_audit",
+      "area": "consent_and_learning_audit",
+      "priority": "critical",
+      "state": "approved",
+      "evidence": "Staging consent events reference auth.users through user_id and actor_user_id with ON DELETE CASCADE. Owner-approved 90-day post-final-consent/closure rule requires pseudonymous actor provenance and an isolated FK/cascade test.",
+      "recommendedDirection": "Approve an event-class retention or deletion rule. For retained events, decouple the retained audit identity from the Auth row and use a separately governed minimized actor reference.",
+      "approvalRequired": false,
+      "decisionOwner": "privacy_and_product_owner",
+      "retentionDurationDays": 90,
+      "retentionDurationState": "fixed",
+      "acceptanceCriteria": [
+        "Each event class has an approved purpose, retention basis, retention rule and access policy.",
+        "Auth deletion tests prove the approved event disposition and no unintended cascade."
+      ],
+      "approvedAt": "2026-12-16",
+      "approvedBy": "account_owner",
+      "approvalBasis": "explicit_owner_authorization_in_chat",
+      "approvedDecision": "Retain only minimized consent/audit metadata for 90 days after the later of the final consent event or verified account closure. Retained events use a server-issued pseudonymous actor reference detached from auth.users; do not retain prompts, transcripts or raw tutor conversations as audit evidence. After the period, delete or irreversibly aggregate the event. A documented legal hold may suspend expiry only for the scoped record.",
+      "retentionRule": "90 days from the later of the final consent event or verified account closure; scoped legal hold only.",
+      "implementationStatus": "implementation_pending_isolated_lifecycle_tests"
+    },
+    {
+      "id": "eligibility_reviewer_attribution",
+      "area": "reviewer_attribution",
+      "priority": "critical",
+      "state": "approved",
+      "evidence": "Staging learning_record_eligibility_events.reviewer_user_id uses NO ACTION and may block Auth deletion. Owner-approved 90-day event retention requires a server-issued opaque reviewer reference and a tested account-closure disposition.",
+      "recommendedDirection": "Preserve approved audit integrity while unlinking the Auth foreign key through an approved actor-reference model; never silently drop the event.",
+      "approvalRequired": false,
+      "decisionOwner": "data_governance_owner",
+      "retentionDurationDays": 90,
+      "retentionDurationState": "fixed",
+      "acceptanceCriteria": [
+        "The disposition is approved and preserves the required attribution semantics.",
+        "Tests prove reviewer account closure succeeds without deleting unrelated eligibility events."
+      ],
+      "approvedAt": "2026-12-16",
+      "approvedBy": "account_owner",
+      "approvalBasis": "explicit_owner_authorization_in_chat",
+      "approvedDecision": "Preserve the eligibility decision event for 90 days from its event timestamp using a server-issued opaque reviewer reference, not a live auth.users foreign key. Account closure revokes reviewer authority immediately and removes the direct identity mapping; it must not erase or strand the event. After 90 days, delete or irreversibly aggregate it.",
+      "retentionRule": "90 days from the eligibility decision event; reviewer access revocation is immediate on account closure.",
+      "implementationStatus": "implementation_pending_isolated_lifecycle_tests"
+    },
+    {
+      "id": "tenant_roles_and_authority_history",
+      "area": "tenant_authority",
+      "priority": "high",
+      "state": "approved",
+      "evidence": "Principal-reference deletion cascades tenant grants and learner relationships; authority events retain opaque actor_ref and subject_ref values. Owner-approved immediate revocation plus 365-day minimized authority-event retention requires isolated tenancy tests.",
+      "recommendedDirection": "Revoke active authority first, then apply separately approved relationship and authority-history dispositions.",
+      "approvalRequired": false,
+      "decisionOwner": "institutional_data_governance_owner",
+      "retentionDurationDays": 365,
+      "retentionDurationState": "fixed",
+      "acceptanceCriteria": [
+        "Role revocation and learner-relationship handling are explicitly approved.",
+        "Authority-event attribution remains consistent with the approved retention policy."
+      ],
+      "approvedAt": "2026-12-16",
+      "approvedBy": "account_owner",
+      "approvalBasis": "explicit_owner_authorization_in_chat",
+      "approvedDecision": "Revoke all active tenant roles and delegated capabilities immediately on verified account closure. Close the account's learner relationships unless an independently authorized successor relationship is explicitly recorded. Retain minimized, append-only authority events with opaque actor/subject references for 365 days from the later of the last authority event or closure, then delete or irreversibly aggregate. No identity mapping is retained solely for convenience.",
+      "retentionRule": "Authority events: 365 days after the later of the last event or verified closure; active grants/references are revoked or closed immediately.",
+      "implementationStatus": "implementation_pending_isolated_tenant_tests"
+    },
+    {
+      "id": "account_wide_export",
+      "area": "export",
+      "priority": "high",
+      "state": "approved",
+      "evidence": "The source matrix contains 22 categories and remains incomplete. The staging preview handler requires ACCOUNT_EXPORT_PREVIEW_ENABLED=true, rejects non-staging project refs, always sets manifest status incomplete and deployable=false; production has no account-export-preview function.",
+      "recommendedDirection": "Provide a manifest-driven export covering all confirmed account-owned categories and source systems, with explicit exclusions for provider-held copies, logs and backups.",
+      "approvalRequired": false,
+      "decisionOwner": "product_and_privacy_owner",
+      "retentionDurationDays": 7,
+      "retentionDurationState": "fixed",
+      "acceptanceCriteria": [
+        "A source-to-export matrix accounts for every in-scope category.",
+        "Manifest, integrity checks, access control and expiry are tested.",
+        "Excluded external and backup data is disclosed rather than implied to be included."
+      ],
+      "approvedAt": "2026-12-16",
+      "approvedBy": "account_owner",
+      "approvalBasis": "explicit_owner_authorization_in_chat",
+      "approvedDecision": "A complete account-wide export may be offered only after all 22 source categories are mapped, reconciled and tested. A generated archive expires after 7 days, or immediately after confirmed download when safe deletion is available. Until all release gates pass, the current archive remains incomplete and deployable=false, the preview remains staging-only/default-off, and no learner-facing export control or production endpoint may be enabled.",
+      "retentionRule": "7 days maximum for a future completed archive; no customer archive is currently authorized or available.",
+      "implementationStatus": "blocked_until_22_category_coverage_and_release_gates_pass"
+    },
+    {
+      "id": "paypal_subscription_cancellation",
+      "area": "billing",
+      "priority": "critical",
+      "state": "approved",
+      "evidence": "The local paypal_subscriptions user reference cascades on Auth deletion; this does not cancel the provider subscription. No PayPal cancellation was performed; provider status must be confirmed before local unlinking.",
+      "recommendedDirection": "Default proposal is to cancel renewal through the provider and verify provider status before removing the local reference; refunds and disputes remain separate workflows.",
+      "approvalRequired": false,
+      "decisionOwner": "finance_and_product_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "event_based",
+      "acceptanceCriteria": [
+        "Cancellation behavior and exceptions are approved.",
+        "Provider confirmation is stored; timeout/error leaves the state pending.",
+        "Cancellation and refund are represented as separate outcomes."
+      ],
+      "approvedAt": "2026-12-16",
+      "approvedBy": "account_owner",
+      "approvalBasis": "explicit_owner_authorization_in_chat",
+      "approvedDecision": "For a verified account-closure request, request cancellation of active renewal through PayPal and retain the local subscription linkage until provider confirmation is received. If the provider is unavailable or status is ambiguous, leave the lifecycle in pending/blocked state and preserve the linkage. Cancellation is not a refund; refunds and disputes remain separate explicit workflows. Retain transaction/tax records only for the legally required period and minimum scope; do not invent a universal statutory duration.",
+      "retentionRule": "Event-based: cancellation request, provider confirmation and any legally required transaction-record expiry; no local unlinking before provider confirmation.",
+      "implementationStatus": "awaiting_provider_status_adapter_and_synthetic_tests"
+    },
+    {
+      "id": "ai_and_external_processors",
+      "area": "external_processors",
+      "priority": "critical",
+      "state": "approved",
+      "evidence": "Production Agent v89 and Tutor-preview v77 are byte-identical to main and use a Groq-compatible primary route by default; an optional Cloudflare Workers AI route is gated by server-side flags. Groq publishes a DPA and ZDR control; Cloudflare publishes a Workers AI zero-retention/no-training commitment and DPA. Actual account-level acceptance, Groq ZDR state, Cloudflare route activation and provider deletion receipts remain unverified. Current public Groq terms say inference customer content is not retained by default, but reliability/abuse investigation logs may retain it up to 30 days, batch files 30 days and fine-tuning/LoRA data until customer deletion; Global ZDR is available but the account setting is uninspected. The published Groq DPA allows up to 180 days to delete after a termination request, with legal and archived-backup exceptions; it is not an individual learner deletion receipt. Cloudflare Workers AI public terms (updated 16 October 2026) provide no post-processing retention/no training for stateless inference, but exclude storage, AI Gateway logging/cache, application logs and stateful/batch features. Cloudflare DPA v6.4 (effective 3 April 2026) applies after customer signature or agreement and contains delete/return terms after service/contract end; account acceptance is unverified. No provider setting or contract was changed.",
+      "recommendedDirection": "Verify each active route and contract; minimize outbound data; request provider disposition only through verified supported mechanisms and retain the result.",
+      "approvalRequired": false,
+      "decisionOwner": "security_and_privacy_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "event_based",
+      "acceptanceCriteria": [
+        "Each active processor has route, data fields, purpose, region, contract, subprocessors and retention evidence.",
+        "A request or timeout is never reported as confirmed deletion.",
+        "User-facing disclosures distinguish provider-pending from completed disposition."
+      ],
+      "approvedAt": "2026-12-16",
+      "approvedBy": "account_owner",
+      "approvalBasis": "explicit_owner_authorization_in_chat",
+      "approvedDecision": "Require Global Zero Data Retention for Groq inference before treating learner-content disposition as verified; disable batch/file persistence, fine-tuning and LoRA features for this use. Do not send direct account identifiers, auth tokens or unrelated workspace state; send only the minimum teaching context needed. If Groq ZDR status or the applicable agreement cannot be evidenced, record processor disposition as pending/unverified and never claim deletion. Cloudflare Workers AI may process only standard stateless inference with customer-content logging, caching and stateful storage disabled, and only after the applicable DPA/contract acceptance and route activation are evidenced. Provider requests are not deletion receipts.",
+      "retentionRule": "Event-based under verified per-provider controls. Groq's published materials allow up to 30 days of reliability/abuse input-output logging when ZDR is not enabled; Global ZDR is the approved requirement. Cloudflare's no-retention commitment applies to standard stateless inference, not stateful/logged/cached features.",
+      "implementationStatus": "awaiting_provider_console_contract_and_route_evidence"
+    },
+    {
+      "id": "logs_and_telemetry",
+      "area": "operational_logs",
+      "priority": "high",
+      "state": "approved",
+      "evidence": "A 16 December 2026 read-only production query observed 1,725 events across 12 Supabase log sources during the rolling 24-hour window. Key names include auth actor/user IDs, IP/request/URL/search metadata, JWT subject/session references, function execution IDs and Postgres session/query metadata; no individual log values were read. Source search found no active PostHog/Datadog/Amplitude/Mixpanel/Logtail/Axiom integration; Hostinger runtime logs and other sinks remain unverified. GitHub public-repository Actions logs default to 90 days. A 16 December 2026 read-only Hostinger check returned an empty managed Node.js environment-variable list, zero Node.js runtime log lines/entries in the last-day window and an empty web-server error log; it did not inspect hidden .env files, CDN/support records or external sinks. A 16 December read-only pg_settings query confirmed log_statement=ddl, statement-duration logging disabled, error parameter logging disabled, auto_explain threshold 10 seconds with analyze off, and pgaudit.log=none. A read-only inventory of the nine active production Edge Function bundles found 87 console call sites (52 unique source call sites after counting the byte-identical Agent/preview source once); no direct prompt/transcript/token variables were found in console expressions, but some error objects/messages and resource/request metadata are logged. Hostinger home-level .logs contains two auxiliary files whose contents/site attribution were not inspected.",
+      "recommendedDirection": "Inventory all sinks, minimize direct identifiers and prompt content, then apply an approved retention and access policy.",
+      "approvalRequired": false,
+      "decisionOwner": "security_owner",
+      "retentionDurationDays": 1,
+      "retentionDurationState": "fixed",
+      "acceptanceCriteria": [
+        "All runtime, gateway, analytics and operational sinks are inventoried.",
+        "Access, deletion/exception handling and retention controls are tested against the approved policy."
+      ],
+      "approvedAt": "2026-12-16",
+      "approvedBy": "account_owner",
+      "approvalBasis": "explicit_owner_authorization_in_chat",
+      "approvedDecision": "For Supabase Free platform logs, use the documented 1-day retention as the maximum approved window for operational logs; do not deliberately export or duplicate customer log content elsewhere. Application code must not log prompts, transcripts, response bodies, auth tokens, session IDs, direct learner identifiers or full URLs/search strings. GitHub Actions logs may retain for the public-repository platform default (90 days) only because workflows must use synthetic fixtures and must not process customer content. Hostinger/runtime and any other sink remain unapproved for personal-data logging until specifically inventoried.",
+      "retentionRule": "Supabase Free operational logs: 1 day. GitHub Actions default: up to 90 days, synthetic CI data only. Unknown Hostinger/external sinks are not approved and remain unverified.",
+      "implementationStatus": "awaiting_sink_inventory_and_runtime_setting_verification"
+    },
+    {
+      "id": "backups_and_restore",
+      "area": "backups",
+      "priority": "critical",
+      "state": "approved",
+      "evidence": "Supabase organization is Free and has no automatic database backups; its manual CLI helper is not a full platform backup. Hostinger API shows daily scheduled file/database snapshots for einsteinminds.com, latest 15 December 2026 08:34:05Z, with a 49-day snapshot listing window; no recent restore records were returned. A fresh Hostinger manual account backup was requested and is pending verification. No Supabase off-device dump or tombstone-replay restore was verified.",
+      "recommendedDirection": "Document backup expiry and reapply closure tombstones before restored data is exposed or sent to downstream processors.",
+      "approvalRequired": false,
+      "decisionOwner": "infrastructure_and_security_owner",
+      "retentionDurationDays": null,
+      "retentionDurationState": "event_based",
+      "acceptanceCriteria": [
+        "Backup copies and expiry are inventoried.",
+        "A restore test proves tombstone replay precedes service and processor egress.",
+        "Customer receipt distinguishes primary deletion from backup expiry."
+      ],
+      "approvedAt": "2026-12-16",
+      "approvedBy": "account_owner",
+      "approvalBasis": "explicit_owner_authorization_in_chat",
+      "approvedDecision": "Customer-controlled encrypted backup copies may be retained for no more than 30 days. Hostinger-managed scheduled snapshots follow the provider's configured rolling schedule; the observed API exposed a 49-day snapshot window, so closure tombstones must remain available until every backup that predates closure has expired, plus a 30-day safety buffer. Supabase Free projects have no automatic database backup; manually created logical dumps must be encrypted, stored off-device, scope-labelled and checksummed. Every restore must occur in quarantine, replay and verify all closure tombstones before public traffic, Auth access or processor egress; fail closed if the tombstone sidecar is missing or invalid.",
+      "retentionRule": "Customer-controlled copies: maximum 30 days. Tombstone sidecar: event-based until all pre-closure backups are expired plus 30 days. Provider-managed Hostinger snapshots follow the provider schedule and require expiry evidence.",
+      "implementationStatus": "backup_and_restore_evidence_incomplete"
+    },
+    {
+      "id": "completion_receipt",
+      "area": "customer_completion_claims",
+      "priority": "high",
+      "state": "approved",
+      "evidence": "Current evidence cannot prove immediate physical deletion from all downstream copies and backups. Owner-approved 365-day receipts require explicit per-category status and prohibit full-erasure wording while any required category is pending, retained, unverified or failed.",
+      "recommendedDirection": "Report per-category completed, pending, retained, not-applicable, unverified or failed status; keep access closure distinct from full erasure.",
+      "approvalRequired": false,
+      "decisionOwner": "product_and_privacy_owner",
+      "retentionDurationDays": 365,
+      "retentionDurationState": "fixed",
+      "acceptanceCriteria": [
+        "Every in-scope category appears in a receipt.",
+        "Partial, timeout and retained-data wording is accurate and tested.",
+        "No full-erasure claim is possible while a required category is unverified."
+      ],
+      "approvedAt": "2026-12-16",
+      "approvedBy": "account_owner",
+      "approvalBasis": "explicit_owner_authorization_in_chat",
+      "approvedDecision": "Issue a per-category receipt using completed, pending, retained, not_applicable, unverified or failed. Retain the receipt for 365 days from verified closure. 'Account access closed' must be distinct from 'all data erased'. The phrase 'all data erased' is prohibited unless every required category is completed or not_applicable and all provider, log and backup disposition evidence is verified; any retained/pending/unverified category prevents that claim.",
+      "retentionRule": "365 days from verified account closure; no full-erasure claim while any required category is pending, retained, unverified or failed.",
+      "implementationStatus": "receipt_contract_approved_orchestration_not_implemented"
+    }
+  ],
+  "lifecycleStates": [
+    "requested",
+    "verified",
+    "activity_frozen",
+    "export_prepared",
+    "billing_resolved",
+    "primary_data_disposition",
+    "processor_disposition_pending",
+    "backup_expiry_pending",
+    "closed_with_receipt",
+    "blocked",
+    "failed",
+    "cancelled"
+  ],
+  "requiredOrchestration": [
+    "verified_request_and_idempotency",
+    "freeze_new_activity_and_revoke_sessions",
+    "prepare_approved_account_wide_export_or_record_decline",
+    "resolve_provider_billing_before_local_link_deletion",
+    "apply_approved_per_category_primary_data_disposition",
+    "dispatch_processor_requests_through_durable_outbox",
+    "track_logs_backups_and_restore_tombstones",
+    "issue_per_category_completion_receipt"
+  ],
+  "receiptCategoryStates": [
+    "completed",
+    "pending",
+    "retained",
+    "not_applicable",
+    "unverified",
+    "failed"
+  ],
+  "engineeringInvariants": [
+    "server_derived_identity_only",
+    "idempotent_cross_system_actions",
+    "durable_outbox_for_external_work",
+    "least_privilege_server_side_credentials",
+    "cross_owner_and_cross_tenant_isolation",
+    "approved_audit_attribution_preserved",
+    "unknown_timeout_is_not_success",
+    "restore_replays_tombstones_before_service",
+    "provider_cancellation_is_not_refund",
+    "export_manifest_and_explicit_exclusions",
+    "privacy_minimized_logs_and_exports",
+    "fail_closed_on_unknown_policy_or_data_store"
+  ],
+  "releaseGates": [
+    "all_policy_decisions_approved",
+    "complete_data_and_processor_inventory",
+    "consent_and_reviewer_lifecycle_tested",
+    "tenant_relationship_and_authority_history_tested",
+    "account_wide_export_coverage_proven",
+    "provider_billing_status_verified",
+    "active_processor_disposition_verified_or_disclosed_pending",
+    "logs_backups_and_restore_suppression_tested",
+    "authenticated_idempotency_retry_timeout_and_partial_failure_tests_pass",
+    "customer_completion_wording_matches_verified_evidence"
+  ],
+  "prohibitedClaims": [
+    "all_data_erased_when_any_required_category_is_pending_or_unverified",
+    "paypal_cancelled_without_provider_confirmation",
+    "refund_issued_without_provider_confirmation",
+    "processor_deleted_data_after_request_submission_only",
+    "backup_copies_expired_without_verified_expiry",
+    "account_closure_is_complete_when_only_auth_access_is_removed"
+  ],
+  "explicitNonActions": [
+    "no_account_deletion_handler",
+    "no_auth_user_deletion",
+    "no_schema_migration",
+    "no_billing_cancellation",
+    "no_provider_deletion_request",
+    "no_production_deployment",
+    "no_feature_activation",
+    "no_account_export_release_until_all_22_categories_and_release_gates_pass",
+    "no_contract_acceptance_without_account_level_evidence",
+    "no_full_erasure_claim_without_verified_provider_and_backup_disposition"
+  ],
+  "operationalEvidence": {
+    "observedAt": "2026-12-16",
+    "productionProject": {
+      "status": "ACTIVE_HEALTHY",
+      "region": "us-west-2",
+      "databaseVersion": "17.11.0.018"
+    },
+    "organizationPlan": "free",
+    "logs": {
+      "querySource": "Supabase unified logs read-only query; counts and attribute names only",
+      "queryWindow": "rolling_24_hours",
+      "observedRangeUtc": {
+        "first": "2026-12-14T17:53:12.531839Z",
+        "last": "2026-12-15T17:32:55.331267Z"
+      },
+      "totalEvents": 1725,
+      "sourceCounts": [
+        {
+          "source": "edge_logs",
+          "eventCount": 510
+        },
+        {
+          "source": "function_edge_logs",
+          "eventCount": 323
+        },
+        {
+          "source": "function_logs",
+          "eventCount": 274
+        },
+        {
+          "source": "auth_logs",
+          "eventCount": 244
+        },
+        {
+          "source": "pgbouncer_logs",
+          "eventCount": 120
+        },
+        {
+          "source": "workflow_run_logs",
+          "eventCount": 112
+        },
+        {
+          "source": "postgres_logs",
+          "eventCount": 82
+        },
+        {
+          "source": "auth_audit_logs",
+          "eventCount": 20
+        },
+        {
+          "source": "storage_logs",
+          "eventCount": 17
+        },
+        {
+          "source": "realtime_logs",
+          "eventCount": 14
+        },
+        {
+          "source": "postgrest_logs",
+          "eventCount": 7
+        },
+        {
+          "source": "supavisor_logs",
+          "eventCount": 2
+        }
+      ],
+      "observedAttributeNameGroups": {
+        "authentication": [
+          "auth_audit_event.action",
+          "auth_audit_event.actor_id",
+          "auth_audit_event.actor_username",
+          "auth_event.action",
+          "auth_event.actor_id",
+          "auth_event.actor_username",
+          "identifier",
+          "user_id",
+          "grant_type",
+          "login_method",
+          "remote_addr",
+          "request_id",
+          "msg"
+        ],
+        "gatewayAndFunctionRequests": [
+          "request.cf.asOrganization",
+          "request.cf.city",
+          "request.cf.clientTrustScore",
+          "request.cf.colo",
+          "request.cf.country",
+          "request.cf.region",
+          "request.headers.accept",
+          "request.headers.cf_connecting_ip",
+          "request.headers.cf_ray",
+          "request.headers.content_length",
+          "request.headers.content_type",
+          "request.headers.referer",
+          "request.headers.user_agent",
+          "request.host",
+          "request.method",
+          "request.path",
+          "request.pathname",
+          "request.protocol",
+          "request.sb.auth_user",
+          "request.sb.jwt.authorization.payload.subject",
+          "request.sb.jwt.authorization.payload.session_id",
+          "request.url",
+          "request.search",
+          "response.status_code"
+        ],
+        "functionRuntime": [
+          "function_id",
+          "execution_id",
+          "deployment_id",
+          "request_id",
+          "execution_time_ms",
+          "cpu_time_used",
+          "memory_used.external",
+          "memory_used.heap",
+          "memory_used.total",
+          "version",
+          "reason",
+          "event_type"
+        ],
+        "database": [
+          "parsed.backend_type",
+          "parsed.command_tag",
+          "parsed.connection_from",
+          "parsed.database_name",
+          "parsed.error_severity",
+          "parsed.process_id",
+          "parsed.query_id",
+          "parsed.session_id",
+          "parsed.session_line_num",
+          "parsed.session_start_time",
+          "parsed.sql_state_code",
+          "parsed.timestamp",
+          "parsed.transaction_id",
+          "parsed.user_name",
+          "parsed.virtual_transaction_id"
+        ],
+        "storage": [
+          "req.remoteAddress",
+          "req.remotePort",
+          "req.url",
+          "req.headers.user_agent",
+          "req.traceId",
+          "reqId",
+          "reqMetadata",
+          "tenantId",
+          "resources",
+          "responseTime"
+        ],
+        "postgrest": [
+          "identifier",
+          "path",
+          "project",
+          "region",
+          "source_type"
+        ],
+        "realtime": [
+          "external_id",
+          "request_id",
+          "otel_trace_id",
+          "otel_span_id",
+          "context.application",
+          "context.domain"
+        ],
+        "supavisor": [
+          "peer_ip",
+          "user",
+          "origin",
+          "type",
+          "state",
+          "mode",
+          "db_name"
+        ],
+        "workflow": [
+          "branch",
+          "container_id",
+          "container_name",
+          "workflow_run"
+        ]
+      },
+      "individualLogValuesRead": false,
+      "nominalDocumentedFreePlanRetentionDays": 1,
+      "degradedQueryBudgetState": "not_checked",
+      "nonSupabaseLogSinks": "not_verified",
+      "downstreamLogDeletion": "not_verified",
+      "documentationUrls": [
+        "https://supabase.com/docs/guides/observability/logs",
+        "https://supabase.com/docs/guides/platform/manage-your-usage/logs-query"
+      ],
+      "degradedStateEnforcement": "not_enforced",
+      "sinkPolicyEvidence": {
+        "sourceCodeSearch": "No active PostHog, Datadog, Amplitude, Mixpanel, Logtail or Axiom integration found in the reviewed repository search. A SENTRY_DSN string occurs only in an unrelated legacy shell file; active Sentry initialization was not found.",
+        "githubActions": "Public repository; platform default retention for workflow logs and artifacts is 90 days. Existing validation workflows must use synthetic fixtures only.",
+        "hostingerRuntimeLogs": "inspected_no_entries",
+        "providerAndDownstreamLogs": "not_verified",
+        "individualLogValuesRead": false,
+        "hostingerRuntimeEvidence": {
+          "inspectedAt": "2026-12-16",
+          "inspectedPeriod": "1d",
+          "nodeJsEnvironmentVariableNameCount": 0,
+          "telemetryRelatedEnvironmentVariableNames": [],
+          "nodeJsRuntimeRawLines": 0,
+          "nodeJsRuntimeLogEntries": 0,
+          "nodeJsRuntimeErrorWarningEntries": 0,
+          "webServerErrorLogLines": 0,
+          "rawLogValuesRead": false,
+          "limitations": "The read-only Hostinger Node.js API returned no managed environment-variable names, no last-day Node.js runtime log lines/entries and no website error-log lines. However, the account-level .logs directory contains two auxiliary files (error_log_thesupertalent_welovepin_com and mail.log); their contents and association with einsteinminds.com were not inspected. Hidden .env files in subdirectories, CDN/access logs, support systems, external sinks and provider-held copies remain unverified.",
+          "homeLevelAuxiliaryLogFiles": {
+            "path": ".logs",
+            "files": [
+              {
+                "name": "error_log_thesupertalent_welovepin_com",
+                "sizeBytes": 27776
+              },
+              {
+                "name": "mail.log",
+                "sizeBytes": 1117
+              }
+            ],
+            "fileContentsRead": false,
+            "scopeAttribution": "unverified"
+          },
+          "homeRootAndSiteRootListings": {
+            "homeRootListingRead": true,
+            "siteRootListingRead": true,
+            "envFileAtEitherRootLevelFound": false,
+            "recursiveListingPerformed": false,
+            "secretContentsRead": false
+          }
+        }
+      },
+      "databaseLoggingConfiguration": {
+        "observedAt": "2026-12-16",
+        "query": "read-only SELECT from pg_settings; configuration names and values only",
+        "settings": {
+          "log_statement": "ddl",
+          "log_min_duration_statement": "-1",
+          "log_min_error_statement": "error",
+          "log_parameter_max_length_on_error": "0",
+          "log_parameter_max_length": "-1",
+          "log_connections": "off",
+          "log_disconnections": "off",
+          "auto_explain.log_min_duration": "10000",
+          "auto_explain.log_analyze": "off",
+          "pgaudit.log": "none",
+          "pgaudit.log_parameter": "off",
+          "pgaudit.log_statement": "on",
+          "pgaudit.log_catalog": "on"
+        },
+        "interpretation": "Current Postgres settings log DDL statements, not routine DML; statement-duration logging is disabled; error log parameter capture is disabled; auto_explain is configured at 10 seconds with analyze off; pgaudit.log class selection is none. This does not characterize API gateway, Auth, Storage, Realtime, Edge Function or host/provider logs.",
+        "rawDataOrLogMessagesRead": false
+      },
+      "deployedFunctionLoggingReview": {
+        "observedAt": "2026-12-16",
+        "projectRef": "fxxjainrhtdezyzbqynn",
+        "activeFunctionCount": 9,
+        "deployedConsoleCallSites": 87,
+        "uniqueSourceArtifactConsoleCallSites": 52,
+        "directPromptTranscriptOrCredentialLoggingFound": false,
+        "sourceReviewNote": "Read-only source scan of all nine active deployed Edge Function bundles found no console call that directly writes the learner prompt, transcript, chat history, raw tutor reply, Authorization header, access token or refresh token. The Agent comparative benchmark logger writes provider A/B mapping and aggregate provider statistics for administrator-only synthetic benchmark tasks and marks learnerDataUsed:false. Error paths do log selected dynamic exception objects/messages, database error messages, request IDs, resource IDs, status codes and model/provider metadata; runtime field values were not read or proven content-free.",
+        "activeFunctions": [
+          {
+            "slug": "agent",
+            "version": 89,
+            "bundleSha256": "f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15",
+            "files": 9,
+            "consoleCallSites": 35
+          },
+          {
+            "slug": "agent-tutor-preview",
+            "version": 77,
+            "bundleSha256": "f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15",
+            "files": 9,
+            "consoleCallSites": 35
+          },
+          {
+            "slug": "platform-api",
+            "version": 24,
+            "bundleSha256": "b38a00dafbd36312fcacc869c37870f18f4c29c867399c9b84d1aad7a47c0a73",
+            "files": 1,
+            "consoleCallSites": 1
+          },
+          {
+            "slug": "resource-search",
+            "version": 43,
+            "bundleSha256": "c4ca1479dd25ae0f4501cf7a28ae745c4ce003c50c4c35ec97efc10aaf5caf42",
+            "files": 1,
+            "consoleCallSites": 8
+          },
+          {
+            "slug": "admin-diagnostics",
+            "version": 18,
+            "bundleSha256": "f207e9b2b21154df17aa66adf63d2830bfdacfe80c9ea2bc705371ac8dbe6e1a",
+            "files": 1,
+            "consoleCallSites": 0
+          },
+          {
+            "slug": "resource-outbound",
+            "version": 34,
+            "bundleSha256": "3e490d71a70e13f013658e64eca591fcec2979091c8a623d2c2a4996f57b418e",
+            "files": 1,
+            "consoleCallSites": 2
+          },
+          {
+            "slug": "provider-introduction",
+            "version": 34,
+            "bundleSha256": "21d42096b6b766bc582856e8844782e9e4aaa4b1c6c7c8ec3ff07477f808ff5a",
+            "files": 1,
+            "consoleCallSites": 3
+          },
+          {
+            "slug": "paypal-subscriptions",
+            "version": 30,
+            "bundleSha256": "eb87b3ba8d741571f477351ca266420f40873fdcf2dc181820c96bff968deac6",
+            "files": 1,
+            "consoleCallSites": 2
+          },
+          {
+            "slug": "paypal-webhook",
+            "version": 27,
+            "bundleSha256": "52baa00bcb6c03fc1f47f14ed9274803bda6a70b269f7141dfdde539479ddafc",
+            "files": 1,
+            "consoleCallSites": 1
+          }
+        ]
+      }
+    },
+    "backup": {
+      "documentedFreePlanAutomatedDailyBackups": false,
+      "helperScript": "scripts/backup-supabase-free-tier.sh",
+      "includes": [
+        "custom database roles",
+        "application-managed schema definitions",
+        "application-managed table data",
+        "SHA-256 checksum manifest"
+      ],
+      "excludes": [
+        "Supabase-managed auth schema",
+        "Supabase-managed storage schema",
+        "Storage object bytes",
+        "extension-created schemas",
+        "Edge Function source and configuration",
+        "project secrets",
+        "Auth provider settings",
+        "DNS",
+        "hosting files"
+      ],
+      "latestSuccessfulRunVerified": false,
+      "offDeviceCopyVerified": false,
+      "expiryPolicyVerified": false,
+      "restoreTombstoneReplayVerified": false,
+      "documentationUrls": [
+        "https://supabase.com/docs/guides/platform/backups",
+        "https://supabase.com/kb/faqs/platform/free-plan-backups"
+      ],
+      "hostingerEvidence": {
+        "domain": "einsteinminds.com",
+        "snapshotListingWindowDays": 49,
+        "latestScheduledSnapshotAt": "2026-12-15T08:34:05Z",
+        "latestFileSnapshotBytes": 292242139,
+        "latestDatabaseSnapshotSizesBytes": [
+          23699,
+          1420
+        ],
+        "snapshotTypes": [
+          "files",
+          "databases"
+        ],
+        "restoreHistoryInspected": true,
+        "recentRestoreCount": 0,
+        "manualBackupRequestId": "01a27acb-586b-7deb-8f33-cf55a1848f37",
+        "manualBackupRequestState": "completed",
+        "expiryPolicyVerified": false,
+        "restoreTestExecuted": false,
+        "manualBackupArchiveId": "b7e3675d675b5188195bb417051ca185",
+        "manualBackupCompletedAt": "2026-12-15T17:44:10Z"
+      }
+    },
+    "providerTerms": {
+      "observedAt": "2026-12-16",
+      "groq": {
+        "publicDataPolicyUrl": "https://console.groq.com/docs/your-data",
+        "inferenceCustomerDataDefault": "not_retained_by_default",
+        "reliabilityAndAbuseLoggingMaximumDays": 30,
+        "reliabilityAndAbuseLoggingTrigger": "only when needed for reliability troubleshooting or suspected abuse",
+        "batchInputOutputRetentionDays": 30,
+        "fineTuningAndLoRADataRetention": "until deleted by customer",
+        "globalZeroDataRetentionAvailable": true,
+        "globalZeroDataRetentionSettingInspected": false,
+        "customerContentLocation": "GCP buckets in the United States, per current public documentation",
+        "usageMetadata": "always collected; documented as not containing customer inputs or outputs"
+      },
+      "groqDpa": {
+        "publicDpaUrl": "https://console.groq.com/docs/legal/customer-data-processing-addendum",
+        "publicDpaAvailable": true,
+        "customerAcceptanceState": "unverified",
+        "terminationDeletionMaximumDays": 180,
+        "deletionClauseScope": "Customer may request deletion before or at termination of the Services Agreement; maximum 180 days, with applicable-law and archived-backup exceptions",
+        "perUserClosureDeletionReceipt": "not_provided_by_public_terms"
+      },
+      "cloudflare": {
+        "publicDataPolicyUrl": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "lastUpdated": "2026-10-16",
+        "standardStatelessInference": "no retention after processing and delivery; no training on Customer Content",
+        "storageAndLoggingExceptions": [
+          "R2/KV/Durable Objects/Vectorize or other stateful storage",
+          "AI Gateway logging or caching",
+          "application logs",
+          "batch, uploaded files/adapters or other stateful features"
+        ],
+        "productionRouteEnabledState": "unverified"
+      },
+      "cloudflareDpa": {
+        "publicDpaUrl": "https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "version": "6.4",
+        "effectiveDate": "2026-04-03",
+        "contractualAcceptanceCondition": "effective when the customer signs or otherwise agrees",
+        "acceptanceState": "unverified",
+        "deletionClause": "following termination/expiry of the Main Agreement or completion of Service, customer may choose deletion or return of all Personal Data including copies, except where law requires retention",
+        "subprocessorNoticeDays": 30,
+        "customerObjectionWindowDays": 10
+      },
+      "accountSpecificEvidence": {
+        "groqConsoleSettingChecked": false,
+        "groqDpaAcceptanceChecked": false,
+        "cloudflareAgreementAcceptanceChecked": false,
+        "cloudflareAiGatewayLoggingAndCacheSettingsChecked": false,
+        "cloudflareStatefulFeaturesChecked": false,
+        "rawProviderCredentialsRead": false,
+        "providerDeletionRequestsSent": false,
+        "deletionReceiptsObtained": false
+      }
+    }
+  },
+  "ownerAuthorization": {
+    "authorizedAt": "2026-12-16",
+    "approverRole": "account_owner",
+    "source": "explicit_owner_authorization_in_chat",
+    "scope": "Approve conservative default dispositions and retention rules for all nine account-lifecycle policy decisions; authorize documentation, source-only guardrails and read-only evidence gathering.",
+    "conditions": [
+      "No account deletion, billing cancellation, refund, processor deletion request, DPA acceptance or production feature activation is inferred from this policy approval.",
+      "No external contract, account setting, processor retention control or provider deletion outcome is marked verified without account-specific evidence.",
+      "A legal hold or mandatory statutory retention exception must be recorded with its scope, authority and review date; no blanket hold is presumed.",
+      "The consolidated account export remains incomplete, non-deployable, staging-only and unavailable to learners until every release gate passes."
+    ]
+  }
+}
