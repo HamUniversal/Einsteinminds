@@ -46,9 +46,9 @@ assert.throws(() => createClosureRecord({
   requestedAt: at,
 }), /unknown_account_closure_policy_version/);
 
-const command = (sequence, toState, extra = {}) => ({
+const command = (sequence, toState, expectedVersion, extra = {}) => ({
   eventId: ref("evt", String(sequence).padStart(12, "0")),
-  expectedVersion: record.version,
+  expectedVersion,
   toState,
   actorRef: actor,
   evidenceRef: evidence,
@@ -60,7 +60,7 @@ assert.throws(() => transitionClosure(record, command(1, "billing_resolved")),
   /non_monotonic_or_skipped_closure_transition/);
 
 let current = record;
-let moved = transitionClosure(current, command(1, "verified"));
+let moved = transitionClosure(current, command(1, "verified", record.version));
 assert.equal(moved.record.state, "verified");
 assert.equal(moved.record.version, 2);
 assert.equal(moved.event.sequence, 2);
@@ -89,16 +89,16 @@ assert.throws(() => transitionClosure(current, {
 }), /closure_version_conflict/);
 
 // A blocked workflow can resume only to the exact saved phase with resolution evidence.
-moved = transitionClosure(current, command(2, "blocked", { blockerCode: "provider_status_unavailable" }));
+moved = transitionClosure(current, command(2, "blocked", current.version, { blockerCode: "provider_status_unavailable" }));
 assert.equal(moved.record.state, "blocked");
 assert.equal(moved.record.resumeState, "verified");
 current = moved.record;
 assert.throws(() => transitionClosure(current, {
-  ...command(3, "activity_frozen"),
+  ...command(3, "activity_frozen", current.version),
   expectedVersion: current.version,
 }), /blocked_closure_can_only_resume_its_saved_phase/);
 moved = transitionClosure(current, {
-  ...command(4, "verified"),
+  ...command(4, "verified", current.version),
   expectedVersion: current.version,
   resolutionRef: ref("evd", "000000000002"),
 });
