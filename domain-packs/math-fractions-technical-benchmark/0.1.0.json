@@ -1,0 +1,231 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "math-fractions-technical-benchmark",
+  "packVersion": "0.1.0",
+  "title": "Mathematics Fractions — Technical Cross-Domain Benchmark",
+  "description": "A deliberately narrow, draft-only nine-competency mathematics pack used to exercise the shared learning-kernel contract across a second subject. It describes fraction concepts and candidate teaching/assessment method identifiers only. It is not a validated assessment instrument and does not constitute a complete mathematics curriculum, grade or age placement, standards alignment, or evidence of learner mastery.",
+  "lifecycle": "draft",
+  "domain": {
+    "subjectArea": "mathematics",
+    "contexts": [
+      "mixed"
+    ],
+    "languages": [
+      "en"
+    ]
+  },
+  "frameworks": [],
+  "competencies": [
+    {
+      "competencyId": "fractions-equal-parts",
+      "title": "Fractions · Equal parts and the whole",
+      "objective": "Represent a fraction as a number of equal-sized parts in relation to a defined whole, including with a visual model or number line.",
+      "prerequisiteIds": [],
+      "frameworkMappings": [],
+      "assessmentMethods": [
+        "fraction-representation-explanation-v1"
+      ],
+      "instructionalStrategies": [
+        "visual-fraction-model",
+        "number-line-representation",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "fractions-numerator-denominator",
+      "title": "Fractions · Numerator and denominator",
+      "objective": "Explain what the numerator and denominator describe in a fraction and connect each number to the equal-part model.",
+      "prerequisiteIds": [
+        "fractions-equal-parts"
+      ],
+      "frameworkMappings": [],
+      "assessmentMethods": [
+        "fraction-components-explanation-v1"
+      ],
+      "instructionalStrategies": [
+        "visual-fraction-model",
+        "mathematical-language-clarification",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "fractions-equivalence",
+      "title": "Fractions · Equivalent forms",
+      "objective": "Recognize and generate equivalent fractions by multiplying or dividing the numerator and denominator by the same nonzero factor.",
+      "prerequisiteIds": [
+        "fractions-numerator-denominator"
+      ],
+      "frameworkMappings": [],
+      "assessmentMethods": [
+        "fraction-equivalence-check-v1"
+      ],
+      "instructionalStrategies": [
+        "equivalent-representation",
+        "visual-fraction-model",
+        "guided-practice",
+        "error-analysis"
+      ]
+    },
+    {
+      "competencyId": "fractions-comparison",
+      "title": "Fractions · Compare and order",
+      "objective": "Compare positive fractions using equivalent forms, common denominators, or suitable reference benchmarks and explain the comparison.",
+      "prerequisiteIds": [
+        "fractions-equivalence"
+      ],
+      "frameworkMappings": [],
+      "assessmentMethods": [
+        "fraction-comparison-reasoning-v1"
+      ],
+      "instructionalStrategies": [
+        "number-line-representation",
+        "equivalent-representation",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "fractions-add-like-denominators",
+      "title": "Fractions · Add like denominators",
+      "objective": "Add fractions with a common denominator by combining fractional units while preserving the shared unit size.",
+      "prerequisiteIds": [
+        "fractions-numerator-denominator"
+      ],
+      "frameworkMappings": [],
+      "assessmentMethods": [
+        "fraction-addition-explanation-v1"
+      ],
+      "instructionalStrategies": [
+        "visual-fraction-model",
+        "worked-example-when-requested",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "fractions-subtract-like-denominators",
+      "title": "Fractions · Subtract like denominators",
+      "objective": "Subtract fractions with a common denominator by removing fractional units and preserving the stated minuend-minus-subtrahend order.",
+      "prerequisiteIds": [
+        "fractions-numerator-denominator"
+      ],
+      "frameworkMappings": [],
+      "assessmentMethods": [
+        "fraction-subtraction-direction-check-v1"
+      ],
+      "instructionalStrategies": [
+        "visual-fraction-model",
+        "operation-order-check",
+        "guided-practice",
+        "error-analysis"
+      ]
+    },
+    {
+      "competencyId": "fractions-add-unlike-denominators",
+      "title": "Fractions · Add unlike denominators",
+      "objective": "Add fractions with unlike denominators by creating equivalent forms with a common denominator before combining the fractional units.",
+      "prerequisiteIds": [
+        "fractions-equivalence",
+        "fractions-add-like-denominators"
+      ],
+      "frameworkMappings": [],
+      "assessmentMethods": [
+        "common-denominator-addition-reasoning-v1"
+      ],
+      "instructionalStrategies": [
+        "equivalent-representation",
+        "common-denominator-reasoning",
+        "worked-example-when-requested",
+        "independent-retrieval"
+      ]
+    },
+    {
+      "competencyId": "fractions-subtract-unlike-denominators",
+      "title": "Fractions · Subtract unlike denominators",
+      "objective": "Subtract fractions with unlike denominators by using equivalent forms with a common denominator, preserving operand order and the sign of the result.",
+      "prerequisiteIds": [
+        "fractions-equivalence",
+        "fractions-subtract-like-denominators"
+      ],
+      "frameworkMappings": [],
+      "assessmentMethods": [
+        "common-denominator-subtraction-direction-check-v1"
+      ],
+      "instructionalStrategies": [
+        "equivalent-representation",
+        "common-denominator-reasoning",
+        "operation-order-check",
+        "error-analysis"
+      ]
+    },
+    {
+      "competencyId": "fractions-simplification",
+      "title": "Fractions · Simplify equivalent forms",
+      "objective": "Reduce a fraction by dividing its numerator and denominator by a shared nonzero factor while preserving its value, and identify when it is already in simplest form.",
+      "prerequisiteIds": [
+        "fractions-equivalence"
+      ],
+      "frameworkMappings": [],
+      "assessmentMethods": [
+        "fraction-simplification-explanation-v1"
+      ],
+      "instructionalStrategies": [
+        "equivalent-representation",
+        "factor-reasoning",
+        "guided-practice",
+        "independent-retrieval"
+      ]
+    }
+  ],
+  "contentRights": {
+    "status": "pending_review",
+    "sources": [
+      {
+        "sourceRef": "Original draft competency descriptions and candidate method/strategy identifiers; ownership and content-rights review required before release.",
+        "rightsType": "pending_review"
+      }
+    ]
+  },
+  "instructionalPolicy": {
+    "policyId": "math-fractions-adaptive-technical-benchmark",
+    "version": "0.1.0",
+    "allowedStrategies": [
+      "visual-fraction-model",
+      "number-line-representation",
+      "mathematical-language-clarification",
+      "equivalent-representation",
+      "common-denominator-reasoning",
+      "operation-order-check",
+      "factor-reasoning",
+      "worked-example-when-requested",
+      "guided-practice",
+      "independent-retrieval",
+      "error-analysis"
+    ],
+    "answerPolicy": "adaptive"
+  },
+  "safety": {
+    "reviewStatus": "not_reviewed",
+    "externalResourcePolicy": "no_external",
+    "ageAppropriate": false,
+    "prohibitedCapabilities": [
+      "unreviewed-placement-or-diagnostic-claims",
+      "unverified-mastery-or-credential-claims",
+      "sensitive-trait-inference",
+      "high-stakes-automated-scoring",
+      "unapproved-external-resource-retrieval"
+    ]
+  },
+  "evaluation": {
+    "status": "not_run",
+    "testSuiteId": "math-fractions-technical-benchmark",
+    "testSuiteVersion": "0.1.0",
+    "caseCount": 0,
+    "lastRunAt": null
+  },
+  "governance": {
+    "approvals": []
+  }
+}
