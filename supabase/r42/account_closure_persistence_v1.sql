@@ -321,7 +321,7 @@ GRANT SELECT, INSERT ON private.account_closure_disposition_events TO service_ro
 GRANT SELECT, INSERT, UPDATE ON private.account_closure_outbox TO service_role;
 GRANT SELECT, INSERT, UPDATE ON private.account_closure_backup_inventories TO service_role;
 GRANT SELECT, INSERT ON private.account_closure_backup_snapshots TO service_role;
-GRANT SELECT, INSERT, UPDATE ON private.account_closure_assurance_evidence TO service_role;
+GRANT SELECT, INSERT ON private.account_closure_assurance_evidence TO service_role;
 GRANT SELECT, INSERT ON private.account_closure_tombstone_sidecars TO service_role;
 GRANT SELECT, INSERT ON private.account_closure_completion_receipts TO service_role;
 GRANT SELECT, INSERT, UPDATE ON private.account_restore_quarantines TO service_role;
@@ -330,7 +330,8 @@ GRANT SELECT, INSERT ON private.account_restore_tombstone_replays TO service_rol
 REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON
   private.account_closure_events, private.account_closure_disposition_events,
   private.account_closure_backup_snapshots, private.account_closure_tombstone_sidecars,
-  private.account_closure_completion_receipts, private.account_restore_tombstone_replays
+  private.account_closure_assurance_evidence, private.account_closure_completion_receipts,
+  private.account_restore_tombstone_replays
 FROM service_role;
 
 CREATE OR REPLACE FUNCTION public.create_account_closure_request_v1(
@@ -352,9 +353,6 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'invalid_closure_request';
   END IF;
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_auth_user_id::text, 0));
-  IF NOT EXISTS (SELECT 1 FROM auth.users WHERE id = p_auth_user_id) THEN
-    RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'account_subject_not_found';
-  END IF;
   INSERT INTO private.account_subject_refs(auth_user_id)
   VALUES (p_auth_user_id)
   ON CONFLICT (auth_user_id) WHERE auth_user_id IS NOT NULL DO NOTHING;
@@ -630,7 +628,7 @@ BEGIN
     AND o.next_attempt_at <= clock_timestamp()
     AND o.attempts < o.max_attempts
   ORDER BY o.next_attempt_at, o.created_at
-  FOR UPDATE SKIP LOCKED LIMIT 1;
+  LIMIT 1 FOR UPDATE SKIP LOCKED;
   IF NOT FOUND THEN RETURN; END IF;
   UPDATE private.account_closure_outbox
   SET state = 'leased', attempts = attempts + 1, version = version + 1,
@@ -901,6 +899,16 @@ BEGIN
   ORDER BY s.verified_at DESC LIMIT 1;
   IF NOT FOUND THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'independent_encrypted_tombstone_sidecar_not_verified';
+  END IF;
+  IF clock_timestamp() < v_required_retention AND NOT EXISTS (
+    SELECT 1 FROM private.account_closure_dispositions d
+    WHERE d.closure_id = p_closure_id
+      AND d.category_key = 'storage_and_backups'
+      AND d.status = 'retained'
+      AND d.retention_until >= v_required_retention
+      AND d.retention_basis_code = 'provider_backup_expiry'
+  ) THEN
+    RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'preclosure_backup_retention_must_be_disclosed';
   END IF;
   SELECT count(*) INTO v_pending_outbox
   FROM private.account_closure_outbox o
