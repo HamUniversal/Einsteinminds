@@ -390,8 +390,9 @@ The external HTTP status of `/.git/config`, `/node_modules/`, `/docs/`, `/script
 
 - Hostinger reacts to changes on `main`; merging or directly pushing to `main` can therefore trigger a production build.
 - GitHub Actions PR validation and Hostinger auto-deployment are separate systems. Hostinger is not configured to wait for CI as a deployment gate. The safe gate is branch protection and the owner-approved PR merge process **before** `main` changes.
-- The repository Rulesets API returned an empty list. The classic branch-protection endpoint was not readable by the current integration (HTTP 403), so whether `main` has classic required checks/reviews is **unverified**. Do not state that production branch protection is enabled until an owner-level read confirms it.
-- Until branch protection is confirmed, treat direct pushes to `main` as unsafe because they may start Hostinger deployment without an approved PR gate.
+- The read-only GitHub `GET /branches/main` response reports `protected: false` and required-status-check enforcement `off`; the repository Rulesets API returns an empty list. This confirms that production `main` is currently unprotected. The detailed branch-protection settings endpoint returns HTTP 403 to the current integration because it lacks repository administration permission.
+- Until branch protection is enabled, treat direct pushes to `main` as unsafe because they can start Hostinger deployment without an approved PR gate.
+- The passing GitHub Actions job context is exactly `validate`. The owner must configure a `main` branch ruleset: require pull requests, require status check `validate`, block force pushes and branch deletion, and enforce the rule for administrators. Require an approving review only if a second maintainer account is available.
 - The repository's current workflow validates PRs and pushes, but that does not create a deployment approval gate by itself.
 
 ### Release and rollback sequence
