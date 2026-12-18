@@ -329,3 +329,16 @@ This code inspection proves the source-level guard and that the learner route is
 - **Customer DPA applicability:** depends on actual Cloudflare processing of covered personal data. No production route activity or account-specific DPA acceptance/effective date was evidenced.
 
 No production secret, source deployment, feature flag, request route, or account setting was changed.
+
+
+## 15. Groq organization legal identity / domicile review — 18 December 2026
+
+A final read-only inspection of the signed-in Groq console checked Settings → Organization → General, Settings → Profile, and Settings → Team (TinyFish run: `33f1b4c2-967c-4473-98c3-31e8ba0fd550`). Billing, payment methods, invoices, balances, API keys and financial detail pages were not opened.
+
+- Organization General displays only the organization label **Personal** and an organization ID; no legal Customer name, country, domicile, billing entity or registered-office address is exposed.
+- Profile displays an individual name/email and a developer-news toggle only; no legal entity or domicile.
+- Team shows one owner and no additional contracting-entity context.
+
+**Disposition:** the public Groq agreement's use-based acceptance mechanism and DPA incorporation are documented, and production account linkage is owner-attested. However, the Groq Contracting Party cannot be identified from the console because the Customer legal identity/domicile is not exposed. Leave the exact contracting-entity field open until matched against the legal entity and domicile of the Customer that owns Einstein Minds or an Order Form/offline agreement. Do not infer the contracting party from the user's browser location, organization display label, or email address.
+
+No billing/financial details, credential material, or provider settings were accessed or changed.
