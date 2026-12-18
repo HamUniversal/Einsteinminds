@@ -65,6 +65,8 @@ const required = [
   "scripts/test-account-export-device-handoff.mjs",
   "scripts/test-account-export-cloud-flush.mjs",
   "scripts/test-account-closure-lifecycle.mjs",
+  "supabase/functions/_shared/account-closure-guardrails.mjs",
+  "scripts/test-account-closure-guardrails.mjs",
   "scripts/test-account-closure-impact.mjs",
   "docs/ADR_0001_CONTRACT_FIRST_MODULAR_LEARNING_KERNEL.md",
   "einsteinminds-resource-network.js",
