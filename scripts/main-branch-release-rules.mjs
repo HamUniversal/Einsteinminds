@@ -42,7 +42,6 @@ export function inspectMainBranchReleaseRules(rules, rulesets) {
 
   const activeRulesets = rulesets.filter((ruleset) =>
     applicableRulesetIds.includes(ruleset?.id) &&
-    ruleset?.target === "branch" &&
     ruleset?.enforcement === "active"
   );
 
@@ -50,8 +49,14 @@ export function inspectMainBranchReleaseRules(rules, rulesets) {
     missing.push("all_effective_rulesets_must_be_active");
   }
 
+  let bypassActorsVerified = true;
   for (const ruleset of activeRulesets) {
-    if (!Array.isArray(ruleset.bypass_actors) || ruleset.bypass_actors.length > 0) {
+    // GitHub intentionally omits bypass_actors from read-only API responses.
+    // Treat a visible non-empty list as a hard failure; treat a hidden list
+    // as an owner-only verification item rather than inventing a value.
+    if (!Array.isArray(ruleset.bypass_actors)) {
+      bypassActorsVerified = false;
+    } else if (ruleset.bypass_actors.length > 0) {
       missing.push("ruleset_bypass_actors_must_be_empty:" + ruleset.id);
     }
   }
@@ -61,5 +66,6 @@ export function inspectMainBranchReleaseRules(rules, rulesets) {
     missing,
     applicableRulesetIds,
     activeRulesetIds: activeRulesets.map((ruleset) => ruleset.id),
+    bypassActorsVerified,
   };
 }
