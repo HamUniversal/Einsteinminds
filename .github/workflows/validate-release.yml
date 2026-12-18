@@ -283,3 +283,11 @@ jobs:
       - name: Stop isolated local Supabase stack
         if: always()
         run: supabase stop --no-backup || true
+
+      - name: Unit-test main branch release protection policy
+        run: node scripts/test-main-branch-release-rules.mjs
+      - name: Require active main branch release protection
+        run: node scripts/check-main-branch-release-rules.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
