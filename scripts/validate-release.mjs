@@ -33,6 +33,9 @@ const required = [
   "resource-network.css",
   "supabase/functions/agent/index.ts",
   "supabase/functions/agent-rollback-v45/index.ts",
+  "supabase/functions/paypal-webhook/index.ts",
+  "scripts/test-paypal-webhook-auth-order.mjs",
+  "docs/PAYPAL_WEBHOOK_AUTHENTICITY_AND_IDEMPOTENCY_BOUNDARY_2026-12-18.md",
 ];
 const fail = [];
 const pass = [];
