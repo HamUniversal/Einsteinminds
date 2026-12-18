@@ -80,6 +80,12 @@ assert.ok(inactive.missing.includes("all_effective_rulesets_must_be_active"));
 const classicOnlyOrNoRuleset = inspectMainBranchReleaseRules(rules, []);
 assert.ok(classicOnlyOrNoRuleset.missing.includes("active_ruleset_required"));
 
+const bypassVisibilityHidden = inspectMainBranchReleaseRules(rules, [
+  { id: rulesetId, target: "branch", enforcement: "active" },
+]);
+assert.equal(bypassVisibilityHidden.ok, true);
+assert.equal(bypassVisibilityHidden.bypassActorsVerified, false);
+
 const unavailable = inspectMainBranchReleaseRules(null, []);
 assert.equal(unavailable.ok, false);
 assert.ok(unavailable.missing.includes("effective_branch_rules_unavailable"));
