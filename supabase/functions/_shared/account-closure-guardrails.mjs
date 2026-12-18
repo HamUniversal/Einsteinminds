@@ -728,8 +728,10 @@ export function settleClosureOutboxTask(task, input) {
     state = "processed";
   } else if (input.outcome === "retryable_failure") {
     assertCode(input.errorCode, "errorCode");
-    if (task.attempts >= task.maxAttempts) state = "failed";
-    else {
+    if (task.attempts >= task.maxAttempts) {
+      state = "failed";
+      lastErrorCode = input.errorCode;
+    } else {
       state = "retryable_failure";
       assertUtcDate(input.nextAttemptAt, "nextAttemptAt");
       if (Date.parse(input.nextAttemptAt) <= Date.parse(input.now)) {
