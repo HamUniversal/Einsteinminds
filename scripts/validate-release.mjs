@@ -75,6 +75,7 @@ const required = [
   "scripts/test-ai-provider-wiring.mjs",
   "supabase/functions/agent/index.ts",
   "supabase/functions/agent-rollback-v45/index.ts",
+  "scripts/test-rollback-agent-provider-guard.mjs",
 ];
 const fail = [];
 const pass = [];
@@ -167,7 +168,7 @@ function checkInlineScripts(file, html) {
 }
 if (root) checkInlineScripts("index.html", root);
 if (classic) checkInlineScripts("classic/index.html", classic);
-for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/account-export-orchestrator.mjs", "supabase/functions/_shared/account-export-postgres-source-map.mjs", "supabase/functions/_shared/account-export-preview-handler.mjs", "scripts/test-english-domain-pack.mjs"]) {
+for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/account-export-orchestrator.mjs", "supabase/functions/_shared/account-export-postgres-source-map.mjs", "supabase/functions/_shared/account-export-preview-handler.mjs", "scripts/test-english-domain-pack.mjs", "scripts/test-rollback-agent-provider-guard.mjs"]) {
   if (!fs.existsSync(file)) continue;
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) fail.push(`JavaScript syntax failure in ${file}: ${result.stderr || result.stdout}`);
