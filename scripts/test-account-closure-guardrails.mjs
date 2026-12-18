@@ -13,6 +13,8 @@ import {
   settleClosureOutboxTask,
 } from "../supabase/functions/_shared/account-closure-guardrails.mjs";
 
+const architectureNote = fs.readFileSync(new URL("../docs/ACCOUNT_CLOSURE_GUARDRAILS_SOURCE_ONLY_2026-12-18.md", import.meta.url), "utf8");
+
 const at = "2026-12-18T10:00:00.000Z";
 const later = "2026-12-18T10:00:02.000Z";
 const ref = (prefix, suffix = "000000000001") => prefix + "_" + suffix;
@@ -466,5 +468,10 @@ await assert.rejects(() => createTombstoneEnvelope({
 // The helper must remain pure: no HTTP handler, provider, database or Auth deletion.
 const source = fs.readFileSync(new URL("../supabase/functions/_shared/account-closure-guardrails.mjs", import.meta.url), "utf8");
 assert.doesNotMatch(source, /Deno\.serve|fetch\s*\(|createClient|auth\.admin\.deleteUser/);
+
+assert.match(architectureNote, /A real database adapter must perform the following atomically/);
+assert.match(architectureNote, /independent, encrypted, append-only sidecar store/);
+assert.match(architectureNote, /does not add a Supabase migration/);
+assert.match(architectureNote, /does not establish that account closure/);
 
 console.log("Account-closure guardrails passed: monotonic transitions, fail-closed receipts, 30-day backup tombstone retention, opaque outbox leases and synthetic-only operation.");
