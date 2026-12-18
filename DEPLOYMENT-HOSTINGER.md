@@ -97,13 +97,16 @@ The GitHub Actions workflow also type-checks the relevant Deno Edge Functions an
 
 ## Rollback
 
-1. Open Hostinger deployment history for the website.
-2. Identify the last known-good completed deployment and confirm its commit.
-3. Redeploy that known-good deployment using Hostinger's supported rollback/redeploy control.
-4. Re-test the canonical and `www` URLs, sign-in and the key changed route.
-5. Record the failed commit and reason before attempting another release.
+A rollback is a production release and must preserve database/schema compatibility.
 
-A Git revert to `main` also triggers auto-deployment. Use it when the intended correction should become the new source-of-truth commit; use Hostinger history when an immediate restore of the previous completed build is required.
+1. Stop additional merges to `main` while the incident is assessed.
+2. Record the current live Hostinger build UUID and source SHA, then identify the last known-good completed build and its source SHA.
+3. Prefer a reviewed Git revert or a narrowly scoped fix-forward PR against `main`. Require exact-head CI and approval before merging; Hostinger auto-deployment will publish the resulting commit.
+4. Confirm the new Hostinger build completed from the expected revert/fix-forward commit.
+5. Re-run the canonical and `www` URL checks, sign-in/session persistence, Ask Einstein with an authorized test account, Explore/resource search, and the affected feature.
+6. Record the incident cause, failed and restored SHAs, build UUIDs, and smoke-test evidence before resuming normal merges.
+
+Do not restore a database backup to roll back a frontend-only issue. Database migrations and Edge Function deployments have separate compatibility and rollback considerations; never assume a Git revert reverses a database migration, Supabase function version, provider-side action or external side effect. A Hostinger history-based redeploy control was not independently verified in this audit, so do not rely on it as the only rollback mechanism.
 
 ## Secrets and configuration
 
