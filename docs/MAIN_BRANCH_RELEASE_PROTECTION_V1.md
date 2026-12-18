@@ -27,7 +27,7 @@ An owner with repository administration permission must create an active branch 
 - Require the PR branch to be up to date with the target before merging.
 - Block force pushes.
 - Block branch deletion.
-- Do not configure bypass actors; this enforces the rule for administrators as well.
+- Do not configure bypass actors; this enforces the rule for administrators as well. The read-only Actions token may not expose the bypass list, so the owner must confirm the list is empty in Settings.
 - No minimum approval count is imposed by the automated gate because the repository may have only one maintainer. Add an independent approval requirement when a second maintainer is available.
 
 Recommended UI path: GitHub repository → **Settings → Rules → Rulesets → New branch ruleset**.
@@ -41,7 +41,7 @@ Recommended UI path: GitHub repository → **Settings → Rules → Rulesets →
 3. Force-push blocking.
 4. Branch-deletion blocking.
 5. Active enforcement for every applicable ruleset.
-6. Empty bypass-actor lists.
+6. No visible bypass actors; if GitHub hides the field from the read-only Actions token, the CI check reports that owner-only review as unverified rather than guessing.
 
 The workflow first runs its full application, Deno, PostgreSQL/RLS/ACL and isolated Supabase validations; this release-protection check runs at the end to avoid spending resources on repeat setup before functional tests finish.
 
@@ -49,6 +49,6 @@ Until the owner creates the ruleset, the new CI step is expected to fail with `M
 
 ## Operational boundary
 
-The current GitHub connection can read repository contents and workflow status but does not have repository administration permission to create the ruleset. No ruleset, branch setting or production hosting configuration has been changed by this PR.
+The current GitHub connection can read repository contents and workflow status but does not have repository administration permission to create the ruleset or inspect the bypass list. No ruleset, branch setting or production hosting configuration has been changed by this PR.
 
 After the owner enables the ruleset, rerun PR validation and confirm that the exact effective rules are returned by the GitHub API. The branch protection gate must pass before considering production deployment readiness complete.
