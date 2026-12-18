@@ -271,3 +271,32 @@ DPA Section 10 permits a Customer, prior to or at termination of the Services Ag
 - **Provider deletion:** no request or completion receipt exists. The contractual 180-day ceiling (subject to its exceptions) does not close the deletion-evidence gate.
 
 No new account settings, keys, data, or contracts were changed or accepted during this review. The owner confirmation is recorded as an attestation, not represented as cryptographic credential matching or legal advice.
+
+
+## 13. Cloudflare self-serve agreement and DPA incorporation review — 18 December 2026
+
+A fresh review of Cloudflare's public current (pre-15 January 2027) Self-Serve Subscription Agreement and DPA was completed after the read-only account audit.
+
+### Public contract mechanics
+
+- Cloudflare's current Self-Serve Subscription Agreement at https://www.cloudflare.com/terms/ says the agreement governs account-required cloud services and becomes effective when the customer clicks to accept, uses/accesses the services, or otherwise indicates acceptance. It says that if a person enters the agreement on behalf of an Entity, that person represents they have authority to bind that Entity.
+- Section 6.1 says that where Customer Content includes covered EU/UK personal data or California personal information, Cloudflare acts as processor/subprocessor and handles that data under the Cloudflare DPA, which is incorporated by reference into the Self-Serve Agreement.
+- The current public Cloudflare DPA is v6.4, effective 3 April 2026. It says it forms part of the Main Agreement, but also says its own DPA Effective Date is the date the Customer signed or the parties otherwise agreed to the DPA. See https://www.cloudflare.com/cloudflare-customer-dpa/.
+- Cloudflare announced revised SSA/ESA and Privacy Policy terms on 14 December 2026, with the new versions effective 15 January 2027. The revised SSA page is a future-effective version as of this 18 December 2026 audit and is not substituted for the currently effective terms. See https://blog.cloudflare.com/terms-and-privacy-policy-update/ and https://www.cloudflare.com/terms-update/.
+
+### Account-specific evidence and scope boundary
+
+- The 18 December Cloudflare console audit showed a Workers Free subscription and a separate R2 Paid subscription. The existing `ham-designstudio-files` R2 bucket was owner-confirmed as unrelated to Einstein Minds; it is excluded from the Einstein Minds data/backup/deletion scope.
+- The inspected Cloudflare account had no configured Cloudflare zones/domains, no AI Gateway, no account Logpush jobs or OpenTelemetry destinations, and no Workers AI binding on the two inspected Workers. The optional production Supabase Agent Cloudflare Workers AI direct-account route activation flag was not inspected and remains unknown.
+- No account-specific Main Agreement acceptance event, Customer legal identity, signed DPA, DPA Effective Date, Order Form or offline agreement was surfaced in the inspected dashboard pages.
+- Public contract structure establishes a use-based acceptance path for the current Self-Serve Agreement and incorporation-by-reference of the DPA where covered personal-data processing applies. It does **not**, by itself, prove which Customer entity accepted the terms, that the DPA was separately agreed/effective for this account, or that Einstein Minds production data was sent to Cloudflare.
+- The new 15 January 2027 SSA/ESA terms have not yet taken effect as of this audit date; the account home banner announcing them is advance notice, not acceptance evidence.
+
+### Updated disposition
+
+- **Public Cloudflare contractual framework:** identified; current Self-Serve Agreement includes use-based acceptance and DPA incorporation by reference for covered personal-data processing.
+- **Account acceptance / Customer entity / DPA effective date:** still unverified from account-specific evidence.
+- **Einstein Minds Cloudflare processor use:** unverified because the production optional Workers AI route flag and actual route activity were not established. The current account-level audit shows no configured AI Gateway or Workers AI bindings and no visible account telemetry destinations; it does not certify all Cloudflare product-level telemetry or platform records.
+- **Deletion request/receipt:** none exists. Do not infer an Einstein Minds provider deletion obligation or completion solely from the public agreement without proving that the relevant Einstein Minds data was processed by this Cloudflare account.
+
+No Cloudflare terms were accepted and no account settings, subscriptions, routes or data were changed during this review.
