@@ -6,6 +6,8 @@ Options -Indexes
   # Protect repository metadata and local development artifacts everywhere below public_html.
   RewriteRule (^|/)\.git(?:/|$) - [F,L,NC]
   RewriteRule (^|/)\.github(?:/|$) - [F,L,NC]
+  # Hide dependencies installed by the Hostinger Node.js build from direct web requests.
+  RewriteRule (^|/)node_modules(?:/|$) - [F,L,NC]
   RewriteRule (^|/)\.svn(?:/|$) - [F,L,NC]
   RewriteRule (^|/)\.env(?:\..*)?$ - [F,L,NC]
   RewriteRule (^|/)\.metadata\.json$ - [F,L,NC]
