@@ -472,6 +472,6 @@ assert.doesNotMatch(source, /Deno\.serve|fetch\s*\(|createClient|auth\.admin\.de
 assert.match(architectureNote, /A real database adapter must perform the following atomically/);
 assert.match(architectureNote, /independent, encrypted, append-only sidecar store/);
 assert.match(architectureNote, /does not add a Supabase migration/);
-assert.match(architectureNote, /does not establish that account closure/);
+assert.match(architectureNote, /not\\*\\* establish that account closure/);
 
 console.log("Account-closure guardrails passed: monotonic transitions, fail-closed receipts, 30-day backup tombstone retention, opaque outbox leases and synthetic-only operation.");
