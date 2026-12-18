@@ -1,6 +1,6 @@
 # Hostinger production deployment
 
-This runbook describes the active Einsteinminds.com hosting configuration verified on 5 December 2026. GitHub `main` is the source of truth.
+This runbook describes the active Einsteinminds.com hosting configuration re-verified on 18 December 2026. GitHub `main` is the source of truth, and every merge to `main` is a production deployment trigger.
 
 ## Current deployment configuration
 
@@ -28,6 +28,32 @@ The Hostinger build observed for production cloned `main`, installed the declare
 7. Smoke-test both `https://einsteinminds.com/` and `https://www.einsteinminds.com/`, then test Home, Ask Einstein, a client-side route refresh, sign-in and the changed feature.
 
 **Important:** GitHub Actions validation and Hostinger deployment are separate systems. Do not assume Hostinger waits for GitHub Actions to finish. The safety gate is the pull-request review and successful checks before merging to `main`.
+
+
+## Production deployment evidence snapshot — 18 December 2026
+
+- Latest completed Hostinger build: `01a27aba-0b8f-7a10-85d8-bc68ab11a08f`.
+- Deployed Git commit: `d9ceff6e5e5ed3230f8700819781984bee4c1d59`, matching the current GitHub `main` head at the read-only verification time.
+- Build completed on 15 December 2026 at 17:22 UTC. Source was cloned from `HamUniversal/Einsteinminds:main`; Node.js 22 and npm were used; no build script, output directory, entry file or `.env` file was configured.
+- The Hostinger Node.js environment-variable list returned **zero variables**. The browser bundle contains only the Supabase project URL and public publishable key required by the browser SDK. The Groq and PayPal credentials are consumed by Supabase Edge Functions and must remain in Supabase-managed server secrets. Do not copy a service-role, Groq, or PayPal secret into Hostinger or browser code.
+- Hostinger SSL is active, HTTP-to-HTTPS redirect is enabled, CDN is enabled, and Hostinger server-side cache is disabled.
+- The deployed document root contains the Git checkout and source/development folders as well as the browser app. The current `.htaccess` blocks `.git`, `.github`, `.env`, package manifests, source directories (`supabase/`, `scripts/`, `docs/`, `schemas/`, `tests/`, `domain-packs/`) and internal file extensions. It did not yet explicitly block the root `node_modules/` directory at this snapshot; draft PR #145 adds that deny rule and a CI regression test.
+- The public HTTP status of those protected paths was not independently verified during this read-only audit. Treat the `.htaccess` rules as configured policy until external HTTP probes confirm the expected denial responses.
+- GitHub repository rulesets API returned an empty list. The classic branch-protection endpoint was not readable with the current integration permissions, so the effective protection/required-review status of `main` remains **unverified**. Do not assume the production branch has required checks or approvals until an owner-level settings check confirms it.
+
+### Release-control rule
+
+1. All source changes go through a non-draft PR targeting `main`.
+2. The exact PR head must pass the full GitHub Actions workflow.
+3. A reviewer checks the source diff, production/staging Supabase references, secrets boundary, migrations and rollback path.
+4. Only after approval is the PR merged. This merge triggers Hostinger auto-deployment; GitHub Actions success is not itself a Hostinger deployment gate.
+5. Verify that Hostinger reports a completed build from the expected merge commit.
+6. Verify the canonical domain and `www`, then run safe smoke checks for Home, authentication, Ask Einstein, Explore/resource search, settings and the changed behavior. Use sandbox/synthetic tests for payment events; never replay real payment webhooks as a smoke test.
+7. Record the deployment UUID, source SHA, completed status and smoke-test result.
+
+### Target improvement
+
+The safest long-term deployment shape is a curated, CI-produced static artifact containing only the runtime files required by the SPA and approved public assets. The current Hostinger integration publishes the repository root, including development folders and Git metadata; `.htaccess` is presently the protection boundary. Do not change Hostinger's deployment directory or deploy type until an artifact has been built, validated against the live SPA, checked for every referenced asset, and verified in an isolated preview. The app is currently a browser SPA and has no configured custom Node.js server entrypoint.
 
 ## Home mascot, logo and favicon assets
 
