@@ -135,6 +135,8 @@ jobs:
         run: node scripts/test-account-closure-impact.mjs
       - name: Validate account-closure lifecycle policy and engineering gates
         run: node scripts/test-account-closure-lifecycle.mjs
+      - name: Test source-only account-closure orchestration guardrails
+        run: node scripts/test-account-closure-guardrails.mjs
       - name: Validate account-wide export coverage matrix and safety gates
         if: hashFiles('scripts/test-account-export-coverage.mjs') != ''
         run: node scripts/test-account-export-coverage.mjs
