@@ -67,6 +67,7 @@ const required = [
   "scripts/test-account-closure-lifecycle.mjs",
   "supabase/functions/_shared/account-closure-guardrails.mjs",
   "scripts/test-account-closure-guardrails.mjs",
+  "docs/ACCOUNT_CLOSURE_GUARDRAILS_SOURCE_ONLY_2026-12-18.md",
   "scripts/test-account-closure-impact.mjs",
   "docs/ADR_0001_CONTRACT_FIRST_MODULAR_LEARNING_KERNEL.md",
   "einsteinminds-resource-network.js",
