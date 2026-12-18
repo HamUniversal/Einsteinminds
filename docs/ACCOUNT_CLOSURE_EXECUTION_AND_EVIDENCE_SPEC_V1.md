@@ -300,3 +300,32 @@ A fresh review of Cloudflare's public current (pre-15 January 2027) Self-Serve S
 - **Deletion request/receipt:** none exists. Do not infer an Einstein Minds provider deletion obligation or completion solely from the public agreement without proving that the relevant Einstein Minds data was processed by this Cloudflare account.
 
 No Cloudflare terms were accepted and no account settings, subscriptions, routes or data were changed during this review.
+
+
+## 14. Production Cloudflare Workers AI route-gate source inspection — 18 December 2026
+
+A read-only retrieval of the current production Supabase `agent` Edge Function confirmed version **89**, ACTIVE, with JWT verification enabled. The deployed bundle SHA-256 is `f6453024ff2cd157a66155b0c5b46bd67b8c64774f0ebf72c901eac58d3b7c15`. The deployed `agent-tutor-preview` v77 was previously observed with the same bundle SHA-256.
+
+### Source-level route conditions
+
+The deployed Agent source reads the following runtime secrets/environment values for the general Cloudflare Workers AI route:
+- `EINSTEIN_GPU_ENABLED`
+- `EINSTEIN_GPU_FREE_PLAN_CONFIRMED`
+- `EINSTEIN_GPU_BENCHMARK_APPROVED`
+- `EINSTEIN_GPU_PILOT_ENABLED`
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_AI_API_TOKEN`
+- `EINSTEIN_GPU_MODEL`
+
+The shared source configuration resolver permits general readiness only when the enable flag is true, the Free-plan confirmation is true, the account ID is valid, an API token is present, the model is allowlisted, and benchmark approval is true. In administrator pilot mode (pilot true and benchmark approval false), the configuration is available only to the trusted administrator. The main Agent explicitly chooses Cloudflare for an eligible tutor task only when `gpuConfig.enabled && !gpuConfig.pilot`; otherwise it keeps Groq as the active provider. The explicit pilot/benchmark commands are separately administrator-gated and use synthetic cases.
+
+This code inspection proves the source-level guard and that the learner route is fail-closed when any required general-availability condition is not met. It does **not** reveal the current production values of the secrets above. No Supabase secret value was read, copied, or changed, and no Cloudflare inference request was made in this audit.
+
+### Updated disposition
+
+- **Cloudflare production route implementation:** guarded and optional in deployed Agent v89; Groq remains the fallback/primary provider when the general Cloudflare gates do not all pass.
+- **Current runtime flag values and actual route activation:** unverified. Do not claim Cloudflare is either active or definitively disabled in production based solely on source code.
+- **Cloudflare account-level configuration:** no AI Gateway, Logpush jobs, OTel destinations, or Workers AI bindings were observed in the audited Cloudflare account. The direct account API adapter does not require a Worker binding.
+- **Customer DPA applicability:** depends on actual Cloudflare processing of covered personal data. No production route activity or account-specific DPA acceptance/effective date was evidenced.
+
+No production secret, source deployment, feature flag, request route, or account setting was changed.
