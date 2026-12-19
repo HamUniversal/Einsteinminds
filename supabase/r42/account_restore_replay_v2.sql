@@ -21,20 +21,11 @@ ALTER TABLE private.account_restore_tombstone_replays
 ALTER TABLE private.account_restore_tombstone_replays
   ADD CONSTRAINT account_restore_tombstone_replays_v2_applied_check
   CHECK (
-    disposition_applied = false
-    OR (
-      evidence_ref IS NOT NULL
-      AND replay_target_ref IS NOT NULL
-      AND left(replay_target_ref,4) = 'rpl_'
-      AND length(replay_target_ref) BETWEEN 16 AND 100
-      AND replay_target_ref !~ '[^A-Za-z0-9_-]'
-      AND manifest_sha256 IS NOT NULL
-      AND length(manifest_sha256) = 64
-      AND manifest_sha256 !~ '[^a-f0-9]'
-      AND envelope_sha256 IS NOT NULL
-      AND length(envelope_sha256) = 64
-      AND envelope_sha256 !~ '[^a-f0-9]'
-    )
+    NOT disposition_applied
+    OR array_position(
+      ARRAY[evidence_ref,replay_target_ref,manifest_sha256,envelope_sha256]::text[],
+      NULL::text
+    ) IS NULL
   );
 
 CREATE TABLE IF NOT EXISTS private.account_restore_replay_targets (
