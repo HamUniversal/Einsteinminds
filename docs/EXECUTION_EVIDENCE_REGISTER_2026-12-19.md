@@ -121,20 +121,3 @@ The machine-readable lifecycle register `governance/account-closure-lifecycle-de
 
 ### Latest validation
 Run #1863 validated the evidence-register head `9a77271b85a7867e04c391e633a4f25d3ca015ff` and passed **84/84 steps**. A fresh exact-head validation is required for this new inventory update. PR #144 remains open, draft, unmerged, and stacked on PR #116. No production code was deployed.
-
-### Cloudflare signed-in account audit — 19 December 2026
-- Account plan: **Workers Free**; Observability plan: **Free**, with an explicit **7-day retention** label and 0.5 GB/day ingestion limit. Today's account usage showed 0/100,000 requests and 0/10,000 Workers AI neurons; the Workers AI dashboard showed no model usage in any inspected time range.
-- AI Gateway had no configured endpoints. No Logpush jobs or OpenTelemetry destinations were configured. The Observability settings page listed an “Agent traces” dataset, but sampling, destination and overrides were all blank/unconfigured.
-- Two Workers were inspected: `winter-lab-9f58` (last deployed 14 September 2026) and `restless-queen-0c0b` (last deployed 13 September 2026). Both were static-assets-only, with no runtime code, variables/secrets, bindings, AI binding, custom domains/routes, or configured cache. Workers Logs and Workers Traces were disabled on both.
-- These two Workers are not active Einstein Minds AI tutor/provider routes and cannot execute runtime inference in their observed state. This does not prove that all Cloudflare CDN, DNS, account security or website request processing is absent; it only establishes the inspected Workers are not the current AI runtime.
-- The Cloudflare account did not expose an explicit Self-Serve Agreement acceptance record, DPA version/effective/acceptance details or legal customer entity. A banner announced revised agreement/privacy terms effective **15 January 2027**; that future effective date is not proof of acceptance or current applicability.
-- One R2 bucket named `ham-designstudio-files` was visible, but it was not bound to either inspected Worker. The owner has stated Einstein Minds does not use this bucket; it remains unrelated and must not be treated as a backup or restore target.
-- No settings were changed, terms accepted, inference triggered or data transmitted during the audit. Keep Cloudflare legal-entity/DPA applicability and any non-Worker telemetry processing as open evidence items.
-### Dropbox encrypted-image object
-The Dropbox search, file metadata lookup and download-link metadata lookup on 19 December 2026 independently confirmed the DMG object path, MIME type, byte size, server timestamp, downloadable status and Dropbox content hash as recorded in §7. A path-specific shared-link listing returned no direct shared link. The Dropbox content hash must not be represented as SHA-256. No restore, decryption, or byte-for-byte source comparison was performed here.
-
-### Owner-approved policy decisions
-The machine-readable lifecycle register `governance/account-closure-lifecycle-decisions-v1.json` v1.1 reports `status: approved` and `approvalState: approved`; all **9 of 9** policy decisions are individually marked approved by the account owner on 16 December 2026. This closes the owner policy-decision gate. It does not close technical implementation, provider deletion or legal-entity applicability gates; each decision's implementation status remains separately tracked and several remain pending or blocked.
-
-### Latest validation
-Run #1861 validated documentation head `eef5af0612be35fee3d382e8402d1a29f54dff86` and passed **84/84 steps**. Run #1862 was triggered for the following documentation head `d05099ebd47f47dd7bc0f59837eda4e9b8b6b54c`; it was in progress at isolated local Supabase initialization when this entry was prepared, with no failed steps reported. The current evidence-register correction will require its own exact-head run. PR #144 remains open, draft, unmerged, and stacked on PR #116. No production code was deployed.
