@@ -9,6 +9,7 @@
 - Commit `6b6957acd9e2f5022a4566818839966b5f97e696`: run [#1860](https://github.com/HamUniversal/Einsteinminds/actions/runs/50449602358) passed 80/80 workflow steps, including corrected tenant-authority fixtures, tenant dual-control/scope/revocation, account-closure persistence/restore quarantine, and local Auth/JWT/Edge Function/RLS integration.
 - Commit `eef5af0612be35fee3d382e8402d1a29f54dff86`: run [#1861](https://github.com/HamUniversal/Einsteinminds/actions/runs/50456223021) passed 84/84 workflow steps.
 - Evidence-register commit `9a77271b85a7867e04c391e633a4f25d3ca015ff`: run [#1863](https://github.com/HamUniversal/Einsteinminds/actions/runs/50456965804) completed successfully, **84/84 workflow steps, zero failures**.
+- Exact current PR head `960af7909568dc24d62dca221af129ec6300eac3`: run [#1866](https://github.com/HamUniversal/Einsteinminds/actions/runs/50459219219) completed successfully, **84/84 workflow steps, zero failures**. PR #144 remains open/draft/unmerged.
 - These are source/CI-fixture validations, not a full hosted-platform restore, a production migration, or an end-to-end production learner workflow.
 ## 2. Production and R42 database boundary
 Read-only checks against the two Supabase projects on 19 December 2026 found:
@@ -98,7 +99,7 @@ The owner-upload step is complete: Dropbox confirms the DMG at `/Einsteiminds Ia
 Do not create a new bucket, enable paid storage, accept provider terms, send external deletion requests, delete live accounts, merge the stacked draft architecture branches, enable learner exports, or deploy to production without the relevant specific approval and completed release gates.
 
 ## Final determination
-**NOT COMPLETE.** The nine policy decisions are approved; Groq global/inference ZDR and persistence controls are verified; Dropbox confirms the encrypted DMG is present remotely; production/staging boundaries and exact table counts are verified; and CI/isolated staging tests validate selected tenant/closure foundations. The DMG has not been independently downloaded/decrypted, its actual payload is not a full-platform archive, institutional application workflows and learner export remain incomplete, provider legal identity/applicability and deletion receipts remain open, tombstone sidecar/KMS is not implemented, and full restore assurance has not been tested. Production was left unchanged.
+**NOT COMPLETE.** The nine policy decisions are approved; Groq global/inference ZDR and persistence controls are verified; a replacement encrypted DMG has passed local integrity and read-only file comparison and its Dropbox content hash matches the local calculation; production/staging boundaries and exact table counts are verified; and exact-head CI has passed. The archive is a logical database backup, not a full-platform backup. The full isolated restore, institutional application workflows, learner export, provider legal identity/applicability and deletion receipts remain open; tombstone sidecar/KMS is not implemented. Production was left unchanged.
 
 ## 10. Tenant authority CI dependency correction — 19 December 2026
 
@@ -133,3 +134,22 @@ The machine-readable lifecycle register `governance/account-closure-lifecycle-de
 
 ### Latest validation
 Run #1863 validated the previous evidence-register head `9a77271b85a7867e04c391e633a4f25d3ca015ff` and passed **84/84 steps**. A fresh exact-head validation is required for this new inventory update. PR #144 remains open, draft, unmerged, and stacked on PR #116. No production code was deployed.
+
+## 12. Replacement recovery DMG and Dropbox byte-match — 19 December 2026
+
+The owner could not locate the passphrase for the first encrypted DMG. The original locked image was preserved. A replacement AES-256 image was created from the original backup folder using a new password stored by the owner.
+
+Owner-provided macOS terminal evidence:
+- hdiutil verify reported the replacement image checksum VALID.
+- The replacement image mounted read-only; diff -qr reported no file differences against the original source folder; the image was ejected successfully.
+- Local recovery image: ~/Downloads/EinsteinMinds-Production-20261218T172344Z-Encrypted-RECOVERY.dmg.
+- Local SHA-256: d19832426881e3850f6a24668c36ce094c202d60b89cd19a77453cb930d2233a.
+- Source-folder inventory: data.sql 22,250,140 bytes; roles.sql 297 bytes; schema.sql 54,702 bytes; SHA256SUMS 311 bytes; BACKUP_SCOPE.txt 583 bytes.
+
+Dropbox metadata confirms the replacement image at /Einsteinminds Ian/Einsteiminds files/EinsteinMinds-Production-20261218T172344Z-Encrypted-RECOVERY.dmg, size 4,231,168 bytes, MIME application/x-apple-diskimage, server modification time 2026-12-19T08:52:22Z. Dropbox content hash: ae86948dc7e571fa64ff88ba82c5d57431f10385f7138c7a453abee561ac3685.
+
+The owner computed Dropbox's content-hash algorithm locally. The computed local Dropbox content hash exactly matched Dropbox's metadata value. This establishes that the uploaded remote object is byte-for-byte identical to the local recovery image. The Dropbox content hash is distinct from the local SHA-256.
+
+The verified image contains the five listed backup files. Its scope is still limited to the application database logical dump and supporting files. It does not include Supabase-managed Auth, Storage object bytes, project secrets, Edge Function runtime configuration, Auth provider settings, DNS, or Hostinger files. No isolated SQL import or platform restore has yet been performed.
+
+The exact current PR head 960af7909568dc24d62dca221af129ec6300eac3 passed workflow run #1866, 84/84 steps with zero failures. That run validated the previous evidence-register revision; this section requires a fresh exact-head workflow run.
