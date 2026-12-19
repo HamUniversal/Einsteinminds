@@ -28,7 +28,7 @@ export const ACCOUNT_CLOSURE_CATEGORY_KEYS_V2 = Object.freeze([
   "shared_catalogue",
   "storage_and_backups",
   "tenant_relationships",
-  "user_entitlements",
+  "entitlements",
 ]);
 
 const CATEGORY_SET = new Set(ACCOUNT_CLOSURE_CATEGORY_KEYS_V2);

@@ -141,6 +141,10 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/account-tombstone-envelope-v2.mjs
       - name: Test versioned account tombstone envelope v2
         run: node scripts/test-account-tombstone-envelope-v2.mjs
+      - name: Type-check account tombstone replay v2 orchestrator
+        run: deno check --no-config supabase/functions/_shared/account-tombstone-replay-v2.mjs
+      - name: Test account tombstone replay v2 orchestration
+        run: node scripts/test-account-tombstone-replay-v2.mjs
       - name: Validate account-wide export coverage matrix and safety gates
         if: hashFiles('scripts/test-account-export-coverage.mjs') != ''
         run: node scripts/test-account-export-coverage.mjs
