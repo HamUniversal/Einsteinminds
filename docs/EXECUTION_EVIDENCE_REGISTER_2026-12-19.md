@@ -8,22 +8,17 @@
 - PR [#144](https://github.com/HamUniversal/Einsteinminds/pull/144) remains open, draft, unmerged, and stacked on PR #116.
 - Commit `6b6957acd9e2f5022a4566818839966b5f97e696`: run [#1860](https://github.com/HamUniversal/Einsteinminds/actions/runs/50449602358) passed 80/80 workflow steps, including corrected tenant-authority fixtures, tenant dual-control/scope/revocation, account-closure persistence/restore quarantine, and local Auth/JWT/Edge Function/RLS integration.
 - Commit `eef5af0612be35fee3d382e8402d1a29f54dff86`: run [#1861](https://github.com/HamUniversal/Einsteinminds/actions/runs/50456223021) passed 84/84 workflow steps.
-- The subsequent documentation-evidence head `d05099ebd47f47dd7bc0f59837eda4e9b8b6b54c` triggered run #1862. At the time of this update it remained in progress at isolated local Supabase initialization, with no failed steps reported. Do not describe it as passed unless its terminal result confirms success.
+- Evidence-register commit `9a77271b85a7867e04c391e633a4f25d3ca015ff`: run [#1863](https://github.com/HamUniversal/Einsteinminds/actions/runs/50456965804) completed successfully, **84/84 workflow steps, zero failures**.
 - These are source/CI-fixture validations, not a full hosted-platform restore, a production migration, or an end-to-end production learner workflow.
 ## 2. Production and R42 database boundary
-Read-only checks against the two Supabase projects found:
-- Production project `fxxjainrhtdezyzbqynn`: PostgreSQL 17.11; no private tenant tables or account-closure private tables; none of the inspected public tenant/evidence tables exist there.
-- R42 staging project `ndbqwonnbxhrcgzhnulb`: PostgreSQL 17.12; tenant authority/evidence and account-closure foundations exist.
-- No production migration, table, row, Edge Function, setting, payment, learner record, or account was changed by this audit.
-
-R42 staging inventory:
-- Six private tenant/evidence projection tables were observed with RLS enabled: `learning_evidence_tenant_event_refs`, `tenant_authority_events`, `tenant_authority_operators`, `tenant_hierarchy_links`, `tenant_registry`, and `tenant_role_grants`.
-- Tenant authority functions observed: provisioning, independent verification, role-grant issue/revoke, capability authorization, assigned-evidence source resolution, plus disclosure notice/status/decision functions.
-- Tenant authority functions use an empty pinned search path and are SECURITY INVOKER.
-- The 22 account-closure disposition categories are seeded. Closure operations and outbox remain empty.
-- The 18 existing `public.learning_evidence_events` remain held and were not changed.
-- No real tenant, institution membership, role grant, learner pseudonym, educator assignment, disclosure, curriculum pack or competency crosswalk was created.
-
+Read-only checks against the two Supabase projects on 19 December 2026 found:
+- Production project `fxxjainrhtdezyzbqynn`: ACTIVE_HEALTHY, PostgreSQL 17.11 in `us-west-2`. The 17 inventoried application tables all have RLS enabled. Exact aggregate counts: 4 Auth users, 4 profiles, 4 user workspaces, 19,583 resources, 23,823 category placements, 0 Supabase Storage buckets, and 0 Storage objects.
+- Production has **zero** private tenant-authority/learning-evidence tables and **zero** private account-closure tables. The production migration list contains only the existing 15 app migrations through 21 November 2026; the R42 tenant, learner-evidence, account-export and account-closure migrations are not deployed to production.
+- Current production Edge Function inventory has 10 active functions. `agent` v90 and `agent-tutor-preview` v78 are JWT-verified and report the same deployed bundle SHA-256 `50bfc40b287e5bb193d89551a83c746dfba2cd80d1dd4834f7bd1e5050ca40c4`. `admin-diagnostics` v18 is active with JWT verification. No R42 tenant, account-export-preview or account-closure request/restore function is deployed to production.
+- R42 staging project `ndbqwonnbxhrcgzhnulb`: ACTIVE_HEALTHY, PostgreSQL 17.12 in `us-west-1`. Tenant authority/evidence, account-export preview and account-closure foundations are present. The 22 closure categories are seeded; operational closure tables are empty.
+- Exact aggregate counts from R42 staging: 18 `public.learning_evidence_events`, 10 `public.learning_assessment_sessions`, 1 `public.learning_record_consent_events`, 1 `private.tenant_authority_events`, 0 tenant registry rows, 0 tenant role grants, and 22 closure categories. Account-closure operations, events, dispositions, outbox items, backup snapshots, tombstone sidecars, completion receipts, restore quarantines and tombstone-replay records are all **zero**.
+- The R42 `tenant-authority`, `tenant-learning-evidence`, `learning-evidence-disclosure` and `account-export-preview` functions are staging-only and JWT verified. The learner export preview remains incomplete and non-deployable.
+- No production migration, table, row, Edge Function, setting, payment, learner record or account was changed during these checks. Aggregate counts were queried; no user row contents were read.
 ## 3. Rollback-only synthetic tenant authorization rehearsal
 A transaction-only test was executed against the real R42 staging database functions. It created five synthetic Auth users and two synthetic operator records inside one transaction, then rolled back.
 
@@ -39,12 +34,11 @@ The test asserted:
 The transaction completed without assertion errors. A subsequent read-only query confirmed zero synthetic Auth users, institutions, role grants, or synthetic operators persisted. This validates database-level RPC behavior under the tested synthetic cases only. It does not prove that every application route, storage path, realtime channel, cache, or background worker is tenant-isolated, and it does not create an institution onboarding UI.
 
 ## 4. Staged Edge Function inventory
-R42 staging has active, JWT-verified functions for `tenant-authority`, `tenant-learning-evidence`, `learning-evidence-disclosure`, and `account-export-preview`, among other staging functions. The account-export preview remains a staging-only gated preview; its runtime enablement flag was not read in this audit. It must not be exposed to learners or promoted to production until all export gates pass.
+R42 staging has active, JWT-verified functions for `tenant-authority` v1, `tenant-learning-evidence` v1, `learning-evidence-disclosure` v1, and `account-export-preview` v3, among other staging functions. The account-export preview remains a staging-only gated preview; its runtime enablement flag was not read in this audit. It must not be exposed to learners or promoted to production until all export gates pass.
 
-Production Edge Function inventory remains unchanged and does not include the staged tenant/evidence or account-closure request/restore functions. The account-wide export remains incomplete and non-deployable.
-
+Production Edge Function inventory is separate and does not include the staged tenant/evidence or account-closure request/restore functions. Current production `agent` v90 and `agent-tutor-preview` v78 have a matching deployed bundle hash; no source deployment was made in this audit.
 ## 5. Account closure and restore quarantine
-The R42 migration `20261218193846 r42_account_closure_persistence_v1` is staging-only. The current CI suite and rollback-only staging test cover persistence, immutability, idempotency, outbox lease, closure gate, restore-quarantine/replay gate behavior, and tenant authorization fixture behavior.
+The R42 migration `20261218193846 r42_account_closure_persistence_v1` is staging-only. The latest CI validation (#1863, 84/84 passed) and rollback-only staging test cover persistence, immutability, idempotency, outbox lease, closure gate, restore-quarantine/replay gate behavior and tenant authorization fixture behavior.
 
 Still not implemented or verified:
 - Public authenticated account-closure request/administration interface.
@@ -73,8 +67,9 @@ The owner-confirmed production-account linkage and console account settings redu
 - The owner reports that the Mac-created image `EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg` passed local AES-256 image creation/verification and the included `SHA256SUMS` checks before upload. This local result is owner-reported; it was not rerun here.
 - Dropbox confirms the exact image is present and downloadable at `/Einsteiminds Ian/Einsteiminds files/EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg`, MIME type `application/x-apple-diskimage`, size **4,231,168 bytes (4.04 MB)**, server modification time `2026-12-19T06:44:23Z`.
 - Dropbox returned content hash `04bcb23f40e4b003ea9d6690497dbd24aa30a0af0c5ccb7c5a4d9e320f5911a5`. This is Dropbox's content-hash value, **not** a SHA-256 checksum of the DMG. The file is downloadable and no direct shared link exists.
-- Remote-object presence is verified. A downloaded byte-for-byte comparison against a source-side DMG hash and an independent encrypted-image read-back have not been recorded.
-- The backup archive's exact coverage of Supabase database, Auth, Storage object bytes, Edge Function source/configuration, required secrets and infrastructure metadata has not been independently inspected.
+- A direct binary read-back was attempted but this workspace has no network route to Dropbox's temporary download host. Therefore no independent local byte count, DMG structure verification, decryption, or source-side SHA-256 comparison has been completed here. Remote-object presence and Dropbox-side hash metadata are verified; file-content integrity against the local original remains open.
+- The actual backup-generation script states that the archive contains custom database roles, application-managed schema and data only. It explicitly excludes managed Auth and Storage schemas, Storage object bytes, Edge Function source/configuration, project secrets, Auth provider settings, DNS, and Hostinger files. This is **not** a full-platform backup.
+- Production currently has 4 Auth users and 0 Supabase Storage buckets/objects. Zero Storage objects reduces the current data-copy workload but does not make the omitted Auth identities or external configuration recoverable.
 - No full isolated restore including database, Auth, Storage bytes, Edge Functions/configuration and required dependencies was performed. No RPO/RTO was measured.
 - No independent immutable tombstone sidecar store or KMS integration was verified. The unrelated R2 bucket remains out of scope.
 ## 8. Mandatory remaining gates
@@ -97,7 +92,7 @@ The owner-upload step is complete: Dropbox confirms the DMG at `/Einsteiminds Ia
 Do not create a new bucket, enable paid storage, accept provider terms, send external deletion requests, delete live accounts, merge the stacked draft architecture branches, enable learner exports, or deploy to production without the relevant specific approval and completed release gates.
 
 ## Final determination
-**NOT COMPLETE.** The nine policy decisions are approved; Groq global/inference ZDR and key persistence controls are verified; Dropbox confirms the encrypted DMG exists remotely; and CI/isolated staging tests validate selected tenant/closure foundations. Institutional application workflows, complete learner export, exact provider contracting identity, Cloudflare legal applicability, provider deletion receipts, independent DMG SHA/read-back, full platform backup coverage, immutable tombstone sidecar/KMS, and full restore assurance remain open. Production was left unchanged.
+**NOT COMPLETE.** The nine policy decisions are approved; Groq global/inference ZDR and persistence controls are verified; Dropbox confirms the encrypted DMG is present remotely; production/staging boundaries and exact table counts are verified; and CI/isolated staging tests validate selected tenant/closure foundations. The DMG has not been independently downloaded/decrypted, its actual payload is not a full-platform archive, institutional application workflows and learner export remain incomplete, provider legal identity/applicability and deletion receipts remain open, tombstone sidecar/KMS is not implemented, and full restore assurance has not been tested. Production was left unchanged.
 
 ## 10. Tenant authority CI dependency correction — 19 December 2026
 
@@ -106,11 +101,26 @@ The first run of the new reusable tenant integration test failed because the dra
 Correction:
 - Added the reviewed R42 tenant-authority services SQL source to this combined architecture branch.
 - Updated `.github/workflows/validate-release.yml` to apply that migration immediately after the base institutional tenancy migration in the disposable local stack.
-- The test remains rollback-only and creates no production or hosted-staging data.
-- A fresh exact-head validation is required; until it succeeds, the new CI integration test is not marked passed.
-
-
+- The rollback-only tenant integration test now passes in the subsequent exact-head validation. No production or hosted-staging test data was created.
 ## 11. Updated provider and remote-backup evidence — 19 December 2026
+
+### Cloudflare signed-in account audit — 19 December 2026
+- Account plan: **Workers Free**; Observability plan: **Free**, with an explicit **7-day retention** label and 0.5 GB/day ingestion limit. Today's account usage showed 0/100,000 requests and 0/10,000 Workers AI neurons; the Workers AI dashboard showed no model usage in any inspected time range.
+- AI Gateway had no configured endpoints. No Logpush jobs or OpenTelemetry destinations were configured. The Observability settings page listed an “Agent traces” dataset, but sampling, destination and overrides were all blank/unconfigured.
+- Two Workers were inspected: `winter-lab-9f58` (last deployed 14 September 2026) and `restless-queen-0c0b` (last deployed 13 September 2026). Both were static-assets-only, with no runtime code, variables/secrets, bindings, AI binding, custom domains/routes, or configured cache. Workers Logs and Workers Traces were disabled on both.
+- These two Workers are not active Einstein Minds AI tutor/provider routes and cannot execute runtime inference in their observed state. This does not prove that all Cloudflare CDN, DNS, account security or website request processing is absent; it only establishes the inspected Workers are not the current AI runtime.
+- The Cloudflare account did not expose an explicit Self-Serve Agreement acceptance record, DPA version/effective/acceptance details or legal customer entity. A banner announced revised agreement/privacy terms effective **15 January 2027**; that future effective date is not proof of acceptance or current applicability.
+- One R2 bucket named `ham-designstudio-files` was visible, but it was not bound to either inspected Worker. The owner has stated Einstein Minds does not use this bucket; it remains unrelated and must not be treated as a backup or restore target.
+- No settings were changed, terms accepted, inference triggered or data transmitted during the audit. Keep Cloudflare legal-entity/DPA applicability and any non-Worker telemetry processing as open evidence items.
+
+### Dropbox encrypted-image object
+The Dropbox search, file metadata lookup and download-link metadata lookup on 19 December 2026 independently confirmed the DMG object path, MIME type, byte size, server timestamp, downloadable status and Dropbox content hash as recorded in §7. A path-specific shared-link listing returned no direct shared link. The Dropbox content hash must not be represented as SHA-256. No restore, decryption, or byte-for-byte source comparison was performed here.
+
+### Owner-approved policy decisions
+The machine-readable lifecycle register `governance/account-closure-lifecycle-decisions-v1.json` v1.1 reports `status: approved` and `approvalState: approved`; all **9 of 9** policy decisions are individually marked approved by the account owner on 16 December 2026. This closes the owner policy-decision gate. It does not close technical implementation, provider deletion or legal-entity applicability gates; each decision's implementation status remains separately tracked and several remain pending or blocked.
+
+### Latest validation
+Run #1863 validated the evidence-register head `9a77271b85a7867e04c391e633a4f25d3ca015ff` and passed **84/84 steps**. A fresh exact-head validation is required for this new inventory update. PR #144 remains open, draft, unmerged, and stacked on PR #116. No production code was deployed.
 
 ### Cloudflare signed-in account audit — 19 December 2026
 - Account plan: **Workers Free**; Observability plan: **Free**, with an explicit **7-day retention** label and 0.5 GB/day ingestion limit. Today's account usage showed 0/100,000 requests and 0/10,000 Workers AI neurons; the Workers AI dashboard showed no model usage in any inspected time range.
