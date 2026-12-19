@@ -7,7 +7,9 @@
 - Repository: `HamUniversal/Einsteinminds`.
 - PR: [#144](https://github.com/HamUniversal/Einsteinminds/pull/144), open, draft, unmerged.
 - Earlier documentation-inclusive head: `b01dae997e2c5c919f95c05a02dab6b52e01c73b`; run [#1854](https://github.com/HamUniversal/Einsteinminds/actions/runs/50374514866) passed 78/78 steps.
-- **Latest exact-head validation:** PR #144 head `6b6957acd9e2f5022a4566818839966b5f97e696` on `architecture/account-closure-guardrails-20261218`; GitHub Actions run [#1860](https://github.com/HamUniversal/Einsteinminds/actions/runs/50449602358) completed successfully with **80/80 workflow steps and zero failed steps**.
+- Prior exact-head validation for the code/test head `6b6957acd9e2f5022a4566818839966b5f97e696`: run [#1860](https://github.com/HamUniversal/Einsteinminds/actions/runs/50449602358) passed 80/80 steps.
+- **Latest completed exact-head validation before this evidence update:** documentation head `eef5af0612be35fee3d382e8402d1a29f54dff86`; run [#1861](https://github.com/HamUniversal/Einsteinminds/actions/runs/50456223021) completed successfully with **84/84 workflow steps and zero failed steps**.
+- Run #1860 included the corrected tenant-authority fixture dependency, dual-control and tenant-scope authorization test, durable account-closure persistence/restore-quarantine test, and local Auth/JWT/Edge Function/RLS integration. Run #1861 revalidated the current evidence-register update and source stack. These runs validate source and isolated CI fixtures, not a full hosted restore or an end-to-end production learner workflow.
 - Run #1860 includes the corrected tenant-authority fixture dependency, dual-control and tenant-scope authorization test, durable account-closure persistence/restore-quarantine test, and local Auth/JWT/Edge Function/RLS integration. It validates source and isolated CI fixtures, not a full hosted restore or an end-to-end production learner workflow.
 - GitHub Actions run [#1854](https://github.com/HamUniversal/Einsteinminds/actions/runs/50374514866): completed successfully, 78/78 workflow steps, zero failed steps.
 - CI validates the tested source, disposable local Supabase/PostgreSQL, synthetic account-export contracts, closure persistence/quarantine and Auth/JWT/RLS integration. It is not a full hosted restore or an end-to-end production learner workflow.
@@ -124,11 +126,19 @@ Correction:
 
 ## 11. Updated provider and remote-backup evidence — 19 December 2026
 
-### Cloudflare telemetry scope
-A read-only account/worker inspection previously observed a Cloudflare Observability plan with seven-day retention. In the inspected scope, no AI Gateway, Logpush job, OpenTelemetry destination, or Workers AI binding was found on the inspected Workers. This is a scoped inventory, not proof that no other account, service, log or telemetry path exists. No signed company-specific Cloudflare DPA acceptance record or legal-entity applicability evidence was verified. Keep any applicable telemetry-retention disclosure and contractual review open.
-
+### Cloudflare signed-in account audit — 19 December 2026
+- Account plan: **Workers Free**; Observability plan: **Free**, with an explicit **7-day retention** label and 0.5 GB/day ingestion limit. Today's account usage showed 0/100,000 requests and 0/10,000 Workers AI neurons; the Workers AI dashboard showed no model usage in any inspected time range.
+- AI Gateway had no configured endpoints. No Logpush jobs or OpenTelemetry destinations were configured. The Observability settings page listed an “Agent traces” dataset, but sampling, destination and overrides were all blank/unconfigured.
+- Two Workers were inspected: `winter-lab-9f58` (last deployed 14 September 2026) and `restless-queen-0c0b` (last deployed 13 September 2026). Both were static-assets-only, with no runtime code, variables/secrets, bindings, AI binding, custom domains/routes, or configured cache. Workers Logs and Workers Traces were disabled on both.
+- These two Workers are not active Einstein Minds AI tutor/provider routes and cannot execute runtime inference in their observed state. This does not prove that all Cloudflare CDN, DNS, account security or website request processing is absent; it only establishes the inspected Workers are not the current AI runtime.
+- The Cloudflare account did not expose an explicit Self-Serve Agreement acceptance record, DPA version/effective/acceptance details or legal customer entity. A banner announced revised agreement/privacy terms effective **15 January 2027**; that future effective date is not proof of acceptance or current applicability.
+- One R2 bucket named `ham-designstudio-files` was visible, but it was not bound to either inspected Worker. The owner has stated Einstein Minds does not use this bucket; it remains unrelated and must not be treated as a backup or restore target.
+- No settings were changed, terms accepted, inference triggered or data transmitted during the audit. Keep Cloudflare legal-entity/DPA applicability and any non-Worker telemetry processing as open evidence items.
 ### Dropbox encrypted-image object
 The Dropbox search, file metadata lookup and download-link metadata lookup on 19 December 2026 independently confirmed the DMG object path, MIME type, byte size, server timestamp, downloadable status and Dropbox content hash as recorded in §7. A path-specific shared-link listing returned no direct shared link. The Dropbox content hash must not be represented as SHA-256. No restore, decryption, or byte-for-byte source comparison was performed here.
 
+### Owner-approved policy decisions
+The machine-readable lifecycle register `governance/account-closure-lifecycle-decisions-v1.json` v1.1 reports `status: approved` and `approvalState: approved`; all **9 of 9** policy decisions are individually marked approved by the account owner on 16 December 2026. This closes the owner policy-decision gate. It does not close technical implementation, provider deletion or legal-entity applicability gates; each decision's implementation status remains separately tracked and several remain pending or blocked.
+
 ### Latest validation
-GitHub Actions run #1860 passed all 80 workflow steps at PR #144 head `6b6957acd9e2f5022a4566818839966b5f97e696`. PR #144 remains open, draft, unmerged, and stacked on PR #116. No production code was deployed.
+Run #1861 validated PR #144 documentation head `eef5af0612be35fee3d382e8402d1a29f54dff86` and passed **84/84 steps**. The Cloudflare read-only audit was performed afterward and is documented above; a fresh exact-head validation is required for this current evidence-register update. PR #144 remains open, draft, unmerged, and stacked on PR #116. No production code was deployed.
