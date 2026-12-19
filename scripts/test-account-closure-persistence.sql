@@ -22,7 +22,9 @@ BEGIN
     'private.account_closure_assurance_evidence',
     'private.account_closure_completion_receipts',
     'private.account_restore_quarantines',
-    'private.account_restore_tombstone_replays'
+    'private.account_restore_tombstone_replays',
+    'private.account_restore_replay_targets',
+    'private.account_restore_replay_dispositions'
   ]
   LOOP
     IF NOT EXISTS (
@@ -105,6 +107,49 @@ BEGIN
   END IF;
 END
 $acl$;
+
+DO $replay_acl$
+DECLARE
+  v_function regprocedure;
+BEGIN
+  FOREACH v_function IN ARRAY ARRAY[
+    'public.prepare_account_restore_replay_target_v2(text,text,text,text,bigint,text,text,jsonb)'::regprocedure,
+    'public.record_account_restore_replay_disposition_v2(text,text,text)'::regprocedure,
+    'public.purge_account_restore_replay_flow_state_v2(text)'::regprocedure,
+    'public.mark_account_restore_replay_auth_deleted_v2(text,text)'::regprocedure,
+    'public.finalize_account_restore_replay_v2(text,text)'::regprocedure
+  ]
+  LOOP
+    IF has_function_privilege('anon',v_function,'EXECUTE')
+      OR has_function_privilege('authenticated',v_function,'EXECUTE')
+      OR NOT has_function_privilege('service_role',v_function,'EXECUTE') THEN
+      RAISE EXCEPTION 'Replay RPC ACL is not service_role-only: %', v_function;
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM pg_proc p
+      CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) acl
+      WHERE p.oid=v_function AND acl.grantee=0 AND acl.privilege_type='EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'PUBLIC can execute replay RPC %',v_function;
+    END IF;
+    IF (SELECT prosecdef FROM pg_proc WHERE oid=v_function) IS DISTINCT FROM true THEN
+      RAISE EXCEPTION 'Replay RPC must be SECURITY DEFINER: %',v_function;
+    END IF;
+    IF NOT ((SELECT COALESCE(proconfig,ARRAY[]::text[]) FROM pg_proc WHERE oid=v_function)
+      @> ARRAY['search_path=""']) THEN
+      RAISE EXCEPTION 'Replay RPC must pin empty search_path: %',v_function;
+    END IF;
+  END LOOP;
+
+  IF has_table_privilege('service_role','private.account_restore_replay_targets','INSERT')
+    OR has_table_privilege('service_role','private.account_restore_replay_targets','UPDATE')
+    OR has_table_privilege('service_role','private.account_restore_replay_dispositions','INSERT')
+    OR has_table_privilege('service_role','private.account_restore_replay_dispositions','UPDATE')
+    OR has_table_privilege('service_role','private.account_restore_tombstone_replays','INSERT') THEN
+    RAISE EXCEPTION 'service_role must not bypass replay receipt RPCs with direct table writes';
+  END IF;
+END
+$replay_acl$;
 
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
