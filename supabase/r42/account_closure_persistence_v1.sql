@@ -321,7 +321,7 @@ GRANT SELECT, INSERT ON private.account_closure_assurance_evidence TO service_ro
 GRANT SELECT, INSERT ON private.account_closure_tombstone_sidecars TO service_role;
 GRANT SELECT, INSERT ON private.account_closure_completion_receipts TO service_role;
 GRANT SELECT, INSERT, UPDATE ON private.account_restore_quarantines TO service_role;
-GRANT SELECT, INSERT ON private.account_restore_tombstone_replays TO service_role;
+GRANT SELECT ON private.account_restore_tombstone_replays TO service_role;
 
 REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON
   private.account_closure_events, private.account_closure_disposition_events,
@@ -752,42 +752,7 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.record_account_restore_tombstone_replay_v1(
-  p_restore_ref text,
-  p_tombstone_ref text,
-  p_subject_ref text,
-  p_closure_epoch bigint,
-  p_disposition_applied boolean,
-  p_evidence_ref text DEFAULT NULL
-)
-RETURNS boolean
-LANGUAGE plpgsql
-SECURITY INVOKER
-SET search_path = ''
-AS $function$
-BEGIN
-  IF p_tombstone_ref !~ '^tmb_[A-Za-z0-9_-]{12,96}$'
-    OR p_subject_ref !~ '^sub_[A-Za-z0-9_-]{12,96}$'
-    OR p_closure_epoch < 1
-    OR (p_disposition_applied AND p_evidence_ref !~ '^evd_[A-Za-z0-9_-]{12,96}$') THEN
-    RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'invalid_tombstone_replay';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM private.account_restore_quarantines q
-    WHERE q.restore_ref = p_restore_ref AND q.state = 'quarantined'
-      AND q.traffic_enabled = false AND q.provider_egress_blocked = true
-      AND q.sidecar_manifest_verified = true
-  ) THEN
-    RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restore_sidecar_must_be_verified_before_replay';
-  END IF;
-  INSERT INTO private.account_restore_tombstone_replays(
-    restore_ref,tombstone_ref,subject_ref,closure_epoch,disposition_applied,evidence_ref
-  ) VALUES (
-    p_restore_ref,p_tombstone_ref,p_subject_ref,p_closure_epoch,p_disposition_applied,p_evidence_ref
-  );
-  RETURN true;
-END;
-$function$;
+
 
 CREATE OR REPLACE FUNCTION public.release_account_restore_quarantine_v1(
   p_restore_ref text,
@@ -1026,7 +991,6 @@ REVOKE ALL ON FUNCTION public.claim_account_closure_outbox_v1(text,integer) FROM
 REVOKE ALL ON FUNCTION public.settle_account_closure_outbox_v1(text,bigint,text,text,text,timestamptz) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.start_account_restore_quarantine_v1(text,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.attest_account_restore_sidecar_manifest_v1(text,integer,text,text) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.record_account_restore_tombstone_replay_v1(text,text,text,bigint,boolean,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.release_account_restore_quarantine_v1(text,text,text,boolean,boolean,boolean,boolean,boolean,boolean) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.finalize_account_closure_v1(text,bigint,text,text,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.detach_closed_account_subject_ref_v1(text,bigint) FROM PUBLIC,anon,authenticated;
@@ -1039,7 +1003,6 @@ GRANT EXECUTE ON FUNCTION public.claim_account_closure_outbox_v1(text,integer) T
 GRANT EXECUTE ON FUNCTION public.settle_account_closure_outbox_v1(text,bigint,text,text,text,timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.start_account_restore_quarantine_v1(text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.attest_account_restore_sidecar_manifest_v1(text,integer,text,text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.record_account_restore_tombstone_replay_v1(text,text,text,bigint,boolean,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.release_account_restore_quarantine_v1(text,text,text,boolean,boolean,boolean,boolean,boolean,boolean) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finalize_account_closure_v1(text,bigint,text,text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.detach_closed_account_subject_ref_v1(text,bigint) TO service_role;
