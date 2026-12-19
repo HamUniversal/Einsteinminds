@@ -199,3 +199,20 @@ Read-only post-import assertions returned:
 This demonstrates a **sanitized Auth user-to-identity relationship reconstruction**, not a full recoverable Auth backup or working sign-in restoration. Original production identity identifiers and identity claims are deliberately absent; password hashes, MFA state, sign-in/session history, refresh tokens, confirmation/recovery material, and provider/runtime settings remain unrecovered. No real production credential or usable local account was created. Production and hosted staging were not changed.
 
 The local Auth HTTP health endpoint was also checked at its localhost-only published port and returned HTTP 200. Read-only joins confirmed all four restored `public.profiles` rows and all four `public.user_workspaces` rows reference one of the four locked local Auth placeholders (4/4 in each table). A final Auth count remained 4 users, 4 sanitized identities, 0 sessions and 0 refresh tokens. No sign-in was attempted.
+
+### 13.2 Auth deletion dependency analysis — 19 December 2026
+
+A read-only inspection of the isolated local Auth database and the exact GoTrue image release (v2.199.0-r0) was performed to establish the deletion dependency chain. The trigger inspection returned **zero non-internal triggers** on auth.users, auth.refresh_tokens and auth.flow_state. The user_id inventory confirmed that auth.refresh_tokens.user_id and auth.flow_state.user_id have no direct foreign key to auth.users; auth.sessions.user_id does have a foreign key to auth.users.
+
+The source backup was separately scanned without printing any user IDs, token values, emails or provider credentials. Its relevant Auth data counts were:
+- auth.sessions: **14** rows.
+- auth.refresh_tokens: **127** rows.
+- auth.flow_state: **0** rows.
+- All 127 refresh-token rows had a non-NULL session_id matching one of the 14 session IDs in the dump; there were **0** missing session references and **0** NULL session references.
+- The dump contained no flow-state rows and no provider access/refresh token values in that table.
+
+The exact GoTrue v2.199.0 source was inspected. Its Admin user-delete handler defaults to hard deletion and destroys the user row. The release's Auth schema defines auth.sessions.user_id -> auth.users(id) ON DELETE CASCADE and auth.refresh_tokens.session_id -> auth.sessions(id) ON DELETE CASCADE. Together, these constraints establish the intended hard-delete cascade for the 14 session rows and 127 session-linked refresh-token rows in this backup. This is source/schema analysis, not yet an observed local Admin API deletion rehearsal.
+
+auth.flow_state.user_id has no user foreign key, and the GoTrue Admin delete handler does not explicitly purge flow-state rows. A trusted restore/closure executor must explicitly remove any flow_state rows for the target user before/with Auth deletion and verify zero remain. This particular source dump has zero such rows, but the general executor cannot omit that check. The restore replay RPC in the draft branch still accepts caller-supplied p_disposition_applied; it is only a receipt recorder, not a deletion executor. It must not be treated as proof of tombstone application or used to authorize quarantine release.
+
+No Auth user, token, flow-state record or application row was deleted during this analysis. The four local synthetic placeholders remain locked and intact. No production or hosted-staging changes, account closure, external deletion request, deployment, merge or release occurred. PR #144 remains open, draft and unmerged.
