@@ -33,10 +33,14 @@ The test asserted:
 
 The transaction completed without assertion errors. A subsequent read-only query confirmed zero synthetic Auth users, institutions, role grants, or synthetic operators persisted. This validates database-level RPC behavior under the tested synthetic cases only. It does not prove that every application route, storage path, realtime channel, cache, or background worker is tenant-isolated, and it does not create an institution onboarding UI.
 
-## 4. Staged Edge Function inventory
+## 4. Production and staging Edge Function source inventory
 R42 staging has active, JWT-verified functions for `tenant-authority` v1, `tenant-learning-evidence` v1, `learning-evidence-disclosure` v1, and `account-export-preview` v3, among other staging functions. The account-export preview remains a staging-only gated preview; its runtime enablement flag was not read in this audit. It must not be exposed to learners or promoted to production until all export gates pass.
 
-Production Edge Function inventory is separate and does not include the staged tenant/evidence or account-closure request/restore functions. Current production `agent` v90 and `agent-tutor-preview` v78 have a matching deployed bundle hash; no source deployment was made in this audit.
+Production has 10 active Edge Functions. A read-only source comparison on 19 December 2026 confirms that all 10 deployed `index.ts` entrypoints are byte-for-byte identical to the corresponding tracked files on GitHub `main`.
+- Production `agent` v90 and `agent-tutor-preview` v78 are JWT-verified, share deployed bundle hash `50bfc40b287e5bb193d89551a83c746dfba2cd80d1dd4834f7bd1e5050ca40c4`, and have an identical entrypoint to `main`.
+- All eight shared source modules used by the AI entrypoint (`tutor-interaction`, `admin-auth`, `einstein-gpu`, `einstein-gpu-benchmark-r2`, `learning-evidence`, `provider-resilience`, `ai-provider-url`, and `math-integrity`) were also byte-for-byte identical to GitHub `main`.
+- This closes recoverability of the inspected deployed function source code through GitHub. It does not recover environment secret values, per-function runtime configuration outside source, provider account controls, or Auth configuration.
+- Production does not include the staged tenant/evidence, account-export-preview, or account-closure request/restore functions. Learner export remains incomplete and non-deployable.
 ## 5. Account closure and restore quarantine
 The R42 migration `20261218193846 r42_account_closure_persistence_v1` is staging-only. The latest CI validation (#1863, 84/84 passed) and rollback-only staging test cover persistence, immutability, idempotency, outbox lease, closure gate, restore-quarantine/replay gate behavior and tenant authorization fixture behavior.
 
@@ -63,13 +67,15 @@ Groq's public Services Agreement says use of Cloud Services constitutes acceptan
 
 The owner-confirmed production-account linkage and console account settings reduce the previous gap. The exact customer legal name/domicile, the corresponding Groq contracting party, the exact effective date, and whether an offline agreement exists remain unverified because the console identifies the organization only as `Personal`. No provider deletion request or completion receipt exists. No Groq setting or legal term was changed.
 ## 7. Backup and remote-copy status
+- The Supabase organization `Einstein Minds` is confirmed on the **Free** plan. Supabase's current backup documentation states that automatic daily database backups are provided for Pro, Team and Enterprise projects; Free projects should regularly export via CLI and maintain off-site backups. See [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups).
 - Hostinger previously listed a 18 December manual snapshot containing a 265,679,587-byte website archive and two Hostinger-managed database snapshots. This does not cover the Supabase-managed database, Auth, Storage object bytes, Edge Function configuration/source, secrets, provider configuration, or DNS/hosting state in a full recoverable form.
 - The owner reports that the Mac-created image `EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg` passed local AES-256 image creation/verification and the included `SHA256SUMS` checks before upload. This local result is owner-reported; it was not rerun here.
 - Dropbox confirms the exact image is present and downloadable at `/Einsteiminds Ian/Einsteiminds files/EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg`, MIME type `application/x-apple-diskimage`, size **4,231,168 bytes (4.04 MB)**, server modification time `2026-12-19T06:44:23Z`.
 - Dropbox returned content hash `04bcb23f40e4b003ea9d6690497dbd24aa30a0af0c5ccb7c5a4d9e320f5911a5`. This is Dropbox's content-hash value, **not** a SHA-256 checksum of the DMG. The file is downloadable and no direct shared link exists.
 - A direct binary read-back was attempted but this workspace has no network route to Dropbox's temporary download host. Therefore no independent local byte count, DMG structure verification, decryption, or source-side SHA-256 comparison has been completed here. Remote-object presence and Dropbox-side hash metadata are verified; file-content integrity against the local original remains open.
 - The actual backup-generation script states that the archive contains custom database roles, application-managed schema and data only. It explicitly excludes managed Auth and Storage schemas, Storage object bytes, Edge Function source/configuration, project secrets, Auth provider settings, DNS, and Hostinger files. This is **not** a full-platform backup.
-- Production currently has 4 Auth users and 0 Supabase Storage buckets/objects. Zero Storage objects reduces the current data-copy workload but does not make the omitted Auth identities or external configuration recoverable.
+- Production currently has 4 Auth users and 0 Supabase Storage buckets/objects. Supabase documentation also states database backups do not include Storage object bytes (metadata is in Postgres only). Zero Storage objects reduces the current data-copy workload but does not make the omitted Auth identities or external configuration recoverable.
+- All 10 current production Edge Function entrypoints and the eight shared AI-function modules have been compared against GitHub `main` and match byte-for-byte (see §4). Therefore deployed function source is recoverable from version control; runtime secrets/configuration and provider settings are not captured in the DMG.
 - No full isolated restore including database, Auth, Storage bytes, Edge Functions/configuration and required dependencies was performed. No RPO/RTO was measured.
 - No independent immutable tombstone sidecar store or KMS integration was verified. The unrelated R2 bucket remains out of scope.
 ## 8. Mandatory remaining gates
@@ -113,11 +119,17 @@ Correction:
 - One R2 bucket named `ham-designstudio-files` was visible, but it was not bound to either inspected Worker. The owner has stated Einstein Minds does not use this bucket; it remains unrelated and must not be treated as a backup or restore target.
 - No settings were changed, terms accepted, inference triggered or data transmitted during the audit. Keep Cloudflare legal-entity/DPA applicability and any non-Worker telemetry processing as open evidence items.
 
+### Current Supabase tier and backup boundaries
+The organization is on the Free plan; Supabase docs say daily automatic backups are for Pro, Team and Enterprise. The current manual CLI dump is therefore the database backup path. Supabase database backups do not include Storage object bytes; production currently has zero Storage buckets/objects. The existing script separately excludes Auth-managed schemas, Edge Function source/config, secrets, provider and DNS/Hostinger configuration.
+
+### Deployed Edge Function source parity
+All 10 active production Edge Function entrypoints were fetched read-only and compared byte-for-byte with GitHub `main`; all matched. The AI entrypoint and its eight shared modules also matched, with `agent` v90 and `agent-tutor-preview` v78 sharing the same bundle hash. Runtime secrets/configuration and external provider account controls remain outside GitHub source parity.
+
 ### Dropbox encrypted-image object
-The Dropbox search, file metadata lookup and download-link metadata lookup on 19 December 2026 independently confirmed the DMG object path, MIME type, byte size, server timestamp, downloadable status and Dropbox content hash as recorded in §7. A path-specific shared-link listing returned no direct shared link. The Dropbox content hash must not be represented as SHA-256. No restore, decryption, or byte-for-byte source comparison was performed here.
+The Dropbox search, file metadata lookup and download-link metadata lookup on 19 December 2026 independently confirmed the DMG object path, MIME type, byte size, server timestamp, downloadable status and Dropbox content hash as recorded in §7. A path-specific shared-link listing returned no direct shared link. The Dropbox content hash must not be represented as SHA-256. The current workspace could not retrieve bytes from Dropbox's temporary download host, so no independent local hash or decryption was completed.
 
 ### Owner-approved policy decisions
 The machine-readable lifecycle register `governance/account-closure-lifecycle-decisions-v1.json` v1.1 reports `status: approved` and `approvalState: approved`; all **9 of 9** policy decisions are individually marked approved by the account owner on 16 December 2026. This closes the owner policy-decision gate. It does not close technical implementation, provider deletion or legal-entity applicability gates; each decision's implementation status remains separately tracked and several remain pending or blocked.
 
 ### Latest validation
-Run #1863 validated the evidence-register head `9a77271b85a7867e04c391e633a4f25d3ca015ff` and passed **84/84 steps**. A fresh exact-head validation is required for this new inventory update. PR #144 remains open, draft, unmerged, and stacked on PR #116. No production code was deployed.
+Run #1863 validated the previous evidence-register head `9a77271b85a7867e04c391e633a4f25d3ca015ff` and passed **84/84 steps**. A fresh exact-head validation is required for this new inventory update. PR #144 remains open, draft, unmerged, and stacked on PR #116. No production code was deployed.
