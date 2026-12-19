@@ -5,15 +5,11 @@
 
 ## 1. Exact-head validation
 - Repository: `HamUniversal/Einsteinminds`.
-- PR: [#144](https://github.com/HamUniversal/Einsteinminds/pull/144), open, draft, unmerged.
-- Earlier documentation-inclusive head: `b01dae997e2c5c919f95c05a02dab6b52e01c73b`; run [#1854](https://github.com/HamUniversal/Einsteinminds/actions/runs/50374514866) passed 78/78 steps.
-- Prior exact-head validation for the code/test head `6b6957acd9e2f5022a4566818839966b5f97e696`: run [#1860](https://github.com/HamUniversal/Einsteinminds/actions/runs/50449602358) passed 80/80 steps.
-- **Latest completed exact-head validation before this evidence update:** documentation head `eef5af0612be35fee3d382e8402d1a29f54dff86`; run [#1861](https://github.com/HamUniversal/Einsteinminds/actions/runs/50456223021) completed successfully with **84/84 workflow steps and zero failed steps**.
-- Run #1860 included the corrected tenant-authority fixture dependency, dual-control and tenant-scope authorization test, durable account-closure persistence/restore-quarantine test, and local Auth/JWT/Edge Function/RLS integration. Run #1861 revalidated the current evidence-register update and source stack. These runs validate source and isolated CI fixtures, not a full hosted restore or an end-to-end production learner workflow.
-- Run #1860 includes the corrected tenant-authority fixture dependency, dual-control and tenant-scope authorization test, durable account-closure persistence/restore-quarantine test, and local Auth/JWT/Edge Function/RLS integration. It validates source and isolated CI fixtures, not a full hosted restore or an end-to-end production learner workflow.
-- GitHub Actions run [#1854](https://github.com/HamUniversal/Einsteinminds/actions/runs/50374514866): completed successfully, 78/78 workflow steps, zero failed steps.
-- CI validates the tested source, disposable local Supabase/PostgreSQL, synthetic account-export contracts, closure persistence/quarantine and Auth/JWT/RLS integration. It is not a full hosted restore or an end-to-end production learner workflow.
-
+- PR [#144](https://github.com/HamUniversal/Einsteinminds/pull/144) remains open, draft, unmerged, and stacked on PR #116.
+- Commit `6b6957acd9e2f5022a4566818839966b5f97e696`: run [#1860](https://github.com/HamUniversal/Einsteinminds/actions/runs/50449602358) passed 80/80 workflow steps, including corrected tenant-authority fixtures, tenant dual-control/scope/revocation, account-closure persistence/restore quarantine, and local Auth/JWT/Edge Function/RLS integration.
+- Commit `eef5af0612be35fee3d382e8402d1a29f54dff86`: run [#1861](https://github.com/HamUniversal/Einsteinminds/actions/runs/50456223021) passed 84/84 workflow steps.
+- The subsequent documentation-evidence head `d05099ebd47f47dd7bc0f59837eda4e9b8b6b54c` triggered run #1862. At the time of this update it remained in progress at isolated local Supabase initialization, with no failed steps reported. Do not describe it as passed unless its terminal result confirms success.
+- These are source/CI-fixture validations, not a full hosted-platform restore, a production migration, or an end-to-end production learner workflow.
 ## 2. Production and R42 database boundary
 Read-only checks against the two Supabase projects found:
 - Production project `fxxjainrhtdezyzbqynn`: PostgreSQL 17.11; no private tenant tables or account-closure private tables; none of the inspected public tenant/evidence tables exist there.
@@ -48,7 +44,7 @@ R42 staging has active, JWT-verified functions for `tenant-authority`, `tenant-l
 Production Edge Function inventory remains unchanged and does not include the staged tenant/evidence or account-closure request/restore functions. The account-wide export remains incomplete and non-deployable.
 
 ## 5. Account closure and restore quarantine
-The R42 migration `20261218193846 r42_account_closure_persistence_v1` is staging-only. The existing 78-step CI run and prior rollback-only SQL integration test cover the persistence, immutability, idempotency, outbox lease, closure gate, and restore-quarantine/replay gate behavior.
+The R42 migration `20261218193846 r42_account_closure_persistence_v1` is staging-only. The current CI suite and rollback-only staging test cover persistence, immutability, idempotency, outbox lease, closure gate, restore-quarantine/replay gate behavior, and tenant authorization fixture behavior.
 
 Still not implemented or verified:
 - Public authenticated account-closure request/administration interface.
@@ -62,35 +58,25 @@ Still not implemented or verified:
 - Final real-world per-category closure receipts.
 
 No real account closure, Auth deletion, payment cancellation/refund, provider deletion request, or production restore was performed.
-
 ## 6. Groq account-level data controls
-A read-only signed-in console audit observed the active Groq organization labelled `Personal`:
-- Global ZDR: enabled. The console states this overrides API-specific data-control settings and prevents input/output logging.
-- Batch: off.
-- Fine-tuning and LoRA storage: off.
-- Two Canopy Labs Orpheus model entries show “Acceptance Required”; the production repository search found no references to those model IDs on its default branch.
-- The console did not display an account-specific signed DPA acceptance record or a company legal-entity name.
+A read-only Groq console audit, together with the owner's explicit confirmation that the audited `Personal` organization is the same account used for Einstein Minds production, establishes the following account-level settings:
+- Global ZDR: **enabled**; inference ZDR: **enabled**. The console states Global ZDR overrides API-specific data-control settings and prevents input/output logging.
+- Batch/file persistence: **off**. Fine-tuning/LoRA storage: **off**.
+- Usage metadata remains retained; ZDR is not zero-metadata and does not establish deletion of billing/account metadata, abuse/security records, or protected backups.
+- Two Canopy Labs Orpheus model entries display “Acceptance Required”; the production repository search found no references to those model IDs on its default branch. No such terms were accepted.
 
-The published Groq DPA/Services Agreement framework and effective date are documented separately in the PR evidence. Do not treat the public DPA alone as proof that a particular legal entity or offline agreement governs the production account. The DPA's deletion/backup exceptions and retention period must be represented accurately; ZDR does not erase billing/account metadata, abuse-control records, or backups.
+Groq's public Services Agreement says use of Cloud Services constitutes acceptance unless a separately signed offline variant governs; the DPA is incorporated by reference and its Annex I treats electronic Services Agreement acceptance as the customer's DPA signature. The published DPA is dated 15 October 2025. Its deletion clause permits a period of up to 180 days after the relevant request/termination and includes legal-retention and isolated/protected-backup exceptions. These clauses describe the public framework, not proof of the precise customer entity.
 
-The production API key-to-organization binding and the exact Einstein Minds contracting-entity identity/effective date are not independently evidenced in this audit. No model terms were accepted and no Groq data-control setting was changed.
-
+The owner-confirmed production-account linkage and console account settings reduce the previous gap. The exact customer legal name/domicile, the corresponding Groq contracting party, the exact effective date, and whether an offline agreement exists remain unverified because the console identifies the organization only as `Personal`. No provider deletion request or completion receipt exists. No Groq setting or legal term was changed.
 ## 7. Backup and remote-copy status
 - Hostinger previously listed a 18 December manual snapshot containing a 265,679,587-byte website archive and two Hostinger-managed database snapshots. This does not cover the Supabase-managed database, Auth, Storage object bytes, Edge Function configuration/source, secrets, provider configuration, or DNS/hosting state in a full recoverable form.
-- The owner-reported encrypted image is named `EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg`.
 - The owner reports that the Mac-created image `EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg` passed local AES-256 image creation/verification and the included `SHA256SUMS` checks before upload. This local result is owner-reported; it was not rerun here.
 - Dropbox confirms the exact image is present and downloadable at `/Einsteiminds Ian/Einsteiminds files/EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg`, MIME type `application/x-apple-diskimage`, size **4,231,168 bytes (4.04 MB)**, server modification time `2026-12-19T06:44:23Z`.
 - Dropbox returned content hash `04bcb23f40e4b003ea9d6690497dbd24aa30a0af0c5ccb7c5a4d9e320f5911a5`. This is Dropbox's content-hash value, **not** a SHA-256 checksum of the DMG. The file is downloadable and no direct shared link exists.
-- This closes the remote-object-presence gate. A downloaded byte-for-byte comparison against a source-side DMG hash and an independent encrypted-image read-back have not been recorded; do not misstate the Dropbox content hash as a SHA-256 match.
-- The backup archive's exact coverage of Supabase database, Auth, Storage object bytes, Edge Function source/configuration, required secrets and infrastructure metadata has not been independently inspected. A script in Dropbox is not the backup archive itself.
+- Remote-object presence is verified. A downloaded byte-for-byte comparison against a source-side DMG hash and an independent encrypted-image read-back have not been recorded.
+- The backup archive's exact coverage of Supabase database, Auth, Storage object bytes, Edge Function source/configuration, required secrets and infrastructure metadata has not been independently inspected.
 - No full isolated restore including database, Auth, Storage bytes, Edge Functions/configuration and required dependencies was performed. No RPO/RTO was measured.
-- No independent immutable tombstone sidecar store or KMS integration was verified. The unrelated existing R2 bucket remains out of scope.
-- Current listing of `/Einsteinminds Ian/Einsteiminds files/` contains only `EinsteinMinds-Create-Encrypted-Offsite-Copy.sh` (2,087 bytes) and `EinsteinMinds-Supabase-Production-Backup 1.sh` (3,945 bytes). The encrypted image is not present in this folder.
-- Therefore, remote sync/read-back of the owner-reported image is not verified. A script in Dropbox is not a backup archive.
-- The existing backup script intentionally omits some managed platform components; it is not by itself a full-platform backup.
-- No full isolated restore including database, Auth, Storage bytes, Edge Functions/configuration and required dependencies was performed. No RPO/RTO was measured.
-- No independent immutable tombstone sidecar store or KMS integration was verified. The unrelated existing R2 bucket remains out of scope.
-
+- No independent immutable tombstone sidecar store or KMS integration was verified. The unrelated R2 bucket remains out of scope.
 ## 8. Mandatory remaining gates
 | Gate | Current state | Evidence required to close |
 |---|---|---|
@@ -98,7 +84,7 @@ The production API key-to-organization binding and the exact Einstein Minds cont
 | Unified learner evidence | Partial foundation | Populated, governed mappings and synthetic end-to-end educator/learner evidence and disclosure workflows |
 | Complete learner/account export | Incomplete; non-deployable | All source categories implemented, reconciled, integrity checked and independently tested; learner feature remains disabled until then |
 | Account closure/deletion | Partial persistence foundation | Request/freeze/revoke workflow, first-party adapters, provider receipts, sidecar storage/read-back, all-category reconciliation |
-| Provider legal coverage | Partial | Production key/organization binding and exact legal entity/agreement applicability, including any offline agreement, verified |
+| Provider legal coverage | Partial | Groq account linkage and ZDR controls are owner-confirmed; exact customer legal identity/domicile, contracting party/effective date/offline variant and Cloudflare DPA applicability still need evidence |
 | Provider deletion | Not proven | Actual authorized vendor deletion completion receipts or documented, approved retention exceptions |
 | Remote backup | Partial — remote object present | Dropbox metadata confirms the exact 4.04 MB DMG is downloadable and records a Dropbox content hash; a DMG SHA-256 comparison/read-back is still outstanding |
 | Full Supabase/platform backup | Incomplete | Secure full-scope backup for database, Auth, Storage bytes, functions/configuration, required secrets and infrastructure metadata |
@@ -111,7 +97,7 @@ The owner-upload step is complete: Dropbox confirms the DMG at `/Einsteiminds Ia
 Do not create a new bucket, enable paid storage, accept provider terms, send external deletion requests, delete live accounts, merge the stacked draft architecture branches, enable learner exports, or deploy to production without the relevant specific approval and completed release gates.
 
 ## Final determination
-**NOT COMPLETE.** Latest exact-head CI #1860 passed 80/80 steps; R42 database-level tenant and closure persistence tests pass; the encrypted DMG is now confirmed present in Dropbox. Institutional application workflows, complete learner export, provider/legal applicability and deletion receipts, independently verified DMG read-back, full platform backup coverage, immutable tombstone sidecar/KMS, and full restore assurance remain unproven or unimplemented. Production was left unchanged.
+**NOT COMPLETE.** The nine policy decisions are approved; Groq global/inference ZDR and key persistence controls are verified; Dropbox confirms the encrypted DMG exists remotely; and CI/isolated staging tests validate selected tenant/closure foundations. Institutional application workflows, complete learner export, exact provider contracting identity, Cloudflare legal applicability, provider deletion receipts, independent DMG SHA/read-back, full platform backup coverage, immutable tombstone sidecar/KMS, and full restore assurance remain open. Production was left unchanged.
 
 ## 10. Tenant authority CI dependency correction — 19 December 2026
 
@@ -141,4 +127,4 @@ The Dropbox search, file metadata lookup and download-link metadata lookup on 19
 The machine-readable lifecycle register `governance/account-closure-lifecycle-decisions-v1.json` v1.1 reports `status: approved` and `approvalState: approved`; all **9 of 9** policy decisions are individually marked approved by the account owner on 16 December 2026. This closes the owner policy-decision gate. It does not close technical implementation, provider deletion or legal-entity applicability gates; each decision's implementation status remains separately tracked and several remain pending or blocked.
 
 ### Latest validation
-Run #1861 validated PR #144 documentation head `eef5af0612be35fee3d382e8402d1a29f54dff86` and passed **84/84 steps**. The Cloudflare read-only audit was performed afterward and is documented above; a fresh exact-head validation is required for this current evidence-register update. PR #144 remains open, draft, unmerged, and stacked on PR #116. No production code was deployed.
+Run #1861 validated documentation head `eef5af0612be35fee3d382e8402d1a29f54dff86` and passed **84/84 steps**. Run #1862 was triggered for the following documentation head `d05099ebd47f47dd7bc0f59837eda4e9b8b6b54c`; it was in progress at isolated local Supabase initialization when this entry was prepared, with no failed steps reported. The current evidence-register correction will require its own exact-head run. PR #144 remains open, draft, unmerged, and stacked on PR #116. No production code was deployed.
