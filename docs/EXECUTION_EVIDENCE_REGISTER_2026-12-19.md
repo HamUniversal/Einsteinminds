@@ -179,3 +179,21 @@ Read-only verification returned:
 
 ### Determination and limits
 This establishes a successful, sanitized **application-database restore rehearsal** for the listed schema and data, with RLS, policies, foreign keys and principal row counts reconciled against the dump inventory. It does not establish a complete Auth restore, Storage service recovery, recovery of project secrets/provider settings/Edge Function runtime configuration/DNS/hosting, tombstone replay, per-category deletion completion, provider deletion, or RPO/RTO. No production credentials, identities, live sessions or refresh tokens were imported. No production or staging changes, deployment, merge, account closure or external deletion request occurred.
+
+### 13.1 Sanitized Auth identity-link rehearsal — 19 December 2026
+
+Following the application-data restore, a separate Auth relationship-data rehearsal was performed against the same isolated local Supabase stack (PostgreSQL 17.12; local GoTrue image `v2.199.0-r0`). The source Auth inventory contained four `auth.users` rows, four `auth.identities` rows, 14 `auth.mfa_amr_claims` rows, 14 `auth.sessions` rows and 127 `auth.refresh_tokens` rows. All other inspected Auth COPY tables were empty.
+
+The four synthetic local user placeholders were retained. A sanitized identity-only SQL file was generated from the four source identity records:
+- Source user UUIDs were matched locally to the four placeholder users; no UUID values were emitted into this evidence.
+- All four source identities were represented as local synthetic `email` provider links, each with a synthetic provider ID and a minimal identity JSON object. Original provider IDs, email addresses, original identity JSON/claims, passwords, confirmation/recovery tokens, MFA claims, session rows and refresh-token rows were not imported.
+- The generated `auth.identities.email` column was omitted from INSERT because the destination schema marks it as generated from `identity_data`.
+- The import completed successfully in one transaction.
+
+Read-only post-import assertions returned:
+- 4 local placeholder users; 4 identity rows; 4 distinct linked users.
+- All four identity rows use the synthetic `local-restore-placeholder:` provider-ID prefix; generated email is NULL; sign-in timestamps are NULL; identity JSON includes the local-placeholder marker and no email claim.
+- All four user rows remain locked: email NULL, encrypted password NULL, deleted timestamp set, infinite ban, and anonymous flag true.
+- 0 sessions; 0 refresh tokens; 0 MFA AMR claims.
+
+This demonstrates a **sanitized Auth user-to-identity relationship reconstruction**, not a full recoverable Auth backup or working sign-in restoration. Original production identity identifiers and identity claims are deliberately absent; password hashes, MFA state, sign-in/session history, refresh tokens, confirmation/recovery material, and provider/runtime settings remain unrecovered. No real production credential or usable local account was created. Production and hosted staging were not changed.
