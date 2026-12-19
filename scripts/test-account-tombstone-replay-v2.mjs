@@ -31,6 +31,9 @@ const envelope = await createTombstoneEnvelopeV2({
   categoryDispositions: categories,
 });
 const ciphertext = new TextEncoder().encode(JSON.stringify(envelope));
+const iv = new Uint8Array(12);
+const ciphertextDigest = await crypto.subtle.digest("SHA-256", ciphertext);
+const ciphertextSha256 = Array.from(new Uint8Array(ciphertextDigest), byte => byte.toString(16).padStart(2, "0")).join("");
 const trace = [];
 let receipt = null;
 let targetPrepared = 0;
@@ -62,8 +65,9 @@ const adapters = {
       encryptionKeyRef: "kms_test_key_0001",
       immutableStorageVerified: true,
       readbackVerified: true,
-      ciphertextSha256: "b".repeat(64),
+      ciphertextSha256,
       ciphertext,
+      iv,
     };
   },
   async decryptSidecar({ ciphertext: bytes }) {
@@ -135,6 +139,7 @@ const adapters = {
       subjectRef: args.subjectRef,
       closureEpoch: args.closureEpoch,
       manifestSha256: args.manifestSha256,
+      envelopeSha256: args.envelopeSha256,
       applied: true,
       evidenceRef: args.evidenceRef,
     };
@@ -204,14 +209,76 @@ const badSidecar = await makeAdapters({
       manifestSha256: "c".repeat(64),
       envelopeSha256: envelope.integritySha256,
       encryptionAlgorithm: "AES-256-GCM",
+      encryptionKeyRef: "kms_test_key_0001",
       immutableStorageVerified: false,
       readbackVerified: true,
-      ciphertextSha256: "b".repeat(64),
+      ciphertextSha256,
       ciphertext,
+      iv,
     };
   },
 });
 await assert.rejects(() => replayTombstoneV2(input, badSidecar), /encrypted_tombstone_sidecar_verification_failed/);
+
+const corruptCiphertext = await makeAdapters({
+  async readEncryptedSidecar() {
+    return {
+      tombstoneRef: ref("tmb", 1),
+      manifestSha256: manifestSha,
+      envelopeSha256: envelope.integritySha256,
+      encryptionAlgorithm: "AES-256-GCM",
+      encryptionKeyRef: "kms_test_key_0001",
+      immutableStorageVerified: true,
+      readbackVerified: true,
+      ciphertextSha256: "c".repeat(64),
+      ciphertext,
+      iv,
+    };
+  },
+});
+let decryptCalledForCorruptCiphertext = false;
+corruptCiphertext.decryptSidecar = async () => {
+  decryptCalledForCorruptCiphertext = true;
+  return ciphertext;
+};
+await assert.rejects(() => replayTombstoneV2(input, corruptCiphertext), /encrypted_tombstone_ciphertext_hash_mismatch/);
+assert.equal(decryptCalledForCorruptCiphertext, false);
+
+const invalidIv = await makeAdapters({
+  async readEncryptedSidecar() {
+    return {
+      tombstoneRef: ref("tmb", 1),
+      manifestSha256: manifestSha,
+      envelopeSha256: envelope.integritySha256,
+      encryptionAlgorithm: "AES-256-GCM",
+      encryptionKeyRef: "kms_test_key_0001",
+      immutableStorageVerified: true,
+      readbackVerified: true,
+      ciphertextSha256,
+      ciphertext,
+      iv: new Uint8Array(8),
+    };
+  },
+});
+await assert.rejects(() => replayTombstoneV2(input, invalidIv), /encrypted_tombstone_aes_gcm_parameters_invalid/);
+
+const invalidKeyRef = await makeAdapters({
+  async readEncryptedSidecar() {
+    return {
+      tombstoneRef: ref("tmb", 1),
+      manifestSha256: manifestSha,
+      envelopeSha256: envelope.integritySha256,
+      encryptionAlgorithm: "AES-256-GCM",
+      encryptionKeyRef: "x",
+      immutableStorageVerified: true,
+      readbackVerified: true,
+      ciphertextSha256,
+      ciphertext,
+      iv,
+    };
+  },
+});
+await assert.rejects(() => replayTombstoneV2(input, invalidKeyRef), /encrypted_tombstone_sidecar_verification_failed/);
 
 const failedCategoryTrace = [];
 const failedCategoryAdapters = await makeAdapters({

@@ -96,7 +96,18 @@ function assertQuarantine(quarantine, input) {
   }
 }
 
-function assertSidecar(sidecar, input) {
+function toBytes(value, code) {
+  if (value instanceof Uint8Array) return new Uint8Array(value);
+  if (value instanceof ArrayBuffer) return new Uint8Array(value.slice(0));
+  fail(code);
+}
+
+async function sha256BytesHex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", value);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function assertSidecar(sidecar, input) {
   assertRecord(sidecar, "encrypted_tombstone_sidecar_missing");
   if (sidecar.tombstoneRef !== input.tombstoneRef ||
       sidecar.manifestSha256 !== input.expectedManifestSha256 ||
@@ -105,9 +116,21 @@ function assertSidecar(sidecar, input) {
       sidecar.readbackVerified !== true ||
       typeof sidecar.ciphertextSha256 !== "string" ||
       !REF.sha256.test(sidecar.ciphertextSha256) ||
-      !(sidecar.ciphertext instanceof Uint8Array) && !(sidecar.ciphertext instanceof ArrayBuffer)) {
+      typeof sidecar.encryptionKeyRef !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$/.test(sidecar.encryptionKeyRef)) {
     fail("encrypted_tombstone_sidecar_verification_failed");
   }
+
+  const ciphertext = toBytes(sidecar.ciphertext, "encrypted_tombstone_ciphertext_missing");
+  const iv = toBytes(sidecar.iv, "encrypted_tombstone_gcm_iv_missing");
+  if (iv.byteLength !== 12 || ciphertext.byteLength < 16) {
+    fail("encrypted_tombstone_aes_gcm_parameters_invalid");
+  }
+  const observedHash = await sha256BytesHex(ciphertext);
+  if (observedHash !== sidecar.ciphertextSha256) {
+    fail("encrypted_tombstone_ciphertext_hash_mismatch");
+  }
+  return Object.freeze({ ciphertext, iv });
 }
 
 function assertTarget(target) {
@@ -147,6 +170,7 @@ function assertPersistedReceipt(receipt, input, envelope) {
       receipt.subjectRef !== envelope.subjectRef ||
       receipt.closureEpoch !== envelope.closureEpoch ||
       receipt.manifestSha256 !== input.expectedManifestSha256 ||
+      receipt.envelopeSha256 !== envelope.integritySha256 ||
       receipt.applied !== true) {
     fail("replay_receipt_readback_mismatch");
   }
@@ -185,10 +209,11 @@ export async function replayTombstoneV2(input, adapters) {
     tombstoneRef: input.tombstoneRef,
     expectedManifestSha256: input.expectedManifestSha256,
   });
-  assertSidecar(sidecar, input);
+  const verifiedCiphertext = await assertSidecar(sidecar, input);
 
   const plaintext = await adapters.decryptSidecar({
-    ciphertext: sidecar.ciphertext,
+    ciphertext: verifiedCiphertext.ciphertext,
+    iv: verifiedCiphertext.iv,
     encryptionAlgorithm: sidecar.encryptionAlgorithm,
     encryptionKeyRef: sidecar.encryptionKeyRef,
     restoreRef: input.restoreRef,
