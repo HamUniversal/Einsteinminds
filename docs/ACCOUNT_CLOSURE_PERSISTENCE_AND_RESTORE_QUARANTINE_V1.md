@@ -117,3 +117,11 @@ The replay SQL migration was rebuilt as one 688-line transaction after CI identi
 The retained tombstone sidecar is constrained to `completed_with_retention` and `allDataErasedClaimAllowed=false`, because it must remain available until every pre-closure backup has expired plus the 30-day buffer. It is not the final all-data-erased completion receipt.
 
 The evidence-hash release rows are trusted server attestations, not independent proof created by PostgreSQL. The CI uses synthetic evidence hashes. Contract acceptance, Groq Global ZDR, Cloudflare DPA and telemetry controls, PayPal cancellation receipts, provider deletion receipts, and physical backup expiry remain independently unverified. Learner account export remains disabled/unavailable.
+
+## Exact-head local replay integration result — 19 December 2026
+
+CI run #1897 for source head `4db367b1e6f23991e5a9067df6c72c30c79f7d61` completed successfully with 89/89 steps and no failures: https://github.com/HamUniversal/Einsteinminds/actions/runs/50491537146.
+
+The run applied the single-transaction 688-line replay migration on disposable Supabase/PostgreSQL, passed the closure/replay SQL and ACL suite, created and signed in one synthetic local GoTrue account, confirmed its session and refresh-token records, prepared a restore target with all 22 category dispositions, detached its restored subject mapping, purged `auth.flow_state`, hard-deleted through the Auth Admin API, purged a deliberately late `flow_state` row, verified the Auth user/identity/session/refresh-token/flow-state residuals were clear, recorded and read back the hash-bound replay receipt, recorded all six synthetic release checks, and released only the synthetic quarantine. The local Auth/JWT/Edge Function/RLS integration and isolated-stack cleanup also passed.
+
+This proves the SQL replay ledger and local Auth deletion sequence on synthetic CI data. It does not prove that external category adapters have deleted real provider data, that a real encrypted sidecar has been stored/retrieved/decrypted, or that any account-specific contract, ZDR, telemetry, PayPal cancellation, provider deletion or physical backup expiry is complete. Release-check hashes in CI are synthetic attestations, not independent external evidence. No hosted staging or production migration/deletion/deployment occurred.
