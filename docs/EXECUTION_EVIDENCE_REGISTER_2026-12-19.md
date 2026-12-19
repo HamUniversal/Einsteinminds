@@ -197,3 +197,5 @@ Read-only post-import assertions returned:
 - 0 sessions; 0 refresh tokens; 0 MFA AMR claims.
 
 This demonstrates a **sanitized Auth user-to-identity relationship reconstruction**, not a full recoverable Auth backup or working sign-in restoration. Original production identity identifiers and identity claims are deliberately absent; password hashes, MFA state, sign-in/session history, refresh tokens, confirmation/recovery material, and provider/runtime settings remain unrecovered. No real production credential or usable local account was created. Production and hosted staging were not changed.
+
+The local Auth HTTP health endpoint was also checked at its localhost-only published port and returned HTTP 200. Read-only joins confirmed all four restored `public.profiles` rows and all four `public.user_workspaces` rows reference one of the four locked local Auth placeholders (4/4 in each table). A final Auth count remained 4 users, 4 sanitized identities, 0 sessions and 0 refresh tokens. No sign-in was attempted.
