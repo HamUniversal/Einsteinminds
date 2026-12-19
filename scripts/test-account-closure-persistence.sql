@@ -54,7 +54,6 @@ BEGIN
     'public.settle_account_closure_outbox_v1(text,bigint,text,text,text,timestamptz)'::regprocedure,
     'public.start_account_restore_quarantine_v1(text,text)'::regprocedure,
     'public.attest_account_restore_sidecar_manifest_v1(text,integer,text,text)'::regprocedure,
-    'public.record_account_restore_tombstone_replay_v1(text,text,text,bigint,boolean,text)'::regprocedure,
     'public.release_account_restore_quarantine_v1(text,text,text,boolean,boolean,boolean,boolean,boolean,boolean)'::regprocedure,
     'public.finalize_account_closure_v1(text,bigint,text,text,text)'::regprocedure,
     'public.detach_closed_account_subject_ref_v1(text,bigint)'::regprocedure
@@ -97,6 +96,13 @@ BEGIN
       RAISE EXCEPTION 'Append-only evidence table permits mutation: %', v_table;
     END IF;
   END LOOP;
+
+  IF to_regprocedure('public.record_account_restore_tombstone_replay_v1(text,text,text,bigint,boolean,text)') IS NOT NULL THEN
+    RAISE EXCEPTION 'Caller-asserted tombstone replay RPC must not exist';
+  END IF;
+  IF has_table_privilege('service_role','private.account_restore_tombstone_replays','INSERT') THEN
+    RAISE EXCEPTION 'service_role must not insert unverified tombstone replay receipts';
+  END IF;
 END
 $acl$;
 
@@ -289,39 +295,22 @@ BEGIN
   IF NOT public.attest_account_restore_sidecar_manifest_v1(
     'rst_aaaaaaaaaaaa1',2,repeat('c',64),'evd_eeeeeeeeeeee1'
   ) THEN RAISE EXCEPTION 'Restore sidecar attestation failed'; END IF;
-  PERFORM public.record_account_restore_tombstone_replay_v1(
-    'rst_aaaaaaaaaaaa1','tmb_aaaaaaaaaaaa1','sub_aaaaaaaaaaaa1',1,true,'evd_eeeeeeeeeeee2'
-  );
+  -- No caller may assert replay completion. Until a trusted executor performs
+  -- the delete and verifies all post-conditions, even all-true release flags fail closed.
   BEGIN
     PERFORM public.release_account_restore_quarantine_v1(
       'rst_aaaaaaaaaaaa1','actor_aaaaaaaaaaaa1','evd_eeeeeeeeeeee3',
       true,true,true,true,true,true
     );
-    RAISE EXCEPTION 'Restore released before all manifest tombstones were replayed';
+    RAISE EXCEPTION 'Restore released without any trusted tombstone replay receipt';
   EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
   END;
-  PERFORM public.record_account_restore_tombstone_replay_v1(
-    'rst_aaaaaaaaaaaa1','tmb_bbbbbbbbbbbb1','sub_bbbbbbbbbbbb1',1,true,'evd_eeeeeeeeeeee4'
-  );
-  BEGIN
-    PERFORM public.release_account_restore_quarantine_v1(
-      'rst_aaaaaaaaaaaa1','actor_aaaaaaaaaaaa1','evd_eeeeeeeeeeee5',
-      NULL,true,true,true,true,true
-    );
-    RAISE EXCEPTION 'Restore released with a NULL Auth validation flag';
-  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
-  END;
-  IF NOT public.release_account_restore_quarantine_v1(
-    'rst_aaaaaaaaaaaa1','actor_aaaaaaaaaaaa1','evd_eeeeeeeeeeee6',
-    true,true,true,true,true,true
+  IF EXISTS (
+    SELECT 1 FROM private.account_restore_tombstone_replays
+    WHERE restore_ref='rst_aaaaaaaaaaaa1'
   ) THEN
-    RAISE EXCEPTION 'Restore release did not follow all successful gates';
+    RAISE EXCEPTION 'Unverified tombstone replay rows must not exist';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM private.account_restore_quarantines
-    WHERE restore_ref='rst_aaaaaaaaaaaa1' AND state='released'
-      AND traffic_enabled=true AND provider_egress_blocked=false
-  ) THEN RAISE EXCEPTION 'Restore quarantine release state is not persisted'; END IF;
 END
 $flow$;
 
@@ -340,4 +329,4 @@ $auth_delete_gate$;
 
 ROLLBACK;
 
-SELECT 'PASS: account closure is durable, idempotent, versioned, service-role-only; restore remains quarantined until replay reconciliation.' AS result;
+SELECT 'PASS: account closure is durable, idempotent, versioned, service-role-only; restore remains fail-closed until a trusted tombstone executor exists.' AS result;
