@@ -6,7 +6,9 @@
 ## 1. Exact-head validation
 - Repository: `HamUniversal/Einsteinminds`.
 - PR: [#144](https://github.com/HamUniversal/Einsteinminds/pull/144), open, draft, unmerged.
-- Tested PR head: `b01dae997e2c5c919f95c05a02dab6b52e01c73b`.
+- Earlier documentation-inclusive head: `b01dae997e2c5c919f95c05a02dab6b52e01c73b`; run [#1854](https://github.com/HamUniversal/Einsteinminds/actions/runs/50374514866) passed 78/78 steps.
+- **Latest exact-head validation:** PR #144 head `6b6957acd9e2f5022a4566818839966b5f97e696` on `architecture/account-closure-guardrails-20261218`; GitHub Actions run [#1860](https://github.com/HamUniversal/Einsteinminds/actions/runs/50449602358) completed successfully with **80/80 workflow steps and zero failed steps**.
+- Run #1860 includes the corrected tenant-authority fixture dependency, dual-control and tenant-scope authorization test, durable account-closure persistence/restore-quarantine test, and local Auth/JWT/Edge Function/RLS integration. It validates source and isolated CI fixtures, not a full hosted restore or an end-to-end production learner workflow.
 - GitHub Actions run [#1854](https://github.com/HamUniversal/Einsteinminds/actions/runs/50374514866): completed successfully, 78/78 workflow steps, zero failed steps.
 - CI validates the tested source, disposable local Supabase/PostgreSQL, synthetic account-export contracts, closure persistence/quarantine and Auth/JWT/RLS integration. It is not a full hosted restore or an end-to-end production learner workflow.
 
@@ -74,7 +76,13 @@ The production API key-to-organization binding and the exact Einstein Minds cont
 ## 7. Backup and remote-copy status
 - Hostinger previously listed a 18 December manual snapshot containing a 265,679,587-byte website archive and two Hostinger-managed database snapshots. This does not cover the Supabase-managed database, Auth, Storage object bytes, Edge Function configuration/source, secrets, provider configuration, or DNS/hosting state in a full recoverable form.
 - The owner-reported encrypted image is named `EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg`.
-- A current exact-name Dropbox search returned zero results.
+- The owner reports that the Mac-created image `EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg` passed local AES-256 image creation/verification and the included `SHA256SUMS` checks before upload. This local result is owner-reported; it was not rerun here.
+- Dropbox confirms the exact image is present and downloadable at `/Einsteiminds Ian/Einsteiminds files/EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg`, MIME type `application/x-apple-diskimage`, size **4,231,168 bytes (4.04 MB)**, server modification time `2026-12-19T06:44:23Z`.
+- Dropbox returned content hash `04bcb23f40e4b003ea9d6690497dbd24aa30a0af0c5ccb7c5a4d9e320f5911a5`. This is Dropbox's content-hash value, **not** a SHA-256 checksum of the DMG. The file is downloadable and no direct shared link exists.
+- This closes the remote-object-presence gate. A downloaded byte-for-byte comparison against a source-side DMG hash and an independent encrypted-image read-back have not been recorded; do not misstate the Dropbox content hash as a SHA-256 match.
+- The backup archive's exact coverage of Supabase database, Auth, Storage object bytes, Edge Function source/configuration, required secrets and infrastructure metadata has not been independently inspected. A script in Dropbox is not the backup archive itself.
+- No full isolated restore including database, Auth, Storage bytes, Edge Functions/configuration and required dependencies was performed. No RPO/RTO was measured.
+- No independent immutable tombstone sidecar store or KMS integration was verified. The unrelated existing R2 bucket remains out of scope.
 - Current listing of `/Einsteinminds Ian/Einsteiminds files/` contains only `EinsteinMinds-Create-Encrypted-Offsite-Copy.sh` (2,087 bytes) and `EinsteinMinds-Supabase-Production-Backup 1.sh` (3,945 bytes). The encrypted image is not present in this folder.
 - Therefore, remote sync/read-back of the owner-reported image is not verified. A script in Dropbox is not a backup archive.
 - The existing backup script intentionally omits some managed platform components; it is not by itself a full-platform backup.
@@ -90,18 +98,18 @@ The production API key-to-organization binding and the exact Einstein Minds cont
 | Account closure/deletion | Partial persistence foundation | Request/freeze/revoke workflow, first-party adapters, provider receipts, sidecar storage/read-back, all-category reconciliation |
 | Provider legal coverage | Partial | Production key/organization binding and exact legal entity/agreement applicability, including any offline agreement, verified |
 | Provider deletion | Not proven | Actual authorized vendor deletion completion receipts or documented, approved retention exceptions |
-| Remote backup | Not proven | Owner uploads the encrypted archive; remote object metadata, size and SHA-256/read-back are verified |
+| Remote backup | Partial — remote object present | Dropbox metadata confirms the exact 4.04 MB DMG is downloadable and records a Dropbox content hash; a DMG SHA-256 comparison/read-back is still outstanding |
 | Full Supabase/platform backup | Incomplete | Secure full-scope backup for database, Auth, Storage bytes, functions/configuration, required secrets and infrastructure metadata |
 | Full restore | Not run | Isolated full restore, integrity reconciliation, tombstone replay, learner/tenant checks, timed RPO/RTO evidence |
 | Production release | Not authorized by this evidence | All release gates pass, rollback plan and fresh backup verified, exact-head approval, deployment and post-deployment checks |
 
 ## 9. Owner action and safety boundary
-The immediate external action needed for remote-backup proof is to upload `EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg` from the owner's Mac to `/Einsteinminds Ian/Einsteiminds files/`. After upload, verify the exact file's Dropbox metadata and retrieve/read back the bytes or independently hash a downloaded copy.
+The owner-upload step is complete: Dropbox confirms the DMG at `/Einsteiminds Ian/Einsteiminds files/EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg`. The remaining backup-specific owner verification is a downloaded-copy comparison with a source-side DMG SHA-256, if one was recorded; keep the decryption passphrase separate and never put it in chat. The full platform restore and tombstone-replay tests remain open.
 
 Do not create a new bucket, enable paid storage, accept provider terms, send external deletion requests, delete live accounts, merge the stacked draft architecture branches, enable learner exports, or deploy to production without the relevant specific approval and completed release gates.
 
 ## Final determination
-**NOT COMPLETE.** CI and selected staging authorization/persistence controls pass, but institutional application workflows, complete learner export, real deletion/provider receipts, full remote backup, and full restore assurance remain unproven or unimplemented. Production was left unchanged.
+**NOT COMPLETE.** Latest exact-head CI #1860 passed 80/80 steps; R42 database-level tenant and closure persistence tests pass; the encrypted DMG is now confirmed present in Dropbox. Institutional application workflows, complete learner export, provider/legal applicability and deletion receipts, independently verified DMG read-back, full platform backup coverage, immutable tombstone sidecar/KMS, and full restore assurance remain unproven or unimplemented. Production was left unchanged.
 
 ## 10. Tenant authority CI dependency correction — 19 December 2026
 
@@ -112,3 +120,15 @@ Correction:
 - Updated `.github/workflows/validate-release.yml` to apply that migration immediately after the base institutional tenancy migration in the disposable local stack.
 - The test remains rollback-only and creates no production or hosted-staging data.
 - A fresh exact-head validation is required; until it succeeds, the new CI integration test is not marked passed.
+
+
+## 11. Updated provider and remote-backup evidence — 19 December 2026
+
+### Cloudflare telemetry scope
+A read-only account/worker inspection previously observed a Cloudflare Observability plan with seven-day retention. In the inspected scope, no AI Gateway, Logpush job, OpenTelemetry destination, or Workers AI binding was found on the inspected Workers. This is a scoped inventory, not proof that no other account, service, log or telemetry path exists. No signed company-specific Cloudflare DPA acceptance record or legal-entity applicability evidence was verified. Keep any applicable telemetry-retention disclosure and contractual review open.
+
+### Dropbox encrypted-image object
+The Dropbox search, file metadata lookup and download-link metadata lookup on 19 December 2026 independently confirmed the DMG object path, MIME type, byte size, server timestamp, downloadable status and Dropbox content hash as recorded in §7. A path-specific shared-link listing returned no direct shared link. The Dropbox content hash must not be represented as SHA-256. No restore, decryption, or byte-for-byte source comparison was performed here.
+
+### Latest validation
+GitHub Actions run #1860 passed all 80 workflow steps at PR #144 head `6b6957acd9e2f5022a4566818839966b5f97e696`. PR #144 remains open, draft, unmerged, and stacked on PR #116. No production code was deployed.
