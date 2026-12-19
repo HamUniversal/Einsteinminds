@@ -102,3 +102,13 @@ Do not create a new bucket, enable paid storage, accept provider terms, send ext
 
 ## Final determination
 **NOT COMPLETE.** CI and selected staging authorization/persistence controls pass, but institutional application workflows, complete learner export, real deletion/provider receipts, full remote backup, and full restore assurance remain unproven or unimplemented. Production was left unchanged.
+
+## 10. Tenant authority CI dependency correction — 19 December 2026
+
+The first run of the new reusable tenant integration test failed because the draft PR's disposable local Supabase setup applied the base institutional tenancy schema but omitted the subsequent `tenant_authority_services.sql` migration. The failure was a missing test dependency (`private.tenant_authority_operators`), not a failed assertion against the hosted staging deployment.
+
+Correction:
+- Added the reviewed R42 tenant-authority services SQL source to this combined architecture branch.
+- Updated `.github/workflows/validate-release.yml` to apply that migration immediately after the base institutional tenancy migration in the disposable local stack.
+- The test remains rollback-only and creates no production or hosted-staging data.
+- A fresh exact-head validation is required; until it succeeds, the new CI integration test is not marked passed.
