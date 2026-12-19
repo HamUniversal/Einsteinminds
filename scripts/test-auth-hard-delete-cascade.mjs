@@ -119,8 +119,10 @@ try {
   assert.equal(before.brokenRefreshTokenLinks, 0, "A synthetic refresh token has a missing or cross-user session link.");
 
   sql(`
-    INSERT INTO auth.flow_state (id, user_id, provider_type, created_at, updated_at)
-    VALUES (gen_random_uuid(), ${safeUuid(userId)}, 'email', now(), now())
+    INSERT INTO auth.flow_state (
+      id, user_id, authentication_method, provider_type, created_at, updated_at
+    )
+    VALUES (gen_random_uuid(), ${safeUuid(userId)}, 'oauth', 'email', now(), now())
   `);
   flowStateInserted = true;
 
