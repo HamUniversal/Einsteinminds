@@ -16,10 +16,10 @@
 - A service-only outbox with unique idempotency, `FOR UPDATE SKIP LOCKED` claiming, worker leases, expiry checks, compare-and-set settlement and normalized failure codes. It stores references/digests, not provider payloads, tokens or personal content.
 - Backup inventory headers and snapshot rows. Empty inventories require explicit attestation; every listed pre-closure backup requires a verified expiry.
 - Independent tombstone sidecar receipt records. Completion requires an external store reference, AES-256-GCM metadata, immutable-storage confirmation, read-back verification, a ciphertext hash, an envelope hash, and retention through the latest relevant backup expiry plus the owner-approved 30-day buffer.
-- Restore quarantine records default to traffic disabled and provider egress blocked. Release requires a verified sidecar manifest, exact replay-count reconciliation, every tombstone marked applied, and explicit Auth, RLS, foreign-key, billing-linkage, export-disabled and provider-egress validation results.
+- Restore quarantine records default to traffic disabled and provider egress blocked. In the current draft source, release is deliberately fail-closed: no replay RPC or direct service-role INSERT path exists for tombstone-applied receipts. A trusted executor and independently checked post-conditions are required before replay rows can be recorded or release can be enabled.
 - Completion receipts are generated from the persisted 22-category ledger and five assurance gates, are SHA-256 hashed, expire no earlier than 365 days, and distinguish `completed` from `completed_with_retention`. Retained or not-yet-expired backups can never produce an all-data-erased claim.
 
-The SQL RPCs are `SECURITY INVOKER`, pin an empty search path, and are executable only by `service_role`. All 14 tables have RLS enabled. Event, disposition-event, backup-snapshot, assurance, sidecar, completion-receipt and tombstone-replay evidence tables are append-only for `service_role`. No browser role has private schema usage or direct table access.
+The SQL RPCs are `SECURITY INVOKER`, pin an empty search path, and are executable only by `service_role`. All 14 tables have RLS enabled. The restore-replay evidence table is `SELECT`-only for `service_role`; there is no caller-asserted replay RPC and no direct INSERT grant. Other event, disposition-event, backup-snapshot, assurance, sidecar and completion-receipt evidence tables retain their append-only controls. No browser role has private schema usage or direct table access.
 
 ## Safe behavior
 
@@ -39,7 +39,7 @@ A closure cannot reach `closed_with_receipt` until all 22 source categories are 
 - stale and blocked transitions fail closed, and a blocked request resumes only with resolution evidence;
 - the outbox is uniquely enqueued, leased and settled by its lease owner;
 - premature completion fails while categories and evidence remain unresolved;
-- a restore cannot be released while tombstone replay count is incomplete, and can be released only after all synthetic gates pass;
+- a restore remains blocked even when all caller-supplied release flags are true if there is no trusted tombstone-replay receipt; the SQL test asserts that no replay receipt can be inserted by `service_role`;
 - an Auth deletion attempt is blocked while the subject binding is still attached.
 
 The test does **not** simulate real learners, providers, billing, real deletion or a real external encrypted sidecar. CI runs it against disposable local Supabase only.
@@ -60,11 +60,11 @@ Read-only staging catalog checks confirmed:
 - All 14 closure/restore tables have RLS enabled.
 - The `private` schema has no `USAGE` for `anon` or `authenticated`; all new tables deny browser-role SELECT.
 - All 12 RPCs are `SECURITY INVOKER`, pin an empty search path and are executable only by `service_role`.
-- Append-only closure events, disposition events, assurance evidence, backup snapshots, tombstone sidecar receipts, completion receipts and tombstone replay records deny service-role UPDATE/DELETE.
+- Append-only closure events, disposition events, assurance evidence, backup snapshots, tombstone sidecar receipts and completion receipts deny service-role UPDATE/DELETE. The tombstone-replay table denies service-role INSERT, UPDATE and DELETE until a trusted executor is implemented.
 - The 22 category definitions are present. No subject refs, closure requests/events/dispositions, outbox rows, backup inventory entries, sidecar receipts, completion receipts or restore-quarantine records exist.
 
 The same SQL integration test was executed against staging inside a rollback-only transaction and returned:
-`PASS: account closure is durable, idempotent, versioned, service-role-only; restore remains quarantined until replay reconciliation.`
+`PASS: account closure is durable, idempotent, versioned, service-role-only; restore remains fail-closed until a trusted tombstone executor exists.`
 A follow-up read-only count confirmed **zero** synthetic Auth users, subject refs, closure operations, events, dispositions, outbox items, backup snapshots, sidecars, receipts or quarantines remained. This staging test did not perform a real account closure, provider request, backup upload, Auth deletion or restore.
 
 The latest full GitHub Actions run for the matching code/test head is #1853 and was still completing local-stack cleanup at the evidence capture moment; no failure was present and 77 validation steps had succeeded. Do not describe that workflow as fully completed until GitHub reports the run conclusion.
@@ -79,3 +79,9 @@ The latest full GitHub Actions run for the matching code/test head is #1853 and 
 - No restore rehearsal has replayed an actual independent tombstone into an isolated restored copy.
 
 Therefore the durable state machine and release gates are deployed to staging and verified with synthetic tests, but real account closure, complete provider disposition and full-platform recovery remain blocked. Learner export remains `incomplete`, `deployable: false`, staging-only and unavailable. R42 collection remains disabled in production.
+
+## Draft-branch replay hardening — 19 December 2026
+
+The latest guarded source revision removes `public.record_account_restore_tombstone_replay_v1`, which previously accepted a caller-supplied `p_disposition_applied` boolean without executing deletion or verifying post-conditions. The service role now has SELECT but not INSERT permission on `private.account_restore_tombstone_replays`. The SQL integration test verifies that the former RPC is absent, direct receipt insertion is denied, and the restore-release RPC still rejects an all-true caller assertion when the replay count is not independently satisfied.
+
+This is a fail-closed safety improvement, **not** completion of tombstone replay. No trusted restore executor has yet been implemented. The source-only hardening has not been deployed to hosted staging or production; the earlier staging test result in the historical section above applies to the earlier revision and is not validation of this latest branch head.
