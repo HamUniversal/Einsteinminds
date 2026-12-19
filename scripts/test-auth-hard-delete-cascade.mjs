@@ -176,12 +176,12 @@ try {
       "',1,'" + manifestSha256 + "','" + restoreEvidence + "')"
   );
 
-  const envelopeJson = JSON.stringify(envelope).replaceAll("'", "''");
+  const categoryManifestJson = JSON.stringify(envelope.categoryDispositions).replaceAll("'", "''");
   const prepareSql =
     "SELECT target_ref || '|' || auth_user_id::text || '|' || auth_deletion_state || '|' || duplicate::text " +
     "FROM public.prepare_account_restore_replay_target_v2(" +
     "'" + restoreRef + "','" + snapshotRef + "','" + tombstoneRef + "','" + subjectRef + "',1," +
-    "'" + manifestSha256 + "','" + envelopeSha256 + "','" + envelopeJson + "'::jsonb)";
+    "'" + manifestSha256 + "','" + envelopeSha256 + "','" + categoryManifestJson + "'::jsonb)";
   const prepared = sqlAsServiceRole(prepareSql);
   const [targetRef, mappedUserId, deletionState, duplicateText] = prepared.split("|");
   assert.match(targetRef, /^rpl_[A-Za-z0-9_-]{12,96}$/);
