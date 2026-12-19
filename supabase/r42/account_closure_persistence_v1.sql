@@ -322,6 +322,7 @@ GRANT SELECT, INSERT ON private.account_closure_tombstone_sidecars TO service_ro
 GRANT SELECT, INSERT ON private.account_closure_completion_receipts TO service_role;
 GRANT SELECT, INSERT, UPDATE ON private.account_restore_quarantines TO service_role;
 GRANT SELECT ON private.account_restore_tombstone_replays TO service_role;
+REVOKE INSERT ON private.account_restore_tombstone_replays FROM service_role;
 
 REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON
   private.account_closure_events, private.account_closure_disposition_events,
