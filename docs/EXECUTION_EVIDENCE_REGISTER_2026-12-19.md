@@ -1,6 +1,6 @@
 # Einstein Minds — Execution Evidence Register
 **Audit date:** 19 December 2026  
-**Scope:** Read-only production inventory, R42 staging verification, rollback-only synthetic tenant authorization rehearsal, Groq account controls, and remote backup presence check.  
+**Scope:** Read-only production inventory, R42 staging verification, rollback-only synthetic tenant authorization rehearsal, Groq account controls, remote encrypted backup verification, and sanitized isolated application-data restore rehearsal.  
 **Production change status:** None made during this audit.
 
 ## 1. Exact-head validation
@@ -74,8 +74,9 @@ The owner-confirmed production-account linkage and console account settings redu
 - Dropbox confirms the exact image is present and downloadable at `/Einsteiminds Ian/Einsteiminds files/EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg`, MIME type `application/x-apple-diskimage`, size **4,231,168 bytes (4.04 MB)**, server modification time `2026-12-19T06:44:23Z`.
 - Dropbox returned content hash `04bcb23f40e4b003ea9d6690497dbd24aa30a0af0c5ccb7c5a4d9e320f5911a5`. This is Dropbox's content-hash value, **not** a SHA-256 checksum of the DMG. The file is downloadable and no direct shared link exists.
 - A direct binary read-back was attempted but this workspace has no network route to Dropbox's temporary download host. Therefore no independent local byte count, DMG structure verification, decryption, or source-side SHA-256 comparison has been completed here. Remote-object presence and Dropbox-side hash metadata are verified; file-content integrity against the local original remains open.
-- The actual backup-generation script states that the archive contains custom database roles, application-managed schema and data only. It explicitly excludes managed Auth and Storage schemas, Storage object bytes, Edge Function source/configuration, project secrets, Auth provider settings, DNS, and Hostinger files. This is **not** a full-platform backup.
-- Production currently has 4 Auth users and 0 Supabase Storage buckets/objects. Supabase documentation also states database backups do not include Storage object bytes (metadata is in Postgres only). Zero Storage objects reduces the current data-copy workload but does not make the omitted Auth identities or external configuration recoverable.
+- **Backup-scope correction from the local restore rehearsal:** `BACKUP_SCOPE.txt` says Auth-managed data is excluded, but `data.sql` actually contains **163 Auth-managed rows**, including 4 `auth.users`, 4 `auth.identities`, 14 `auth.mfa_amr_claims`, 14 `auth.sessions`, and 127 `auth.refresh_tokens`. The dump contains Auth data rows but not the managed Auth schema DDL or complete Auth runtime/provider configuration; this is only a partial Auth data capture, not a recoverable Auth service backup. Treat the encrypted DMG as containing sensitive production authentication material (including password-hash and token records). The scope note is inaccurate and needs correction in the backup-generation process.
+- `data.sql` contains zero Storage data rows. Production was separately observed with 0 Storage buckets and 0 objects. Storage object bytes and complete Storage service configuration are not backed up. The archive also omits Edge Function runtime configuration, project secrets, Auth provider settings, DNS, and Hostinger files. This is **not** a full-platform backup.
+- Production currently has 4 Auth users and 0 Supabase Storage buckets/objects. Contrary to the scope note, the supplied `data.sql` does contain those four user rows plus other Auth-managed records, including identities, sessions and refresh tokens; however, the managed Auth schema/runtime configuration is not captured, so this does not constitute a full recoverable Auth backup. Storage data rows are zero, and Supabase database backups do not include Storage object bytes. Zero current Storage objects reduces the current data-copy workload but does not recover missing service configuration.
 - All 10 current production Edge Function entrypoints and the eight shared AI-function modules have been compared against GitHub `main` and match byte-for-byte (see §4). Therefore deployed function source is recoverable from version control; runtime secrets/configuration and provider settings are not captured in the DMG.
 - No full isolated restore including database, Auth, Storage bytes, Edge Functions/configuration and required dependencies was performed. No RPO/RTO was measured.
 - No independent immutable tombstone sidecar store or KMS integration was verified. The unrelated R2 bucket remains out of scope.
@@ -90,7 +91,7 @@ The owner-confirmed production-account linkage and console account settings redu
 | Provider deletion | Not proven | Actual authorized vendor deletion completion receipts or documented, approved retention exceptions |
 | Remote backup | Partial — remote object present | Dropbox metadata confirms the exact 4.04 MB DMG is downloadable and records a Dropbox content hash; a DMG SHA-256 comparison/read-back is still outstanding |
 | Full Supabase/platform backup | Incomplete | Secure full-scope backup for database, Auth, Storage bytes, functions/configuration, required secrets and infrastructure metadata |
-| Full restore | Not run | Isolated full restore, integrity reconciliation, tombstone replay, learner/tenant checks, timed RPO/RTO evidence |
+| Full restore | Partial — sanitized application-data restore rehearsal passed; full-platform restore not run | Full-scope isolated restore, Auth/Storage/config recovery, integrity reconciliation, tombstone replay, learner/tenant checks, timed RPO/RTO evidence |
 | Production release | Not authorized by this evidence | All release gates pass, rollback plan and fresh backup verified, exact-head approval, deployment and post-deployment checks |
 
 ## 9. Owner action and safety boundary
@@ -99,7 +100,7 @@ The owner-upload step is complete: Dropbox confirms the DMG at `/Einsteiminds Ia
 Do not create a new bucket, enable paid storage, accept provider terms, send external deletion requests, delete live accounts, merge the stacked draft architecture branches, enable learner exports, or deploy to production without the relevant specific approval and completed release gates.
 
 ## Final determination
-**NOT COMPLETE.** The nine policy decisions are approved; Groq global/inference ZDR and persistence controls are verified; a replacement encrypted DMG has passed local integrity and read-only file comparison and its Dropbox content hash matches the local calculation; production/staging boundaries and exact table counts are verified; and exact-head CI has passed. The archive is a logical database backup, not a full-platform backup. The full isolated restore, institutional application workflows, learner export, provider legal identity/applicability and deletion receipts remain open; tombstone sidecar/KMS is not implemented. Production was left unchanged.
+**NOT COMPLETE.** The nine policy decisions are approved; Groq global/inference ZDR and persistence controls are verified; a replacement encrypted DMG has passed local integrity and read-only file comparison and its Dropbox content hash matches the local calculation; production/staging boundaries and exact table counts are verified; exact-head CI has passed; and a sanitized isolated application-data restore rehearsal now passes with all 17 restored application tables under RLS. The source dump's Auth scope note was inaccurate: it contains 163 Auth-managed data rows, but not the managed Auth schema/runtime configuration; the sanitized restore excluded all of those rows and used four locked synthetic placeholders. This is not a full-platform backup or restore. Institutional application workflows, learner export, provider legal identity/applicability and deletion receipts remain open; tombstone sidecar/KMS and full tombstone replay are not implemented. Production was left unchanged.
 
 ## 10. Tenant authority CI dependency correction — 19 December 2026
 
@@ -121,7 +122,7 @@ Correction:
 - No settings were changed, terms accepted, inference triggered or data transmitted during the audit. Keep Cloudflare legal-entity/DPA applicability and any non-Worker telemetry processing as open evidence items.
 
 ### Current Supabase tier and backup boundaries
-The organization is on the Free plan; Supabase docs say daily automatic backups are for Pro, Team and Enterprise. The current manual CLI dump is therefore the database backup path. Supabase database backups do not include Storage object bytes; production currently has zero Storage buckets/objects. The existing script separately excludes Auth-managed schemas, Edge Function source/config, secrets, provider and DNS/Hostinger configuration.
+The organization is on the Free plan; Supabase docs say daily automatic backups are for Pro, Team and Enterprise. The current manual CLI dump is therefore the database backup path. Supabase database backups do not include Storage object bytes; production currently has zero Storage buckets/objects. The existing script's `BACKUP_SCOPE.txt` incorrectly claims Auth-managed data is excluded: the actual `data.sql` has 163 Auth-managed rows, but no managed Auth schema DDL or complete runtime configuration. The sanitized rehearsal filtered all Auth/Storage COPY rows; Edge Function source/config, secrets, provider and DNS/Hostinger configuration remain outside this dump.
 
 ### Deployed Edge Function source parity
 All 10 active production Edge Function entrypoints were fetched read-only and compared byte-for-byte with GitHub `main`; all matched. The AI entrypoint and its eight shared modules also matched, with `agent` v90 and `agent-tutor-preview` v78 sharing the same bundle hash. Runtime secrets/configuration and external provider account controls remain outside GitHub source parity.
@@ -150,6 +151,31 @@ Dropbox metadata confirms the replacement image at /Einsteinminds Ian/Einsteimin
 
 The owner computed Dropbox's content-hash algorithm locally. The computed local Dropbox content hash exactly matched Dropbox's metadata value. This establishes that the uploaded remote object is byte-for-byte identical to the local recovery image. The Dropbox content hash is distinct from the local SHA-256.
 
-The verified image contains the five listed backup files. Its scope is still limited to the application database logical dump and supporting files. It does not include Supabase-managed Auth, Storage object bytes, project secrets, Edge Function runtime configuration, Auth provider settings, DNS, or Hostinger files. No isolated SQL import or platform restore has yet been performed.
+The verified image contains the five listed backup files. Its `data.sql` includes 163 Auth-managed rows (4 users, 4 identities, 14 MFA AMR claims, 14 sessions and 127 refresh-token rows), despite the inaccurate `BACKUP_SCOPE.txt` exclusion statement. It does not contain the managed Auth schema DDL or complete Auth runtime/provider configuration. It contains zero Storage data rows and no Storage object bytes. Project secrets, Edge Function runtime configuration, DNS and Hostinger files are also absent. Treat this encrypted image as containing sensitive authentication records. A sanitized application-data import has now been completed in an isolated local stack; see §13. This remains a partial database restore, not a full platform restore.
 
-The exact current PR head 960af7909568dc24d62dca221af129ec6300eac3 passed workflow run #1866, 84/84 steps with zero failures. That run validated the previous evidence-register revision; this section requires a fresh exact-head workflow run.
+The exact current PR head 960af7909568dc24d62dca221af129ec6300eac3 passed workflow run #1866, 84/84 steps with zero failures. That run validated the previous evidence-register revision; this updated register requires a fresh exact-head workflow run.
+
+## 13. Sanitized isolated application-data restore rehearsal — 19 December 2026
+
+A local Supabase CLI 3.7.0 experimental stack was started specifically for this rehearsal using Docker with database and Auth only. Both services reported healthy/eager. The database container's published endpoint was bound to localhost. REST, Realtime, Storage, Functions, Studio, Mail, Analytics and Pooler capabilities were excluded; no production or hosted-staging project was contacted or modified.
+
+### Source backup and sanitization
+- The four source backup files in `~/Einsteinminds-backups/20261218T172344Z` passed `shasum -a 256 -c SHA256SUMS` immediately before preparation/import: `roles.sql`, `schema.sql`, `data.sql` and `BACKUP_SCOPE.txt` all returned **OK**.
+- A separate sanitized SQL file was created in the local rehearsal work directory. All Auth and Storage COPY data was excluded. The source dump's four Auth user UUIDs were retained locally only to create four synthetic foreign-key placeholders; the IDs were not included in the evidence register.
+- Four local-only placeholders were inserted with no email, no encrypted password, no identity, deleted status, an infinite ban and anonymous status. They are not usable production accounts. The original source dump and encrypted DMG were not modified.
+- The original `roles.sql` was not imported because the local Supabase stack already supplies its managed roles.
+
+### Import and verification
+The application `schema.sql`, the four synthetic placeholders and sanitized application data were imported into the clean local PostgreSQL 17.12 database using one `psql --single-transaction` invocation. The import returned **RESTORE_IMPORT=SUCCESS**.
+
+Read-only verification returned:
+- **17/17** application tables present: 16 in `public`, 1 in `private`.
+- **17/17** application tables have RLS enabled.
+- **30** application RLS policies.
+- **21** application foreign keys, **0** unvalidated.
+- Restored row counts: 4 profiles; 19,583 resources; 24 resource categories; 23,823 resource-category links; 24,362 resource sources; 3 outbound events; 4 user workspaces; and 1 private `ask_usage_daily` row.
+- Auth: 4 local synthetic placeholders, all 4 satisfying the locked-placeholder checks; 0 imported identities, 0 sessions and 0 refresh tokens.
+- The final table-presence/RLS check passed for all 17 application tables. The Storage namespace exists in the local database, but `storage.buckets` is absent because the Storage capability was excluded; the alias `storage_schema_intentionally_excluded` in the test query was therefore misleading. This does not establish a restored Storage service or bucket inventory.
+
+### Determination and limits
+This establishes a successful, sanitized **application-database restore rehearsal** for the listed schema and data, with RLS, policies, foreign keys and principal row counts reconciled against the dump inventory. It does not establish a complete Auth restore, Storage service recovery, recovery of project secrets/provider settings/Edge Function runtime configuration/DNS/hosting, tombstone replay, per-category deletion completion, provider deletion, or RPO/RTO. No production credentials, identities, live sessions or refresh tokens were imported. No production or staging changes, deployment, merge, account closure or external deletion request occurred.
