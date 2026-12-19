@@ -244,14 +244,14 @@ BEGIN
     );
   END LOOP;
 
-  UPDATE private.account_subject_refs
+  UPDATE private.account_subject_refs AS subject_binding
   SET auth_user_id = NULL,
       binding_state = 'detached',
-      closure_epoch = GREATEST(closure_epoch,p_closure_epoch),
+      closure_epoch = GREATEST(subject_binding.closure_epoch,p_closure_epoch),
       detached_at = clock_timestamp()
-  WHERE subject_ref = p_subject_ref
-    AND binding_state = 'active'
-    AND auth_user_id = v_auth_user_id;
+  WHERE subject_binding.subject_ref = p_subject_ref
+    AND subject_binding.binding_state = 'active'
+    AND subject_binding.auth_user_id = v_auth_user_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restored_subject_binding_detachment_failed';
   END IF;
