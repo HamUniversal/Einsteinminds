@@ -135,6 +135,16 @@ jobs:
         run: node scripts/test-account-closure-impact.mjs
       - name: Validate account-closure lifecycle policy and engineering gates
         run: node scripts/test-account-closure-lifecycle.mjs
+      - name: Test source-only account-closure orchestration guardrails
+        run: node scripts/test-account-closure-guardrails.mjs
+      - name: Type-check versioned account tombstone envelope v2
+        run: deno check --no-config supabase/functions/_shared/account-tombstone-envelope-v2.mjs
+      - name: Test versioned account tombstone envelope v2
+        run: node scripts/test-account-tombstone-envelope-v2.mjs
+      - name: Type-check account tombstone replay v2 orchestrator
+        run: deno check --no-config supabase/functions/_shared/account-tombstone-replay-v2.mjs
+      - name: Test account tombstone replay v2 orchestration
+        run: node scripts/test-account-tombstone-replay-v2.mjs
       - name: Validate account-wide export coverage matrix and safety gates
         if: hashFiles('scripts/test-account-export-coverage.mjs') != ''
         run: node scripts/test-account-export-coverage.mjs
@@ -219,6 +229,13 @@ jobs:
           test -n "$tenant_migration_file"
           cat supabase/r42/institutional_tenancy.sql > "$tenant_migration_file"
           sleep 1
+          if [ -f supabase/r42/tenant_authority_services.sql ]; then
+            supabase migration new r42_tenant_authority_services_preview
+            tenant_authority_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_tenant_authority_services_preview.sql' -print -quit)"
+            test -n "$tenant_authority_migration_file"
+            cat supabase/r42/tenant_authority_services.sql > "$tenant_authority_migration_file"
+          fi
+          sleep 1
           if [ -f supabase/r42/learning_evidence_consent_provenance.sql ]; then
             supabase migration new r42_evidence_consent_provenance_preview
             provenance_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_evidence_consent_provenance_preview.sql' -print -quit)"
@@ -255,6 +272,16 @@ jobs:
           snapshot_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_export_snapshot_v1.sql' -print -quit)"
           test -n "$snapshot_migration_file"
           cat supabase/r42/account_export_snapshot_v1.sql > "$snapshot_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_persistence_preview
+          closure_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_persistence_preview.sql' -print -quit)"
+          test -n "$closure_migration_file"
+          cat supabase/r42/account_closure_persistence_v1.sql > "$closure_migration_file"
+          sleep 1
+          supabase migration new r42_account_restore_replay_v2
+          restore_replay_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_restore_replay_v2.sql' -print -quit)"
+          test -n "$restore_replay_migration_file"
+          cat supabase/r42/account_restore_replay_v2.sql > "$restore_replay_migration_file"
           # CI creates already-confirmed synthetic Auth users and never reads inbox mail.
           # Exclude Mailpit to avoid the runner's occupied legacy Inbucket port 54324.
           supabase start --exclude mailpit
@@ -341,6 +368,25 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-account-export-snapshot-v1.sql
+      - name: Validate durable account-closure persistence and restore quarantine
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-closure-persistence.sql
+      - name: Verify GoTrue hard-delete session and refresh-token cascade
+        run: node scripts/test-auth-hard-delete-cascade.mjs
+        env:
+          SUPABASE_LOCAL_URL: ${{ env.SUPABASE_LOCAL_URL }}
+          SUPABASE_LOCAL_ANON_KEY: ${{ env.SUPABASE_LOCAL_ANON_KEY }}
+          SUPABASE_LOCAL_SERVICE_ROLE_KEY: ${{ env.SUPABASE_LOCAL_SERVICE_ROLE_KEY }}
+          SUPABASE_LOCAL_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      - name: Validate institutional tenant dual-control, isolation, educator scope and revocation
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-tenant-authority-integration.sql
       - name: Validate production-derived account-export source fixture constraints, RLS and grants
         run: |
           set -euo pipefail
