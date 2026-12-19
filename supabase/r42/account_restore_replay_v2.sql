@@ -327,13 +327,7 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restore_replay_target_not_purgeable';
   END IF;
 
-  IF v_target.flow_state_purged_at IS NOT NULL THEN
-    IF EXISTS (SELECT 1 FROM auth.flow_state f WHERE f.user_id = v_target.auth_user_id) THEN
-      RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'auth_flow_state_reappeared_after_purge';
-    END IF;
-    RETURN 0;
-  END IF;
-
+  -- Repeat the purge on retry because a row can arrive before Auth hard-delete.
   DELETE FROM auth.flow_state f WHERE f.user_id = v_target.auth_user_id;
   GET DIAGNOSTICS v_deleted = ROW_COUNT;
   IF EXISTS (SELECT 1 FROM auth.flow_state f WHERE f.user_id = v_target.auth_user_id) THEN
@@ -374,7 +368,16 @@ BEGIN
   END IF;
 
   IF EXISTS (SELECT 1 FROM auth.users u WHERE u.id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.identities i WHERE i.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.mfa_recovery_code_sets r WHERE r.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.oauth_authorizations o WHERE o.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.oauth_consents c WHERE c.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.one_time_tokens t WHERE t.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.scim_users s WHERE s.user_id = v_target.auth_user_id)
     OR EXISTS (SELECT 1 FROM auth.sessions s WHERE s.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.webauthn_challenges w WHERE w.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.webauthn_credentials w WHERE w.user_id = v_target.auth_user_id)
     OR EXISTS (SELECT 1 FROM auth.refresh_tokens r WHERE r.user_id = v_target.auth_user_id::text)
     OR EXISTS (SELECT 1 FROM auth.flow_state f WHERE f.user_id = v_target.auth_user_id) THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'auth_delete_residual_records_found';
@@ -386,6 +389,9 @@ BEGIN
   FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'auth_identity_replay_disposition_missing';
+  END IF;
+  IF v_auth_item.desired_status NOT IN ('completed','not_applicable') THEN
+    RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'auth_identity_disposition_not_deletable';
   END IF;
   IF v_auth_item.application_state = 'verified' THEN
     IF v_auth_item.replay_evidence_ref <> p_auth_delete_evidence_ref THEN
@@ -469,7 +475,16 @@ BEGIN
     OR v_target.auth_deleted_at IS NULL
     OR v_target.flow_state_purged_at IS NULL
     OR EXISTS (SELECT 1 FROM auth.users u WHERE u.id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.identities i WHERE i.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.mfa_recovery_code_sets r WHERE r.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.oauth_authorizations o WHERE o.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.oauth_consents c WHERE c.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.one_time_tokens t WHERE t.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.scim_users s WHERE s.user_id = v_target.auth_user_id)
     OR EXISTS (SELECT 1 FROM auth.sessions s WHERE s.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.webauthn_challenges w WHERE w.user_id = v_target.auth_user_id)
+    OR EXISTS (SELECT 1 FROM auth.webauthn_credentials w WHERE w.user_id = v_target.auth_user_id)
     OR EXISTS (SELECT 1 FROM auth.refresh_tokens r WHERE r.user_id = v_target.auth_user_id::text)
     OR EXISTS (SELECT 1 FROM auth.flow_state f WHERE f.user_id = v_target.auth_user_id) THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restore_replay_postconditions_incomplete';
