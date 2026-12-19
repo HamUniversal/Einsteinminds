@@ -48,7 +48,7 @@ const sqlAsServiceRole = statement =>
   sql("BEGIN; SET LOCAL ROLE service_role; " + statement + "; COMMIT;");
 
 const safeUuid = value => {
-  assert.match(value, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i);
+  assert.match(value, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   return "'" + value + "'::uuid";
 };
 
@@ -271,10 +271,30 @@ try {
   );
   assert.equal(receipt, "true|" + targetRef + "|" + manifestSha256 + "|" + envelopeSha256);
 
+  const missingChecks = sqlAsServiceRole(
+    "DO $release_gate$ BEGIN " +
+    "BEGIN PERFORM public.release_account_restore_quarantine_v2('" + restoreRef +
+    "','actor_restore_replay_ci_0001','evd_restore_release_0001'); " +
+    "RAISE EXCEPTION 'Restore released without six evidence checks'; " +
+    "EXCEPTION WHEN SQLSTATE '55000' THEN NULL; END; END $release_gate$"
+  );
+  assert.equal(missingChecks, "", "Release gate should fail closed before evidence checks.");
+
+  const releaseChecks = [
+    "auth", "rls", "foreign_keys", "billing_links", "export_disabled", "provider_egress",
+  ];
+  for (const checkKey of releaseChecks) {
+    const releaseEvidenceRef = "evd_release_" + checkKey + "_0001";
+    const releaseEvidenceHash = sha256(restoreRef + ":" + checkKey + ":verified");
+    sqlAsServiceRole(
+      "SELECT public.record_account_restore_release_check_v2('" +
+      restoreRef + "','" + checkKey + "','" + releaseEvidenceRef + "','" + releaseEvidenceHash + "')"
+    );
+  }
+
   const released = sqlAsServiceRole(
-    "SELECT public.release_account_restore_quarantine_v1('" +
-      restoreRef + "','actor_restore_replay_ci_0001','evd_restore_release_0001'," +
-      "true,true,true,true,true,true)"
+    "SELECT public.release_account_restore_quarantine_v2('" +
+      restoreRef + "','actor_restore_replay_ci_0001','evd_restore_release_0001')"
   );
   assert.equal(released, "t", "Restore release did not require the verified v2 replay receipt.");
 

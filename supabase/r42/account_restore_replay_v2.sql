@@ -80,13 +80,26 @@ CREATE TABLE IF NOT EXISTS private.account_restore_replay_dispositions (
   CHECK (application_state <> 'verified' OR (replay_evidence_ref IS NOT NULL AND verified_at IS NOT NULL))
 );
 
+CREATE TABLE IF NOT EXISTS private.account_restore_release_checks (
+  restore_ref text NOT NULL REFERENCES private.account_restore_quarantines(restore_ref) ON DELETE RESTRICT,
+  check_key text NOT NULL CHECK (check_key IN (
+    'auth','rls','foreign_keys','billing_links','export_disabled','provider_egress'
+  )),
+  evidence_ref text NOT NULL CHECK (evidence_ref ~ '^evd_[A-Za-z0-9_-]{12,96}$'),
+  evidence_sha256 text NOT NULL CHECK (evidence_sha256 ~ '^[a-f0-9]{64}$'),
+  verified_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY(restore_ref,check_key)
+);
+
 ALTER TABLE private.account_restore_replay_targets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.account_restore_replay_dispositions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private.account_restore_release_checks ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON private.account_restore_replay_targets,
-  private.account_restore_replay_dispositions FROM PUBLIC,anon,authenticated,service_role;
+  private.account_restore_replay_dispositions, private.account_restore_release_checks FROM PUBLIC,anon,authenticated,service_role;
 GRANT SELECT ON private.account_restore_replay_targets,
-  private.account_restore_replay_dispositions TO service_role;
+  private.account_restore_replay_dispositions,
+  private.account_restore_release_checks TO service_role;
 
 CREATE OR REPLACE FUNCTION public.prepare_account_restore_replay_target_v2(
   p_restore_ref text,
@@ -522,60 +535,133 @@ END;
 $function$;
 
 -- Restore release requires verified execution records bound to the signed sidecar and envelope.
-CREATE OR REPLACE FUNCTION public.release_account_restore_quarantine_v1(
+-- Remove the v1 caller-asserted boolean release interface.
+DROP FUNCTION IF EXISTS public.release_account_restore_quarantine_v1(text,text,text,boolean,boolean,boolean,boolean,boolean,boolean);
+
+CREATE OR REPLACE FUNCTION public.record_account_restore_release_check_v2(
   p_restore_ref text,
-  p_actor_ref text,
-  p_release_evidence_ref text,
-  p_auth_verified boolean,
-  p_rls_verified boolean,
-  p_foreign_keys_verified boolean,
-  p_billing_links_verified boolean,
-  p_export_disabled_verified boolean,
-  p_provider_egress_verified boolean
+  p_check_key text,
+  p_evidence_ref text,
+  p_evidence_sha256 text
 )
 RETURNS boolean
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $function$
 DECLARE
+  v_quarantine private.account_restore_quarantines%rowtype;
+  v_existing private.account_restore_release_checks%rowtype;
+BEGIN
+  IF p_restore_ref IS NULL OR p_restore_ref !~ '^rst_[A-Za-z0-9_-]{12,96}$'
+    OR p_check_key NOT IN ('auth','rls','foreign_keys','billing_links','export_disabled','provider_egress')
+    OR p_evidence_ref IS NULL OR p_evidence_ref !~ '^evd_[A-Za-z0-9_-]{12,96}$'
+    OR p_evidence_sha256 IS NULL OR p_evidence_sha256 !~ '^[a-f0-9]{64}$' THEN
+    RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'invalid_restore_release_check';
+  END IF;
+
+  SELECT q.* INTO v_quarantine
+  FROM private.account_restore_quarantines q
+  WHERE q.restore_ref = p_restore_ref
+  FOR UPDATE;
+  IF NOT FOUND OR v_quarantine.state <> 'quarantined'
+    OR v_quarantine.traffic_enabled IS DISTINCT FROM false
+    OR v_quarantine.provider_egress_blocked IS DISTINCT FROM true
+    OR v_quarantine.sidecar_manifest_verified IS DISTINCT FROM true THEN
+    RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restore_not_eligible_for_release_evidence';
+  END IF;
+
+  SELECT c.* INTO v_existing
+  FROM private.account_restore_release_checks c
+  WHERE c.restore_ref = p_restore_ref AND c.check_key = p_check_key
+  FOR UPDATE;
+  IF FOUND THEN
+    IF v_existing.evidence_ref = p_evidence_ref
+      AND v_existing.evidence_sha256 = p_evidence_sha256 THEN
+      RETURN true;
+    END IF;
+    RAISE EXCEPTION USING ERRCODE = '23505', MESSAGE = 'restore_release_check_evidence_conflict';
+  END IF;
+
+  INSERT INTO private.account_restore_release_checks(
+    restore_ref,check_key,evidence_ref,evidence_sha256
+  ) VALUES (
+    p_restore_ref,p_check_key,p_evidence_ref,p_evidence_sha256
+  );
+  RETURN true;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.release_account_restore_quarantine_v2(
+  p_restore_ref text,
+  p_actor_ref text,
+  p_release_evidence_ref text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_quarantine private.account_restore_quarantines%rowtype;
   v_expected integer;
   v_actual integer;
   v_unapplied integer;
   v_unbound integer;
+  v_release_checks integer;
+  v_pending_targets integer;
 BEGIN
-  IF p_actor_ref !~ '^actor_[A-Za-z0-9_-]{12,96}$'
-    OR p_release_evidence_ref !~ '^evd_[A-Za-z0-9_-]{12,96}$' THEN
+  IF p_restore_ref IS NULL OR p_restore_ref !~ '^rst_[A-Za-z0-9_-]{12,96}$'
+    OR p_actor_ref IS NULL OR p_actor_ref !~ '^actor_[A-Za-z0-9_-]{12,96}$'
+    OR p_release_evidence_ref IS NULL OR p_release_evidence_ref !~ '^evd_[A-Za-z0-9_-]{12,96}$' THEN
     RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'invalid_restore_release_receipt';
   END IF;
-  SELECT q.expected_tombstone_count INTO v_expected
+
+  SELECT q.* INTO v_quarantine
   FROM private.account_restore_quarantines q
-  WHERE q.restore_ref = p_restore_ref AND q.state = 'quarantined'
-    AND q.traffic_enabled = false AND q.provider_egress_blocked = true
-    AND q.sidecar_manifest_verified = true
+  WHERE q.restore_ref = p_restore_ref
   FOR UPDATE;
-  IF NOT FOUND THEN
+  IF NOT FOUND OR v_quarantine.state <> 'quarantined'
+    OR v_quarantine.traffic_enabled IS DISTINCT FROM false
+    OR v_quarantine.provider_egress_blocked IS DISTINCT FROM true
+    OR v_quarantine.sidecar_manifest_verified IS DISTINCT FROM true THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restore_quarantine_or_sidecar_gate_missing';
   END IF;
+
+  SELECT count(*) INTO v_release_checks
+  FROM private.account_restore_release_checks c
+  WHERE c.restore_ref = p_restore_ref
+    AND c.evidence_ref IS NOT NULL AND c.evidence_sha256 IS NOT NULL;
+  IF v_release_checks <> 6 OR EXISTS (
+    SELECT 1
+    FROM unnest(ARRAY['auth','rls','foreign_keys','billing_links','export_disabled','provider_egress']) required(check_key)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM private.account_restore_release_checks c
+      WHERE c.restore_ref = p_restore_ref AND c.check_key = required.check_key
+    )
+  ) THEN
+    RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restore_release_evidence_checks_incomplete';
+  END IF;
+
   SELECT count(*),
          count(*) FILTER (WHERE r.disposition_applied = false),
          count(*) FILTER (
-           WHERE r.replay_target_ref IS NULL
-             OR r.manifest_sha256 IS NULL
-             OR r.envelope_sha256 IS NULL
+           WHERE r.replay_target_ref IS NULL OR r.manifest_sha256 IS NULL OR r.envelope_sha256 IS NULL
          )
     INTO v_actual, v_unapplied, v_unbound
   FROM private.account_restore_tombstone_replays r
   WHERE r.restore_ref = p_restore_ref;
-  IF v_expected IS NULL OR v_actual <> v_expected OR v_unapplied <> 0 OR v_unbound <> 0
-    OR p_auth_verified IS DISTINCT FROM true
-    OR p_rls_verified IS DISTINCT FROM true
-    OR p_foreign_keys_verified IS DISTINCT FROM true
-    OR p_billing_links_verified IS DISTINCT FROM true
-    OR p_export_disabled_verified IS DISTINCT FROM true
-    OR p_provider_egress_verified IS DISTINCT FROM true THEN
-    RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restore_release_validation_incomplete';
+
+  SELECT count(*) INTO v_pending_targets
+  FROM private.account_restore_replay_targets t
+  WHERE t.restore_ref = p_restore_ref AND t.state <> 'completed';
+
+  v_expected := v_quarantine.expected_tombstone_count;
+  IF v_expected IS NULL OR v_actual <> v_expected OR v_unapplied <> 0
+    OR v_unbound <> 0 OR v_pending_targets <> 0 THEN
+    RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restore_replay_reconciliation_incomplete';
   END IF;
+
   UPDATE private.account_restore_quarantines
   SET state = 'released', traffic_enabled = true, provider_egress_blocked = false,
       released_at = clock_timestamp(), release_actor_ref = p_actor_ref,
@@ -595,5 +681,9 @@ GRANT EXECUTE ON FUNCTION public.record_account_restore_replay_disposition_v2(te
 GRANT EXECUTE ON FUNCTION public.purge_account_restore_replay_flow_state_v2(text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.mark_account_restore_replay_auth_deleted_v2(text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finalize_account_restore_replay_v2(text,text) TO service_role;
+REVOKE ALL ON FUNCTION public.record_account_restore_release_check_v2(text,text,text,text) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public.release_account_restore_quarantine_v2(text,text,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.record_account_restore_release_check_v2(text,text,text,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.release_account_restore_quarantine_v2(text,text,text) TO service_role;
 
 COMMIT;

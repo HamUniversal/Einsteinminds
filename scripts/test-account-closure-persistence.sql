@@ -24,7 +24,8 @@ BEGIN
     'private.account_restore_quarantines',
     'private.account_restore_tombstone_replays',
     'private.account_restore_replay_targets',
-    'private.account_restore_replay_dispositions'
+    'private.account_restore_replay_dispositions',
+    'private.account_restore_release_checks'
   ]
   LOOP
     IF NOT EXISTS (
@@ -56,7 +57,6 @@ BEGIN
     'public.settle_account_closure_outbox_v1(text,bigint,text,text,text,timestamptz)'::regprocedure,
     'public.start_account_restore_quarantine_v1(text,text)'::regprocedure,
     'public.attest_account_restore_sidecar_manifest_v1(text,integer,text,text)'::regprocedure,
-    'public.release_account_restore_quarantine_v1(text,text,text,boolean,boolean,boolean,boolean,boolean,boolean)'::regprocedure,
     'public.finalize_account_closure_v1(text,bigint,text,text,text)'::regprocedure,
     'public.detach_closed_account_subject_ref_v1(text,bigint)'::regprocedure
   ]
@@ -102,6 +102,9 @@ BEGIN
   IF to_regprocedure('public.record_account_restore_tombstone_replay_v1(text,text,text,bigint,boolean,text)') IS NOT NULL THEN
     RAISE EXCEPTION 'Caller-asserted tombstone replay RPC must not exist';
   END IF;
+  IF to_regprocedure('public.release_account_restore_quarantine_v1(text,text,text,boolean,boolean,boolean,boolean,boolean,boolean)') IS NOT NULL THEN
+    RAISE EXCEPTION 'Caller-asserted boolean restore release RPC must not exist';
+  END IF;
   IF has_table_privilege('service_role','private.account_restore_tombstone_replays','INSERT') THEN
     RAISE EXCEPTION 'service_role must not insert unverified tombstone replay receipts';
   END IF;
@@ -117,7 +120,9 @@ BEGIN
     'public.record_account_restore_replay_disposition_v2(text,text,text)'::regprocedure,
     'public.purge_account_restore_replay_flow_state_v2(text)'::regprocedure,
     'public.mark_account_restore_replay_auth_deleted_v2(text,text)'::regprocedure,
-    'public.finalize_account_restore_replay_v2(text,text)'::regprocedure
+    'public.finalize_account_restore_replay_v2(text,text)'::regprocedure,
+    'public.record_account_restore_release_check_v2(text,text,text,text)'::regprocedure,
+    'public.release_account_restore_quarantine_v2(text,text,text)'::regprocedure
   ]
   LOOP
     IF has_function_privilege('anon',v_function,'EXECUTE')
@@ -145,7 +150,8 @@ BEGIN
     OR has_table_privilege('service_role','private.account_restore_replay_targets','UPDATE')
     OR has_table_privilege('service_role','private.account_restore_replay_dispositions','INSERT')
     OR has_table_privilege('service_role','private.account_restore_replay_dispositions','UPDATE')
-    OR has_table_privilege('service_role','private.account_restore_tombstone_replays','INSERT') THEN
+    OR has_table_privilege('service_role','private.account_restore_tombstone_replays','INSERT')
+    OR has_table_privilege('service_role','private.account_restore_release_checks','INSERT') THEN
     RAISE EXCEPTION 'service_role must not bypass replay receipt RPCs with direct table writes';
   END IF;
 END
@@ -343,9 +349,8 @@ BEGIN
   -- No caller may assert replay completion. Until a trusted executor performs
   -- the delete and verifies all post-conditions, even all-true release flags fail closed.
   BEGIN
-    PERFORM public.release_account_restore_quarantine_v1(
-      'rst_aaaaaaaaaaaa1','actor_aaaaaaaaaaaa1','evd_eeeeeeeeeeee3',
-      true,true,true,true,true,true
+    PERFORM public.release_account_restore_quarantine_v2(
+      'rst_aaaaaaaaaaaa1','actor_aaaaaaaaaaaa1','evd_eeeeeeeeeeee3'
     );
     RAISE EXCEPTION 'Restore released without any trusted tombstone replay receipt';
   EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
