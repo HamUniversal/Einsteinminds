@@ -221,6 +221,13 @@ jobs:
           test -n "$tenant_migration_file"
           cat supabase/r42/institutional_tenancy.sql > "$tenant_migration_file"
           sleep 1
+          if [ -f supabase/r42/tenant_authority_services.sql ]; then
+            supabase migration new r42_tenant_authority_services_preview
+            tenant_authority_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_tenant_authority_services_preview.sql' -print -quit)"
+            test -n "$tenant_authority_migration_file"
+            cat supabase/r42/tenant_authority_services.sql > "$tenant_authority_migration_file"
+          fi
+          sleep 1
           if [ -f supabase/r42/learning_evidence_consent_provenance.sql ]; then
             supabase migration new r42_evidence_consent_provenance_preview
             provenance_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_evidence_consent_provenance_preview.sql' -print -quit)"
