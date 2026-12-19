@@ -55,16 +55,19 @@ const safeUuid = value => {
 
 const counts = userId => {
   const id = safeUuid(userId);
+  // GoTrue v2.199 stores refresh_tokens.user_id as text, while sessions,
+  // users and flow_state use UUID columns.
+  const idText = "'" + userId + "'";
   const raw = sql(`
     SELECT
       (SELECT count(*) FROM auth.users WHERE id = ${id}) || '|' ||
       (SELECT count(*) FROM auth.sessions WHERE user_id = ${id}) || '|' ||
-      (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = ${id}) || '|' ||
+      (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = ${idText}) || '|' ||
       (SELECT count(*) FROM auth.flow_state WHERE user_id = ${id}) || '|' ||
       (SELECT count(*) FROM auth.refresh_tokens r
         LEFT JOIN auth.sessions s ON s.id = r.session_id
-        WHERE r.user_id = ${id}
-          AND (r.session_id IS NULL OR s.id IS NULL OR s.user_id <> r.user_id))
+        WHERE r.user_id = ${idText}
+          AND (r.session_id IS NULL OR s.id IS NULL OR s.user_id::text <> r.user_id))
   `);
   const values = raw.split("|").map(Number);
   assert.equal(values.length, 5, "Local Auth count query returned an unexpected shape.");
