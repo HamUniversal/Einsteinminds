@@ -2,6 +2,9 @@
 -- R42 staging / disposable local CI only. No Auth deletion or external side effect is performed here.
 BEGIN;
 
+-- Upgrade hardening: remove the legacy RPC that accepted a caller-asserted applied boolean.
+DROP FUNCTION IF EXISTS public.record_account_restore_tombstone_replay_v1(text,text,text,bigint,boolean,text);
+
 CREATE TABLE IF NOT EXISTS private.account_closure_category_catalog (
   category_key text PRIMARY KEY,
   environment_scope text NOT NULL CHECK (environment_scope IN ('production','device','staging_only','external')),
