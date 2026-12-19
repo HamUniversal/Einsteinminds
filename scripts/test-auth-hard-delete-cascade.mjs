@@ -38,7 +38,7 @@ const adminHeaders = {
 const sql = statement => execFileSync(
   "psql",
   [
-    databaseUrl, "--no-psqlrc", "--set", "ON_ERROR_STOP=1",
+    databaseUrl, "--no-psqlrc", "--quiet", "--set", "ON_ERROR_STOP=1",
     "--tuples-only", "--no-align", "--command", statement,
   ],
   { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
