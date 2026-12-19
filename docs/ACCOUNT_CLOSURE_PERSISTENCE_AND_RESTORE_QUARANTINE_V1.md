@@ -85,3 +85,9 @@ Therefore the durable state machine and release gates are deployed to staging an
 The latest guarded source revision removes `public.record_account_restore_tombstone_replay_v1`, which previously accepted a caller-supplied `p_disposition_applied` boolean without executing deletion or verifying post-conditions. The service role now has SELECT but not INSERT permission on `private.account_restore_tombstone_replays`. The SQL integration test verifies that the former RPC is absent, direct receipt insertion is denied, and the restore-release RPC still rejects an all-true caller assertion when the replay count is not independently satisfied.
 
 This is a fail-closed safety improvement, **not** completion of tombstone replay. No trusted restore executor has yet been implemented. The source-only hardening has not been deployed to hosted staging or production; the earlier staging test result in the historical section above applies to the earlier revision and is not validation of this latest branch head.
+
+### Automated local Auth deletion integration test added
+
+`scripts/test-auth-hard-delete-cascade.mjs` is now wired into the disposable local Supabase CI workflow. It creates a synthetic confirmed user through the local Auth Admin API, signs in to generate a real local session and refresh token, verifies their session relationship, then hard-deletes the user through GoTrue. It asserts that the user, sessions and session-linked refresh tokens are gone. It also inserts one synthetic flow_state row, verifies that GoTrue leaves it behind, explicitly purges it as the closure executor must, and asserts that no row remains.
+
+This CI integration test has been added to source but its latest exact-head workflow result is still pending. It is not evidence of a production/hosted deletion, provider deletion, real backup restore or complete platform recoverability.
