@@ -361,6 +361,13 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-account-closure-persistence.sql
+      - name: Verify GoTrue hard-delete session and refresh-token cascade
+        run: node scripts/test-auth-hard-delete-cascade.mjs
+        env:
+          SUPABASE_LOCAL_URL: ${{ env.SUPABASE_LOCAL_URL }}
+          SUPABASE_LOCAL_ANON_KEY: ${{ env.SUPABASE_LOCAL_ANON_KEY }}
+          SUPABASE_LOCAL_SERVICE_ROLE_KEY: ${{ env.SUPABASE_LOCAL_SERVICE_ROLE_KEY }}
+          SUPABASE_LOCAL_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
       - name: Validate institutional tenant dual-control, isolation, educator scope and revocation
         run: |
           set -euo pipefail
