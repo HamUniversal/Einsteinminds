@@ -158,8 +158,8 @@ try {
       inventoryEvidenceRef: "evd_restore_inventory_0001",
       backupSnapshotRefs: [snapshotRef],
     },
-    overallStatus: "completed",
-    allDataErasedClaimAllowed: true,
+    overallStatus: "completed_with_retention",
+    allDataErasedClaimAllowed: false,
     categoryDispositions,
   });
   const envelopeSha256 = envelope.integritySha256;

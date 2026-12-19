@@ -47,8 +47,8 @@ const common = {
 
 const completed = await createTombstoneEnvelopeV2({
   ...common,
-  overallStatus: "completed",
-  allDataErasedClaimAllowed: true,
+  overallStatus: "completed_with_retention",
+  allDataErasedClaimAllowed: false,
   categoryDispositions: completeCategories,
 });
 assert.equal(completed.schemaVersion, 2);
@@ -110,22 +110,29 @@ await assert.rejects(() => createTombstoneEnvelopeV2({
   ...common,
   overallStatus: "completed",
   allDataErasedClaimAllowed: true,
-  categoryDispositions: retainedCategories,
-}), /completed_tombstone_requires/);
+  categoryDispositions: completeCategories,
+}), /tombstone_sidecar_requires_completed_with_retention/);
+
+await assert.rejects(() => createTombstoneEnvelopeV2({
+  ...common,
+  overallStatus: "completed_with_retention",
+  allDataErasedClaimAllowed: true,
+  categoryDispositions: completeCategories,
+}), /tombstone_sidecar_cannot_claim_all_data_erased/);
 
 await assert.rejects(() => createTombstoneEnvelopeV2({
   ...common,
   retention: { ...common.retention, bufferDays: 29 },
-  overallStatus: "completed",
-  allDataErasedClaimAllowed: true,
+  overallStatus: "completed_with_retention",
+  allDataErasedClaimAllowed: false,
   categoryDispositions: completeCategories,
 }), /independent_tombstone_retention_not_verified/);
 
 await assert.rejects(() => createTombstoneEnvelopeV2({
   ...common,
   rawAuthUserId: "00000000-0000-4000-8000-000000000000",
-  overallStatus: "completed",
-  allDataErasedClaimAllowed: true,
+  overallStatus: "completed_with_retention",
+  allDataErasedClaimAllowed: false,
   categoryDispositions: completeCategories,
 }), /unexpected_field/);
 

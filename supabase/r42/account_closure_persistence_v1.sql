@@ -2,6 +2,9 @@
 -- R42 staging / disposable local CI only. No Auth deletion or external side effect is performed here.
 BEGIN;
 
+-- Remove any legacy caller-asserted release interface before creating v2 persistence.
+DROP FUNCTION IF EXISTS public.release_account_restore_quarantine_v1(text,text,text,boolean,boolean,boolean,boolean,boolean,boolean);
+
 -- Upgrade hardening: remove the legacy RPC that accepted a caller-asserted applied boolean.
 DROP FUNCTION IF EXISTS public.record_account_restore_tombstone_replay_v1(text,text,text,bigint,boolean,text);
 
@@ -758,55 +761,6 @@ $function$;
 
 
 
-CREATE OR REPLACE FUNCTION public.release_account_restore_quarantine_v1(
-  p_restore_ref text,
-  p_actor_ref text,
-  p_release_evidence_ref text,
-  p_auth_verified boolean,
-  p_rls_verified boolean,
-  p_foreign_keys_verified boolean,
-  p_billing_links_verified boolean,
-  p_export_disabled_verified boolean,
-  p_provider_egress_verified boolean
-)
-RETURNS boolean
-LANGUAGE plpgsql
-SECURITY INVOKER
-SET search_path = ''
-AS $function$
-DECLARE v_expected integer; v_actual integer; v_unapplied integer;
-BEGIN
-  IF p_actor_ref !~ '^actor_[A-Za-z0-9_-]{12,96}$'
-    OR p_release_evidence_ref !~ '^evd_[A-Za-z0-9_-]{12,96}$' THEN
-    RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'invalid_restore_release_receipt';
-  END IF;
-  SELECT q.expected_tombstone_count INTO v_expected
-  FROM private.account_restore_quarantines q
-  WHERE q.restore_ref = p_restore_ref AND q.state = 'quarantined'
-    AND q.traffic_enabled = false AND q.provider_egress_blocked = true
-    AND q.sidecar_manifest_verified = true
-  FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restore_quarantine_or_sidecar_gate_missing'; END IF;
-  SELECT count(*), count(*) FILTER (WHERE r.disposition_applied = false)
-    INTO v_actual, v_unapplied
-  FROM private.account_restore_tombstone_replays r WHERE r.restore_ref = p_restore_ref;
-  IF v_expected IS NULL OR v_actual <> v_expected OR v_unapplied <> 0
-    OR p_auth_verified IS DISTINCT FROM true
-    OR p_rls_verified IS DISTINCT FROM true
-    OR p_foreign_keys_verified IS DISTINCT FROM true
-    OR p_billing_links_verified IS DISTINCT FROM true
-    OR p_export_disabled_verified IS DISTINCT FROM true
-    OR p_provider_egress_verified IS DISTINCT FROM true THEN
-    RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'restore_release_validation_incomplete';
-  END IF;
-  UPDATE private.account_restore_quarantines
-  SET state = 'released', traffic_enabled = true, provider_egress_blocked = false,
-      released_at = clock_timestamp(), release_actor_ref = p_actor_ref,
-      release_evidence_ref = p_release_evidence_ref
-  WHERE restore_ref = p_restore_ref;
-  RETURN true;
-END;
-$function$;
 
 CREATE OR REPLACE FUNCTION public.finalize_account_closure_v1(
   p_closure_id text,
@@ -995,7 +949,6 @@ REVOKE ALL ON FUNCTION public.claim_account_closure_outbox_v1(text,integer) FROM
 REVOKE ALL ON FUNCTION public.settle_account_closure_outbox_v1(text,bigint,text,text,text,timestamptz) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.start_account_restore_quarantine_v1(text,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.attest_account_restore_sidecar_manifest_v1(text,integer,text,text) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.release_account_restore_quarantine_v1(text,text,text,boolean,boolean,boolean,boolean,boolean,boolean) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.finalize_account_closure_v1(text,bigint,text,text,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.detach_closed_account_subject_ref_v1(text,bigint) FROM PUBLIC,anon,authenticated;
 
@@ -1007,7 +960,6 @@ GRANT EXECUTE ON FUNCTION public.claim_account_closure_outbox_v1(text,integer) T
 GRANT EXECUTE ON FUNCTION public.settle_account_closure_outbox_v1(text,bigint,text,text,text,timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.start_account_restore_quarantine_v1(text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.attest_account_restore_sidecar_manifest_v1(text,integer,text,text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.release_account_restore_quarantine_v1(text,text,text,boolean,boolean,boolean,boolean,boolean,boolean) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finalize_account_closure_v1(text,bigint,text,text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.detach_closed_account_subject_ref_v1(text,bigint) TO service_role;
 

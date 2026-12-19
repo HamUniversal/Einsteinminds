@@ -89,7 +89,8 @@ BEGIN
     'private.account_closure_assurance_evidence',
     'private.account_closure_tombstone_sidecars',
     'private.account_closure_completion_receipts',
-    'private.account_restore_tombstone_replays'
+    'private.account_restore_tombstone_replays',
+    'private.account_restore_release_checks'
   ]
   LOOP
     IF has_table_privilege('service_role',v_table,'UPDATE')
@@ -148,8 +149,12 @@ BEGIN
 
   IF has_table_privilege('service_role','private.account_restore_replay_targets','INSERT')
     OR has_table_privilege('service_role','private.account_restore_replay_targets','UPDATE')
+    OR has_table_privilege('service_role','private.account_restore_replay_targets','DELETE')
+    OR has_table_privilege('service_role','private.account_restore_replay_targets','TRUNCATE')
     OR has_table_privilege('service_role','private.account_restore_replay_dispositions','INSERT')
     OR has_table_privilege('service_role','private.account_restore_replay_dispositions','UPDATE')
+    OR has_table_privilege('service_role','private.account_restore_replay_dispositions','DELETE')
+    OR has_table_privilege('service_role','private.account_restore_replay_dispositions','TRUNCATE')
     OR has_table_privilege('service_role','private.account_restore_tombstone_replays','INSERT')
     OR has_table_privilege('service_role','private.account_restore_release_checks','INSERT') THEN
     RAISE EXCEPTION 'service_role must not bypass replay receipt RPCs with direct table writes';

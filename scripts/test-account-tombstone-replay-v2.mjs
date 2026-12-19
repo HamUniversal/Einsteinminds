@@ -26,8 +26,8 @@ const envelope = await createTombstoneEnvelopeV2({
     inventoryEvidenceRef: ref("evd", 99),
     backupSnapshotRefs: [ref("snap", 1), ref("snap", 2)],
   },
-  overallStatus: "completed",
-  allDataErasedClaimAllowed: true,
+  overallStatus: "completed_with_retention",
+  allDataErasedClaimAllowed: false,
   categoryDispositions: categories,
 });
 const ciphertext = new TextEncoder().encode(JSON.stringify(envelope));

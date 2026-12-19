@@ -182,20 +182,16 @@ function normalizeCategoryDispositions(value, createdAt) {
 }
 
 function validateOverallStatus(overallStatus, allDataErasedClaimAllowed, categories) {
-  if (!["completed", "completed_with_retention"].includes(overallStatus)) {
-    throw new TypeError("invalid_tombstone_overall_status");
+  // This sidecar is retained through pre-closure backup expiry plus the 30-day buffer.
+  // It is not the final account-completion receipt and cannot claim all data erased.
+  if (overallStatus !== "completed_with_retention") {
+    throw new Error("tombstone_sidecar_requires_completed_with_retention");
   }
-  if (typeof allDataErasedClaimAllowed !== "boolean") {
-    throw new TypeError("allDataErasedClaimAllowed_must_be_boolean");
+  if (allDataErasedClaimAllowed !== false) {
+    throw new Error("tombstone_sidecar_cannot_claim_all_data_erased");
   }
-
-  const hasRetained = categories.some(item => item.status === "retained");
-  if (overallStatus === "completed") {
-    if (!allDataErasedClaimAllowed || hasRetained) {
-      throw new Error("completed_tombstone_requires_all_data_erased_gate_and_no_retained_categories");
-    }
-  } else if (allDataErasedClaimAllowed) {
-    throw new Error("completed_with_retention_cannot_claim_all_data_erased");
+  if (!Array.isArray(categories) || categories.length !== 22) {
+    throw new Error("tombstone_sidecar_requires_all_22_category_dispositions");
   }
 }
 
