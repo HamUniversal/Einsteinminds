@@ -1221,6 +1221,27 @@ html[data-theme="dark"] .home-tagline{color:#fff}
   .modal{background:color-mix(in srgb,var(--bg-raised) 88%,transparent);backdrop-filter:blur(22px) saturate(1.25);-webkit-backdrop-filter:blur(22px) saturate(1.25)}
   html[data-theme="dark"] .modal{background:color-mix(in srgb,var(--bg-raised) 84%,transparent)}
 }
+
+/* Assigned learner evidence: read-only, educator-persona UI. */
+.educator-evidence-panel{margin:2rem 0 1rem;padding:1.2rem;border:1px solid var(--hair);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-sm,none)}
+.educator-evidence-panel[hidden]{display:none!important}
+.edu-evidence-heading h2{margin:.2rem 0 .5rem;font-size:1.2rem;letter-spacing:-.025em}
+.edu-evidence-heading p{max-width:70ch;color:var(--ink-2);font-size:.88rem;line-height:1.55;margin:.35rem 0}
+.edu-evidence-heading .edu-evidence-privacy{color:var(--warn);font-size:.82rem}
+.edu-evidence-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.edu-evidence-fields .field{min-width:0}
+.edu-evidence-fields .input{width:100%}
+.edu-evidence-actions{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:.9rem}
+.edu-evidence-actions .btn[disabled]{opacity:.58;cursor:wait}
+.edu-evidence-results{display:grid;gap:.75rem;margin-top:1rem}
+.edu-evidence-item{min-width:0;padding:.9rem 1rem;border:1px solid var(--hair);border-radius:10px;background:var(--surface-2)}
+.edu-evidence-item h3{margin:0 0 .25rem;font-size:.94rem;font-weight:650;overflow-wrap:anywhere}
+.edu-evidence-item .edu-evidence-date{font-size:.76rem;color:var(--ink-3)}
+.edu-evidence-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin-top:.75rem}
+.edu-evidence-fact{min-width:0}
+.edu-evidence-fact span{display:block;color:var(--ink-3);font-size:.7rem}
+.edu-evidence-fact strong{display:block;margin-top:.15rem;font-size:.8rem;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:640px){.edu-evidence-fields,.edu-evidence-facts{grid-template-columns:1fr}.educator-evidence-panel{padding:1rem}}
 </style>
 <meta name="einsteinminds-release" content="5.0.0-production-2026-12-07">
 <!-- EINSTEIN MINDS 5.0.0 production root baseline; classic workspace preserved at /classic/ -->
@@ -1550,6 +1571,32 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
       </div>
       <div id="assessBody"></div>
       <div id="assessMine" style="margin-top:2rem"></div>
+
+      <section class="educator-evidence-panel" id="educatorEvidencePanel" hidden aria-labelledby="educatorEvidenceTitle">
+        <div class="edu-evidence-heading">
+          <div class="micro eyebrow" data-i18n="edu.eyebrow"></div>
+          <h2 id="educatorEvidenceTitle" data-i18n="edu.title"></h2>
+          <p data-i18n="edu.description"></p>
+          <p class="edu-evidence-privacy" data-i18n="edu.privacy"></p>
+        </div>
+        <form id="educatorEvidenceForm" novalidate>
+          <div class="edu-evidence-fields">
+            <div class="field">
+              <label for="eduTenantRef" data-i18n="edu.tenant"></label>
+              <input class="input" id="eduTenantRef" name="tenant_ref" type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" required data-i18n-ph="edu.tenantPlaceholder">
+            </div>
+            <div class="field">
+              <label for="eduLearnerRef" data-i18n="edu.learner"></label>
+              <input class="input" id="eduLearnerRef" name="learner_ref" type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" required data-i18n-ph="edu.learnerPlaceholder">
+            </div>
+          </div>
+          <div class="edu-evidence-actions">
+            <button class="btn btn-primary" id="eduEvidenceSubmit" type="submit" data-i18n="edu.view">View shared evidence</button>
+            <span class="small muted" id="eduEvidenceStatus" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+        <div class="edu-evidence-results" id="eduEvidenceResults" aria-live="polite"></div>
+      </section>
     </section>
 
     <!-- ---------- FOCUS ---------- -->
@@ -1676,5 +1723,6 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
 <script src="/ask-math-renderer.js?v=20261213-1"></script>
 <script src="/einsteinminds-app.js?v=20261213-ask-math-format-1"></script>
 <script src="/ask-send-reliability.js?v=20261212-ask-send-timeout-1"></script>
+<script src="/educator-evidence-ui.js?v=20261213-1"></script>
 </body>
 </html>
