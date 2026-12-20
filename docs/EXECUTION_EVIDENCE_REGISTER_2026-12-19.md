@@ -265,3 +265,46 @@ CI run #1897 for source head `4db367b1e6f23991e5a9067df6c72c30c79f7d61` complete
 The isolated Supabase migration applied successfully. Durable replay persistence/ACL checks passed. The synthetic GoTrue integration created a local account and session/refresh token, prepared the 22-category replay target, detached the subject binding, purged `auth.flow_state` before Auth deletion, hard-deleted through GoTrue, purged a simulated late-arriving flow-state row, verified Auth user/identity/session/refresh-token/flow-state residuals, marked all 22 category dispositions verified, wrote the manifest/envelope-hash-bound replay receipt, recorded the six release-check attestations, and released only the synthetic quarantine. Local Auth/JWT/Edge Function/RLS integration and isolated Supabase/container cleanup passed.
 
 This validates the source SQL state machine and local GoTrue deletion path on synthetic CI data only. It does not connect the orchestrator to a deployed production worker, perform real category-specific data deletion, use a real KMS/object-store sidecar, prove provider contractual protections or ZDR, obtain PayPal/provider deletion receipts, or prove physical backup expiry. The six CI release hashes are synthetic. Learner export remains explicitly disabled/unavailable, and no hosted staging or production migration/deployment/user deletion was performed.
+
+## 14. Read-only provider, staging, backup and CI verification — 20 December 2026
+
+This update records live read-only checks. No application data rows were read, and no production or provider setting, schema, deployment, billing state, or account was changed.
+
+### Exact-head validation
+- Current source branch head before this evidence-only update: `6e6a8a045945a6bb4419bd09f86f10607c781ea9`.
+- PR #144 remains open, draft, unmerged, and stacked on PR #116.
+- Exact-head GitHub Actions run [#1898](https://github.com/HamUniversal/Einsteinminds/actions/runs/50491933401) completed successfully. The validation job's 84 substantive steps and post-job cleanup all completed successfully. This is source and disposable-local-stack validation; it is not hosted deployment or production proof.
+- Run [#1897](https://github.com/HamUniversal/Einsteinminds/actions/runs/50491537146) passed the v2 durable replay/GoTrue synthetic integration on commit `4db367b1e6f23991e5a9067df6c72c30c79f7d61`. The test is isolated CI only.
+
+### Supabase live deployment boundary
+Read-only checks on 20 December 2026:
+- Production project `fxxjainrhtdezyzbqynn` migration history ends at `20261121213015 require_undo_ownership_ledger`. It has no R42 account-closure persistence or v2 replay migration.
+- Production's active Edge Function inventory contains no account-closure worker, tombstone replay worker, or restore hook.
+- R42 staging project `ndbqwonnbxhrcgzhnulb` has migration `20261218193846 r42_account_closure_persistence_v1`, but no v2 replay migration.
+- R42 staging's private schema contains the v1 closure/restore tables, with RLS enabled. Its available v1 closure/restore RPCs are service_role-only with an empty search_path. The v2 replay tables and v2 RPCs from the draft source branch are not present in hosted staging.
+- Staging has an active `account-export-preview` Edge Function, but the learner-facing export remains incomplete/non-deployable and must remain unavailable. The inventory does not show a production closure/replay worker.
+- The isolated v2 SQL and GoTrue evidence in CI must not be represented as a deployed or production-tested account-deletion workflow.
+
+### Hostinger backup availability
+- The active Hostinger Node.js website for `einsteinminds.com` maps to hosting account `u715692369`.
+- Read-only backup snapshot inventory includes scheduled file and database snapshots created **20 December 2026 08:34:05 UTC**: website archive 279,899,085 bytes; database archives 23,699 bytes and 1,420 bytes.
+- A manual snapshot from **18 December 2026 07:36:46 UTC** is also listed: website archive 265,679,587 bytes plus the same two database archives. Earlier manual snapshots are also retained in the Hostinger 49-day listing.
+- Hostinger's recent restore-history list and backup-request list both returned empty. Snapshot presence is verified; no restore rehearsal or successful restore receipt is evidenced by these endpoints.
+
+### Dropbox encrypted backup objects and scope
+- Dropbox confirms both encrypted DMGs exist in `/Einsteiminds Ian/Einsteiminds files`, each downloadable and 4,231,168 bytes:
+  - `EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg` — server modified 19 December 2026 06:44:23 UTC; Dropbox content hash `04bcb23f40e4b003ea9d6690497dbd24aa30a0af0c5ccb7c5a4d9e320f5911a5`.
+  - `EinsteinMinds-Production-20261218T172344Z-Encrypted-RECOVERY.dmg` — server modified 19 December 2026 08:52:22 UTC; Dropbox content hash `ae86948dc7e571fa64ff88ba82c5d57431f10385f7138c7a453abee561ac3685`.
+- The two Dropbox content hashes differ. This establishes that the two stored encrypted images are not the same object content; it does not, by itself, establish corruption. The recovery-image hash is the same value as the owner's previously recorded local Dropbox-content-hash calculation in §12. Dropbox's content hash is not a SHA-256 checksum.
+- The Dropbox backup folder contains the two DMGs and the two backup-generation shell scripts; no separate manifest/checksum file was found in that folder. The owner's previously supplied local evidence for the recovery DMG (AES-256 image verification, read-only mount, source-folder comparison and source SHA256SUMS check) remains owner-reported rather than re-executed in this hosted audit.
+- Inspection of the backup-generation script confirms it creates a Supabase logical dump of custom roles, application schema and application data, with local SHA-256 checks. Its own scope notes exclude Supabase-managed Auth/Storage schemas, Storage object bytes, Edge Function source/configuration, project secrets, Auth provider settings, DNS and Hostinger website files. Prior local restore evidence further established that the data dump contains some Auth-managed rows (including users, identities, sessions and refresh tokens) despite the inaccurate `BACKUP_SCOPE.txt` statement, but does not include a complete managed Auth schema or runtime configuration. Treat the DMG as sensitive and as a **partial backup**, not a full-platform recovery image.
+- No binary download, decryption, independent DMG SHA-256 recomputation, Hostinger restore, or full platform restore was performed in this audit.
+
+### Provider controls and deletion evidence
+- Existing signed-in Groq console evidence recorded in §10–11 reports Global ZDR and inference ZDR enabled, Batch/file persistence off, and fine-tuning/LoRA off for the owner-confirmed production-linked organization. This is configuration evidence at the time inspected, not a historical audit trail or proof that the customer-specific contract is effective. The legal customer identity, contracting party, acceptance/effective date and any offline agreement remain unverified.
+- Existing Cloudflare account evidence recorded in §9–11 reports no configured AI Gateway endpoints, Logpush jobs or OpenTelemetry destinations, and disabled Workers Logs/Traces on the two inspected static Workers. Cloudflare DPA applicability/acceptance for the responsible legal entity and the production route-enable flag remain unverified.
+- Public provider terms do not constitute customer-specific acceptance records. No provider deletion completion receipt, PayPal cancellation confirmation, or physical backup-expiry/final-deletion receipt was found in the evidence inspected.
+- The synthetic six-check release attestations used in CI are test fixtures/hashes. They do not verify the actual provider contracts, telemetry routes, billing state, external storage or deletion receipts.
+
+### Determination
+**NOT COMPLETE.** The current source passes exact-head CI, the v2 replay state machine passes isolated synthetic Auth/SQL integration, staging v1 persistence and its service-role-only controls are present, and remote backup objects plus recent Hostinger snapshots are present. The v2 replay migration is not deployed to staging or production; production has no closure worker; no KMS-backed immutable sidecar or trusted replay adapter is deployed; no full-platform backup/restore has passed; external provider legal applicability, PayPal/provider deletion and physical backup expiry are not evidenced. Learner account export remains disabled and unavailable. No production migration/deployment, account deletion, billing cancellation, provider deletion request, DPA acceptance, or PR merge was performed.
