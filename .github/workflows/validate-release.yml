@@ -23,6 +23,7 @@ on:
       - architecture/account-export-adapter-contract-20261214
       - architecture/account-export-postgres-source-map-20261214
       - architecture/account-export-auth-verified-preview-20261214
+      - architecture/account-closure-guardrails-20261218
   workflow_dispatch:
 
 permissions:
