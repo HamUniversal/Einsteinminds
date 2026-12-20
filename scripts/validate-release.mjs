@@ -70,7 +70,7 @@ const required = [
   "scripts/test-account-closure-lifecycle.mjs",
   "supabase/functions/_shared/account-closure-guardrails.mjs",
   "scripts/test-account-closure-guardrails.mjs",
-  "supabase/functions/_shared/account-closure-staging-request-handler.mjs",
+  "supabase/functions/account-closure-request-staging/_shared/account-closure-staging-request-handler.mjs",
   "supabase/functions/account-closure-request-staging/index.ts",
   "scripts/test-account-closure-staging-request.mjs",
   "docs/ACCOUNT_CLOSURE_GUARDRAILS_SOURCE_ONLY_2026-12-18.md",
