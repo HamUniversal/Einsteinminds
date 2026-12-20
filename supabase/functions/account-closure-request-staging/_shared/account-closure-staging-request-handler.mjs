@@ -151,7 +151,7 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
     }
 
     const contentType = request.headers.get("Content-Type") || "";
-    if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) {
+    if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
       return reply({ error: "application_json_required" }, 415, origin);
     }
 
