@@ -145,6 +145,13 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/account-tombstone-replay-v2.mjs
       - name: Test account tombstone replay v2 orchestration
         run: node scripts/test-account-tombstone-replay-v2.mjs
+      - name: Syntax-check synthetic-only AWS recovery worker
+        run: |
+          node --check aws/lambda/r42-recovery-worker/index.mjs
+          node --check aws/lambda/r42-recovery-worker/worker.mjs
+          bash -n aws/lambda/r42-recovery-worker/deploy-staging.sh
+      - name: Test synthetic-only R42 recovery worker S3, encryption, retention and fail-closed gates
+        run: node scripts/test-r42-recovery-worker.mjs
       - name: Validate account-wide export coverage matrix and safety gates
         if: hashFiles('scripts/test-account-export-coverage.mjs') != ''
         run: node scripts/test-account-export-coverage.mjs
