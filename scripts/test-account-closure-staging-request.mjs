@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createAccountClosureStagingRequestHandler } from "../supabase/functions/_shared/account-closure-staging-request-handler.mjs";
+import { createAccountClosureStagingRequestHandler } from "../supabase/functions/account-closure-request-staging/_shared/account-closure-staging-request-handler.mjs";
 
 const STAGING_URL = "https://ndbqwonnbxhrcgzhnulb.supabase.co";
 const SYNTHETIC_USER = {
