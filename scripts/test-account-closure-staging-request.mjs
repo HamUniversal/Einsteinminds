@@ -141,4 +141,37 @@ function makeRequest({
   assert.equal(calls.length, 0);
 }
 
+
+{
+  const { handler, calls } = makeHandler();
+  const response = await handler(new Request("https://function.test/request", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer synthetic-jwt",
+      "Idempotency-Key": "r42-test-idempotency-0001",
+      "Content-Type": "text/plain",
+    },
+    body: '{"action":"request"}',
+  }));
+  assert.equal(response.status, 415);
+  assert.equal((await response.json()).error, "application_json_required");
+  assert.equal(calls.length, 0);
+}
+
+{
+  const { handler, calls } = makeHandler();
+  const response = await handler(new Request("https://function.test/request", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer synthetic-jwt",
+      "Idempotency-Key": "r42-test-idempotency-0001",
+      "Content-Type": "application/json",
+    },
+    body: "x".repeat(3000),
+  }));
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).error, "request_too_large");
+  assert.equal(calls.length, 0);
+}
+
 console.log("PASS: staging-only closure request adapter verifies JWT identity, accepts reserved synthetic accounts only, hashes idempotency keys, writes through the durable RPC, rejects production targets and caller-supplied identities, and never deletes accounts.");
