@@ -16,6 +16,7 @@ cat > "$tmp/bin/supabase" <<'STUB'
 set -Eeuo pipefail
 [[ "$1" == "db" && "$2" == "dump" ]] || exit 90
 shift 2
+printf '%s\n' "$*" >> "$FAKE_SUPABASE_CALLS"
 outfile=""
 role_only=false
 data_only=false
@@ -41,20 +42,19 @@ elif [[ "$data_only" == true ]]; then
   printf '%s\n' \
     'COPY "public"."resources" ("id") FROM stdin;' \
     'synthetic-resource-id' \
-    '\\.' \
+    '\.' \
     'COPY "private"."ask_usage_daily" ("user_id") FROM stdin;' \
-    '\\N' \
-    '\\.' > "$outfile"
+    '\N' \
+    '\.' > "$outfile"
   if [[ "$MOCK_INCLUDE_AUTH" == "1" ]]; then
     printf '%s\n' \
       'COPY "auth"."users" ("id") FROM stdin;' \
       'synthetic-auth-id' \
-      '\\.' >> "$outfile"
+      '\.' >> "$outfile"
   fi
 else
   printf '%s\n' '-- mocked application schema dump' > "$outfile"
 fi
-printf '%s\n' "$*" >> "$FAKE_SUPABASE_CALLS"
 STUB
 
 chmod +x "$tmp/bin/docker" "$tmp/bin/supabase"
