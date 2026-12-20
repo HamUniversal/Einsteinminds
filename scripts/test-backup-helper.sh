@@ -82,7 +82,7 @@ done
 )
 [[ "$(stat -c '%a' "$backup_dir")" == "700" ]]
 [[ "$(stat -c '%a' "$backup_dir/schema.sql")" == "600" ]]
-grep -q "Supabase-managed auth and storage schemas and rows" "$backup_dir/BACKUP_SCOPE.txt"
+grep -q "Supabase-managed auth and storage schema definitions and rows" "$backup_dir/BACKUP_SCOPE.txt"
 grep -q -- '--schema public,private' "$FAKE_SUPABASE_CALLS"
 grep -q "foreign keys to auth.users" "$backup_dir/BACKUP_SCOPE.txt"
 echo "$output" | grep -q "PASS: 2 COPY sections found; schemas allowed: private, public."
