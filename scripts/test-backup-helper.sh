@@ -60,7 +60,7 @@ STUB
 chmod +x "$tmp/bin/docker" "$tmp/bin/supabase"
 export PATH="$tmp/bin:$PATH"
 export BACKUP_ROOT="$tmp/backups"
-export SUPABASE_DB_URL="postgresql://example-user:example-secret@127.0.0.1:5432/example-db"
+export SUPABASE_DB_URL="postgresql://postgres.fxxjainrhtdezyzbqynn:example-secret@aws-0-us-west-2.pooler.supabase.com:5432/postgres?sslmode=require"
 export FAKE_SUPABASE_CALLS="$tmp/calls.log"
 export MOCK_INCLUDE_AUTH="0"
 
@@ -100,4 +100,14 @@ bad_backup_dir="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -print -qu
 [[ -n "$bad_backup_dir" ]]
 [[ ! -e "$bad_backup_dir/SHA256SUMS" ]]
 
-echo "Free-tier backup helper test passed: explicit schema allowlist, fail-closed Auth regression test, private permissions, scope disclosure, no credential echo, SHA-256 verified."
+# A connection string for any other project must be rejected before creating a backup.
+export BACKUP_ROOT="$tmp/backups-wrong-project"
+export SUPABASE_DB_URL="postgresql://postgres.otherproject:example-secret@aws-0-us-west-2.pooler.supabase.com:5432/postgres?sslmode=require"
+if bash "$repo_root/scripts/backup-supabase-free-tier.sh" > "$tmp/wrong-project.log" 2>&1; then
+  echo "Backup helper accepted a connection to the wrong project." >&2
+  exit 1
+fi
+grep -q "does not identify Einstein Minds production" "$tmp/wrong-project.log"
+[[ ! -e "$BACKUP_ROOT" ]]
+
+echo "Free-tier backup helper test passed: production project pin, explicit schema allowlist, fail-closed Auth regression test, private permissions, scope disclosure, no credential echo, SHA-256 verified."
