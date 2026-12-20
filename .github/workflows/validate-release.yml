@@ -138,6 +138,10 @@ jobs:
         run: node scripts/test-account-closure-lifecycle.mjs
       - name: Test source-only account-closure orchestration guardrails
         run: node scripts/test-account-closure-guardrails.mjs
+      - name: Type-check synthetic-only staging account-closure request endpoint
+        run: deno check --no-config supabase/functions/account-closure-request-staging/index.ts
+      - name: Test synthetic-only staging account-closure request adapter
+        run: node scripts/test-account-closure-staging-request.mjs
       - name: Type-check versioned account tombstone envelope v2
         run: deno check --no-config supabase/functions/_shared/account-tombstone-envelope-v2.mjs
       - name: Test versioned account tombstone envelope v2
