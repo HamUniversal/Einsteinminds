@@ -124,6 +124,7 @@ async function expectReject(promise, code) {
   const s3 = makeMemoryS3();
   const handler = createR42RecoveryWorker({ s3, env, now: () => BASE_TIME });
   const event = makeEvent(await makeEnvelope());
+  event.envelope = JSON.parse(JSON.stringify(event.envelope));
   event.envelope.integritySha256 = "0".repeat(64);
   await expectReject(handler(event, context), "tombstone_envelope_v2_invalid");
   assert.equal(s3.calls.put, 0);
