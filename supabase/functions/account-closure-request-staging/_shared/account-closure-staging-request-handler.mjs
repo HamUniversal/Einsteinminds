@@ -70,6 +70,42 @@ function publishableKey(env) {
   }
 }
 
+async function readBodyWithinLimit(request) {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        try {
+          await reader.cancel();
+        } catch {
+          // The oversized request is already being rejected.
+        }
+        throw new Error("request_too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Ignore lock cleanup errors while rejecting a malformed request.
+    }
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
 async function sha256Hex(value) {
   if (!globalThis.crypto?.subtle) throw new Error("crypto_unavailable");
   const digest = await globalThis.crypto.subtle.digest(
@@ -114,18 +150,22 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
       return reply({ error: "valid_idempotency_key_required" }, 400, origin);
     }
 
+    const contentType = request.headers.get("Content-Type") || "";
+    if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) {
+      return reply({ error: "application_json_required" }, 415, origin);
+    }
+
     let body;
     try {
       const declaredLength = Number(request.headers.get("Content-Length") || "0");
       if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
         return reply({ error: "request_too_large" }, 413, origin);
       }
-      const text = await request.text();
-      if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) {
+      body = JSON.parse(await readBodyWithinLimit(request));
+    } catch (error) {
+      if (error?.message === "request_too_large") {
         return reply({ error: "request_too_large" }, 413, origin);
       }
-      body = JSON.parse(text);
-    } catch {
       return reply({ error: "invalid_json" }, 400, origin);
     }
 
