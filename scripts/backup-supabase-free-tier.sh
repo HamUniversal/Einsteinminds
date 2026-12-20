@@ -25,6 +25,26 @@ if [[ "$SUPABASE_DB_URL" != postgres://* && "$SUPABASE_DB_URL" != postgresql://*
   exit 1
 fi
 
+# Refuse to dump any project other than Einstein Minds production.
+# Accept only the project's direct DB host or a pooler username scoped to its ref.
+node - "$SUPABASE_DB_URL" <<'NODE'
+const expectedRef = "fxxjainrhtdezyzbqynn";
+try {
+  const u = new URL(process.argv[2]);
+  const user = decodeURIComponent(u.username);
+  const directHost = u.hostname === `db.${expectedRef}.supabase.co`;
+  const projectScopedPooler = user === `postgres.${expectedRef}`;
+  if (!directHost && !projectScopedPooler) {
+    console.error("STOP: Connection string does not identify Einstein Minds production. No dump was started.");
+    process.exit(1);
+  }
+  console.log("Production project target verified.");
+} catch {
+  console.error("STOP: Connection string is invalid. No dump was started.");
+  process.exit(1);
+}
+NODE
+
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 backup_root="${BACKUP_ROOT:-$HOME/Einsteinminds-backups}"
 backup_dir="$backup_root/$stamp"
