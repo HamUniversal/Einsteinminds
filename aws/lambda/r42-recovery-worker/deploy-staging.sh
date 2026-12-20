@@ -134,8 +134,13 @@ jq -e --arg name "$LOG_GROUP" '
 printf 'Bucket, role trust, single inline permission policy, and 7-day log retention all verified.\n'
 
 printf '\n=== Function preflight ===\n'
-if aws lambda get-function --function-name "$FUNCTION" --region "$REGION" > "$TMP/existing-function.json" 2>/dev/null; then
+if aws lambda get-function --function-name "$FUNCTION" --region "$REGION" > "$TMP/existing-function.json" 2> "$TMP/get-function.err"; then
   fail "Lambda function already exists. It was not overwritten; inspect it before any update."
+else
+  grep -q "ResourceNotFoundException" "$TMP/get-function.err" || {
+    cat "$TMP/get-function.err" >&2
+    fail "Could not verify Lambda function absence; refusing to create a possibly duplicate function."
+  }
 fi
 
 printf '\n=== Build isolated Lambda package ===\n'
