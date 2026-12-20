@@ -5,6 +5,7 @@ set -Eeuo pipefail
 export AWS_PAGER=""
 
 REGION="us-west-2"
+export AWS_DEFAULT_REGION="$REGION"
 ACCOUNT_ID="809379394707"
 FUNCTION="einsteinminds-r42-recovery-worker"
 ROLE="EinsteinMindsR42RecoveryWorkerRole"
