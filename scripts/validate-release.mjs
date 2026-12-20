@@ -11,6 +11,9 @@ const required = [
   "einsteinminds-app.js",
   "ask-math-renderer.js",
   "scripts/test-ask-math-renderer.cjs",
+  "scripts/backup-supabase-free-tier.sh",
+  "scripts/verify-backup-data-scope.mjs",
+  "scripts/test-backup-helper.sh",
   "schemas/learning-domain-pack-v1.schema.json",
   "schemas/learning-evidence-event-v1.schema.json",
   "supabase/functions/_shared/universal-learning-contracts.mjs",
@@ -81,7 +84,7 @@ const required = [
   "scripts/test-ai-provider-wiring.mjs",
   "supabase/functions/agent/index.ts",
   "supabase/functions/agent-rollback-v45/index.ts",
-  "scripts/test-rollback-agent-provider-guard.mjs",
+  "scripts/test-rollback-agent-provider-guard.mjs", "scripts/verify-backup-data-scope.mjs",
 ];
 const fail = [];
 const pass = [];

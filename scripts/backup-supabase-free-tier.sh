@@ -3,12 +3,16 @@ set -Eeuo pipefail
 umask 077
 
 # Creates a private logical backup of application-managed database schemas.
-# Supabase-managed auth/storage schemas and Storage object bytes are NOT included.
+# Data dumps are explicitly restricted to public/private; Auth and Storage rows
+# are excluded and independently checked before the backup can be marked complete.
 # Never commit the generated backup directory to Git.
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 
 command -v supabase >/dev/null 2>&1 || { echo "Supabase CLI is required." >&2; exit 1; }
 command -v docker >/dev/null 2>&1 || { echo "Docker is required by supabase db dump." >&2; exit 1; }
 command -v shasum >/dev/null 2>&1 || { echo "shasum is required." >&2; exit 1; }
+command -v node >/dev/null 2>&1 || { echo "Node.js is required for backup-scope verification." >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Docker is not running." >&2; exit 1; }
 
 if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
@@ -36,19 +40,41 @@ echo "Creating protected logical backup in: $backup_dir"
 supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/roles.sql" --role-only
 supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/schema.sql"
 supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/data.sql" --use-copy --data-only \
+  --schema "public,private" \
   -x "storage.buckets_vectors" -x "storage.vector_indexes"
+
+# Fail closed if a CLI/version/flag regression emits data outside the allowed
+# application-managed schemas. This check reads COPY headers only, not row values.
+node "$SCRIPT_DIR/verify-backup-data-scope.mjs" "$backup_dir/data.sql"
 
 test -s "$backup_dir/schema.sql" || { echo "Schema dump is empty; refusing to mark backup complete." >&2; exit 1; }
 test -f "$backup_dir/roles.sql"
 test -f "$backup_dir/data.sql"
 
 cat > "$backup_dir/BACKUP_SCOPE.txt" <<'EOF'
-Einstein Minds Supabase Free-tier logical backup
-Includes: custom database roles, application-managed schema definitions, application-managed table data.
-Excluded by Supabase CLI: Supabase-managed auth and storage schemas, extension-created schemas, Storage object bytes, Edge Function source/configuration, project secrets, Auth provider settings, DNS and hosting files.
-This is not a complete platform backup. Preserve Auth/Storage and hosting assets separately before any destructive operation.
-Generated using Supabase CLI db dump. Keep this directory private and off Git.
+Einstein Minds Supabase logical backup
+
+Included:
+- Custom database roles.
+- Application-managed schema definitions.
+- Application-managed table rows from the public and private schemas only.
+
+Excluded:
+- Supabase-managed auth and storage schema definitions and rows.
+- Storage object bytes.
+- Extension-created schemas.
+- Edge Function source/configuration.
+- Project secrets and Auth provider settings.
+- DNS and hosting files.
+
+Important data-handling and restore limits:
+- Application-managed public/private tables may still contain personal or account-linked information, including profiles, workspaces, entitlements, billing links, and operational records. Treat the entire archive as sensitive.
+- Application-managed tables can have foreign keys to auth.users. Because managed Auth rows are intentionally excluded, this logical dump alone cannot independently restore learner identities or all application relationships. A separately authorized Auth recovery method or an explicit synthetic-identity mapping is required for an isolated restore rehearsal.
+- This is not a complete platform backup and is not proof of restoration. Storage objects, Edge Functions, secrets, provider settings, DNS, and hosting files require separate protection.
+- The data-only dump is restricted to public/private and checked for COPY statements outside those schemas before checksums are generated.
+- Preserve the archive encrypted and access-controlled. Never commit it to Git.
 EOF
+
 chmod 600 "$backup_dir/"*.sql "$backup_dir/BACKUP_SCOPE.txt"
 (
   cd "$backup_dir"
@@ -58,6 +84,6 @@ chmod 600 "$backup_dir/"*.sql "$backup_dir/BACKUP_SCOPE.txt"
 chmod 600 "$backup_dir/SHA256SUMS"
 
 echo "Logical backup files and SHA-256 checksums created successfully."
-echo "IMPORTANT: Auth users, Storage object bytes and project settings require separate protection."
+echo "IMPORTANT: Auth identities, Storage object bytes and project settings require separate protection."
 echo "Keep a second encrypted/off-device copy. Do not upload this backup to GitHub."
 echo "Backup directory: $backup_dir"
