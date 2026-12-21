@@ -99,7 +99,7 @@ Deno.serve(async (req: Request) => {
     content = "Japan 第3学年 context received. A unit fraction is one equal part. How many one-fourths make one whole?";
   } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-JPN-G4")) {
     const validContext = systemContent.includes("For 第4学年")
-      && systemContent.includes("same-denominator fractions")
+      && systemContent.includes("same denominator")
       && systemContent.includes("equivalent fractions")
       && !systemContent.includes("unlike denominators");
     if (!validContext) return json({ error: { message: "Japan 第4学年 must receive only its same-denominator fraction source context." } }, 500);
