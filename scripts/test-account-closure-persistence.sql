@@ -15,12 +15,17 @@ BEGIN
     'private.account_closure_dispositions',
     'private.account_closure_disposition_events',
     'private.account_closure_outbox',
+    'private.account_closure_work_payloads',
+    'private.account_closure_execution_evidence',
+    'private.account_closure_auth_deletion_targets',
     'private.account_closure_backup_inventories',
     'private.account_closure_backup_snapshots',
     'private.account_closure_assurance_evidence',
     'private.account_closure_tombstone_sidecars',
     'private.account_closure_assurance_evidence',
     'private.account_closure_completion_receipts',
+    'private.account_closure_work_payloads',
+    'private.account_closure_execution_evidence',
     'private.account_restore_quarantines',
     'private.account_restore_tombstone_replays',
     'private.account_restore_replay_targets',
@@ -58,7 +63,17 @@ BEGIN
     'public.start_account_restore_quarantine_v1(text,text)'::regprocedure,
     'public.attest_account_restore_sidecar_manifest_v1(text,integer,text,text)'::regprocedure,
     'public.finalize_account_closure_v1(text,bigint,text,text,text)'::regprocedure,
-    'public.detach_closed_account_subject_ref_v1(text,bigint)'::regprocedure
+    'public.detach_closed_account_subject_ref_v1(text,bigint)'::regprocedure,
+    'public.enqueue_account_closure_workflow_v1(text)'::regprocedure,
+    'public.get_account_closure_worker_context_v1(text)'::regprocedure,
+    'public.get_account_closure_subject_binding_v1(text)'::regprocedure,
+    'public.get_account_closure_disposition_v1(text,text)'::regprocedure,
+    'public.get_account_closure_outbox_dependencies_v1(text,text)'::regprocedure,
+    'public.record_account_closure_execution_evidence_v1(text,text,text,text,jsonb)'::regprocedure,
+    'public.prepare_account_auth_deletion_v1(text)'::regprocedure,
+    'public.mark_account_auth_deleted_v1(text,text,text,text)'::regprocedure,
+    'public.enqueue_account_auth_deletion_task_v1(text)'::regprocedure,
+    'public.claim_account_closure_outbox_for_closure_v1(text,text,integer)'::regprocedure
   ]
   LOOP
     IF has_function_privilege('anon', v_function, 'EXECUTE')
@@ -183,6 +198,9 @@ DECLARE
   v_settled boolean;
   v_count integer;
   v_failed boolean := false;
+  v_payload_ref text;
+  v_payload_body jsonb;
+  v_payload_hash text;
 BEGIN
   SELECT * INTO v_create
   FROM public.create_account_closure_request_v1(
@@ -279,16 +297,29 @@ BEGIN
     RAISE EXCEPTION 'Category disposition CAS update failed';
   END IF;
 
+  v_payload_ref := 'wrk_' || repeat('c',12);
+  v_payload_body := jsonb_build_object(
+    'schemaVersion','1.0.0','closureId',v_create.closure_id,
+    'destination','paypal_subscription_cancel',
+    'categoryKey','paypal_subscription_metadata','scope','synthetic-test-only'
+  );
+  v_payload_hash := encode(extensions.digest(convert_to(v_payload_body::text,'UTF8'),'sha256'),'hex');
+  INSERT INTO private.account_closure_work_payloads(
+    payload_ref,closure_id,category_key,destination,payload_body,payload_sha256
+  ) VALUES (
+    v_payload_ref,v_create.closure_id,'paypal_subscription_metadata',
+    'paypal_subscription_cancel',v_payload_body,v_payload_hash
+  );
   SELECT * INTO v_task FROM public.enqueue_account_closure_task_v1(
     v_create.closure_id,'paypal_subscription_metadata','paypal_subscription_cancel',
-    repeat('b',64),'evd_cccccccccccc1',3
+    repeat('b',64),v_payload_ref,3
   );
   IF v_task.duplicate OR v_task.outbox_id IS NULL THEN
     RAISE EXCEPTION 'Outbox task creation failed';
   END IF;
   SELECT * INTO v_task FROM public.enqueue_account_closure_task_v1(
     v_create.closure_id,'paypal_subscription_metadata','paypal_subscription_cancel',
-    repeat('b',64),'evd_cccccccccccc1',3
+    repeat('b',64),v_payload_ref,3
   );
   IF NOT v_task.duplicate THEN RAISE EXCEPTION 'Outbox enqueue idempotency failed'; END IF;
 
@@ -302,9 +333,22 @@ BEGIN
   IF NOT v_settled THEN RAISE EXCEPTION 'Outbox settlement failed'; END IF;
 
   -- An expired lease is recoverable, and the stale worker cannot settle after takeover.
+  v_payload_ref := 'wrk_' || repeat('d',12);
+  v_payload_body := jsonb_build_object(
+    'schemaVersion','1.0.0','closureId',v_create.closure_id,
+    'destination','log_disposition',
+    'categoryKey','runtime_logs','scope','synthetic-test-only'
+  );
+  v_payload_hash := encode(extensions.digest(convert_to(v_payload_body::text,'UTF8'),'sha256'),'hex');
+  INSERT INTO private.account_closure_work_payloads(
+    payload_ref,closure_id,category_key,destination,payload_body,payload_sha256
+  ) VALUES (
+    v_payload_ref,v_create.closure_id,'runtime_logs',
+    'log_disposition',v_payload_body,v_payload_hash
+  );
   SELECT * INTO v_task FROM public.enqueue_account_closure_task_v1(
     v_create.closure_id,'runtime_logs','log_disposition',
-    repeat('d',64),'evd_cccccccccccc2',3
+    repeat('d',64),v_payload_ref,3
   );
   SELECT * INTO v_task FROM public.claim_account_closure_outbox_v1('worker_bbbbbbbbbbbb1',30);
   IF v_task.state <> 'leased' OR v_task.attempts <> 1 THEN
