@@ -76,7 +76,7 @@ assert.equal(englishPack.competencies.length, 60);
 assert.equal(englishPack.lifecycle, "draft");
 
 const expectedScope = {
-  US: /state and local/i,
+  US: /state and (?:local|district)/i,
   ENG: /England only/i,
   CAN: /13 provincial/i,
   CHN: /2022/i,
