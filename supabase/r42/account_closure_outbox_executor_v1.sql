@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS private.account_closure_work_payloads (
   category_key text NOT NULL REFERENCES private.account_closure_category_catalog(category_key) ON DELETE RESTRICT,
   destination text NOT NULL CHECK (destination IN (
     'paypal_subscription_cancel','processor_disposition','log_disposition',
-    'backup_inventory','tombstone_publish','completion_receipt'
+    'backup_inventory','tombstone_publish','auth_identity_delete'
   )),
   payload_body jsonb NOT NULL CHECK (jsonb_typeof(payload_body) = 'object'),
   payload_sha256 text NOT NULL CHECK (payload_sha256 ~ '^[a-f0-9]{64}$'),
@@ -28,13 +28,22 @@ ALTER TABLE private.account_closure_outbox
   REFERENCES private.account_closure_work_payloads(payload_ref)
   ON DELETE RESTRICT;
 
+ALTER TABLE private.account_closure_outbox
+  DROP CONSTRAINT IF EXISTS account_closure_outbox_destination_check;
+ALTER TABLE private.account_closure_outbox
+  ADD CONSTRAINT account_closure_outbox_destination_check
+  CHECK (destination IN (
+    'paypal_subscription_cancel','processor_disposition','log_disposition',
+    'backup_inventory','tombstone_publish','auth_identity_delete'
+  ));
+
 CREATE TABLE IF NOT EXISTS private.account_closure_execution_evidence (
   evidence_ref text PRIMARY KEY CHECK (evidence_ref ~ '^evd_[A-Za-z0-9_-]{12,96}$'),
   closure_id text NOT NULL REFERENCES private.account_closure_operations(closure_id) ON DELETE RESTRICT,
   outbox_id text NOT NULL REFERENCES private.account_closure_outbox(outbox_id) ON DELETE RESTRICT,
   destination text NOT NULL CHECK (destination IN (
     'paypal_subscription_cancel','processor_disposition','log_disposition',
-    'backup_inventory','tombstone_publish','completion_receipt'
+    'backup_inventory','tombstone_publish','auth_identity_delete'
   )),
   evidence_kind text NOT NULL CHECK (evidence_kind ~ '^[a-z][a-z0-9_]{0,63}$'),
   evidence_body jsonb NOT NULL CHECK (jsonb_typeof(evidence_body) = 'object'),
@@ -126,8 +135,7 @@ BEGIN
       ('processor_disposition','external_ai_processors'),
       ('log_disposition','runtime_logs'),
       ('backup_inventory','storage_and_backups'),
-      ('tombstone_publish','auth_identity'),
-      ('completion_receipt','auth_identity')
+      ('tombstone_publish','auth_identity')
     ) AS x(destination, category_key)
     ORDER BY x.destination
   LOOP
@@ -356,6 +364,69 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.enqueue_account_auth_deletion_task_v1(p_closure_id text)
+RETURNS TABLE(outbox_id text,duplicate boolean)
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_closure private.account_closure_operations%rowtype;
+  v_subject private.account_subject_refs%rowtype;
+  v_target private.account_closure_auth_deletion_targets%rowtype;
+  v_payload_ref text;
+  v_body jsonb;
+  v_hash text;
+  v_outbox_id text;
+BEGIN
+  SELECT * INTO v_closure FROM private.account_closure_operations
+  WHERE closure_id=p_closure_id FOR UPDATE;
+  IF NOT FOUND OR v_closure.state<>'closed_with_receipt'
+    OR NOT EXISTS (SELECT 1 FROM private.account_closure_completion_receipts r WHERE r.closure_id=p_closure_id) THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='verified_closure_receipt_required_before_auth_delete_task';
+  END IF;
+  SELECT * INTO v_subject FROM private.account_subject_refs
+  WHERE subject_ref=v_closure.subject_ref FOR UPDATE;
+  SELECT * INTO v_target FROM private.account_closure_auth_deletion_targets
+  WHERE closure_id=p_closure_id FOR UPDATE;
+  IF NOT FOUND OR v_target.state<>'pending' OR v_target.auth_user_id IS NULL
+    OR v_subject.binding_state<>'detached' OR v_subject.auth_user_id IS NOT NULL THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='prepared_detached_auth_deletion_target_required';
+  END IF;
+
+  SELECT o.outbox_id INTO v_outbox_id
+  FROM private.account_closure_outbox o
+  WHERE o.closure_id=p_closure_id AND o.destination='auth_identity_delete';
+  IF FOUND THEN
+    outbox_id:=v_outbox_id; duplicate:=true; RETURN NEXT; RETURN;
+  END IF;
+
+  v_payload_ref := 'wrk_' || replace(gen_random_uuid()::text,'-','');
+  v_body := jsonb_build_object(
+    'schemaVersion','1.0.0',
+    'closureId',p_closure_id,
+    'destination','auth_identity_delete',
+    'categoryKey','auth_identity',
+    'authUserSha256',v_target.auth_user_sha256,
+    'scope','synthetic-staging-only'
+  );
+  v_hash := encode(extensions.digest(convert_to(v_body::text,'UTF8'),'sha256'),'hex');
+  INSERT INTO private.account_closure_work_payloads(
+    payload_ref,closure_id,category_key,destination,payload_body,payload_sha256
+  ) VALUES (v_payload_ref,p_closure_id,'auth_identity','auth_identity_delete',v_body,v_hash);
+
+  INSERT INTO private.account_closure_outbox(
+    closure_id,subject_ref,category_key,destination,idempotency_key_hash,payload_ref,max_attempts
+  ) VALUES (
+    p_closure_id,v_closure.subject_ref,'auth_identity','auth_identity_delete',
+    encode(extensions.digest(convert_to(p_closure_id || ':auth_identity_delete:r42-v1','UTF8'),'sha256'),'hex'),
+    v_payload_ref,5
+  ) RETURNING private.account_closure_outbox.outbox_id INTO outbox_id;
+  duplicate:=false;
+  RETURN NEXT;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.mark_account_auth_deleted_v1(
   p_closure_id text,
   p_auth_user_sha256 text,
@@ -398,6 +469,7 @@ REVOKE ALL ON FUNCTION public.get_account_closure_outbox_dependencies_v1(text,te
 REVOKE ALL ON FUNCTION public.record_account_closure_execution_evidence_v1(text,text,text,text,jsonb) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.prepare_account_auth_deletion_v1(text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.mark_account_auth_deleted_v1(text,text,text,text) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.enqueue_account_auth_deletion_task_v1(text) FROM PUBLIC,anon,authenticated;
 
 GRANT EXECUTE ON FUNCTION public.enqueue_account_closure_workflow_v1(text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.get_account_closure_worker_context_v1(text) TO service_role;
@@ -407,5 +479,6 @@ GRANT EXECUTE ON FUNCTION public.get_account_closure_outbox_dependencies_v1(text
 GRANT EXECUTE ON FUNCTION public.record_account_closure_execution_evidence_v1(text,text,text,text,jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION public.prepare_account_auth_deletion_v1(text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.mark_account_auth_deleted_v1(text,text,text,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.enqueue_account_auth_deletion_task_v1(text) TO service_role;
 
 COMMIT;
