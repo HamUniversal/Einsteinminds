@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://einsteinminds.com/schemas/global-curriculum-release-1.0.0.json",
-  "title": "Einstein Minds Global Curriculum Initial Release Manifest",
+  "title": "Einstein Minds Global Curriculum Registry and Locale Expansion",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -52,7 +52,7 @@
     },
     "systems": {
       "type": "array",
-      "minItems": 7,
+      "minItems": 18,
       "items": {
         "type": "object",
         "required": [
@@ -66,7 +66,7 @@
     },
     "profiles": {
       "type": "array",
-      "minItems": 8,
+      "minItems": 19,
       "items": {
         "type": "object",
         "required": [
@@ -84,7 +84,7 @@
     },
     "sources": {
       "type": "array",
-      "minItems": 13,
+      "minItems": 33,
       "items": {
         "type": "object",
         "required": [

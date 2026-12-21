@@ -1,4 +1,4 @@
-const SYSTEM_CODES=new Set(["US","ENG","CAN","CHN","FIN","SGP","IND"]);
+const SYSTEM_CODES=new Set(["US","ENG","CAN","CHN","FIN","SGP","IND","ESP","FRA","DEU","ITA","PRT","RUS","TUR","SAU","KOR","JPN","KEN"]);
 const LANGUAGES=new Set(["en","es","zh","fr","de","it","pt","ru","tr","ar","ko","ja","hi","sw"]);
 const clean=(v,n=160)=>typeof v==="string"?v.replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,n):"";
 const normalized=value=>clean(value,120).toLowerCase().replace(/[–—]/g,"-").replace(/\s+/g," ").trim();

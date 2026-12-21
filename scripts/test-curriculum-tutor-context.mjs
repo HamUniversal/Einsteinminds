@@ -11,6 +11,12 @@ assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"mathematic
 assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"mathematics",teachingLanguage:"xx"}).code,"UNSUPPORTED_CURRICULUM_LANGUAGE");
 assert.equal(resolveCurriculumSelection({systemCode:"IND",subjectArea:"mathematics",profileId:9}).code,"INVALID_CURRICULUM_PROFILE");
 
+for(const code of ["ESP","FRA","DEU","ITA","PRT","RUS","TUR","SAU","KOR","JPN","KEN"]){
+ const result=resolveCurriculumSelection({systemCode:code,subjectArea:"mathematics",gradeLevel:"Grade 4",teachingLanguage:"en"},"teach");
+ assert.equal(result.ok,true,code+" profile is selectable independently of teaching language");
+ assert.equal(result.selection.teachingLanguage,"en");
+}
+
 const data={
  profiles:[
   {profile_id:"singapore-primary-mathematics-p1-p6",system_code:"SGP",system_name:"Singapore",title:"MOE Primary Mathematics",jurisdiction:"Singapore",level_scope:"Primary 1–6",subject_scopes:["mathematics"],coverage_status:"registered_metadata_only",sources:[{title:"Primary Maths Syllabus",authority:"Singapore MOE",version_label:"Updated October 2025",source_url:"https://www.moe.gov.sg/source.pdf",rights_state:"metadata_only_pending_rights_review",extraction_state:"metadata_only"}]},
@@ -24,6 +30,19 @@ const data={
   {profile_id:"india-ncert-foundational-math-class3",subject_area:"mathematics",level_label:"Class 3",strand:"Fractions",candidate_references:["About the Book"],observation_summary:"Topic introduction only; chapter outcomes not assessed.",mapping_status:"not_assessed",source_locator:"NCERT About page",review_note:"All rights reserved."}
  ]
 };
+
+const spanishCatalogue={
+ profiles:[{profile_id:"spain-national-minimum-maths-primary",system_code:"ESP",system_name:"Spain",title:"LOMLOE National Minimum Curriculum — Primary Mathematics",jurisdiction:"Spain — national minimum primary curriculum",level_scope:"Primary education (Years 1–6); national minimum framework",subject_scopes:["mathematics"],coverage_status:"registered_metadata_only",sources:[]}],
+ starter_outcomes:[{title:"The whole and equal parts",objective:"Represent a fraction as equal parts of a defined whole.",level_assignment:"ungraded_global_foundation",review_status:"draft"}],
+ progression_observations:[]
+};
+const spanishSelection=resolveCurriculumSelection({systemCode:"ESP",subjectArea:"mathematics",gradeLevel:"Grade 4",teachingLanguage:"en"},"teach");
+const spanishContext=buildCurriculumTutorContext(spanishCatalogue,spanishSelection.selection);
+assert.equal(spanishContext.ok,true);
+assert.equal(spanishContext.metadata.systemCode,"ESP");
+assert.equal(spanishContext.metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
+assert.equal(spanishContext.metadata.progressionCount,0);
+assert.match(spanishContext.context,/Do not substitute a neighbouring grade or stage/);
 
 const ctx=buildCurriculumTutorContext(data,sgp.selection);
 assert.equal(ctx.ok,true);

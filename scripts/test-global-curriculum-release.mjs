@@ -15,14 +15,14 @@ const progression = JSON.parse(fs.readFileSync(path.join(root, "curriculum/globa
 assert.equal(registry.schemaVersion, "1.0.0");
 assert.equal(registry.releaseId, "global-curriculum-initial-release");
 assert.equal(registry.releaseStatus, "staging_preview");
-assert.equal(registry.systems.length, 7);
-assert.equal(registry.profiles.length, 8);
-assert.equal(registry.sources.length, 13);
+assert.equal(registry.systems.length, 18);
+assert.equal(registry.profiles.length, 19);
+assert.equal(registry.sources.length, 33);
 assert.equal(registry.crosswalkCandidates.length, 8);
 assert.equal(schema.properties.releaseId.const, registry.releaseId);
-assert.equal(schema.properties.systems.minItems, 7);
-assert.equal(schema.properties.profiles.minItems, 8);
-assert.equal(schema.properties.sources.minItems, 13);
+assert.equal(schema.properties.systems.minItems, 18);
+assert.equal(schema.properties.profiles.minItems, 19);
+assert.equal(schema.properties.sources.minItems, 33);
 assert.equal(schema.properties.crosswalkCandidates.minItems, 8);
 assert.equal(registry.progressionCount, 13);
 assert.equal(schema.properties.progressionFile.type, "string");
@@ -41,6 +41,24 @@ for (const profile of registry.profiles) {
   assert.ok(profile.sourceIds.length > 0, profile.profileId + " has at least one source");
   for (const sourceId of profile.sourceIds) assert.ok(sourceIds.has(sourceId), profile.profileId + " references known source " + sourceId);
 }
+const expandedSystems=["ESP","FRA","DEU","ITA","PRT","RUS","TUR","SAU","KOR","JPN","KEN"];
+for(const code of expandedSystems){
+  const system=registry.systems.find(x=>x.systemCode===code);
+  assert.ok(system,code+" has a source-registered education system");
+  assert.equal(system.profileIds.length,1,code+" profile remains scoped");
+  const profile=registry.profiles.find(x=>x.systemCode===code);
+  assert.ok(profile,code+" has a curriculum profile");
+  assert.equal(profile.coverageStatus,"registered_metadata_only");
+  assert.ok(profile.notes.length>25);
+  assert.ok(!progression.observations.some(x=>x.profileId===profile.profileId));
+  assert.ok(!registry.crosswalkCandidates.some(x=>x.profileId===profile.profileId));
+}
+assert.equal(registry.releaseVersion,"0.3.0");
+assert.deepEqual(registry.releaseGates.localeExpansionSystemsAdded,expandedSystems);
+assert.equal(registry.releaseGates.localeExpansionSystemsTotal,18);
+assert.equal(registry.releaseGates.localeExpansionProfilesTotal,19);
+assert.equal(registry.releaseGates.localeExpansionSourcesTotal,33);
+
 for (const source of registry.sources) {
   assert.ok(profileIds.has(source.profileId), source.sourceId + " belongs to a known profile");
   assert.ok(source.sourceUrl.startsWith("https://"), source.sourceId + " is HTTPS");
@@ -137,4 +155,4 @@ assert.match(progressionMigration, /revoke all on table[\s\S]*curriculum_progres
 assert.match(progressionMigration, /grant execute on function public\.curriculum_catalogue_preview_v1\(text\) to service_role/i);
 assert.doesNotMatch(progressionMigration, /grant .* to anon|grant .* to authenticated/i);
 
-console.log("Global Curriculum Initial Release v0.2.0: 7 systems, 8 scoped profiles, " + registry.sources.length + " sources, 5 original outcomes, " + registry.crosswalkCandidates.length + " unapproved crosswalk proposals, " + progression.observations.length + " progression observations, 14 independent locale tags; production and learner data remain untouched.");
+console.log("Global Curriculum Registry v0.3.0: 18 systems, 19 scoped profiles, 33 official-source metadata records, 5 original outcomes, 8 unapproved crosswalk proposals, 13 source-linked progression observations, 14 independent interface locales; 11 expansion profiles remain metadata-only without grade mappings.");

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "0.2.0",
+  "releaseVersion": "0.3.0",
   "releaseStatus": "staging_preview",
   "createdOn": "2026-12-21",
   "localePolicy": {
@@ -102,6 +102,116 @@
       "jurisdictionModel": "National framework plus board and state curricula",
       "scopeNote": "NCF-SE 2023 framework, NCERT Class 3 Maths Mela textbook sample and CBSE Class IX 2026–27 board sample are registered. NCERT and CBSE examples are distinct; neither makes one nationwide curriculum.",
       "notIncluded": "Other boards, state curricula, NCERT adoption variations and grades not explicitly registered."
+    },
+    {
+      "systemCode": "ESP",
+      "name": "Spain",
+      "profileIds": [
+        "spain-national-minimum-maths-primary"
+      ],
+      "jurisdictionModel": "National minimum curriculum with autonomous-community elaboration",
+      "scopeNote": "Royal Decree 157/2022 establishes minimum teaching requirements for primary education; autonomous communities develop territorial curricula and schools implement within those frameworks.",
+      "notIncluded": "Autonomous-community adaptations, co-official language curricula, secondary education and school-level plans."
+    },
+    {
+      "systemCode": "FRA",
+      "name": "France",
+      "profileIds": [
+        "france-national-mathematics-cycle3"
+      ],
+      "jurisdictionModel": "National curriculum with national cycle-based programmes",
+      "scopeNote": "Mathematics programme for Cycle 3 (CM1, CM2 and Sixième) under the 2025 national programme decree. The decree phases application across school years 2025–26 and 2026–27.",
+      "notIncluded": "Other cycles, overseas/local adaptations, lycée pathways and grade-specific extraction beyond the registered official programme."
+    },
+    {
+      "systemCode": "DEU",
+      "name": "Germany",
+      "profileIds": [
+        "germany-kmk-mathematics-primary-standards"
+      ],
+      "jurisdictionModel": "Federal Länder authority with KMK national educational standards",
+      "scopeNote": "KMK Mathematics Educational Standards for the primary level (2022) as a national reference; each Land maintains its own curricula and school regulations.",
+      "notIncluded": "No single Germany-wide school curriculum is claimed; all 16 Länder curricula and school-level overlays are not imported in this profile."
+    },
+    {
+      "systemCode": "ITA",
+      "name": "Italy",
+      "profileIds": [
+        "italy-indicazioni-nazionali-2025-first-cycle"
+      ],
+      "jurisdictionModel": "National curriculum indications with a phased transition",
+      "scopeNote": "Indicazioni Nazionali 2025 for the first education cycle. Adoption begins in school year 2026–27 for first-year primary and first-year lower-secondary classes; earlier cohorts continue under the 2012 indications until completion.",
+      "notIncluded": "Second-cycle upper-secondary pathways, regional language adaptations and cohort-by-cohort implementation details beyond the decree."
+    },
+    {
+      "systemCode": "PRT",
+      "name": "Portugal",
+      "profileIds": [
+        "portugal-aprendizagens-essenciais-math-basic"
+      ],
+      "jurisdictionModel": "National essential-learning documents with grade-specific subject references",
+      "scopeNote": "Aprendizagens Essenciais de Matemática for the 1st–3rd cycles of basic education (Years 1–9). Secondary-level changes are outside this profile.",
+      "notIncluded": "Secondary education (Years 10–12), vocational pathways and school-level enrichment beyond the common reference."
+    },
+    {
+      "systemCode": "RUS",
+      "name": "Russian Federation",
+      "profileIds": [
+        "russia-federal-basic-general-education"
+      ],
+      "jurisdictionModel": "Federal education standards and federal educational programmes",
+      "scopeNote": "Federal Educational Programme for Basic General Education (Grades 5–9) and the related Federal State Educational Standard. The registry indicates amendments effective 1 September 2026.",
+      "notIncluded": "Primary general and upper-secondary education, regional additions, school work programmes and unverified translations."
+    },
+    {
+      "systemCode": "TUR",
+      "name": "Türkiye",
+      "profileIds": [
+        "turkiye-maarif-model-mathematics-secondary"
+      ],
+      "jurisdictionModel": "National curriculum model with staged subject and grade implementation",
+      "scopeNote": "Türkiye Yüzyılı Maarif Modeli Mathematics course portal currently exposes preparatory class and Grades 9–12. This profile is limited to the secondary mathematics curriculum portal.",
+      "notIncluded": "Primary and lower-secondary classes, earlier curriculum cohorts, school-specific plans and other subjects."
+    },
+    {
+      "systemCode": "SAU",
+      "name": "Saudi Arabia",
+      "profileIds": [
+        "saudi-moe-general-education-study-plans"
+      ],
+      "jurisdictionModel": "National curriculum and study plans with pathway-specific provisions",
+      "scopeNote": "Ministry of Education general-education curriculum and study-plan references, including national curriculum guide edition five (October 2025) and current Ministry curriculum services.",
+      "notIncluded": "Detailed subject-by-grade outcomes, separate secondary tracks, international-school curricula and copyrighted textbook content."
+    },
+    {
+      "systemCode": "KOR",
+      "name": "South Korea",
+      "profileIds": [
+        "south-korea-2022-revised-national-curriculum-math"
+      ],
+      "jurisdictionModel": "National curriculum promulgated by the Ministry of Education",
+      "scopeNote": "2022 Revised National Curriculum announced by Ministry of Education Notice No. 2022-33, including the separate mathematics curriculum appendix. The profile records the national framework, not school-level implementation.",
+      "notIncluded": "Detailed grade-by-grade outcomes, textbooks, local school curricula and rollout schedule by cohort."
+    },
+    {
+      "systemCode": "JPN",
+      "name": "Japan",
+      "profileIds": [
+        "japan-mext-mathematics-elementary-lower-secondary"
+      ],
+      "jurisdictionModel": "National Courses of Study set by MEXT",
+      "scopeNote": "MEXT Courses of Study for elementary and lower-secondary schools (2017 notifications), with separate mathematics/算数 subject documents.",
+      "notIncluded": "Upper-secondary courses, special-needs curriculum variants and next-revision changes not verified in this source set."
+    },
+    {
+      "systemCode": "KEN",
+      "name": "Kenya",
+      "profileIds": [
+        "kenya-kicd-basic-education-framework"
+      ],
+      "jurisdictionModel": "National competency-based education framework with KICD curriculum designs",
+      "scopeNote": "Kenya Institute of Curriculum Development Basic Education Curriculum Framework (2019), which includes Mathematics as a basic education learning area; separate curriculum designs provide more detailed subject and level implementation.",
+      "notIncluded": "Detailed current curriculum designs by grade, current subject-specific updates and school implementation evidence."
     }
   ],
   "profiles": [
@@ -271,6 +381,224 @@
         "en"
       ],
       "notes": "The About the Book page lists an introduction to fractions. The PDF is metadata-only; copyright prohibits storage/reproduction without prior permission."
+    },
+    {
+      "profileId": "spain-national-minimum-maths-primary",
+      "systemCode": "ESP",
+      "title": "LOMLOE National Minimum Curriculum — Primary Mathematics",
+      "jurisdiction": "Spain — national minimum primary curriculum",
+      "levelScope": "Primary education (Years 1–6); national minimum framework",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National minimum curriculum under Royal Decree 157/2022; autonomous communities elaborate territorial curricula.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "spain-rd-157-2022-primary",
+        "spain-educagob-maths-primary"
+      ],
+      "localizationLanguages": [
+        "es"
+      ],
+      "notes": "National minimum only; autonomous-community curricula and local school plans are not represented. No grade-specific outcomes have yet been extracted."
+    },
+    {
+      "profileId": "france-national-mathematics-cycle3",
+      "systemCode": "FRA",
+      "title": "National Mathematics Programme — Cycle 3 (2025)",
+      "jurisdiction": "France — national Cycle 3 programme",
+      "levelScope": "Cycle 3: CM1, CM2 and Sixième",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National programme organised by cycles across the primary-to-lower-secondary transition.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "france-cycle3-maths-decree-2025",
+        "france-elementary-programmes-portal-2026"
+      ],
+      "localizationLanguages": [
+        "fr"
+      ],
+      "notes": "Cycle 3 only. 2025 programme application is phased: CM1 and Sixième from 2025–26, CM2 from 2026–27. No progression observations are yet mapped."
+    },
+    {
+      "profileId": "germany-kmk-mathematics-primary-standards",
+      "systemCode": "DEU",
+      "title": "KMK Mathematics Educational Standards — Primary Level (2022)",
+      "jurisdiction": "Germany — KMK national standards reference; Länder implementation",
+      "levelScope": "Primary education standards reference; state curricula determine local implementation",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "Nationally coordinated educational standards with curricula and implementation controlled by the Länder.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "germany-kmk-maths-primary-2022",
+        "germany-laender-curriculum-index"
+      ],
+      "localizationLanguages": [
+        "de"
+      ],
+      "notes": "This is a KMK standards reference, not one uniform German curriculum. State-specific curricula remain separate and unregistered."
+    },
+    {
+      "profileId": "italy-indicazioni-nazionali-2025-first-cycle",
+      "systemCode": "ITA",
+      "title": "Indicazioni Nazionali 2025 — First Education Cycle",
+      "jurisdiction": "Italy — national first-cycle curriculum",
+      "levelScope": "Pre-primary and first education cycle; first-year primary and lower-secondary rollout begins 2026–27",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National curriculum indications with phased introduction by entering cohort.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "italy-indicazioni-decree-2025",
+        "italy-indicazioni-national-2025-pdf"
+      ],
+      "localizationLanguages": [
+        "it"
+      ],
+      "notes": "Transition is cohort-based. The 2012 indications continue for intermediate cohorts until completion; the 2025 indications are not treated as universally active for every class in 2026–27."
+    },
+    {
+      "profileId": "portugal-aprendizagens-essenciais-math-basic",
+      "systemCode": "PRT",
+      "title": "Aprendizagens Essenciais — Mathematics, Basic Education",
+      "jurisdiction": "Portugal — national basic education",
+      "levelScope": "1.º–9.º years of schooling (three cycles of basic education)",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National essential-learning reference by subject and school year, supporting planning, teaching and assessment.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "portugal-dge-mathematics",
+        "portugal-dge-ae-basic"
+      ],
+      "localizationLanguages": [
+        "pt"
+      ],
+      "notes": "Basic education Years 1–9 only. Mathematics is a national reference; secondary and vocational pathways require separate profiles. No outcome text has been copied."
+    },
+    {
+      "profileId": "russia-federal-basic-general-education",
+      "systemCode": "RUS",
+      "title": "Federal Educational Programme — Basic General Education",
+      "jurisdiction": "Russian Federation — federal basic general education",
+      "levelScope": "Basic general education (Grades 5–9)",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "Federal educational programme aligned to federal state educational standards; local school programmes may add implementation detail.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "russia-fop-basic-general-current",
+        "russia-fses-basic-general-2025"
+      ],
+      "localizationLanguages": [
+        "ru"
+      ],
+      "notes": "Grades 5–9 metadata profile only. Current consolidated document and amendments effective 1 September 2026 need direct file review before extracting progression."
+    },
+    {
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "systemCode": "TUR",
+      "title": "Türkiye Yüzyılı Maarif Modeli — Secondary Mathematics",
+      "jurisdiction": "Türkiye — national secondary mathematics programme",
+      "levelScope": "Preparatory class and Grades 9–12",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National subject programme with grade-specific course components and learning themes.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "turkiye-tymm-math-secondary"
+      ],
+      "localizationLanguages": [
+        "tr"
+      ],
+      "notes": "Secondary mathematics only. The portal's current grade selection does not imply complete nationwide cohort adoption; rollout and school applicability require local verification."
+    },
+    {
+      "profileId": "saudi-moe-general-education-study-plans",
+      "systemCode": "SAU",
+      "title": "Ministry of Education — General Education Study Plans and Curriculum Guide",
+      "jurisdiction": "Kingdom of Saudi Arabia — Ministry of Education general education",
+      "levelScope": "General education from kindergarten through secondary; subject and pathway details remain unextracted",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National study plans and curriculum guide with stage, course and pathway-specific provisions.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "saudi-curriculum-guide-fifth-edition-2025",
+        "saudi-curriculum-services-current"
+      ],
+      "localizationLanguages": [
+        "ar"
+      ],
+      "notes": "This is a curriculum-governance and study-plan profile, not a grade-by-grade mathematics outcome dataset. Obtain approved curriculum files through the Ministry portal before extraction."
+    },
+    {
+      "profileId": "south-korea-2022-revised-national-curriculum-math",
+      "systemCode": "KOR",
+      "title": "2022 Revised National Curriculum — Mathematics",
+      "jurisdiction": "Republic of Korea — national primary, middle and high school curriculum",
+      "levelScope": "National curriculum across elementary, middle and high school; exact math progression not extracted",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National subject curriculum promulgated through Ministry of Education notice and subject-specific appendices.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "korea-moe-notice-2022-33"
+      ],
+      "localizationLanguages": [
+        "ko"
+      ],
+      "notes": "National curriculum framework metadata only. Mathematics appendix must be separately examined before any level-specific mappings are drafted."
+    },
+    {
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "systemCode": "JPN",
+      "title": "MEXT Courses of Study — Elementary Mathematics and Lower-Secondary Mathematics",
+      "jurisdiction": "Japan — national elementary and lower-secondary education",
+      "levelScope": "Elementary school and lower-secondary school",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National Courses of Study with separate elementary mathematics (算数) and lower-secondary mathematics (数学) curricula.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "japan-mext-elementary-course-2017",
+        "japan-mext-junior-high-course-2017"
+      ],
+      "localizationLanguages": [
+        "ja"
+      ],
+      "notes": "Elementary and lower-secondary only. The MEXT source set is the 2017 notification edition; check for later revisions before extracting outcomes."
+    },
+    {
+      "profileId": "kenya-kicd-basic-education-framework",
+      "systemCode": "KEN",
+      "title": "KICD Basic Education Curriculum Framework — Mathematics Reference",
+      "jurisdiction": "Kenya — national basic education framework",
+      "levelScope": "Basic education framework; detailed grade-by-grade maths designs not yet registered",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National competency-based curriculum framework with subject-specific curriculum designs and implementation materials.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "kenya-kicd-framework-portal-2019",
+        "kenya-kicd-framework-pdf-2019"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "Framework-level metadata only. The official KICD curriculum designs for each grade and any newer implementation updates must be reviewed before progression extraction."
     }
   ],
   "sources": [
@@ -455,6 +783,286 @@
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
       "notes": "The About the Book page lists an introduction to fractions. Copyright © NCERT 2024, all rights reserved; no textbook pages or exercises are copied or stored."
+    },
+    {
+      "sourceId": "spain-rd-157-2022-primary",
+      "profileId": "spain-national-minimum-maths-primary",
+      "title": "Royal Decree 157/2022 — Primary Education organisation and minimum teaching",
+      "authority": "Government of Spain — Boletín Oficial del Estado",
+      "sourceType": "official_minimum_curriculum_decree",
+      "sourceUrl": "https://www.boe.es/eli/es/rd/2022/03/01/157/con",
+      "versionLabel": "Royal Decree 157/2022, 1 March 2022",
+      "publishedOrUpdated": "Official legal text; subsequent amendments must be checked before extraction",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "National minimum requirements; regional autonomous-community curriculum development remains part of the governance model."
+    },
+    {
+      "sourceId": "spain-educagob-maths-primary",
+      "profileId": "spain-national-minimum-maths-primary",
+      "title": "LOMLOE Basic Curriculum — Mathematics, Primary Education",
+      "authority": "Spanish Ministry of Education, Vocational Training and Sports",
+      "sourceType": "official_curriculum_portal",
+      "sourceUrl": "https://educagob.educacionfpydeportes.gob.es/curriculo/curriculo-lomloe/menu-curriculos-basicos/ed-primaria/areas/matematicas.html",
+      "versionLabel": "LOMLOE national basic curriculum portal",
+      "publishedOrUpdated": "Current portal checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Portal provides subject competencies and basic knowledge; no text has been copied into Einstein Minds."
+    },
+    {
+      "sourceId": "france-cycle3-maths-decree-2025",
+      "profileId": "france-national-mathematics-cycle3",
+      "title": "Programmes d’enseignement de français et de mathématiques du cycle de consolidation (cycle 3)",
+      "authority": "French Ministry of National Education — Bulletin officiel",
+      "sourceType": "official_programme_decree",
+      "sourceUrl": "https://www.education.gouv.fr/bo/2025/Hebdo16/MENE2504620A",
+      "versionLabel": "Order of 10 April 2025; Bulletin officiel No. 16, 17 April 2025",
+      "publishedOrUpdated": "Application from 2025–26 for CM1 and Sixième; from 2026–27 for CM2",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Cycle 3 only; source text remains metadata-only pending rights review."
+    },
+    {
+      "sourceId": "france-elementary-programmes-portal-2026",
+      "profileId": "france-national-mathematics-cycle3",
+      "title": "Programmes et horaires à l'école élémentaire",
+      "authority": "French Ministry of National Education",
+      "sourceType": "official_curriculum_portal",
+      "sourceUrl": "https://www.education.gouv.fr/programmes-et-horaires-l-ecole-elementaire-9011",
+      "versionLabel": "Official elementary programmes portal",
+      "publishedOrUpdated": "Portal checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Used as a current navigation and status reference; do not assume it is a standalone grade-by-grade dataset."
+    },
+    {
+      "sourceId": "germany-kmk-maths-primary-2022",
+      "profileId": "germany-kmk-mathematics-primary-standards",
+      "title": "Bildungsstandards Mathematik — Primarbereich",
+      "authority": "Standing Conference of the Ministers of Education and Cultural Affairs (KMK)",
+      "sourceType": "national_education_standards_pdf",
+      "sourceUrl": "https://www.kmk.org/fileadmin/Dateien/pdf/Bildung/Qualitaet/ImplBroschu__re_BiSta_MATHEMATIK_2023-03-23.pdf",
+      "versionLabel": "KMK Mathematics Educational Standards — Primary Level 2022",
+      "publishedOrUpdated": "KMK publication material dated 23 March 2023; standard edition 2022",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "National standards reference; educator review and Land-level curriculum alignment remain required."
+    },
+    {
+      "sourceId": "germany-laender-curriculum-index",
+      "profileId": "germany-kmk-mathematics-primary-standards",
+      "title": "Lehrpläne der einzelnen Bundesländer",
+      "authority": "German Education Server (Deutscher Bildungsserver)",
+      "sourceType": "official_länder_curricula_index",
+      "sourceUrl": "https://www.bildungsserver.de/schule/lehrplaene-400-de.html",
+      "versionLabel": "Länder curriculum directory",
+      "publishedOrUpdated": "Directory checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Index points to individual Länder portals; no Land is selected by this profile."
+    },
+    {
+      "sourceId": "italy-indicazioni-decree-2025",
+      "profileId": "italy-indicazioni-nazionali-2025-first-cycle",
+      "title": "Decree approving the new Indicazioni Nazionali for the first education cycle",
+      "authority": "Italian Ministry of Education and Merit",
+      "sourceType": "official_ministry_decree",
+      "sourceUrl": "https://www.mim.gov.it/documents/20182/8782792/m_pi.AOODGOSV.REGISTRO%2BUFFICIALE%28E%29.0028754.30-06-2025.pdf/6e3d92b7-bf67-f396-1910-485aee1fbc24?t=1751275912422",
+      "versionLabel": "Decree dated 30 June 2025",
+      "publishedOrUpdated": "New indications adopted from school year 2026–27 for entry classes; transition cohort rules apply",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "This decree replaces the 2012 first-cycle indications subject to phased cohort introduction."
+    },
+    {
+      "sourceId": "italy-indicazioni-national-2025-pdf",
+      "profileId": "italy-indicazioni-nazionali-2025-first-cycle",
+      "title": "Indicazioni Nazionali per il curricolo — 2025",
+      "authority": "Italian Ministry of Education and Merit",
+      "sourceType": "official_national_curriculum_pdf",
+      "sourceUrl": "https://www.mim.gov.it/documents/20182/8952594/Indicazioni%2Bnazionali%2B2025.pdf/593dfc49-bcdc-ffbb-747a-5c368b4bac01?t=1749622399405&version=1.0",
+      "versionLabel": "Indicazioni Nazionali 2025",
+      "publishedOrUpdated": "Official 2025 curriculum edition; phased implementation begins 2026–27",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Mathematics source metadata only; no extracted or aligned outcomes stored."
+    },
+    {
+      "sourceId": "portugal-dge-mathematics",
+      "profileId": "portugal-aprendizagens-essenciais-math-basic",
+      "title": "Matemática — curriculum reference documents",
+      "authority": "Direção-Geral da Educação, Ministry of Education, Portugal",
+      "sourceType": "official_subject_curriculum_portal",
+      "sourceUrl": "https://www.dge.mec.pt/matematica",
+      "versionLabel": "Aprendizagens Essenciais — Mathematics, 1st–3rd cycles",
+      "publishedOrUpdated": "Portal states the 2021 mathematics essential-learning documents replaced earlier programmes; current portal checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Portal distinguishes active essential-learning documents from revoked earlier programmes."
+    },
+    {
+      "sourceId": "portugal-dge-ae-basic",
+      "profileId": "portugal-aprendizagens-essenciais-math-basic",
+      "title": "Aprendizagens Essenciais — Ensino Básico",
+      "authority": "Direção-Geral da Educação, Ministry of Education, Portugal",
+      "sourceType": "official_basic_curriculum_portal",
+      "sourceUrl": "https://www.dge.mec.pt/aprendizagens-essenciais-ensino-basico",
+      "versionLabel": "Basic Education essential-learning reference",
+      "publishedOrUpdated": "National reference homologated by Dispatch 6944-A/2018; subsequent reference alignment includes Dispatch 6605-A/2021",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "The portal lists Portuguese and Mathematics by school year; grade-level extraction is not yet done."
+    },
+    {
+      "sourceId": "russia-fop-basic-general-current",
+      "profileId": "russia-federal-basic-general-education",
+      "title": "Federal Educational Programme for Basic General Education — current registry edition",
+      "authority": "Russian Ministry of Education; Federal State Educational Standards Registry",
+      "sourceType": "official_federal_curriculum_registry",
+      "sourceUrl": "https://fgosreestr.edsoo.ru/educational-program/33",
+      "versionLabel": "Federal Educational Programme, revision shown 8 October 2025; Order No. 370 as amended 10 November 2025",
+      "publishedOrUpdated": "Registry lists amendments entering into force 1 September 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Current edition must be downloaded and rechecked before outcome extraction; do not rely on archived 2023 text."
+    },
+    {
+      "sourceId": "russia-fses-basic-general-2025",
+      "profileId": "russia-federal-basic-general-education",
+      "title": "Federal State Educational Standard — Basic General Education",
+      "authority": "Russian Ministry of Education; Federal State Educational Standards Registry",
+      "sourceType": "official_federal_education_standard",
+      "sourceUrl": "https://fgosreestr.edsoo.ru/federal-standard/30",
+      "versionLabel": "Basic General Education FSES, current revision shown 18 June 2025",
+      "publishedOrUpdated": "Registry marks this revision as active",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Federal standards metadata only; no standards paragraphs or grade equivalences have been imported."
+    },
+    {
+      "sourceId": "turkiye-tymm-math-secondary",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "title": "Matematik Dersi — Türkiye Yüzyılı Maarif Modeli",
+      "authority": "Republic of Türkiye Ministry of National Education",
+      "sourceType": "official_national_subject_programme_portal",
+      "sourceUrl": "https://tymm.meb.gov.tr/ogretim-programlari/ders/matematik-dersi",
+      "versionLabel": "Türkiye Yüzyılı Maarif Modeli Mathematics programme",
+      "publishedOrUpdated": "Portal exposes preparatory class and Grades 9–12; checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Secondary-level portal only; textbook and support materials are not ingested."
+    },
+    {
+      "sourceId": "saudi-curriculum-guide-fifth-edition-2025",
+      "profileId": "saudi-moe-general-education-study-plans",
+      "title": "Curriculum Guide — Fifth Edition (13 October 2025)",
+      "authority": "Saudi Ministry of Education — National Curriculum Center",
+      "sourceType": "official_curriculum_guide_pdf",
+      "sourceUrl": "https://www.moe.gov.sa/ar/education/generaleducation/StudyPlans/Documents/Curriculum_Guide_Fifth_Edition_13oct2025.pdf",
+      "versionLabel": "Fifth Edition, 13 October 2025",
+      "publishedOrUpdated": "Ministry page lists the fifth-edition study-plan guide as the current edition",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Study-plan and curriculum-governance evidence; no textbook pages or lesson content are copied."
+    },
+    {
+      "sourceId": "saudi-curriculum-services-current",
+      "profileId": "saudi-moe-general-education-study-plans",
+      "title": "Curriculum Services — current Ministry study-plan portal",
+      "authority": "Saudi Ministry of Education",
+      "sourceType": "official_ministry_curriculum_service",
+      "sourceUrl": "https://www.moe.gov.sa/ar/education/general-education/study-plans",
+      "versionLabel": "Current study plans and fifth-edition guide portal",
+      "publishedOrUpdated": "Portal last updated 21 April 1447 AH as displayed at access",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Portal provides current study-plan documents; track-specific subject details require separate review."
+    },
+    {
+      "sourceId": "korea-moe-notice-2022-33",
+      "profileId": "south-korea-2022-revised-national-curriculum-math",
+      "title": "Ministry of Education Notice No. 2022-33 — 2022 Revised National Curriculum",
+      "authority": "Republic of Korea Ministry of Education",
+      "sourceType": "official_national_curriculum_notice",
+      "sourceUrl": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=141&boardSeq=93458&lev=0&m=040401&opType=N&s=moe",
+      "versionLabel": "MOE Notice No. 2022-33, dated 22 December 2022",
+      "publishedOrUpdated": "Notice includes separate mathematics curriculum appendix (Appendix 8)",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Source is in Korean; translation, edition and implementation review required before outcome extraction."
+    },
+    {
+      "sourceId": "japan-mext-elementary-course-2017",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "Elementary School Courses of Study (2017 Notification)",
+      "authority": "Japan Ministry of Education, Culture, Sports, Science and Technology (MEXT)",
+      "sourceType": "official_national_course_of_study_pdf",
+      "sourceUrl": "https://www.mext.go.jp/content/1413522_001.pdf",
+      "versionLabel": "2017 Courses of Study — Elementary School; mathematics/算数 section",
+      "publishedOrUpdated": "2017 notification; implementation completed under current curriculum cycle; later revisions require recheck",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Source is in Japanese; mathematics section locator must be checked directly before extraction."
+    },
+    {
+      "sourceId": "japan-mext-junior-high-course-2017",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "Lower-Secondary School Courses of Study (2017 Notification)",
+      "authority": "Japan Ministry of Education, Culture, Sports, Science and Technology (MEXT)",
+      "sourceType": "official_national_course_of_study_pdf",
+      "sourceUrl": "https://www.mext.go.jp/content/1413522_002.pdf",
+      "versionLabel": "2017 Courses of Study — Lower-Secondary School; mathematics/数学 section",
+      "publishedOrUpdated": "2017 notification; later revisions require recheck",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Source is in Japanese; do not treat historical edition metadata as approval for current grade mapping."
+    },
+    {
+      "sourceId": "kenya-kicd-framework-portal-2019",
+      "profileId": "kenya-kicd-basic-education-framework",
+      "title": "Basic Education Curriculum Framework",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_national_curriculum_framework_portal",
+      "sourceUrl": "https://kicd.ac.ke/curriculum-reform/basic-education-curriculum-framework/",
+      "versionLabel": "Basic Education Curriculum Framework 2019",
+      "publishedOrUpdated": "KICD portal checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Framework records Mathematics as a learning area; use detailed current curriculum designs before grade-level mapping."
+    },
+    {
+      "sourceId": "kenya-kicd-framework-pdf-2019",
+      "profileId": "kenya-kicd-basic-education-framework",
+      "title": "Basic Education Curriculum Framework — Nurturing Every Learner’s Potential",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_national_curriculum_framework_pdf",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2019/08/BASIC-EDUCATION-CURRICULUM-FRAMEWORK-2019.pdf",
+      "versionLabel": "2019 framework",
+      "publishedOrUpdated": "Published 2019; verify subsequent KICD updates before extraction",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "PDF is copyrighted/rights status pending; store metadata only, not framework text."
     }
   ],
   "starterPathway": {
@@ -629,7 +1237,33 @@
       "no production or learner-data mutation"
     ],
     "stagingTutorPreviewIntegration": true,
-    "productionTutorIntegration": false
+    "productionTutorIntegration": false,
+    "localeExpansionSystemsAdded": [
+      "ESP",
+      "FRA",
+      "DEU",
+      "ITA",
+      "PRT",
+      "RUS",
+      "TUR",
+      "SAU",
+      "KOR",
+      "JPN",
+      "KEN"
+    ],
+    "localeExpansionSystemsTotal": 18,
+    "localeExpansionProfilesTotal": 19,
+    "localeExpansionSourcesTotal": 33,
+    "localeExpansionProgressionsAdded": 0,
+    "localeExpansionPolicy": "New jurisdictions are source-metadata-only until official content is reviewed, rights are verified and educators validate progression. Interface locale and jurisdiction selection remain independent.",
+    "localeExpansionAcceptance": [
+      "18 registered education systems across the current 14 interface locales without inferring a jurisdiction from language.",
+      "19 scoped curriculum profiles, each describing its authority model and explicit coverage boundary.",
+      "33 official-source metadata records; all 20 new sources are metadata-only and pending rights review.",
+      "The 11 newly added systems have no grade-level progression observations or approved crosswalks yet.",
+      "Tutor accepts the new registered system codes but returns no_progression_for_selected_level until a matching source-backed observation is available.",
+      "No production deployment, learner data mutation or copyrighted curriculum text ingestion."
+    ]
   },
   "releaseNotes": "Adds source-traceable fractions progression observations and a metadata-only NCERT Class 3 India profile. All jurisdiction mappings remain proposed or not assessed until educator review.",
   "progressionFile": "curriculum/global/fractions-progression-0.1.0.json",
