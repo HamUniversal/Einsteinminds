@@ -79,7 +79,7 @@ for(const level of ["CM1","CM2","Sixième"]){
  assert.ok(context.context.includes("For "+level));
  const otherLevels=["CM1","CM2","Sixième"].filter(x=>x!==level);
  assert.ok(otherLevels.every(x=>!context.context.includes("For "+x)));
- assert.equal(context.metadata.release,"global-curriculum-initial-release@0.5.0");
+ assert.equal(context.metadata.release,"global-curriculum-initial-release@0.6.0");
 }
 const frenchFifth=resolveCurriculumSelection({systemCode:"FRA",subjectArea:"mathematics",gradeLevel:"5e",teachingLanguage:"fr"},"teach");
 const frenchFifthContext=buildCurriculumTutorContext(frenchCatalogue,frenchFifth.selection);
