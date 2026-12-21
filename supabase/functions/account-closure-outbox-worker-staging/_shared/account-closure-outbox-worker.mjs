@@ -274,7 +274,7 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
         task.closure_id !== closureId ||
         typeof task.outbox_id !== "string" ||
         typeof task.destination !== "string" ||
-        typeof task.version !== "number") {
+        !Number.isFinite(Number(task.version))) {
         throw new Error("claimed_outbox_row_invalid");
       }
 
