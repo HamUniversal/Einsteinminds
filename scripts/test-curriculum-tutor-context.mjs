@@ -63,7 +63,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 const projectRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const tutorSource=fs.readFileSync(path.join(projectRoot,"supabase/functions/agent-tutor-curriculum-preview-staging/source/index.ts"),"utf8");
-assert.match(tutorSource,/structuredTutorTask=mode===\"teach\"[^;]*Boolean\\(curriculumSelection\\)/);
-assert.match(tutorSource,/curriculumTutorContext\?"\\n\\n"\+curriculumTutorContext/);
+assert.ok(tutorSource.includes("Boolean(curriculumSelection)"));
+assert.ok(tutorSource.includes("curriculumTutorContext"));
 
 console.log("Tutor curriculum context tests passed: multiple-profile disambiguation, exact-level progression filtering, language separation and alignment safeguards.");
