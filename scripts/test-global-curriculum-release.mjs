@@ -42,7 +42,7 @@ const systemCodes = new Set(registry.systems.map(x => x.systemCode));
 const supportedCodesMatch = cataloguePreviewFunction.match(/const SUPPORTED_SYSTEM_CODES = new Set\((\[[\s\S]*?\])\);/);
 assert.ok(supportedCodesMatch, "catalogue preview endpoint declares an explicit system-code allowlist");
 assert.deepEqual(
-  JSON.parse(supportedCodesMatch[1]).sort(),
+  Array.from(supportedCodesMatch[1].matchAll(/"([A-Z]+)"/g), match => match[1]).sort(),
   [...systemCodes].sort(),
   "catalogue preview endpoint accepts every and only registered education system",
 );
