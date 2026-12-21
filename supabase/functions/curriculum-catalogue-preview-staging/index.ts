@@ -19,6 +19,7 @@ Deno.serve(async (req: Request) => {
 
   const authorization = req.headers.get("Authorization") || "";
   if (!/^Bearer\s+\S+$/i.test(authorization)) return json(401, { error: "authentication_required" });
+  const accessToken = authorization.replace(/^Bearer\s+/i, "").trim();
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -29,7 +30,7 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: authorization } },
   });
-  const { data: authData, error: authError } = await authClient.auth.getUser();
+  const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
   if (authError || !authData.user) return json(401, { error: "invalid_session" });
 
   let body: unknown;
