@@ -87,6 +87,30 @@ assert.equal(frenchFifthContext.metadata.progressionCount,0);
 assert.equal(frenchFifthContext.metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
 assert.match(frenchFifthContext.context,/Do not substitute a neighbouring grade or stage/);
 
+const germanCatalogue={
+ profiles:[{profile_id:"germany-kmk-mathematics-primary-standards",system_code:"DEU",system_name:"Germany",title:"KMK Mathematics Educational Standards — Primary Level (2022)",jurisdiction:"Germany — KMK national standards reference; Länder implementation",level_scope:"KMK primary-level standards with the stated target at end of Jahrgangsstufe 4; each Land controls local curriculum and implementation",subject_scopes:["mathematics"],coverage_status:"under_review",sources:[]}],
+ starter_outcomes:data.starter_outcomes,
+ progression_observations:[{profile_id:"germany-kmk-mathematics-primary-standards",subject_area:"mathematics",level_label:"Jahrgangsstufe 4",strand:"Größen und Messen — einfache Brüche im Zusammenhang mit Größen",candidate_references:["KMK 2022 primary standards, printed page 15, simple fractions with measures"],observation_summary:"At the end of Jahrgangsstufe 4, understand common simple fractions when they describe familiar measures and quantities, for example one-half metre, three-quarters of an hour and one-quarter litre. This source observation covers measurement contexts only; it does not establish a general fractions operations sequence.",mapping_status:"proposed_unverified",source_locator:"KMK 2022 primary standards, printed page 15, measurement strand",review_note:"End-of-Jahrgangsstufe-4 target only; not a Land-specific teaching sequence. Educator review and Land-level alignment remain outstanding."}]
+};
+const germanGrade4=resolveCurriculumSelection({systemCode:"DEU",subjectArea:"mathematics",gradeLevel:"Jahrgangsstufe 4",teachingLanguage:"de"},"teach");
+const germanGrade4Context=buildCurriculumTutorContext(germanCatalogue,germanGrade4.selection);
+assert.equal(germanGrade4Context.ok,true);
+assert.equal(germanGrade4Context.metadata.systemCode,"DEU");
+assert.equal(germanGrade4Context.metadata.selectedGradeLevel,"Jahrgangsstufe 4");
+assert.equal(germanGrade4Context.metadata.progressionCount,1);
+assert.equal(germanGrade4Context.metadata.gradeAlignmentStatus,"candidate_only_unverified");
+assert.match(germanGrade4Context.context,/one-half metre/);
+assert.match(germanGrade4Context.context,/three-quarters of an hour/);
+assert.match(germanGrade4Context.context,/one-quarter litre/);
+assert.equal(germanGrade4Context.metadata.release,"global-curriculum-initial-release@0.6.0");
+
+const germanGrade5=resolveCurriculumSelection({systemCode:"DEU",subjectArea:"mathematics",gradeLevel:"Jahrgangsstufe 5",teachingLanguage:"de"},"teach");
+const germanGrade5Context=buildCurriculumTutorContext(germanCatalogue,germanGrade5.selection);
+assert.equal(germanGrade5Context.metadata.progressionCount,0);
+assert.equal(germanGrade5Context.metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
+assert.match(germanGrade5Context.context,/Do not substitute a neighbouring grade or stage/);
+assert.doesNotMatch(germanGrade5Context.context,/one-half metre/);
+
 const ctx=buildCurriculumTutorContext(data,sgp.selection);
 assert.equal(ctx.ok,true);
 assert.equal(ctx.metadata.systemCode,"SGP");

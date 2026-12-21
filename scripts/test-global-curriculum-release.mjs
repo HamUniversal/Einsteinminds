@@ -11,6 +11,7 @@ const migration = fs.readFileSync(path.join(root, "supabase/migrations/202612211
 const progressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221191500_global_curriculum_progression_v1.sql"), "utf8");
 const spainProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221194000_spain_primary_math_cycle2_fractions_v1.sql"), "utf8");
 const franceProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221195000_france_cycle3_fractions_v1.sql"), "utf8");
+const germanyProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221196000_germany_primary_simple_fractions_v1.sql"), "utf8");
 const progression = JSON.parse(fs.readFileSync(path.join(root, registry.progressionFile), "utf8"));
 
 
@@ -20,13 +21,13 @@ assert.equal(registry.releaseStatus, "staging_preview");
 assert.equal(registry.systems.length, 18);
 assert.equal(registry.profiles.length, 19);
 assert.equal(registry.sources.length, 35);
-assert.equal(registry.crosswalkCandidates.length, 10);
+assert.equal(registry.crosswalkCandidates.length, 11);
 assert.equal(schema.properties.releaseId.const, registry.releaseId);
 assert.equal(schema.properties.systems.minItems, 18);
 assert.equal(schema.properties.profiles.minItems, 19);
 assert.equal(schema.properties.sources.minItems, 35);
-assert.equal(schema.properties.crosswalkCandidates.minItems, 10);
-assert.equal(registry.progressionCount, 17);
+assert.equal(schema.properties.crosswalkCandidates.minItems, 11);
+assert.equal(registry.progressionCount, 18);
 assert.equal(schema.properties.progressionFile.type, "string");
 
 const unique = (values, label) => assert.equal(new Set(values).size, values.length, label + " must be unique");
@@ -61,16 +62,23 @@ for(const code of expandedSystems){
     assert.equal(registry.crosswalkCandidates.filter(x=>x.profileId===profile.profileId).length,1);
     assert.ok(profile.sourceIds.includes("france-cycle3-maths-programme-pdf-2025"));
     assert.ok(profile.sourceIds.includes("france-eduscol-cycle3-implementation-2026"));
+  }else if(code==="DEU"){
+    assert.equal(profile.coverageStatus,"under_review");
+    assert.equal(progression.observations.filter(x=>x.profileId===profile.profileId).length,1);
+    assert.equal(registry.crosswalkCandidates.filter(x=>x.profileId===profile.profileId).length,1);
+    assert.ok(profile.sourceIds.includes("germany-kmk-maths-primary-2022"));
   }else{
     assert.equal(profile.coverageStatus,"registered_metadata_only");
     assert.ok(!progression.observations.some(x=>x.profileId===profile.profileId));
     assert.ok(!registry.crosswalkCandidates.some(x=>x.profileId===profile.profileId));
   }
 }
-assert.equal(registry.releaseVersion,"0.5.0");
+assert.equal(registry.releaseVersion,"0.6.0");
 assert.deepEqual(registry.releaseGates.localeExpansionSystemsAdded,expandedSystems);
 assert.equal(registry.releaseGates.localeExpansionSystemsTotal,18);
-assert.equal(registry.releaseGates.localeExpansionProgressionsAdded,4);
+assert.equal(registry.releaseGates.localeExpansionProgressionsAdded,5);
+assert.equal(registry.releaseGates.germanyGrade4Fractions.mappingStatus,"proposed_unverified");
+assert.equal(registry.releaseGates.germanyGrade4Fractions.levelLabel,"Jahrgangsstufe 4");
 assert.equal(registry.releaseGates.franceCycle3Fractions.mappingStatus,"proposed_unverified");
 assert.deepEqual(registry.releaseGates.franceCycle3Fractions.levelLabels,["CM1","CM2","Sixième"]);
 assert.equal(registry.releaseGates.spainCycle2Fractions.mappingStatus,"proposed_unverified");
@@ -148,10 +156,10 @@ assert.doesNotMatch(migration, /insert into auth\.|update auth\.|delete from aut
 
 
 const progressionIds = new Set(progression.observations.map(x => x.progressionId));
-assert.equal(progression.observations.length, 17);
+assert.equal(progression.observations.length, 18);
 assert.equal(progression.lifecycle, "draft");
 assert.equal(progression.subjectArea, "mathematics");
-assert.equal(progressionIds.size, 17);
+assert.equal(progressionIds.size, 18);
 for (const item of progression.observations) {
   assert.ok(profileIds.has(item.profileId), item.progressionId + " profile exists");
   assert.ok(sourceIds.has(item.sourceId), item.progressionId + " source exists");
@@ -183,6 +191,18 @@ assert.equal(registry.profiles.find(x=>x.profileId==="france-national-mathematic
 assert.equal(registry.crosswalkCandidates.find(x=>x.crosswalkId==="xw-france-maths-fractions-cycle3").mappingStatus,"proposed_unverified");
 assert.equal(registry.sources.find(x=>x.sourceId==="france-cycle3-maths-programme-pdf-2025").rightsState,"metadata_only_pending_rights_review");
 assert.equal(registry.sources.find(x=>x.sourceId==="france-eduscol-cycle3-implementation-2026").extractionState,"metadata_only");
+const germanyObservation=progression.observations.find(x=>x.progressionId==="germany-maths-simple-fractions-measures-grade4");
+assert.ok(germanyObservation);
+assert.equal(germanyObservation.levelLabel,"Jahrgangsstufe 4");
+assert.equal(germanyObservation.mappingStatus,"proposed_unverified");
+assert.match(germanyObservation.observationSummary,/one-half metre/);
+assert.match(germanyObservation.observationSummary,/three-quarters of an hour/);
+assert.match(germanyObservation.observationSummary,/one-quarter litre/);
+assert.match(germanyObservation.reviewNote,/16 Länder|Land-specific/i);
+assert.equal(registry.profiles.find(x=>x.profileId==="germany-kmk-mathematics-primary-standards").coverageStatus,"under_review");
+assert.equal(registry.crosswalkCandidates.find(x=>x.crosswalkId==="xw-germany-maths-simple-fractions-measures-grade4").mappingStatus,"proposed_unverified");
+assert.equal(registry.sources.find(x=>x.sourceId==="germany-kmk-maths-primary-2022").sourceUrl,"https://www.kmk.org/fileadmin/Dateien/veroeffentlichungen_beschluesse/2022/2022_06_23-Bista-Primarbereich-Mathe.pdf");
+
 assert.equal(progression.observations.find(x => x.progressionId === "india-ncert-maths-fractions-class-3").mappingStatus, "not_assessed");
 assert.match(registry.sources.find(x => x.sourceId === "india-ncert-maths-mela-class3-2026-27").notes, /all rights reserved/i);
 assert.match(registry.profiles.find(x => x.profileId === "india-ncert-foundational-math-class3").notes, /metadata-only/i);
@@ -200,6 +220,12 @@ assert.match(franceProgressionMigration,/france-maths-fractions-sixieme/);
 assert.match(franceProgressionMigration,/xw-france-maths-fractions-cycle3/);
 assert.match(franceProgressionMigration,/release_version.*0\.5\.0/i);
 assert.match(franceProgressionMigration,/france-eduscol-cycle3-implementation-2026/);
+assert.match(germanyProgressionMigration,/germany-maths-simple-fractions-measures-grade4/);
+assert.match(germanyProgressionMigration,/Jahrgangsstufe 4/);
+assert.match(germanyProgressionMigration,/xw-germany-maths-simple-fractions-measures-grade4/);
+assert.match(germanyProgressionMigration,/release_version.*0\.6\.0/i);
+assert.match(germanyProgressionMigration,/printed page 15/);
+
 assert.doesNotMatch(progressionMigration, /grant .* to anon|grant .* to authenticated/i);
 
-console.log("Global Curriculum Registry v0.5.0: 18 systems, 19 scoped profiles, 35 official-source metadata records, 5 original outcomes, 10 unapproved crosswalk proposals, 17 source-linked progression observations, 14 independent interface locales; Spain and France remain under review.");
+console.log("Global Curriculum Registry v0.6.0: 18 systems, 19 scoped profiles, 35 official-source metadata records, 5 original outcomes, 11 unapproved crosswalk proposals, 18 source-linked progression observations, 14 independent interface locales; Spain, France and Germany remain under review.");

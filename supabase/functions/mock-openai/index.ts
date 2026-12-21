@@ -83,7 +83,22 @@ Deno.serve(async (req: Request) => {
       && typeof message.content === "string"
       && message.content.includes(arithmeticQuestion),
   );
-  if (prompt.includes("CURRICULUM-STAGING-SMOKE-FRA-CM1")) {
+  if (prompt.includes("CURRICULUM-STAGING-SMOKE-DEU-JG4")) {
+    const validContext = systemContent.includes("Jahrgangsstufe 4")
+      && systemContent.includes("one-half metre")
+      && systemContent.includes("three-quarters of an hour")
+      && systemContent.includes("one-quarter litre")
+      && systemContent.includes("proposed_unverified");
+    if (!validContext) return json({ error: { message: "Germany Jahrgangsstufe 4 must receive its narrow end-of-primary measurement-fractions source context." } }, 500);
+    content = "Germany Jahrgangsstufe 4 context received. A half metre is one of two equal parts of a metre. Can you show the same idea with a quarter litre?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-DEU-JG5")) {
+    const validContext = systemContent.includes("No source progression observation is registered for this exact selected level")
+      && !systemContent.includes("one-half metre")
+      && !systemContent.includes("three-quarters of an hour")
+      && !systemContent.includes("one-quarter litre");
+    if (!validContext) return json({ error: { message: "Germany Jahrgangsstufe 5 must not inherit the end-of-primary KMK observation." } }, 500);
+    content = "There is no registered source progression for this selected level yet. We can practise original fraction foundations without claiming a German Jahrgangsstufe 5 alignment.";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-FRA-CM1")) {
     const validContext = systemContent.includes("For CM1")
       && systemContent.includes("Ordinary denominators are at most 20")
       && !systemContent.includes("Ordinary denominators are at most 60")

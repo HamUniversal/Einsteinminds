@@ -123,6 +123,6 @@ export function buildCurriculumTutorContext(catalogue,selection){
     selectedGradeLevel:selection.gradeLevel||null,subjectArea:selection.subjectArea,
     teachingLanguage:selection.teachingLanguage,coverageStatus:clean(profile.coverage_status,48),
     sourceCount:sources.length,outcomeCount:objectives.length,progressionCount:safeProgressions.length,
-    gradeAlignmentStatus,release:"global-curriculum-initial-release@0.5.0"
+    gradeAlignmentStatus,release:"global-curriculum-initial-release@0.6.0"
   }};
 }

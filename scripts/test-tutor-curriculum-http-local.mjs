@@ -131,6 +131,27 @@ try{
   assert.equal(france5e.data?.curriculum_context?.gradeAlignmentStatus,"no_progression_for_selected_level");
   assert.match(france5e.data?.reply||"",/no registered source progression/);
 
+  const germanyGrade4=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-DEU-JG4: Practise simple fractions in measurement contexts.",
+    {systemCode:"DEU",subjectArea:"mathematics",gradeLevel:"Jahrgangsstufe 4",teachingLanguage:"de"}
+  );
+  assert.equal(germanyGrade4.response.status,200,"Authenticated Germany Jahrgangsstufe 4 Tutor call: "+JSON.stringify(germanyGrade4.data));
+  assert.equal(germanyGrade4.data?.curriculum_context?.systemCode,"DEU");
+  assert.equal(germanyGrade4.data?.curriculum_context?.profileId,"germany-kmk-mathematics-primary-standards");
+  assert.equal(germanyGrade4.data?.curriculum_context?.selectedGradeLevel,"Jahrgangsstufe 4");
+  assert.equal(germanyGrade4.data?.curriculum_context?.progressionCount,1);
+  assert.equal(germanyGrade4.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(germanyGrade4.data?.reply||"",/Germany Jahrgangsstufe 4 context received/);
+
+  const germanyGrade5=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-DEU-JG5: Practise simple fractions for my selected German level.",
+    {systemCode:"DEU",subjectArea:"mathematics",gradeLevel:"Jahrgangsstufe 5",teachingLanguage:"de"}
+  );
+  assert.equal(germanyGrade5.response.status,200,"Authenticated Germany Jahrgangsstufe 5 no-fallback Tutor call: "+JSON.stringify(germanyGrade5.data));
+  assert.equal(germanyGrade5.data?.curriculum_context?.progressionCount,0);
+  assert.equal(germanyGrade5.data?.curriculum_context?.gradeAlignmentStatus,"no_progression_for_selected_level");
+  assert.match(germanyGrade5.data?.reply||"",/no registered source progression/);
+
   const ambiguousIndia=await tutorTurn(
     "CURRICULUM-STAGING-SMOKE-INDIA-AMBIGUOUS: Please choose my curriculum.",
     {systemCode:"IND",subjectArea:"mathematics",teachingLanguage:"en"}
@@ -183,4 +204,4 @@ try{
   }
 }
 assert.equal(deleted,true,"Synthetic staging Auth fixture was not cleaned up.");
-console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4, Spain Cycle 2 and France CM1/CM2/Sixième exact-level retrieval/no-fallback, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");
+console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4, Spain Cycle 2, France CM1/CM2/Sixième and Germany Jahrgangsstufe 4 exact-level retrieval/no-fallback, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");

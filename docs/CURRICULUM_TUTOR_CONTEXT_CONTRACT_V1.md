@@ -5,7 +5,7 @@ This layer attaches a selected, server-retrieved education-system profile and so
 The optional \`curriculum_selection\` object contains:
 - \`systemCode\`: US, ENG, CAN, CHN, FIN, SGP, IND, ESP, FRA, DEU, ITA, PRT, RUS, TUR, SAU, KOR, JPN or KEN.
 - \`profileId\`: optional registered board/provincial/textbook profile; required when the system has multiple profiles and the grade does not uniquely identify one.
-- \`subjectArea\`: mathematics only in this release. Nine of the 11 locale-expansion profiles remain metadata-only with no progression observations. Spain has one source-linked Cycle 2 (Years 3–4) fractions proposal and France has three separate Cycle 3 level proposals (CM1, CM2 and Sixième); all remain unverified.
+- \`subjectArea\`: mathematics only in this release. Eight of the 11 locale-expansion profiles remain metadata-only with no progression observations. Spain has one source-linked Cycle 2 (Years 3–4) fractions proposal, France has three separate Cycle 3 level proposals (CM1, CM2 and Sixième), and Germany has one narrow end-of-Jahrgangsstufe-4 measurement-fractions proposal; all remain unverified.
 - \`gradeLevel\`: optional jurisdiction-specific label such as Grade 4, Year 4, Primary 4, Stage 2 or Class 3. It is not cross-country grade equivalence or official placement.
 - \`teachingLanguage\`: one of the 14 current interface locale codes.
 
@@ -44,3 +44,10 @@ The staging catalogue stores separate source-linked, original paraphrase observa
 - Sixième: quotient meaning linked to division and problem solving, multiplicative/percentage use and comparison.
 
 All three observations and the single profile-level crosswalk are `proposed_unverified`. Tutor selection uses exact French labels: CM1, CM2 and Sixième. Other levels, including 5e, receive no inherited Cycle 3 progression. Rights and local educator reviews remain outstanding.
+
+
+## Germany primary mathematics — v0.6.0
+
+The 2022 KMK Mathematics Educational Standards for the primary level set target competencies at the end of `Jahrgangsstufe 4`. The official printed page 15, in the “Größen und Messen” strand, states that learners should know and understand common simple everyday fractions in connection with measures. Examples include one-half metre, three-quarters of an hour and one-quarter litre.
+
+The staging release registers one short original paraphrase for `Jahrgangsstufe 4` only. It does not claim a full fractions unit, fraction-operation progression or year-by-year school sequence. The profile represents a KMK national reference; the 16 Länder retain their own curricula and implementation requirements. Tutor retrieves only the exact `Jahrgangsstufe 4` observation; `Jahrgangsstufe 5` receives no inherited progression. The profile and its proposed crosswalk remain under review and unverified.
