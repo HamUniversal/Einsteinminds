@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+
+const baseUrl=process.env.SUPABASE_LOCAL_URL;
+const anonKey=process.env.SUPABASE_LOCAL_ANON_KEY;
+const serviceKey=process.env.SUPABASE_LOCAL_SERVICE_ROLE_KEY;
+for(const [name,value] of Object.entries({SUPABASE_LOCAL_URL:baseUrl,SUPABASE_LOCAL_ANON_KEY:anonKey,SUPABASE_LOCAL_SERVICE_ROLE_KEY:serviceKey})){
+  assert.ok(value,name+" is required for the authenticated Tutor curriculum HTTP smoke test.");
+}
+
+async function request(path,options={}){
+  const response=await fetch(baseUrl+path,options);
+  const raw=await response.text();
+  let data=null;
+  try{data=raw?JSON.parse(raw):null;}catch{data={raw:raw.slice(0,500)};}
+  return {response,data};
+}
+const slug="agent-tutor-curriculum-preview-staging";
+const unauthenticated=await request("/functions/v1/"+slug,{
+  method:"POST",
+  headers:{apikey:anonKey,"Content-Type":"application/json"},
+  body:JSON.stringify({prompt:"unauthenticated curriculum smoke",mode:"teach"})
+});
+assert.equal(unauthenticated.response.status,401,"Tutor curriculum endpoint must reject a missing user JWT.");
+assert.equal(unauthenticated.data?.code,"AUTH_REQUIRED");
+
+const id=randomUUID();
+const password="Curriculum-CI-"+randomBytes(18).toString("hex")+"aA1!";
+let createdId=null;
+let deleted=false;
+try{
+  const created=await request("/auth/v1/admin/users",{
+    method:"POST",
+    headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey,"Content-Type":"application/json"},
+    body:JSON.stringify({
+      email:"curriculum-smoke-"+id+"@example.test",
+      password,
+      email_confirm:true,
+      app_metadata:{is_admin:true},
+      user_metadata:{test_fixture:"curriculum_tutor_preview_only"}
+    })
+  });
+  assert.equal(created.response.status,200,"Create isolated synthetic Auth identity: "+JSON.stringify(created.data));
+  createdId=created.data?.id;
+  assert.ok(createdId,"Supabase Auth did not return the synthetic user ID.");
+
+  const signIn=await request("/auth/v1/token?grant_type=password",{
+    method:"POST",
+    headers:{apikey:anonKey,"Content-Type":"application/json"},
+    body:JSON.stringify({email:created.data.email,password})
+  });
+  assert.equal(signIn.response.status,200,"Sign in synthetic staging identity: "+JSON.stringify(signIn.data));
+  assert.ok(signIn.data?.access_token,"Supabase Auth did not issue a JWT.");
+  const token=signIn.data.access_token;
+
+  async function tutorTurn(prompt,curriculumSelection){
+    return request("/functions/v1/"+slug,{
+      method:"POST",
+      headers:{apikey:anonKey,Authorization:"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify({prompt,mode:"teach",intent:"hint",time_zone:"UTC",curriculum_selection:curriculumSelection})
+    });
+  }
+
+  const singapore=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-SGP-P4: Teach me one small fraction idea.",
+    {systemCode:"SGP",subjectArea:"mathematics",gradeLevel:"Primary 4",teachingLanguage:"en"}
+  );
+  assert.equal(singapore.response.status,200,"Authenticated Singapore Primary 4 Tutor call: "+JSON.stringify(singapore.data));
+  assert.equal(singapore.data?.curriculum_context?.systemCode,"SGP");
+  assert.equal(singapore.data?.curriculum_context?.profileId,"singapore-primary-mathematics-p1-p6");
+  assert.equal(singapore.data?.curriculum_context?.selectedGradeLevel,"Primary 4");
+  assert.equal(singapore.data?.curriculum_context?.progressionCount,1);
+  assert.equal(singapore.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(singapore.data?.reply||"",/Singapore Primary 4 context received/);
+
+  const ambiguousIndia=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-INDIA-AMBIGUOUS: Please choose my curriculum.",
+    {systemCode:"IND",subjectArea:"mathematics",teachingLanguage:"en"}
+  );
+  assert.equal(ambiguousIndia.response.status,409,"Ambiguous India profile selection must fail closed.");
+  assert.equal(ambiguousIndia.data?.code,"CURRICULUM_PROFILE_SELECTION_REQUIRED");
+
+  const ncert=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-INDIA-NCERT-CLASS3: Help me understand equal parts.",
+    {systemCode:"IND",subjectArea:"mathematics",gradeLevel:"Class 3",teachingLanguage:"en"}
+  );
+  assert.equal(ncert.response.status,200,"Authenticated NCERT Class 3 Tutor call: "+JSON.stringify(ncert.data));
+  assert.equal(ncert.data?.curriculum_context?.systemCode,"IND");
+  assert.equal(ncert.data?.curriculum_context?.profileId,"india-ncert-foundational-math-class3");
+  assert.equal(ncert.data?.curriculum_context?.selectedGradeLevel,"Class 3");
+  assert.equal(ncert.data?.curriculum_context?.progressionCount,1);
+  assert.equal(ncert.data?.curriculum_context?.gradeAlignmentStatus,"not_assessed");
+  assert.match(ncert.data?.reply||"",/NCERT Class 3 topic metadata received/);
+
+  const unsupported=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-UNSUPPORTED-SUBJECT: Teach science.",
+    {systemCode:"US",subjectArea:"science",gradeLevel:"Grade 3",teachingLanguage:"en"}
+  );
+  assert.equal(unsupported.response.status,422,"Unsupported subject must fail closed.");
+  assert.equal(unsupported.data?.code,"CURRICULUM_SUBJECT_NOT_READY");
+
+  const notTutorMode=await request("/functions/v1/"+slug,{
+    method:"POST",
+    headers:{apikey:anonKey,Authorization:"Bearer "+token,"Content-Type":"application/json"},
+    body:JSON.stringify({
+      prompt:"Curriculum cannot be requested in general Ask mode.",
+      mode:"general",
+      curriculum_selection:{systemCode:"SGP",subjectArea:"mathematics",gradeLevel:"Primary 4",teachingLanguage:"en"}
+    })
+  });
+  assert.equal(notTutorMode.response.status,400);
+  assert.equal(notTutorMode.data?.code,"CURRICULUM_REQUIRES_TUTOR_MODE");
+}finally{
+  if(createdId){
+    const removed=await request("/auth/v1/admin/users/"+encodeURIComponent(createdId),{
+      method:"DELETE",
+      headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey}
+    });
+    assert.ok(removed.response.status===200||removed.response.status===204,"Delete synthetic test identity: "+JSON.stringify(removed.data));
+    const lookup=await request("/auth/v1/admin/users/"+encodeURIComponent(createdId),{
+      headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey}
+    });
+    assert.equal(lookup.response.status,404,"Synthetic test identity must be absent after cleanup.");
+    deleted=true;
+  }
+}
+assert.equal(deleted,true,"Synthetic staging Auth fixture was not cleaned up.");
+console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4 exact progression injection, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");

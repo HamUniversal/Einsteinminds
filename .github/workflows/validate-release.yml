@@ -267,7 +267,7 @@ jobs:
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
           # so the mock provider can receive the CI-only provider bearer token without a Supabase JWT.
           nohup supabase functions serve --no-verify-jwt --env-file supabase/functions/.env > /tmp/r42-edge-functions.log 2>&1 &
-          for slug in learning-record-consent agent agent-tutor-preview; do
+          for slug in learning-record-consent agent agent-tutor-preview agent-tutor-curriculum-preview-staging; do
             ready=false
             for attempt in $(seq 1 90); do
               code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
@@ -286,6 +286,10 @@ jobs:
           done
           sleep 2
           node scripts/test-learning-record-supabase-local.mjs || {
+            cat /tmp/r42-edge-functions.log
+            exit 1
+          }
+          node scripts/test-tutor-curriculum-http-local.mjs || {
             cat /tmp/r42-edge-functions.log
             exit 1
           }
