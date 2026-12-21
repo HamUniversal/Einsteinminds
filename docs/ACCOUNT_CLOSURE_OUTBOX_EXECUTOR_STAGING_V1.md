@@ -40,5 +40,15 @@ The request endpoint starts one bounded worker drain after a successful request.
 ## Test coverage
 
 - Synthetic HTTP adapter tests: service-role-only access, staging-project guard, synthetic identity verification, idempotent queue start, separate lease ownership, retry scheduling and post-receipt Auth deletion verification.
-- Transactional PostgreSQL test: synthetic Auth fixture, deterministic five-job enqueue, payload-hash verification, independent worker leases, wrong-owner settlement denial and rollback of all fixture data.
-- GitHub Actions release validation type-checks the Edge Function, runs the worker unit tests and applies the SQL migration to an isolated PostgreSQL 17 / local Supabase stack.
+- Transactional PostgreSQL tests: synthetic Auth fixtures, deterministic five-job enqueue, immutable payload-hash verification, independent closure-scoped leases, wrong-owner settlement denial, retry scheduling, payload-to-task binding, false/missing evidence rejection, hash/subject mismatch rejection, idempotent Auth-deletion attestation, and rollback of all fixtures.
+- GitHub Actions release validation type-checks both Edge Functions, runs worker unit tests, applies the ordered R42 migrations to an isolated PostgreSQL 17 / local Supabase stack, and executes the synthetic GoTrue hard-delete session/refresh-token cascade integration test.
+
+## Current staging migration additions
+
+- `r42_account_closure_outbox_executor_v1`
+- `r42_account_closure_auth_user_verification_grant_v1`
+- `r42_account_closure_outbox_claim_scoped_v1`
+- `r42_account_closure_outbox_payload_binding_v2`
+- `r42_account_closure_auth_deletion_evidence_binding_v2`
+
+The follow-up evidence-binding migration is applied in R42 staging only. It does not relax the synthetic-only restrictions, bypass any lifecycle receipt gate, or enable production account deletion.
