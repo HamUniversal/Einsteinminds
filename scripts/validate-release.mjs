@@ -78,6 +78,7 @@ const required = [
   "scripts/test-account-closure-outbox-worker.mjs",
   "supabase/r42/account_closure_outbox_executor_v1.sql",
   "supabase/r42/account_closure_auth_user_verification_grant_v1.sql",
+  "supabase/r42/account_closure_outbox_claim_scoped_v1.sql",
   "scripts/test-account-closure-outbox-executor.sql",
   "docs/ACCOUNT_CLOSURE_OUTBOX_EXECUTOR_STAGING_V1.md",
   "docs/ACCOUNT_CLOSURE_GUARDRAILS_SOURCE_ONLY_2026-12-18.md",
