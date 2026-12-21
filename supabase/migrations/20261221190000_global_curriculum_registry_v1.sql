@@ -86,7 +86,7 @@ grant usage on schema private to service_role;
 grant select, insert, update on table private.curriculum_systems, private.curriculum_profiles,
   private.curriculum_sources, private.curriculum_outcomes, private.curriculum_crosswalks,
   private.curriculum_ingestion_runs to service_role;
-grant usage, select on all sequences in schema private to service_role;
+grant usage, select on sequence private.curriculum_ingestion_runs_ingestion_run_id_seq to service_role;
 
 insert into private.curriculum_systems(system_code,display_name,jurisdiction_model,scope_note,not_included) values
 ('US','United States','State and local authority','There is no federal national academic curriculum; Common Core is a standards reference, not one US curriculum.','State/district-specific standards and curricula.'),

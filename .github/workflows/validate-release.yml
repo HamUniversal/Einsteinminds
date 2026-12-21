@@ -123,6 +123,8 @@ jobs:
         run: node scripts/test-universal-learning-contracts.mjs
       - name: Validate English reading and vocabulary domain pack
         run: node scripts/test-english-domain-pack.mjs
+      - name: Validate global curriculum initial release manifest and coverage gates
+        run: node scripts/test-global-curriculum-release.mjs
       - name: Test Hostinger production web-root privacy policy
         run: node scripts/test-production-webroot-privacy.mjs
       - name: Validate production release files and JavaScript
