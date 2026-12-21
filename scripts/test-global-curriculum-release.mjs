@@ -39,14 +39,14 @@ unique(registry.sources.map(x => x.sourceId), "Source IDs");
 unique(registry.crosswalkCandidates.map(x => x.crosswalkId), "Crosswalk IDs");
 
 const systemCodes = new Set(registry.systems.map(x => x.systemCode));
-const supportedCodesMatch = cataloguePreviewFunction.match(/const SUPPORTED_SYSTEM_CODES = new Set\\((\\[[\\s\\S]*?\\])\\);/);
+const supportedCodesMatch = cataloguePreviewFunction.match(/const SUPPORTED_SYSTEM_CODES = new Set\((\[[\s\S]*?\])\);/);
 assert.ok(supportedCodesMatch, "catalogue preview endpoint declares an explicit system-code allowlist");
 assert.deepEqual(
   JSON.parse(supportedCodesMatch[1]).sort(),
   [...systemCodes].sort(),
   "catalogue preview endpoint accepts every and only registered education system",
 );
-assert.match(cataloguePreviewFunction, /SUPPORTED_SYSTEM_CODES\\.has\\(systemCode\\)/);
+assert.match(cataloguePreviewFunction, /SUPPORTED_SYSTEM_CODES\.has\(systemCode\)/);
 
 const profileIds = new Set(registry.profiles.map(x => x.profileId));
 const sourceIds = new Set(registry.sources.map(x => x.sourceId));
