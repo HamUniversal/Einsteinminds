@@ -163,12 +163,17 @@ jobs:
           set -euo pipefail
           CI=true supabase init
           supabase config convert --to toml
-          # Use an isolated host port for Supabase's local database. The runner
-          # exposes a separate PostgreSQL 17 service on 5432; 54322 can also be
-          # occupied by runner/container infrastructure.
+          # Give every push/PR workflow run its own host port. This avoids
+          # collisions when both events validate the same curriculum branch.
+          SUPABASE_DB_PORT="$((61000 + GITHUB_RUN_ID % 4000))"
+          export SUPABASE_DB_PORT
           python3 - <<'PY'
+          import os
           from pathlib import Path
           path = Path("supabase/config.toml")
+          port = os.environ["SUPABASE_DB_PORT"]
+          if not port.isdigit() or not 61000 <= int(port) <= 64999:
+              raise SystemExit("Supabase database port is outside the isolated CI range")
           lines = path.read_text().splitlines(keepends=True)
           section_start = next((i for i, line in enumerate(lines) if line.strip() == "[db]"), -1)
           if section_start < 0:
@@ -181,12 +186,13 @@ jobs:
               section_end += 1
           for index in range(section_start + 1, section_end):
               if lines[index].strip() == "port = 54322":
-                  lines[index] = lines[index].replace("54322", "55432")
+                  indent = lines[index][:len(lines[index]) - len(lines[index].lstrip())]
+                  lines[index] = f"{indent}port = {port}\\n"
                   break
           else:
               raise SystemExit("Could not isolate the default Supabase database port")
           path.write_text("".join(lines))
-          print("Configured isolated Supabase database port 55432")
+          print(f"Configured per-run Supabase database port {port}")
           PY
           supabase migration new r42_learning_record_preview
 
@@ -258,7 +264,7 @@ jobs:
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
         run: |
           set -euo pipefail
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
