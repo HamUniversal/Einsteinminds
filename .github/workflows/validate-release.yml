@@ -301,6 +301,11 @@ jobs:
           test -n "$closure_outbox_migration_file"
           cat supabase/r42/account_closure_outbox_executor_v1.sql > "$closure_outbox_migration_file"
           sleep 1
+          supabase migration new r42_account_closure_auth_user_verification_grant_v1
+          closure_auth_grant_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_auth_user_verification_grant_v1.sql' -print -quit)"
+          test -n "$closure_auth_grant_migration_file"
+          cat supabase/r42/account_closure_auth_user_verification_grant_v1.sql > "$closure_auth_grant_migration_file"
+          sleep 1
           supabase migration new r42_account_restore_replay_v2
           restore_replay_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_restore_replay_v2.sql' -print -quit)"
           test -n "$restore_replay_migration_file"
