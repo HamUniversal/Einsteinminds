@@ -7,6 +7,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const registry = JSON.parse(fs.readFileSync(path.join(root, "curriculum/global/initial-release-2026-12-21.json"), "utf8"));
 const schema = JSON.parse(fs.readFileSync(path.join(root, "curriculum/global/schema-v1.json"), "utf8"));
 const englishPack = JSON.parse(fs.readFileSync(path.join(root, "domain-packs/english-reading-vocabulary/0.1.0.json"), "utf8"));
+const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261221190000_global_curriculum_registry_v1.sql"), "utf8");
+
 
 assert.equal(registry.schemaVersion, "1.0.0");
 assert.equal(registry.releaseId, "global-curriculum-initial-release");
@@ -87,5 +89,16 @@ for (const [code, pattern] of Object.entries(expectedScope)) {
   assert.ok(system && pattern.test(system.scopeNote), code + " retains its jurisdiction boundary");
 }
 for (const profile of registry.profiles) assert.notEqual(profile.coverageStatus, "approved");
+
+
+assert.equal((migration.match(/create table if not exists private\\.curriculum_/g) || []).length, 6);
+assert.equal((migration.match(/enable row level security/g) || []).length, 6);
+assert.match(migration, /revoke all on table[\\s\\S]*from public, anon, authenticated/i);
+assert.match(migration, /create or replace function public\\.curriculum_catalogue_preview_v1/);
+assert.match(migration, /security definer[\\s\\S]*set search_path = ''/i);
+assert.match(migration, /revoke all on function public\\.curriculum_catalogue_preview_v1\\(text\\) from public, anon, authenticated/i);
+assert.match(migration, /grant execute on function public\\.curriculum_catalogue_preview_v1\\(text\\) to service_role/i);
+assert.doesNotMatch(migration, /grant .* to anon|grant .* to authenticated/i);
+assert.doesNotMatch(migration, /insert into auth\\.|update auth\\.|delete from auth\\./i);
 
 console.log("Global Curriculum Initial Release v0.1.0: 7 systems, 7 scoped profiles, " + registry.sources.length + " official source records, 5 original outcomes, " + registry.crosswalkCandidates.length + " unapproved crosswalk proposals, 14 independent locale tags; production and learner data remain untouched.");

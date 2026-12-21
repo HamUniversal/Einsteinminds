@@ -115,6 +115,8 @@ jobs:
         run: deno check --no-config supabase/functions/agent/index.ts
       - name: Type-check Ask Einstein preview Agent Edge Function
         run: deno check --no-config supabase/functions/agent-tutor-preview/index.ts
+      - name: Type-check staging curriculum catalogue preview Edge Function
+        run: deno check --no-config supabase/functions/curriculum-catalogue-preview-staging/index.ts
       - name: Type-check CI-only mock OpenAI-compatible provider
         run: deno check --no-config supabase/functions/mock-openai/index.ts
       - name: Test Ask Tutor math renderer
