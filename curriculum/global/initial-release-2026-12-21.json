@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "0.3.0",
+  "releaseVersion": "0.4.0",
   "releaseStatus": "staging_preview",
   "createdOn": "2026-12-21",
   "localePolicy": {
@@ -392,7 +392,7 @@
         "mathematics"
       ],
       "structure": "National minimum curriculum under Royal Decree 157/2022; autonomous communities elaborate territorial curricula.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
         "spain-rd-157-2022-primary",
         "spain-educagob-maths-primary"
@@ -400,7 +400,7 @@
       "localizationLanguages": [
         "es"
       ],
-      "notes": "National minimum only; autonomous-community curricula and local school plans are not represented. No grade-specific outcomes have yet been extracted."
+      "notes": "National minimum only; one source-linked Cycle 2 fractions progression is proposed_unverified. Autonomous-community curricula and local school plans are not represented; local educator review is still required."
     },
     {
       "profileId": "france-national-mathematics-cycle3",
@@ -1191,6 +1191,15 @@
       "candidateReference": "Class 3 Maths Mela — Introduction to Fractions chapter",
       "mappingStatus": "proposed_unverified",
       "note": "NCERT's About the Book page confirms an introduction-to-fractions chapter, but exact chapter objectives and alignment to this original outcome have not been educator-reviewed; textbook content remains rights restricted."
+    },
+    {
+      "crosswalkId": "xw-spain-maths-fractions-cycle2",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "spain-national-minimum-maths-primary",
+      "sourceId": "spain-rd-157-2022-primary",
+      "candidateReference": "Royal Decree 157/2022, Annex II — Mathematics — Second Cycle — A. Number Sense — 2. Quantity; 4. Relationships",
+      "mappingStatus": "proposed_unverified",
+      "note": "Candidate connection to Spain's national-minimum Cycle 2 fractions content. This is a two-year-cycle reference only, not a per-year or autonomous-community alignment; educator review required."
     }
   ],
   "existingDomainAssets": [
@@ -1225,16 +1234,14 @@
       "authenticated preview and regression tests"
     ],
     "24HourMvpAcceptance": [
-      "7 education-system profiles registered",
-      "8 jurisdiction/profile records including separate India NCERT and CBSE samples",
-      "13 official source metadata records with provenance",
-      "14 UI locales independent of education-system selection",
-      "5 original fractions foundation outcomes",
-      "8 unapproved crosswalk proposals",
-      "13 source-linked progression observations including explicit not-assessed gaps",
-      "staging metadata catalogue and authenticated Tutor preview API",
-      "automated structural, Deno type-check and Tutor-context regression checks",
-      "no production or learner-data mutation"
+      "18 education systems and 19 scoped profiles registered with explicit authority/scope boundaries.",
+      "33 official-source metadata records with provenance.",
+      "14 UI locales remain independent of education-system selection.",
+      "5 original mathematics foundation outcomes remain ungraded drafts.",
+      "9 unapproved crosswalk candidates and 14 source-linked progression observations, including one proposed Spain Cycle 2 (Years 3–4) fractions observation.",
+      "Staging catalogue and authenticated Tutor preview API with exact-profile/level filtering and no fallback to neighbouring grades.",
+      "Automated structural, Deno type-check, Tutor-context, local Auth/JWT and Edge Function regression checks.",
+      "No production deployment or learner-data mutation."
     ],
     "stagingTutorPreviewIntegration": true,
     "productionTutorIntegration": false,
@@ -1254,19 +1261,31 @@
     "localeExpansionSystemsTotal": 18,
     "localeExpansionProfilesTotal": 19,
     "localeExpansionSourcesTotal": 33,
-    "localeExpansionProgressionsAdded": 0,
+    "localeExpansionProgressionsAdded": 1,
     "localeExpansionPolicy": "New jurisdictions are source-metadata-only until official content is reviewed, rights are verified and educators validate progression. Interface locale and jurisdiction selection remain independent.",
     "localeExpansionAcceptance": [
       "18 registered education systems across the current 14 interface locales without inferring a jurisdiction from language.",
-      "19 scoped curriculum profiles, each describing its authority model and explicit coverage boundary.",
-      "33 official-source metadata records; all 20 new sources are metadata-only and pending rights review.",
-      "The 11 newly added systems have no grade-level progression observations or approved crosswalks yet.",
-      "Tutor accepts the new registered system codes but returns no_progression_for_selected_level until a matching source-backed observation is available.",
+      "19 scoped curriculum profiles; the Spain primary profile is under review after one source-linked Cycle 2 proposal.",
+      "33 official-source metadata records; all 20 newly added source records remain metadata-only and pending rights review.",
+      "Ten of the 11 locale-expansion profiles have no grade-level progression observations or crosswalks; Spain has one unverified Cycle 2 proposal only.",
+      "Tutor matches Spain's Cycle 2 observation to Years 3–4 only as a two-year-cycle proposal; Year 5 returns no_progression_for_selected_level.",
+      "All crosswalks remain proposed or not_assessed; no approved crosswalk is asserted.",
       "No production deployment, learner data mutation or copyrighted curriculum text ingestion."
-    ]
+    ],
+    "spainCycle2Fractions": {
+      "profileId": "spain-national-minimum-maths-primary",
+      "progressionId": "spain-maths-fractions-cycle2",
+      "levelLabel": "Cycle 2 (Years 3–4)",
+      "mappingStatus": "proposed_unverified",
+      "sourceId": "spain-rd-157-2022-primary",
+      "gradeEquivalenceClaim": false,
+      "educatorReviewRequired": true,
+      "sourceContentCopied": false
+    },
+    "progressionUpdate": "14 source-linked progression observations; 9 crosswalk candidates; all proposed_unverified or not_assessed, with zero approved."
   },
   "releaseNotes": "Adds source-traceable fractions progression observations and a metadata-only NCERT Class 3 India profile. All jurisdiction mappings remain proposed or not assessed until educator review.",
-  "progressionFile": "curriculum/global/fractions-progression-0.1.0.json",
-  "progressionCount": 13,
+  "progressionFile": "curriculum/global/fractions-progression-0.2.0.json",
+  "progressionCount": 14,
   "profileCoverageNotes": "Seven education systems are represented by eight specific profiles. Country-level coverage is not implied by a single board/provincial/textbook sample."
 }
