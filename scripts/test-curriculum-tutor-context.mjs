@@ -42,6 +42,7 @@ assert.equal(spanishContext.ok,true);
 assert.equal(spanishContext.metadata.systemCode,"ESP");
 assert.equal(spanishContext.metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
 assert.equal(spanishContext.metadata.progressionCount,0);
+assert.equal(spanishContext.metadata.release,"global-curriculum-initial-release@0.3.0");
 assert.match(spanishContext.context,/Do not substitute a neighbouring grade or stage/);
 
 const ctx=buildCurriculumTutorContext(data,sgp.selection);
