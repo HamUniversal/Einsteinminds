@@ -79,7 +79,7 @@ for(const level of ["CM1","CM2","Sixième"]){
  assert.ok(context.context.includes("For "+level));
  const otherLevels=["CM1","CM2","Sixième"].filter(x=>x!==level);
  assert.ok(otherLevels.every(x=>!context.context.includes("For "+x)));
- assert.equal(context.metadata.release,"global-curriculum-initial-release@0.6.0");
+ assert.equal(context.metadata.release,"global-curriculum-initial-release@0.7.0");
 }
 const frenchFifth=resolveCurriculumSelection({systemCode:"FRA",subjectArea:"mathematics",gradeLevel:"5e",teachingLanguage:"fr"},"teach");
 const frenchFifthContext=buildCurriculumTutorContext(frenchCatalogue,frenchFifth.selection);
@@ -102,7 +102,7 @@ assert.equal(germanGrade4Context.metadata.gradeAlignmentStatus,"candidate_only_u
 assert.match(germanGrade4Context.context,/one-half metre/);
 assert.match(germanGrade4Context.context,/three-quarters of an hour/);
 assert.match(germanGrade4Context.context,/one-quarter litre/);
-assert.equal(germanGrade4Context.metadata.release,"global-curriculum-initial-release@0.6.0");
+assert.equal(germanGrade4Context.metadata.release,"global-curriculum-initial-release@0.7.0");
 
 const germanGrade5=resolveCurriculumSelection({systemCode:"DEU",subjectArea:"mathematics",gradeLevel:"Jahrgangsstufe 5",teachingLanguage:"de"},"teach");
 const germanGrade5Context=buildCurriculumTutorContext(germanCatalogue,germanGrade5.selection);
