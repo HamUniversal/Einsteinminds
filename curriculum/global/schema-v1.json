@@ -114,7 +114,7 @@
     },
     "crosswalkCandidates": {
       "type": "array",
-      "minItems": 10,
+      "minItems": 11,
       "items": {
         "type": "object",
         "required": [

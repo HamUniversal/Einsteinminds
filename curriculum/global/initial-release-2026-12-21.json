@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "0.5.0",
+  "releaseVersion": "0.6.0",
   "releaseStatus": "staging_preview",
   "createdOn": "2026-12-21",
   "localePolicy": {
@@ -429,12 +429,12 @@
       "systemCode": "DEU",
       "title": "KMK Mathematics Educational Standards — Primary Level (2022)",
       "jurisdiction": "Germany — KMK national standards reference; Länder implementation",
-      "levelScope": "Primary education standards reference; state curricula determine local implementation",
+      "levelScope": "KMK primary-level standards with the stated target at end of Jahrgangsstufe 4; each Land controls local curriculum and implementation",
       "subjectScopes": [
         "mathematics"
       ],
       "structure": "Nationally coordinated educational standards with curricula and implementation controlled by the Länder.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
         "germany-kmk-maths-primary-2022",
         "germany-laender-curriculum-index"
@@ -442,7 +442,7 @@
       "localizationLanguages": [
         "de"
       ],
-      "notes": "This is a KMK standards reference, not one uniform German curriculum. State-specific curricula remain separate and unregistered."
+      "notes": "One source-linked, proposed_unverified observation covers only common simple fractions in measurement contexts at the end of Jahrgangsstufe 4. The KMK standard is a national reference point; it is not a uniform grade-by-grade curriculum, and all 16 Länder curricula remain separate and unregistered."
     },
     {
       "profileId": "italy-indicazioni-nazionali-2025-first-cycle",
@@ -845,16 +845,16 @@
     {
       "sourceId": "germany-kmk-maths-primary-2022",
       "profileId": "germany-kmk-mathematics-primary-standards",
-      "title": "Bildungsstandards Mathematik — Primarbereich",
+      "title": "Bildungsstandards für das Fach Mathematik — Primarbereich",
       "authority": "Standing Conference of the Ministers of Education and Cultural Affairs (KMK)",
       "sourceType": "national_education_standards_pdf",
-      "sourceUrl": "https://www.kmk.org/fileadmin/Dateien/pdf/Bildung/Qualitaet/ImplBroschu__re_BiSta_MATHEMATIK_2023-03-23.pdf",
-      "versionLabel": "KMK Mathematics Educational Standards — Primary Level 2022",
-      "publishedOrUpdated": "KMK publication material dated 23 March 2023; standard edition 2022",
+      "sourceUrl": "https://www.kmk.org/fileadmin/Dateien/veroeffentlichungen_beschluesse/2022/2022_06_23-Bista-Primarbereich-Mathe.pdf",
+      "versionLabel": "KMK resolution 15 October 2004, revised edition adopted 23 June 2022",
+      "publishedOrUpdated": "Revised primary mathematics standards adopted 23 June 2022; defines target competences at end of Jahrgangsstufe 4",
       "accessedOn": "2026-12-21",
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
-      "notes": "National standards reference; educator review and Land-level curriculum alignment remain required."
+      "notes": "Primary-level KMK educational standards; fractions are referenced in the end-of-Jahrgangsstufe-4 measurement strand as common simple fractions used with measures. This is a national reference; each Land controls local curricula. Only a short original paraphrase and exact locator are registered."
     },
     {
       "sourceId": "germany-laender-curriculum-index",
@@ -1239,6 +1239,15 @@
       "candidateReference": "2025 Cycle 3 mathematics programme — CM1, CM2 and Sixième fractions subsections; see the three level-specific source-located progression observations.",
       "mappingStatus": "proposed_unverified",
       "note": "Single profile-level crosswalk candidate for the Cycle 3 fractions pathway. Detailed CM1, CM2 and Sixième observations stay separate; no claim of teacher-approved sequence or equivalence with another jurisdiction."
+    },
+    {
+      "crosswalkId": "xw-germany-maths-simple-fractions-measures-grade4",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "germany-kmk-mathematics-primary-standards",
+      "sourceId": "germany-kmk-maths-primary-2022",
+      "candidateReference": "KMK 2022 primary mathematics standards, end of Jahrgangsstufe 4, measurement strand — common simple fractions used with measures.",
+      "mappingStatus": "proposed_unverified",
+      "note": "A narrow candidate relationship to everyday measurement fractions at the end of Jahrgangsstufe 4 only. No national per-grade sequence, Land curriculum alignment or approval is claimed."
     }
   ],
   "existingDomainAssets": [
@@ -1277,7 +1286,7 @@
       "35 official-source metadata records with provenance.",
       "14 UI locales remain independent of education-system selection.",
       "5 original mathematics foundation outcomes remain ungraded Einstein Minds drafts.",
-      "10 unapproved crosswalk candidates and 17 source-linked progression observations, including Spain Cycle 2 and France CM1, CM2 and Sixième fractions proposals.",
+      "11 unapproved crosswalk candidates and 18 source-linked progression observations, including Spain Cycle 2, France CM1/CM2/Sixième and Germany end-of-Jahrgangsstufe-4 measurement fractions.",
       "Staging catalogue and authenticated Tutor preview API enforce exact-profile and exact-level selection without neighbouring-grade fallback.",
       "Automated registry, Deno type-check, Tutor-context, local Auth/JWT and Edge Function regression checks.",
       "No production deployment or learner-data mutation."
@@ -1300,15 +1309,16 @@
     "localeExpansionSystemsTotal": 18,
     "localeExpansionProfilesTotal": 19,
     "localeExpansionSourcesTotal": 35,
-    "localeExpansionProgressionsAdded": 4,
+    "localeExpansionProgressionsAdded": 5,
     "localeExpansionPolicy": "New jurisdictions are source-metadata-only until official content is reviewed, rights are verified and educators validate progression. Interface locale and jurisdiction selection remain independent.",
     "localeExpansionAcceptance": [
       "18 registered education systems across the 14 interface locales, with jurisdiction explicitly selected independently of language.",
-      "19 scoped profiles. Spain and France are under review after source-linked fractions proposals; the other 9 locale-expansion profiles remain metadata-only.",
+      "19 scoped profiles. Spain and France have level-banded fractions proposals; Germany has one narrow end-of-Jahrgangsstufe-4 measurement-fractions proposal. All three profiles remain under review.",
       "35 official-source metadata records, all held metadata-only pending rights review.",
-      "Four source-linked fractions proposals are added across Spain (one Cycle 2 band) and France (CM1, CM2 and Sixième); none is educator-approved.",
-      "France's three level-specific observations are retrieved only for the matching CM1, CM2 or Sixième selection; 5e remains unmapped and receives no borrowed Cycle 3 progression.",
-      "All 10 crosswalk candidates remain proposed_unverified or not_assessed; zero are approved.",
+      "Five source-linked fractions observations are added across Spain (one Cycle 2 band), France (CM1, CM2 and Sixième) and Germany (Jahrgangsstufe 4 measurement contexts); all remain proposed_unverified.",
+      "Germany's observation covers only common simple fractions in measure contexts at the end of Jahrgangsstufe 4; the 16 Länder curricula are not implied or imported.",
+      "Eight of the 11 locale-expansion profiles remain metadata-only with no progression observations or proposed crosswalks.",
+      "All 11 crosswalk candidates remain proposed_unverified or not_assessed; zero are approved.",
       "No production deployment, learner-data mutation or copyrighted curriculum text ingestion."
     ],
     "spainCycle2Fractions": {
@@ -1321,7 +1331,7 @@
       "educatorReviewRequired": true,
       "sourceContentCopied": false
     },
-    "progressionUpdate": "17 source-linked progression observations; 10 proposed crosswalks; all remain proposed_unverified or not_assessed, with zero approved.",
+    "progressionUpdate": "18 source-linked progression observations; 11 proposed crosswalks; all remain proposed_unverified or not_assessed, with zero approved.",
     "franceCycle3Fractions": {
       "profileId": "france-national-mathematics-cycle3",
       "levelLabels": [
@@ -1340,10 +1350,22 @@
       "rightsState": "metadata_only_pending_rights_review",
       "educatorReviewRequired": true,
       "sourceContentCopied": false
+    },
+    "germanyGrade4Fractions": {
+      "profileId": "germany-kmk-mathematics-primary-standards",
+      "progressionId": "germany-maths-simple-fractions-measures-grade4",
+      "levelLabel": "Jahrgangsstufe 4",
+      "mappingStatus": "proposed_unverified",
+      "sourceId": "germany-kmk-maths-primary-2022",
+      "coverageBoundary": "Common simple fractions in measurement contexts at the end of Grade 4 only.",
+      "nationalReferenceNotUniformCurriculum": true,
+      "sixteenLänderCurriculaImported": false,
+      "educatorReviewRequired": true,
+      "sourceContentCopied": false
     }
   },
   "releaseNotes": "Adds source-traceable fractions progression observations and a metadata-only NCERT Class 3 India profile. All jurisdiction mappings remain proposed or not assessed until educator review.",
-  "progressionFile": "curriculum/global/fractions-progression-0.3.0.json",
-  "progressionCount": 17,
+  "progressionFile": "curriculum/global/fractions-progression-0.4.0.json",
+  "progressionCount": 18,
   "profileCoverageNotes": "Seven education systems are represented by eight specific profiles. Country-level coverage is not implied by a single board/provincial/textbook sample."
 }
