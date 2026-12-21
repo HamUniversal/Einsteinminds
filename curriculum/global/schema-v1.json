@@ -84,7 +84,7 @@
     },
     "sources": {
       "type": "array",
-      "minItems": 33,
+      "minItems": 35,
       "items": {
         "type": "object",
         "required": [
@@ -114,7 +114,7 @@
     },
     "crosswalkCandidates": {
       "type": "array",
-      "minItems": 9,
+      "minItems": 10,
       "items": {
         "type": "object",
         "required": [

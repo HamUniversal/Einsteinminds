@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "0.4.0",
+  "releaseVersion": "0.5.0",
   "releaseStatus": "staging_preview",
   "createdOn": "2026-12-21",
   "localePolicy": {
@@ -412,15 +412,17 @@
         "mathematics"
       ],
       "structure": "National programme organised by cycles across the primary-to-lower-secondary transition.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
         "france-cycle3-maths-decree-2025",
-        "france-elementary-programmes-portal-2026"
+        "france-elementary-programmes-portal-2026",
+        "france-cycle3-maths-programme-pdf-2025",
+        "france-eduscol-cycle3-implementation-2026"
       ],
       "localizationLanguages": [
         "fr"
       ],
-      "notes": "Cycle 3 only. 2025 programme application is phased: CM1 and Sixième from 2025–26, CM2 from 2026–27. No progression observations are yet mapped."
+      "notes": "Cycle 3 only: CM1, CM2 and Sixième. The April 2025 mathematics programme is fully in application across all three levels from school year 2026–27. Three source-linked fractions observations are registered separately by exact level and remain proposed_unverified. This national programme profile does not assert educator approval or complete local adaptation coverage."
     },
     {
       "profileId": "germany-kmk-mathematics-primary-standards",
@@ -820,11 +822,11 @@
       "sourceType": "official_programme_decree",
       "sourceUrl": "https://www.education.gouv.fr/bo/2025/Hebdo16/MENE2504620A",
       "versionLabel": "Order of 10 April 2025; Bulletin officiel No. 16, 17 April 2025",
-      "publishedOrUpdated": "Application from 2025–26 for CM1 and Sixième; from 2026–27 for CM2",
+      "publishedOrUpdated": "Phased in for CM1 and Sixième from 2025–26 and CM2 from 2026–27; all Cycle 3 levels in application in 2026–27 per current éduscol guidance.",
       "accessedOn": "2026-12-21",
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
-      "notes": "Cycle 3 only; source text remains metadata-only pending rights review."
+      "notes": "Arrêté of 10 April 2025, Bulletin officiel No. 16 of 17 April 2025. Article 3 defines the phased start dates; the official éduscol Cycle 3 page states the programme is in application at all levels from rentrée 2026–27."
     },
     {
       "sourceId": "france-elementary-programmes-portal-2026",
@@ -1063,6 +1065,34 @@
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
       "notes": "PDF is copyrighted/rights status pending; store metadata only, not framework text."
+    },
+    {
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "profileId": "france-national-mathematics-cycle3",
+      "title": "Programme de mathématiques pour le cycle 3",
+      "authority": "French Ministry of National Education — Bulletin officiel",
+      "sourceType": "official_mathematics_programme_pdf",
+      "sourceUrl": "https://www.education.gouv.fr/sites/default/files/Bulletin_officiel_MENJS_2025_04_17_BO16-1744875208.pdf",
+      "versionLabel": "Bulletin officiel n° 16 du 17 avril 2025; arrêté du 10 avril 2025, NOR MENE2504620A",
+      "publishedOrUpdated": "Official programme for CM1, CM2 and Sixième; current PDF checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official programme PDF, Annex on Mathematics Cycle 3. Fractions references are in the CM1, CM2 and Sixième subsections (printed pages 367, 372 and 376). Only short original paraphrases and locators are registered; no source text or exercises are copied."
+    },
+    {
+      "sourceId": "france-eduscol-cycle3-implementation-2026",
+      "profileId": "france-national-mathematics-cycle3",
+      "title": "Ressources d’accompagnement du programme de mathématiques au cycle 3",
+      "authority": "French Ministry of National Education — éduscol / DGESCO",
+      "sourceType": "official_curriculum_implementation_portal",
+      "sourceUrl": "https://eduscol.education.gouv.fr/5712/ressources-d-accompagnement-du-programme-de-mathematiques-au-cycle-3",
+      "versionLabel": "Official Cycle 3 programme implementation guidance; December 2026 portal",
+      "publishedOrUpdated": "Official portal states the April 2025 programme is in application at all Cycle 3 levels from school year 2026–2027",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Used to verify current rollout status, not as a substitute for the official programme PDF. The 2025 order phased in CM1 and Sixième in 2025–26 and CM2 in 2026–27; éduscol now states all Cycle 3 levels are covered from rentrée 2026–27."
     }
   ],
   "starterPathway": {
@@ -1200,6 +1230,15 @@
       "candidateReference": "Royal Decree 157/2022, Annex II — Mathematics — Second Cycle — A. Number Sense — 2. Quantity; 4. Relationships",
       "mappingStatus": "proposed_unverified",
       "note": "Candidate connection to Spain's national-minimum Cycle 2 fractions content. This is a two-year-cycle reference only, not a per-year or autonomous-community alignment; educator review required."
+    },
+    {
+      "crosswalkId": "xw-france-maths-fractions-cycle3",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "france-national-mathematics-cycle3",
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "candidateReference": "2025 Cycle 3 mathematics programme — CM1, CM2 and Sixième fractions subsections; see the three level-specific source-located progression observations.",
+      "mappingStatus": "proposed_unverified",
+      "note": "Single profile-level crosswalk candidate for the Cycle 3 fractions pathway. Detailed CM1, CM2 and Sixième observations stay separate; no claim of teacher-approved sequence or equivalence with another jurisdiction."
     }
   ],
   "existingDomainAssets": [
@@ -1234,13 +1273,13 @@
       "authenticated preview and regression tests"
     ],
     "24HourMvpAcceptance": [
-      "18 education systems and 19 scoped profiles registered with explicit authority/scope boundaries.",
-      "33 official-source metadata records with provenance.",
+      "18 education systems and 19 scoped profiles registered with explicit authority and coverage boundaries.",
+      "35 official-source metadata records with provenance.",
       "14 UI locales remain independent of education-system selection.",
-      "5 original mathematics foundation outcomes remain ungraded drafts.",
-      "9 unapproved crosswalk candidates and 14 source-linked progression observations, including one proposed Spain Cycle 2 (Years 3–4) fractions observation.",
-      "Staging catalogue and authenticated Tutor preview API with exact-profile/level filtering and no fallback to neighbouring grades.",
-      "Automated structural, Deno type-check, Tutor-context, local Auth/JWT and Edge Function regression checks.",
+      "5 original mathematics foundation outcomes remain ungraded Einstein Minds drafts.",
+      "10 unapproved crosswalk candidates and 17 source-linked progression observations, including Spain Cycle 2 and France CM1, CM2 and Sixième fractions proposals.",
+      "Staging catalogue and authenticated Tutor preview API enforce exact-profile and exact-level selection without neighbouring-grade fallback.",
+      "Automated registry, Deno type-check, Tutor-context, local Auth/JWT and Edge Function regression checks.",
       "No production deployment or learner-data mutation."
     ],
     "stagingTutorPreviewIntegration": true,
@@ -1260,17 +1299,17 @@
     ],
     "localeExpansionSystemsTotal": 18,
     "localeExpansionProfilesTotal": 19,
-    "localeExpansionSourcesTotal": 33,
-    "localeExpansionProgressionsAdded": 1,
+    "localeExpansionSourcesTotal": 35,
+    "localeExpansionProgressionsAdded": 4,
     "localeExpansionPolicy": "New jurisdictions are source-metadata-only until official content is reviewed, rights are verified and educators validate progression. Interface locale and jurisdiction selection remain independent.",
     "localeExpansionAcceptance": [
-      "18 registered education systems across the current 14 interface locales without inferring a jurisdiction from language.",
-      "19 scoped curriculum profiles; the Spain primary profile is under review after one source-linked Cycle 2 proposal.",
-      "33 official-source metadata records; all 20 newly added source records remain metadata-only and pending rights review.",
-      "Ten of the 11 locale-expansion profiles have no grade-level progression observations or crosswalks; Spain has one unverified Cycle 2 proposal only.",
-      "Tutor matches Spain's Cycle 2 observation to Years 3–4 only as a two-year-cycle proposal; Year 5 returns no_progression_for_selected_level.",
-      "All crosswalks remain proposed or not_assessed; no approved crosswalk is asserted.",
-      "No production deployment, learner data mutation or copyrighted curriculum text ingestion."
+      "18 registered education systems across the 14 interface locales, with jurisdiction explicitly selected independently of language.",
+      "19 scoped profiles. Spain and France are under review after source-linked fractions proposals; the other 9 locale-expansion profiles remain metadata-only.",
+      "35 official-source metadata records, all held metadata-only pending rights review.",
+      "Four source-linked fractions proposals are added across Spain (one Cycle 2 band) and France (CM1, CM2 and Sixième); none is educator-approved.",
+      "France's three level-specific observations are retrieved only for the matching CM1, CM2 or Sixième selection; 5e remains unmapped and receives no borrowed Cycle 3 progression.",
+      "All 10 crosswalk candidates remain proposed_unverified or not_assessed; zero are approved.",
+      "No production deployment, learner-data mutation or copyrighted curriculum text ingestion."
     ],
     "spainCycle2Fractions": {
       "profileId": "spain-national-minimum-maths-primary",
@@ -1282,10 +1321,29 @@
       "educatorReviewRequired": true,
       "sourceContentCopied": false
     },
-    "progressionUpdate": "14 source-linked progression observations; 9 crosswalk candidates; all proposed_unverified or not_assessed, with zero approved."
+    "progressionUpdate": "17 source-linked progression observations; 10 proposed crosswalks; all remain proposed_unverified or not_assessed, with zero approved.",
+    "franceCycle3Fractions": {
+      "profileId": "france-national-mathematics-cycle3",
+      "levelLabels": [
+        "CM1",
+        "CM2",
+        "Sixième"
+      ],
+      "progressionIds": [
+        "france-maths-fractions-cm1",
+        "france-maths-fractions-cm2",
+        "france-maths-fractions-sixieme"
+      ],
+      "mappingStatus": "proposed_unverified",
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "currentImplementationStatus": "All Cycle 3 levels in application from school year 2026–2027 per official éduscol guidance.",
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorReviewRequired": true,
+      "sourceContentCopied": false
+    }
   },
   "releaseNotes": "Adds source-traceable fractions progression observations and a metadata-only NCERT Class 3 India profile. All jurisdiction mappings remain proposed or not assessed until educator review.",
-  "progressionFile": "curriculum/global/fractions-progression-0.2.0.json",
-  "progressionCount": 14,
+  "progressionFile": "curriculum/global/fractions-progression-0.3.0.json",
+  "progressionCount": 17,
   "profileCoverageNotes": "Seven education systems are represented by eight specific profiles. Country-level coverage is not implied by a single board/provincial/textbook sample."
 }
