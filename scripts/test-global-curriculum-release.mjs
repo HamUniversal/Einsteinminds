@@ -13,6 +13,7 @@ const spainProgressionMigration = fs.readFileSync(path.join(root, "supabase/migr
 const franceProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221195000_france_cycle3_fractions_v1.sql"), "utf8");
 const germanyProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221196000_germany_primary_simple_fractions_v1.sql"), "utf8");
 const japanProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221197000_japan_elementary_fractions_v1.sql"), "utf8");
+const cataloguePreviewFunction = fs.readFileSync(path.join(root, "supabase/functions/curriculum-catalogue-preview-staging/index.ts"), "utf8");
 const progression = JSON.parse(fs.readFileSync(path.join(root, registry.progressionFile), "utf8"));
 
 
@@ -38,6 +39,15 @@ unique(registry.sources.map(x => x.sourceId), "Source IDs");
 unique(registry.crosswalkCandidates.map(x => x.crosswalkId), "Crosswalk IDs");
 
 const systemCodes = new Set(registry.systems.map(x => x.systemCode));
+const supportedCodesMatch = cataloguePreviewFunction.match(/const SUPPORTED_SYSTEM_CODES = new Set\\((\\[[\\s\\S]*?\\])\\);/);
+assert.ok(supportedCodesMatch, "catalogue preview endpoint declares an explicit system-code allowlist");
+assert.deepEqual(
+  JSON.parse(supportedCodesMatch[1]).sort(),
+  [...systemCodes].sort(),
+  "catalogue preview endpoint accepts every and only registered education system",
+);
+assert.match(cataloguePreviewFunction, /SUPPORTED_SYSTEM_CODES\\.has\\(systemCode\\)/);
+
 const profileIds = new Set(registry.profiles.map(x => x.profileId));
 const sourceIds = new Set(registry.sources.map(x => x.sourceId));
 for (const profile of registry.profiles) {
