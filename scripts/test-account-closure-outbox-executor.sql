@@ -2,6 +2,17 @@
 -- Every Auth fixture, request, queue row, and evidence row is rolled back.
 BEGIN;
 
+INSERT INTO auth.users(id,email,email_confirmed_at,created_at,updated_at)
+VALUES (
+  '9a000000-0000-4000-8000-000000000091',
+  'outbox-worker-synthetic@example.invalid',
+  clock_timestamp(),
+  clock_timestamp(),
+  clock_timestamp()
+);
+
+SET LOCAL ROLE service_role;
+
 DO $test$
 DECLARE
   v_user_id uuid := '9a000000-0000-4000-8000-000000000091';
@@ -13,17 +24,6 @@ DECLARE
   v_count integer;
   v_hash_mismatch integer;
 BEGIN
-  INSERT INTO auth.users(id,email,email_confirmed_at,created_at,updated_at)
-  VALUES (
-    v_user_id,
-    'outbox-worker-synthetic@example.invalid',
-    clock_timestamp(),
-    clock_timestamp(),
-    clock_timestamp()
-  );
-
-  SET LOCAL ROLE service_role;
-
   SELECT * INTO v_request
   FROM public.create_account_closure_request_v1(
     v_user_id,
