@@ -24,6 +24,7 @@ DO $setup$
 DECLARE
   v_request record;
   v_target record;
+  v_claim record;
   v_bad record;
   v_good record;
   v_user_id uuid := '9a000000-0000-4000-8000-000000000199';
@@ -66,6 +67,26 @@ BEGIN
   FROM public.enqueue_account_auth_deletion_task_v1(v_request.closure_id);
   IF v_target.outbox_id IS NULL OR v_target.duplicate THEN
     RAISE EXCEPTION 'synthetic Auth deletion outbox task was not created';
+  END IF;
+
+  BEGIN
+    PERFORM * FROM public.record_account_closure_execution_evidence_v1(
+      v_request.closure_id,v_target.outbox_id,'auth_identity_delete',
+      'auth_user_deleted_verified',jsonb_build_object('verifiedAbsent',true)
+    );
+    RAISE EXCEPTION 'execution evidence was accepted without an active worker lease';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    NULL;
+  END;
+
+  SELECT * INTO v_claim
+  FROM public.claim_account_closure_outbox_for_closure_v1(
+    v_request.closure_id,'worker_auth_delete_test_0001',60
+  );
+  IF v_claim.outbox_id IS DISTINCT FROM v_target.outbox_id
+    OR v_claim.state<>'leased'
+    OR v_claim.lease_owner<>'worker_auth_delete_test_0001' THEN
+    RAISE EXCEPTION 'synthetic Auth deletion task did not receive a scoped worker lease';
   END IF;
 
   SELECT * INTO v_bad
