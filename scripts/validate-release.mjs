@@ -89,6 +89,7 @@ const required = [
   "scripts/test-account-closure-auth-deletion-evidence.sql",
   "docs/ACCOUNT_CLOSURE_OUTBOX_EXECUTOR_STAGING_V1.md",
   "docs/ACCOUNT_CLOSURE_HOSTINGER_RETENTION_EVIDENCE_2026-12-21.md",
+  "docs/ACCOUNT_CLOSURE_EXTERNAL_PROCESSOR_RETENTION_EVIDENCE_2026-12-21.md",
   "docs/ACCOUNT_CLOSURE_GUARDRAILS_SOURCE_ONLY_2026-12-18.md",
   "docs/ACCOUNT_CLOSURE_PERSISTENCE_AND_RESTORE_QUARANTINE_V1.md",
   "supabase/r42/account_closure_persistence_v1.sql",
