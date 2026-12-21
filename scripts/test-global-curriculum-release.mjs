@@ -260,7 +260,7 @@ assert.match(japanProgressionMigration,/japan-maths-fractions-grade6-multiplicat
 assert.match(japanProgressionMigration,/xw-japan-maths-elementary-fractions-2017/);
 assert.match(japanProgressionMigration,/release_version.*0\.7\.0/i);
 assert.match(japanProgressionMigration,/答申案/);
-assert.match(japanProgressionMigration,/2026-12-24/);
+assert.match(japanProgressionMigration,/24 December 2026/);
 
 assert.doesNotMatch(progressionMigration, /grant .* to anon|grant .* to authenticated/i);
 
