@@ -57,4 +57,13 @@ assert.match(cbse.context,/Do not substitute a neighbouring grade or stage/);
 const explicit=resolveCurriculumSelection({systemCode:"IND",subjectArea:"mathematics",profileId:"india-cbse-secondary-mathematics-2026-27",teachingLanguage:"en"},"teach");
 assert.equal(buildCurriculumTutorContext(data,explicit.selection).metadata.profileId,"india-cbse-secondary-mathematics-2026-27");
 assert.equal(buildCurriculumTutorContext({profiles:[],starter_outcomes:[]},sgp.selection).code,"CURRICULUM_PROFILE_NOT_FOUND");
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const projectRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+const tutorSource=fs.readFileSync(path.join(projectRoot,"supabase/functions/agent-tutor-curriculum-preview-staging/source/index.ts"),"utf8");
+assert.match(tutorSource,/structuredTutorTask=mode===\"teach\"[^;]*Boolean\\(curriculumSelection\\)/);
+assert.match(tutorSource,/curriculumTutorContext\?"\\n\\n"\+curriculumTutorContext/);
+
 console.log("Tutor curriculum context tests passed: multiple-profile disambiguation, exact-level progression filtering, language separation and alignment safeguards.");
