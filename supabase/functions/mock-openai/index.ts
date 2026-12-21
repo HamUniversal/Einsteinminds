@@ -100,7 +100,7 @@ Deno.serve(async (req: Request) => {
   } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-FRA-SIXIEME")) {
     const validContext = systemContent.includes("For Sixième")
       && systemContent.includes("quotient meaning")
-      && systemContent.includes("connect it to division")
+      && systemContent.includes("connect it explicitly with division")
       && !systemContent.includes("Ordinary denominators are at most 20")
       && !systemContent.includes("Ordinary denominators are at most 60");
     if (!validContext) return json({ error: { message: "France Sixième must receive only its own level-specific quotient context." } }, 500);
