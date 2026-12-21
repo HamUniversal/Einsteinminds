@@ -33,6 +33,8 @@ function makeHarness({
   bindingRows = [{ subject_ref: "sub_1234567890abcdef", binding_state: "active", auth_user_id: SYNTHETIC_ID, closure_version: 10 }],
   getDispositionRows = [{ status: "pending", revision: 1, evidence_ref: null }],
   lookupErrors = [],
+  projectUrl = STAGING_URL,
+  allowLocal = false,
 } = {}) {
   const calls = [];
   let authLookups = 0;
@@ -110,8 +112,9 @@ function makeHarness({
 
   const handler = createAccountClosureOutboxWorkerHandler({
     env: name => ({
-      SUPABASE_URL: STAGING_URL,
+      SUPABASE_URL: projectUrl,
       SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
+      R42_ALLOW_LOCAL_TEST: allowLocal ? "true" : "false",
     })[name],
     createAdminClient: () => admin,
   });
@@ -151,6 +154,29 @@ function task(destination, version = 2) {
     authorization: "Bearer wrong",
   }));
   assert.equal(response.status, 401);
+  assert.equal(calls.length, 0);
+}
+
+{
+  const { handler, calls } = makeHarness({
+    projectUrl: "http://127.0.0.1:54321",
+    allowLocal: true,
+  });
+  const response = await handler(makeRequest());
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.productionTouched, false);
+  assert.equal(calls.some(call => call[1] === "enqueue_account_closure_workflow_v1"), true);
+}
+
+{
+  const { handler, calls } = makeHarness({
+    projectUrl: "https://not-staging.supabase.co",
+    allowLocal: true,
+  });
+  const response = await handler(makeRequest());
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error, "staging_only");
   assert.equal(calls.length, 0);
 }
 
