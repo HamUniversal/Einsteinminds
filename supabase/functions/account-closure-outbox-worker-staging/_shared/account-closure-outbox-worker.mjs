@@ -431,7 +431,8 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
 
     try {
       for (let i = 0; i < maxTasks; i++) {
-        const claimed = rows(await rpc("claim_account_closure_outbox_v1", {
+        const claimed = rows(await rpc("claim_account_closure_outbox_for_closure_v1", {
+          p_closure_id: closureId,
           p_worker_ref: workerRef,
           p_lease_seconds: 60,
         }))[0];
