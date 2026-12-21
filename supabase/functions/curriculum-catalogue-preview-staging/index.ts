@@ -1,6 +1,27 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const SUPPORTED_SYSTEM_CODES = new Set([
+  "US",
+  "ENG",
+  "CAN",
+  "CHN",
+  "FIN",
+  "SGP",
+  "IND",
+  "ESP",
+  "FRA",
+  "DEU",
+  "ITA",
+  "PRT",
+  "RUS",
+  "TUR",
+  "SAU",
+  "KOR",
+  "JPN",
+  "KEN",
+]);
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -18,8 +39,8 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
 
   const authorization = req.headers.get("Authorization") || "";
-  if (!/^Bearer\s+\S+$/i.test(authorization)) return json(401, { error: "authentication_required" });
-  const accessToken = authorization.replace(/^Bearer\s+/i, "").trim();
+  if (!/^Bearer\\s+\\S+$/i.test(authorization)) return json(401, { error: "authentication_required" });
+  const accessToken = authorization.replace(/^Bearer\\s+/i, "").trim();
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -38,7 +59,7 @@ Deno.serve(async (req: Request) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) return json(400, { error: "invalid_request" });
   const systemCode = (body as Record<string, unknown>).systemCode;
   if (systemCode !== undefined && systemCode !== null &&
-      (typeof systemCode !== "string" || !/^(US|ENG|CAN|CHN|FIN|SGP|IND)$/.test(systemCode))) {
+      (typeof systemCode !== "string" || !SUPPORTED_SYSTEM_CODES.has(systemCode))) {
     return json(400, { error: "unsupported_system_code" });
   }
 
