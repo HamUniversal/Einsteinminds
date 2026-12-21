@@ -5,7 +5,7 @@ concurrency:
   cancel-in-progress: true
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-learning-record-deletion-source-20261213, architecture/track-live-directory-edge-source-20261213, architecture/account-closure-lifecycle-decisions-20261213, architecture/account-export-synthetic-contract-tests-20261213, architecture/account-export-coverage-matrix-20261213, architecture/account-export-core-synthetic-20261214, architecture/account-export-adapter-contract-20261214, architecture/account-export-postgres-source-map-20261214]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-learning-record-deletion-source-20261213, architecture/track-live-directory-edge-source-20261213, architecture/account-closure-lifecycle-decisions-20261213, architecture/account-export-synthetic-contract-tests-20261213, architecture/account-export-coverage-matrix-20261213, architecture/account-export-core-synthetic-20261214, architecture/account-export-adapter-contract-20261214, architecture/account-export-postgres-source-map-20261214, architecture/account-closure-guardrails-20261218]
   push:
     branches:
       - hardening/r42-function-execute-defaults
@@ -24,7 +24,6 @@ on:
       - architecture/account-export-adapter-contract-20261214
       - architecture/account-export-postgres-source-map-20261214
       - architecture/account-export-auth-verified-preview-20261214
-      - architecture/account-closure-guardrails-20261218
   workflow_dispatch:
 
 permissions:
@@ -143,6 +142,12 @@ jobs:
         run: deno check --no-config supabase/functions/account-closure-request-staging/index.ts
       - name: Test synthetic-only staging account-closure request adapter
         run: node scripts/test-account-closure-staging-request.mjs
+      - name: Type-check staging-only account-closure outbox worker
+        run: deno check --no-config supabase/functions/account-closure-outbox-worker-staging/index.ts
+      - name: Type-check account-closure outbox worker adapter
+        run: deno check --no-config supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker.mjs
+      - name: Test staging-only account-closure outbox worker and guarded Auth deletion
+        run: node scripts/test-account-closure-outbox-worker.mjs
       - name: Type-check versioned account tombstone envelope v2
         run: deno check --no-config supabase/functions/_shared/account-tombstone-envelope-v2.mjs
       - name: Test versioned account tombstone envelope v2
@@ -291,6 +296,11 @@ jobs:
           test -n "$closure_migration_file"
           cat supabase/r42/account_closure_persistence_v1.sql > "$closure_migration_file"
           sleep 1
+          supabase migration new r42_account_closure_outbox_executor_v1
+          closure_outbox_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_outbox_executor_v1.sql' -print -quit)"
+          test -n "$closure_outbox_migration_file"
+          cat supabase/r42/account_closure_outbox_executor_v1.sql > "$closure_outbox_migration_file"
+          sleep 1
           supabase migration new r42_account_restore_replay_v2
           restore_replay_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_restore_replay_v2.sql' -print -quit)"
           test -n "$restore_replay_migration_file"
@@ -387,6 +397,12 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-account-closure-persistence.sql
+      - name: Validate durable account-closure outbox leases and synthetic work items
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-closure-outbox-executor.sql
       - name: Verify GoTrue hard-delete session and refresh-token cascade
         run: node scripts/test-auth-hard-delete-cascade.mjs
         env:
