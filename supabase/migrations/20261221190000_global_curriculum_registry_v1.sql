@@ -1,5 +1,8 @@
 -- Global Curriculum Catalogue v1: metadata-only, staging-first.
 -- No learner records, copied standard text, textbook bodies or assessment answers are stored.
+-- Fresh Supabase installations do not guarantee a private schema exists.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
 create table if not exists private.curriculum_systems (
   system_code text primary key check (system_code ~ '^[A-Z]{2,4}$'),
   display_name text not null,
