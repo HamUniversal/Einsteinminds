@@ -17,7 +17,7 @@ Annex II, Mathematics, Second Cycle, Basic Knowledge, A. Number Sense, includes:
 
 Official references:
 - [BOE — Royal Decree 157/2022, consolidated text](https://www.boe.es/eli/es/rd/2022/03/01/157/con)
-- [Spanish Ministry — Mathematics, Second Cycle](https://educagob.educacionfpydeportes.gob.es/ca/curriculo/curriculo-lomloe/menu-curriculos-basicos/ed-primaria/areas/matematicas/criterios-evaluacion-segundo-ciclo.html)
+- [Spanish Ministry — Mathematics, Second Cycle](https://educagob.educacionfpydeportes.gob.es/curriculo/curriculo-lomloe/menu-curriculos-basicos/ed-primaria/areas/matematicas/criterios-evaluacion-segundo-ciclo.html)
 
 Evidence locator: Article 3 (three two-year cycles); Annex II, Mathematics, Second Cycle, A. Number Sense, 2. Quantity and 4. Relationships. The official BOE consolidated page was accessed 21 December 2026 and identifies the consolidated text's latest update as 2 March 2022.
 
