@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "0.6.0",
+  "releaseVersion": "0.7.0",
   "releaseStatus": "staging_preview",
   "createdOn": "2026-12-21",
   "localePolicy": {
@@ -567,20 +567,24 @@
       "systemCode": "JPN",
       "title": "MEXT Courses of Study — Elementary Mathematics and Lower-Secondary Mathematics",
       "jurisdiction": "Japan — national elementary and lower-secondary education",
-      "levelScope": "Elementary school and lower-secondary school",
+      "levelScope": "Elementary mathematics fractions proposals for MEXT 第2学年 through 第6学年 under the 2017 notification; lower-secondary mathematics remains registered metadata-only and unmapped. Next Course of Study revision remains a draft as of 21 December 2026.",
       "subjectScopes": [
         "mathematics"
       ],
       "structure": "National Courses of Study with separate elementary mathematics (算数) and lower-secondary mathematics (数学) curricula.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
         "japan-mext-elementary-course-2017",
-        "japan-mext-junior-high-course-2017"
+        "japan-mext-junior-high-course-2017",
+        "japan-mext-elementary-maths-commentary-2017",
+        "japan-mext-next-guidelines-answer-draft-2026",
+        "japan-mext-next-guidelines-council-agenda-dec2026",
+        "japan-mext-next-guidelines-public-comment-results-2026"
       ],
       "localizationLanguages": [
         "ja"
       ],
-      "notes": "Elementary and lower-secondary only. The MEXT source set is the 2017 notification edition; check for later revisions before extracting outcomes."
+      "notes": "Five level-specific, proposed_unverified fractions observations are registered for elementary 第2学年 through 第6学年 from the 2017 MEXT Course of Study and official commentary. Lower-secondary (中学1–3年) remains metadata-only and has no grade-level progression in this tranche. MEXT's next Course of Study answer was still a draft on 21 December 2026; formally recheck after publication."
     },
     {
       "profileId": "kenya-kicd-basic-education-framework",
@@ -1017,12 +1021,12 @@
       "authority": "Japan Ministry of Education, Culture, Sports, Science and Technology (MEXT)",
       "sourceType": "official_national_course_of_study_pdf",
       "sourceUrl": "https://www.mext.go.jp/content/1413522_001.pdf",
-      "versionLabel": "2017 Courses of Study — Elementary School; mathematics/算数 section",
-      "publishedOrUpdated": "2017 notification; implementation completed under current curriculum cycle; later revisions require recheck",
+      "versionLabel": "2017 Courses of Study (Heisei 29 Notification); current published elementary standard checked 21 December 2026",
+      "publishedOrUpdated": "Notification issued 31 March 2017; remains the latest promulgated elementary Course of Study identified in MEXT records as checked 21 December 2026. Next revision remains in answer-draft deliberation.",
       "accessedOn": "2026-12-21",
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
-      "notes": "Source is in Japanese; mathematics section locator must be checked directly before extraction."
+      "notes": "Official elementary national curriculum. Grade-specific mathematics/算数 fraction outcomes for 第2学年 through 第6学年 are recorded as short original paraphrases in this release. MEXT published a next-Courses-of-Study answer draft on 18 December 2026; this is not a promulgated replacement. Recheck against the formal notice before pilot use."
     },
     {
       "sourceId": "japan-mext-junior-high-course-2017",
@@ -1093,6 +1097,62 @@
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
       "notes": "Used to verify current rollout status, not as a substitute for the official programme PDF. The 2025 order phased in CM1 and Sixième in 2025–26 and CM2 in 2026–27; éduscol now states all Cycle 3 levels are covered from rentrée 2026–27."
+    },
+    {
+      "sourceId": "japan-mext-elementary-maths-commentary-2017",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "小学校学習指導要領（平成29年告示）解説 算数編",
+      "authority": "Japan Ministry of Education, Culture, Sports, Science and Technology (MEXT)",
+      "sourceType": "official_curriculum_commentary_pdf",
+      "sourceUrl": "https://www.mext.go.jp/content/20211102-mxt_kyoiku02-100002607_04.pdf",
+      "versionLabel": "MEXT commentary for the 2017 Elementary School Courses of Study — Mathematics/算数",
+      "publishedOrUpdated": "Commentary dated July 2017; official explanatory edition accessed 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "MEXT's official explanatory commentary provides grade-by-grade notes on fractions, including the Grade 2 simple-fraction foundation and subsequent meaning/representation progression. Only source locators and original paraphrases are stored."
+    },
+    {
+      "sourceId": "japan-mext-next-guidelines-answer-draft-2026",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "次期学習指導要領等の在り方及びその実現を支える方策等について（答申案）",
+      "authority": "Central Council for Education / MEXT",
+      "sourceType": "official_curriculum_revision_answer_draft_pdf",
+      "sourceUrl": "https://www.mext.go.jp/content/20261218-mxt_syoto02-000054068_2.pdf",
+      "versionLabel": "Answer draft dated 18 December 2026; not a final or promulgated Course of Study",
+      "publishedOrUpdated": "Draft distributed at the 156th Subdivision on 18 December 2026; status checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "This is a draft answer on the next Course of Study, not a formal replacement curriculum. Do not change the current 2017 grade-level progression from this draft without a later formal notice and subject-specific verification."
+    },
+    {
+      "sourceId": "japan-mext-next-guidelines-council-agenda-dec2026",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "中央教育審議会（第146回）の開催について",
+      "authority": "MEXT — Central Council for Education",
+      "sourceType": "official_curriculum_revision_council_agenda",
+      "sourceUrl": "https://www.mext.go.jp/b_menu/shingi/chukyo/chukyo0/kaisai/1415012_00037.html",
+      "versionLabel": "146th Central Council meeting scheduled 24 December 2026",
+      "publishedOrUpdated": "Meeting notice published 16 December 2026; agenda includes the next Course of Study answer draft",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "The announced 24 December 2026 meeting is later than this registry's 21 December 2026 source check. Its agenda lists the next Course of Study answer draft; meeting outcomes must not be anticipated or treated as completed."
+    },
+    {
+      "sourceId": "japan-mext-next-guidelines-public-comment-results-2026",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "「次期学習指導要領等に向けた審議まとめ」に関するパブリック・コメント結果",
+      "authority": "MEXT",
+      "sourceType": "official_public_comment_results",
+      "sourceUrl": "https://www.mext.go.jp/b_menu/houdou/mext_01705.html",
+      "versionLabel": "Public-comment results published 25 November 2026",
+      "publishedOrUpdated": "Results published 25 November 2026; 17,757 submissions reported",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Records the consultation stage for the next Courses of Study. The consultation response does not itself promulgate the new curriculum."
     }
   ],
   "starterPathway": {
@@ -1248,6 +1308,15 @@
       "candidateReference": "KMK 2022 primary mathematics standards, end of Jahrgangsstufe 4, measurement strand — common simple fractions used with measures.",
       "mappingStatus": "proposed_unverified",
       "note": "A narrow candidate relationship to everyday measurement fractions at the end of Jahrgangsstufe 4 only. No national per-grade sequence, Land curriculum alignment or approval is claimed."
+    },
+    {
+      "crosswalkId": "xw-japan-maths-elementary-fractions-2017",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "sourceId": "japan-mext-elementary-course-2017",
+      "candidateReference": "MEXT 2017 Elementary School Courses of Study, Mathematics/算数, 第2学年–第6学年: staged fraction meaning, equivalent fractions and operations; five level-specific observations in the registry.",
+      "mappingStatus": "proposed_unverified",
+      "note": "One profile-level candidate for the elementary fractions pathway only. The five grade observations remain separate. Lower-secondary is not included; the 2026 next-Course draft is not treated as an adopted curriculum."
     }
   ],
   "existingDomainAssets": [
@@ -1283,11 +1352,11 @@
     ],
     "24HourMvpAcceptance": [
       "18 education systems and 19 scoped profiles registered with explicit authority and coverage boundaries.",
-      "35 official-source metadata records with provenance.",
+      "39 official-source metadata records with provenance.",
       "14 UI locales remain independent of education-system selection.",
       "5 original mathematics foundation outcomes remain ungraded Einstein Minds drafts.",
-      "11 unapproved crosswalk candidates and 18 source-linked progression observations, including Spain Cycle 2, France CM1/CM2/Sixième and Germany end-of-Jahrgangsstufe-4 measurement fractions.",
-      "Staging catalogue and authenticated Tutor preview API enforce exact-profile and exact-level selection without neighbouring-grade fallback.",
+      "12 unapproved crosswalk candidates and 23 source-linked progression observations, including Spain Cycle 2, France CM1/CM2/Sixième, Germany Jahrgangsstufe 4 and Japan elementary 第2学年–第6学年.",
+      "Staging and authenticated Tutor preview API enforce exact profile/level retrieval with no neighbouring-grade or jurisdiction fallback.",
       "Automated registry, Deno type-check, Tutor-context, local Auth/JWT and Edge Function regression checks.",
       "No production deployment or learner-data mutation."
     ],
@@ -1308,17 +1377,18 @@
     ],
     "localeExpansionSystemsTotal": 18,
     "localeExpansionProfilesTotal": 19,
-    "localeExpansionSourcesTotal": 35,
-    "localeExpansionProgressionsAdded": 5,
+    "localeExpansionSourcesTotal": 39,
+    "localeExpansionProgressionsAdded": 10,
     "localeExpansionPolicy": "New jurisdictions are source-metadata-only until official content is reviewed, rights are verified and educators validate progression. Interface locale and jurisdiction selection remain independent.",
     "localeExpansionAcceptance": [
-      "18 registered education systems across the 14 interface locales, with jurisdiction explicitly selected independently of language.",
-      "19 scoped profiles. Spain and France have level-banded fractions proposals; Germany has one narrow end-of-Jahrgangsstufe-4 measurement-fractions proposal. All three profiles remain under review.",
-      "35 official-source metadata records, all held metadata-only pending rights review.",
-      "Five source-linked fractions observations are added across Spain (one Cycle 2 band), France (CM1, CM2 and Sixième) and Germany (Jahrgangsstufe 4 measurement contexts); all remain proposed_unverified.",
-      "Germany's observation covers only common simple fractions in measure contexts at the end of Jahrgangsstufe 4; the 16 Länder curricula are not implied or imported.",
-      "Eight of the 11 locale-expansion profiles remain metadata-only with no progression observations or proposed crosswalks.",
-      "All 11 crosswalk candidates remain proposed_unverified or not_assessed; zero are approved.",
+      "18 registered education systems across the 14 interface locales; jurisdiction is explicitly selected independently of teaching language.",
+      "19 scoped profiles. Spain, France, Germany and Japan now have source-linked mathematics fractions proposals; each relevant profile remains under review.",
+      "39 official-source metadata records with provenance; all newly added sources remain metadata-only pending rights review.",
+      "Ten source-linked fractions proposals are added across Spain (Cycle 2), France (CM1, CM2, Sixième), Germany (end-of-Jahrgangsstufe-4 measures) and Japan (第2学年–第6学年); all remain proposed_unverified.",
+      "Japan's five elementary observations use the exact MEXT level labels 第2学年 through 第6学年. Lower-secondary 中学1–3年 remains metadata-only and unmapped.",
+      "MEXT's 2017 elementary Course of Study is used as the current published baseline as checked on 21 December 2026. The next revision's December 18 answer is still draft; no draft content is treated as adopted.",
+      "Seven of the 11 additional locale-expansion profiles remain metadata-only with no progression observations or crosswalks.",
+      "All 12 crosswalk candidates remain proposed_unverified or not_assessed; zero are approved.",
       "No production deployment, learner-data mutation or copyrighted curriculum text ingestion."
     ],
     "spainCycle2Fractions": {
@@ -1331,7 +1401,7 @@
       "educatorReviewRequired": true,
       "sourceContentCopied": false
     },
-    "progressionUpdate": "18 source-linked progression observations; 11 proposed crosswalks; all remain proposed_unverified or not_assessed, with zero approved.",
+    "progressionUpdate": "23 source-linked progression observations; 12 proposed crosswalks; all remain proposed_unverified or not_assessed, with zero approved.",
     "franceCycle3Fractions": {
       "profileId": "france-national-mathematics-cycle3",
       "levelLabels": [
@@ -1362,10 +1432,44 @@
       "sixteenLänderCurriculaImported": false,
       "educatorReviewRequired": true,
       "sourceContentCopied": false
+    },
+    "japanElementaryFractions": {
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "levelLabels": [
+        "第2学年",
+        "第3学年",
+        "第4学年",
+        "第5学年",
+        "第6学年"
+      ],
+      "progressionIds": [
+        "japan-maths-fractions-grade2-foundations",
+        "japan-maths-fractions-grade3-meaning-unit-fractions",
+        "japan-maths-fractions-grade4-equivalence-same-denominator",
+        "japan-maths-fractions-grade5-equivalence-unlike-denominators",
+        "japan-maths-fractions-grade6-multiplication-division"
+      ],
+      "sourceId": "japan-mext-elementary-course-2017",
+      "commentarySourceId": "japan-mext-elementary-maths-commentary-2017",
+      "mappingStatus": "proposed_unverified",
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorReviewRequired": true,
+      "lowerSecondaryIncluded": false,
+      "gradeEquivalenceClaim": false,
+      "sourceContentCopied": false
+    },
+    "japanNextCoursesOfStudyStatus": {
+      "asOf": "2026-12-21",
+      "currentPublishedElementaryEdition": "MEXT 2017 Notification (Heisei 29)",
+      "nextRevisionStatus": "answer_draft_not_promulgated",
+      "answerDraftDated": "2026-12-18",
+      "upcomingCouncilMeeting": "2026-12-24",
+      "upcomingMeetingOutcomeKnown": false,
+      "updateAction": "Do not replace the 2017 source-aligned progression until a formal revised Course of Study is promulgated and its mathematics fractions content is checked."
     }
   },
   "releaseNotes": "Adds source-traceable fractions progression observations and a metadata-only NCERT Class 3 India profile. All jurisdiction mappings remain proposed or not assessed until educator review.",
-  "progressionFile": "curriculum/global/fractions-progression-0.4.0.json",
-  "progressionCount": 18,
+  "progressionFile": "curriculum/global/fractions-progression-0.5.0.json",
+  "progressionCount": 23,
   "profileCoverageNotes": "Seven education systems are represented by eight specific profiles. Country-level coverage is not implied by a single board/provincial/textbook sample."
 }
