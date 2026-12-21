@@ -75,13 +75,29 @@ Deno.serve(async (req: Request) => {
   const latestUser = [...messages].reverse().find((message: any) => message?.role === "user");
   const prompt = typeof latestUser?.content === "string" ? latestUser.content : "";
 
+  const systemMessage = messages.find((message: any) => message?.role === "system");
+  const systemContent = typeof systemMessage?.content === "string" ? systemMessage.content : "";
   let content = "";
   const priorArithmeticQuestion = messages.some(
     (message: any) => message?.role === "assistant"
       && typeof message.content === "string"
       && message.content.includes(arithmeticQuestion),
   );
-  if (prompt.includes("R42-CHECK-ARITHMETIC-START")) {
+  if (prompt.includes("CURRICULUM-STAGING-SMOKE-SGP-P4")) {
+    const validContext = systemContent.includes("Singapore")
+      && systemContent.includes("Primary 4")
+      && systemContent.includes("Work with mixed/improper fractions")
+      && !systemContent.includes("compare/order unlike fractions with denominators up to 12");
+    if (!validContext) return json({ error: { message: "Singapore Primary 4 curriculum context was not correctly isolated." } }, 500);
+    content = "Singapore Primary 4 context received. Let's practise one small fraction idea. What does one half mean?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-INDIA-NCERT-CLASS3")) {
+    const validContext = systemContent.includes("NCERT Maths Mela")
+      && systemContent.includes("Class 3")
+      && systemContent.includes("chapter-level outcomes have not yet been extracted")
+      && !systemContent.includes("CBSE Mathematics Class IX");
+    if (!validContext) return json({ error: { message: "India NCERT Class 3 context was not correctly isolated." } }, 500);
+    content = "NCERT Class 3 topic metadata received. Chapter-level outcomes are not yet assessed. What do you already know about equal parts?";
+  } else if (prompt.includes("R42-CHECK-ARITHMETIC-START")) {
     content = arithmeticIssueReply;
   } else if (prompt.trim() === "7" && priorArithmeticQuestion) {
     content = contradictoryArithmeticReply;
