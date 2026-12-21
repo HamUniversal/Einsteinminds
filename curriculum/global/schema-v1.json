@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://einsteinminds.com/schemas/global-curriculum-release-1.0.0.json",
+  "title": "Einstein Minds Global Curriculum Initial Release Manifest",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "releaseId",
+    "releaseVersion",
+    "releaseStatus",
+    "createdOn",
+    "localePolicy",
+    "sourcePolicy",
+    "systems",
+    "profiles",
+    "sources",
+    "starterPathway",
+    "crosswalkCandidates",
+    "releaseGates"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "releaseId": {
+      "const": "global-curriculum-initial-release"
+    },
+    "releaseVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "releaseStatus": {
+      "enum": [
+        "draft",
+        "staging_preview",
+        "pilot",
+        "production",
+        "retired"
+      ]
+    },
+    "createdOn": {
+      "type": "string",
+      "format": "date"
+    },
+    "localePolicy": {
+      "type": "object"
+    },
+    "sourcePolicy": {
+      "type": "object"
+    },
+    "systems": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "systemCode",
+          "name",
+          "profileIds",
+          "jurisdictionModel",
+          "scopeNote"
+        ]
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "profileId",
+          "systemCode",
+          "title",
+          "jurisdiction",
+          "levelScope",
+          "subjectScopes",
+          "structure",
+          "coverageStatus",
+          "sourceIds"
+        ]
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "type": "object",
+        "required": [
+          "sourceId",
+          "profileId",
+          "title",
+          "authority",
+          "sourceType",
+          "sourceUrl",
+          "versionLabel",
+          "accessedOn",
+          "rightsState",
+          "extractionState"
+        ]
+      }
+    },
+    "starterPathway": {
+      "type": "object",
+      "required": [
+        "pathwayId",
+        "version",
+        "lifecycle",
+        "subject",
+        "levelAssignment",
+        "competencies"
+      ]
+    },
+    "crosswalkCandidates": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "crosswalkId",
+          "outcomeId",
+          "profileId",
+          "mappingStatus",
+          "note"
+        ]
+      }
+    },
+    "releaseGates": {
+      "type": "object",
+      "required": [
+        "stagingOnly",
+        "productionDeployment",
+        "tutorRuntimeIntegration",
+        "learnerDataCollection",
+        "requiredBeforePilot",
+        "24HourMvpAcceptance"
+      ]
+    }
+  },
+  "additionalProperties": true
+}
