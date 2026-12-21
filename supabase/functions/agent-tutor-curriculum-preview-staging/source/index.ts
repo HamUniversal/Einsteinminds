@@ -858,8 +858,8 @@ Deno.serve(async(req:Request)=>{
       }
       const curriculumResult=buildCurriculumTutorContext(curriculumCatalogue,curriculumSelection);
       if(!curriculumResult.ok)return respond({error:curriculumResult.error,code:curriculumResult.code},curriculumResult.status||503,requestId);
-      curriculumTutorContext=curriculumResult.context;
-      curriculumContextMeta=curriculumResult.metadata;
+      curriculumTutorContext=curriculumResult.context || "";
+      curriculumContextMeta=curriculumResult.metadata || null;
     }
     const threadId=text(body?.thread_id,128);
     let assessmentConsentEventId="";
