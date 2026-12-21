@@ -93,6 +93,44 @@ try{
   assert.equal(spainYear5.data?.curriculum_context?.gradeAlignmentStatus,"no_progression_for_selected_level");
   assert.match(spainYear5.data?.reply||"",/no registered source progression/);
 
+  const franceCM1=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-FRA-CM1: Practise fractions for my French level.",
+    {systemCode:"FRA",subjectArea:"mathematics",gradeLevel:"CM1",teachingLanguage:"fr"}
+  );
+  assert.equal(franceCM1.response.status,200,"Authenticated France CM1 Tutor call: "+JSON.stringify(franceCM1.data));
+  assert.equal(franceCM1.data?.curriculum_context?.systemCode,"FRA");
+  assert.equal(franceCM1.data?.curriculum_context?.profileId,"france-national-mathematics-cycle3");
+  assert.equal(franceCM1.data?.curriculum_context?.progressionCount,1);
+  assert.equal(franceCM1.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(franceCM1.data?.reply||"",/France CM1 context received/);
+
+  const franceCM2=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-FRA-CM2: Practise fractions for my French level.",
+    {systemCode:"FRA",subjectArea:"mathematics",gradeLevel:"CM2",teachingLanguage:"fr"}
+  );
+  assert.equal(franceCM2.response.status,200,"Authenticated France CM2 Tutor call: "+JSON.stringify(franceCM2.data));
+  assert.equal(franceCM2.data?.curriculum_context?.progressionCount,1);
+  assert.equal(franceCM2.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(franceCM2.data?.reply||"",/France CM2 context received/);
+
+  const franceSixieme=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-FRA-SIXIEME: Practise fractions for my French level.",
+    {systemCode:"FRA",subjectArea:"mathematics",gradeLevel:"Sixième",teachingLanguage:"fr"}
+  );
+  assert.equal(franceSixieme.response.status,200,"Authenticated France Sixième Tutor call: "+JSON.stringify(franceSixieme.data));
+  assert.equal(franceSixieme.data?.curriculum_context?.progressionCount,1);
+  assert.equal(franceSixieme.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(franceSixieme.data?.reply||"",/France Sixième context received/);
+
+  const france5e=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-FRA-5E: Practise fractions for my French level.",
+    {systemCode:"FRA",subjectArea:"mathematics",gradeLevel:"5e",teachingLanguage:"fr"}
+  );
+  assert.equal(france5e.response.status,200,"Authenticated France 5e no-fallback Tutor call: "+JSON.stringify(france5e.data));
+  assert.equal(france5e.data?.curriculum_context?.progressionCount,0);
+  assert.equal(france5e.data?.curriculum_context?.gradeAlignmentStatus,"no_progression_for_selected_level");
+  assert.match(france5e.data?.reply||"",/no registered source progression/);
+
   const ambiguousIndia=await tutorTurn(
     "CURRICULUM-STAGING-SMOKE-INDIA-AMBIGUOUS: Please choose my curriculum.",
     {systemCode:"IND",subjectArea:"mathematics",teachingLanguage:"en"}
@@ -145,4 +183,4 @@ try{
   }
 }
 assert.equal(deleted,true,"Synthetic staging Auth fixture was not cleaned up.");
-console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4 and Spain Cycle 2 exact progression/no-fallback, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");
+console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4, Spain Cycle 2 and France CM1/CM2/Sixième exact-level retrieval/no-fallback, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");

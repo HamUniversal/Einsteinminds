@@ -59,6 +59,34 @@ assert.equal(spanishYear5Context.metadata.progressionCount,0);
 assert.equal(spanishYear5Context.metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
 assert.match(spanishYear5Context.context,/Do not substitute a neighbouring grade or stage/);
 
+const frenchCatalogue={
+ profiles:[{profile_id:"france-national-mathematics-cycle3",system_code:"FRA",system_name:"France",title:"National Mathematics Programme — Cycle 3 (2025)",jurisdiction:"France — national Cycle 3 programme",level_scope:"Cycle 3: CM1, CM2 and Sixième",subject_scopes:["mathematics"],coverage_status:"under_review",sources:[]}],
+ starter_outcomes:data.starter_outcomes,
+ progression_observations:[
+  {profile_id:"france-national-mathematics-cycle3",subject_area:"mathematics",level_label:"CM1",strand:"Fractions",candidate_references:["BO n°16 2025 CM1 fractions"],observation_summary:"For CM1, extend fractions beyond 1; use part-whole, measure and number-line meanings; unit fractions as multiplicative operators. Ordinary denominators are at most 20, except decimal fractions up to 100.",mapping_status:"proposed_unverified",source_locator:"BO n°16 2025, CM1 fractions, page 367",review_note:"Pending local educator review."},
+  {profile_id:"france-national-mathematics-cycle3",subject_area:"mathematics",level_label:"CM2",strand:"Fractions",candidate_references:["BO n°16 2025 CM2 fractions"],observation_summary:"For CM2, consolidate fraction meanings and calculate fractions of quantities. Ordinary denominators are at most 60; decimal fractions may use denominators 100 or 1,000; compare/add/subtract fractions and multiply an integer by a fraction.",mapping_status:"proposed_unverified",source_locator:"BO n°16 2025, CM2 fractions, page 372",review_note:"Pending local educator review."},
+  {profile_id:"france-national-mathematics-cycle3",subject_area:"mathematics",level_label:"Sixième",strand:"Fractions",candidate_references:["BO n°16 2025 Sixième fractions"],observation_summary:"For Sixième, develop the quotient meaning of fractions and connect it to division and problem solving; maintain multiplicative use including percentages and compare fractions. No general denominator ceiling is stated.",mapping_status:"proposed_unverified",source_locator:"BO n°16 2025, Sixième fractions, page 376",review_note:"Pending local educator review."}
+ ]
+};
+for(const level of ["CM1","CM2","Sixième"]){
+ const selection=resolveCurriculumSelection({systemCode:"FRA",subjectArea:"mathematics",gradeLevel:level,teachingLanguage:"fr"},"teach");
+ const context=buildCurriculumTutorContext(frenchCatalogue,selection.selection);
+ assert.equal(context.ok,true);
+ assert.equal(context.metadata.systemCode,"FRA");
+ assert.equal(context.metadata.selectedGradeLevel,level);
+ assert.equal(context.metadata.progressionCount,1);
+ assert.equal(context.metadata.gradeAlignmentStatus,"candidate_only_unverified");
+ assert.ok(context.context.includes("For "+level));
+ const otherLevels=["CM1","CM2","Sixième"].filter(x=>x!==level);
+ assert.ok(otherLevels.every(x=>!context.context.includes("For "+x)));
+ assert.equal(context.metadata.release,"global-curriculum-initial-release@0.5.0");
+}
+const frenchFifth=resolveCurriculumSelection({systemCode:"FRA",subjectArea:"mathematics",gradeLevel:"5e",teachingLanguage:"fr"},"teach");
+const frenchFifthContext=buildCurriculumTutorContext(frenchCatalogue,frenchFifth.selection);
+assert.equal(frenchFifthContext.metadata.progressionCount,0);
+assert.equal(frenchFifthContext.metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
+assert.match(frenchFifthContext.context,/Do not substitute a neighbouring grade or stage/);
+
 const ctx=buildCurriculumTutorContext(data,sgp.selection);
 assert.equal(ctx.ok,true);
 assert.equal(ctx.metadata.systemCode,"SGP");

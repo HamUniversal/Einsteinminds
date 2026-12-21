@@ -10,6 +10,7 @@ const englishPack = JSON.parse(fs.readFileSync(path.join(root, "domain-packs/eng
 const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261221190000_global_curriculum_registry_v1.sql"), "utf8");
 const progressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221191500_global_curriculum_progression_v1.sql"), "utf8");
 const spainProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221194000_spain_primary_math_cycle2_fractions_v1.sql"), "utf8");
+const franceProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221195000_france_cycle3_fractions_v1.sql"), "utf8");
 const progression = JSON.parse(fs.readFileSync(path.join(root, registry.progressionFile), "utf8"));
 
 
@@ -18,14 +19,14 @@ assert.equal(registry.releaseId, "global-curriculum-initial-release");
 assert.equal(registry.releaseStatus, "staging_preview");
 assert.equal(registry.systems.length, 18);
 assert.equal(registry.profiles.length, 19);
-assert.equal(registry.sources.length, 33);
-assert.equal(registry.crosswalkCandidates.length, 9);
+assert.equal(registry.sources.length, 35);
+assert.equal(registry.crosswalkCandidates.length, 10);
 assert.equal(schema.properties.releaseId.const, registry.releaseId);
 assert.equal(schema.properties.systems.minItems, 18);
 assert.equal(schema.properties.profiles.minItems, 19);
-assert.equal(schema.properties.sources.minItems, 33);
-assert.equal(schema.properties.crosswalkCandidates.minItems, 9);
-assert.equal(registry.progressionCount, 14);
+assert.equal(schema.properties.sources.minItems, 35);
+assert.equal(schema.properties.crosswalkCandidates.minItems, 10);
+assert.equal(registry.progressionCount, 17);
 assert.equal(schema.properties.progressionFile.type, "string");
 
 const unique = (values, label) => assert.equal(new Set(values).size, values.length, label + " must be unique");
@@ -54,19 +55,27 @@ for(const code of expandedSystems){
     assert.equal(profile.coverageStatus,"under_review");
     assert.equal(progression.observations.filter(x=>x.profileId===profile.profileId).length,1);
     assert.equal(registry.crosswalkCandidates.filter(x=>x.profileId===profile.profileId).length,1);
+  }else if(code==="FRA"){
+    assert.equal(profile.coverageStatus,"under_review");
+    assert.equal(progression.observations.filter(x=>x.profileId===profile.profileId).length,3);
+    assert.equal(registry.crosswalkCandidates.filter(x=>x.profileId===profile.profileId).length,1);
+    assert.ok(profile.sourceIds.includes("france-cycle3-maths-programme-pdf-2025"));
+    assert.ok(profile.sourceIds.includes("france-eduscol-cycle3-implementation-2026"));
   }else{
     assert.equal(profile.coverageStatus,"registered_metadata_only");
     assert.ok(!progression.observations.some(x=>x.profileId===profile.profileId));
     assert.ok(!registry.crosswalkCandidates.some(x=>x.profileId===profile.profileId));
   }
 }
-assert.equal(registry.releaseVersion,"0.4.0");
+assert.equal(registry.releaseVersion,"0.5.0");
 assert.deepEqual(registry.releaseGates.localeExpansionSystemsAdded,expandedSystems);
 assert.equal(registry.releaseGates.localeExpansionSystemsTotal,18);
-assert.equal(registry.releaseGates.localeExpansionProgressionsAdded,1);
+assert.equal(registry.releaseGates.localeExpansionProgressionsAdded,4);
+assert.equal(registry.releaseGates.franceCycle3Fractions.mappingStatus,"proposed_unverified");
+assert.deepEqual(registry.releaseGates.franceCycle3Fractions.levelLabels,["CM1","CM2","Sixième"]);
 assert.equal(registry.releaseGates.spainCycle2Fractions.mappingStatus,"proposed_unverified");
 assert.equal(registry.releaseGates.localeExpansionProfilesTotal,19);
-assert.equal(registry.releaseGates.localeExpansionSourcesTotal,33);
+assert.equal(registry.releaseGates.localeExpansionSourcesTotal,35);
 
 for (const source of registry.sources) {
   assert.ok(profileIds.has(source.profileId), source.sourceId + " belongs to a known profile");
@@ -139,10 +148,10 @@ assert.doesNotMatch(migration, /insert into auth\.|update auth\.|delete from aut
 
 
 const progressionIds = new Set(progression.observations.map(x => x.progressionId));
-assert.equal(progression.observations.length, 14);
+assert.equal(progression.observations.length, 17);
 assert.equal(progression.lifecycle, "draft");
 assert.equal(progression.subjectArea, "mathematics");
-assert.equal(progressionIds.size, 14);
+assert.equal(progressionIds.size, 17);
 for (const item of progression.observations) {
   assert.ok(profileIds.has(item.profileId), item.progressionId + " profile exists");
   assert.ok(sourceIds.has(item.sourceId), item.progressionId + " source exists");
@@ -163,6 +172,17 @@ assert.match(spainCycle2.observationSummary,/proper fractions with denominators 
 assert.match(spainCycle2.sourceLocator,/Annex II.*Second Cycle/s);
 assert.equal(registry.profiles.find(x=>x.profileId==="spain-national-minimum-maths-primary").coverageStatus,"under_review");
 assert.equal(registry.crosswalkCandidates.find(x=>x.crosswalkId==="xw-spain-maths-fractions-cycle2").mappingStatus,"proposed_unverified");
+const franceProgressions=progression.observations.filter(x=>x.profileId==="france-national-mathematics-cycle3");
+assert.deepEqual(franceProgressions.map(x=>x.levelLabel).sort(),["CM1","CM2","Sixième"].sort());
+assert.ok(franceProgressions.every(x=>x.mappingStatus==="proposed_unverified"));
+assert.match(franceProgressions.find(x=>x.levelLabel==="CM1").observationSummary,/denominators are at most 20/);
+assert.match(franceProgressions.find(x=>x.levelLabel==="CM2").observationSummary,/denominators are at most 60/);
+assert.match(franceProgressions.find(x=>x.levelLabel==="Sixième").observationSummary,/quotient meaning/);
+assert.match(franceProgressions.find(x=>x.levelLabel==="Sixième").observationSummary,/No general denominator ceiling/);
+assert.equal(registry.profiles.find(x=>x.profileId==="france-national-mathematics-cycle3").coverageStatus,"under_review");
+assert.equal(registry.crosswalkCandidates.find(x=>x.crosswalkId==="xw-france-maths-fractions-cycle3").mappingStatus,"proposed_unverified");
+assert.equal(registry.sources.find(x=>x.sourceId==="france-cycle3-maths-programme-pdf-2025").rightsState,"metadata_only_pending_rights_review");
+assert.equal(registry.sources.find(x=>x.sourceId==="france-eduscol-cycle3-implementation-2026").extractionState,"metadata_only");
 assert.equal(progression.observations.find(x => x.progressionId === "india-ncert-maths-fractions-class-3").mappingStatus, "not_assessed");
 assert.match(registry.sources.find(x => x.sourceId === "india-ncert-maths-mela-class3-2026-27").notes, /all rights reserved/i);
 assert.match(registry.profiles.find(x => x.profileId === "india-ncert-foundational-math-class3").notes, /metadata-only/i);
@@ -174,6 +194,12 @@ assert.match(spainProgressionMigration,/insert into private\.curriculum_progress
 assert.match(spainProgressionMigration,/spain-maths-fractions-cycle2/);
 assert.match(spainProgressionMigration,/xw-spain-maths-fractions-cycle2/);
 assert.match(spainProgressionMigration,/release_version.*0\.4\.0/i);
+assert.match(franceProgressionMigration,/france-maths-fractions-cm1/);
+assert.match(franceProgressionMigration,/france-maths-fractions-cm2/);
+assert.match(franceProgressionMigration,/france-maths-fractions-sixieme/);
+assert.match(franceProgressionMigration,/xw-france-maths-fractions-cycle3/);
+assert.match(franceProgressionMigration,/release_version.*0\.5\.0/i);
+assert.match(franceProgressionMigration,/france-eduscol-cycle3-implementation-2026/);
 assert.doesNotMatch(progressionMigration, /grant .* to anon|grant .* to authenticated/i);
 
-console.log("Global Curriculum Registry v0.4.0: 18 systems, 19 scoped profiles, 33 official-source metadata records, 5 original outcomes, 9 unapproved crosswalk proposals, 14 source-linked progression observations, 14 independent interface locales; Spain Cycle 2 is a proposed two-year-band observation only.");
+console.log("Global Curriculum Registry v0.5.0: 18 systems, 19 scoped profiles, 35 official-source metadata records, 5 original outcomes, 10 unapproved crosswalk proposals, 17 source-linked progression observations, 14 independent interface locales; Spain and France remain under review.");

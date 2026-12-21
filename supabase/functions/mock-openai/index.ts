@@ -83,7 +83,36 @@ Deno.serve(async (req: Request) => {
       && typeof message.content === "string"
       && message.content.includes(arithmeticQuestion),
   );
-  if (prompt.includes("CURRICULUM-STAGING-SMOKE-ESP-YEAR4")) {
+  if (prompt.includes("CURRICULUM-STAGING-SMOKE-FRA-CM1")) {
+    const validContext = systemContent.includes("For CM1")
+      && systemContent.includes("Ordinary denominators are at most 20")
+      && !systemContent.includes("Ordinary denominators are at most 60")
+      && systemContent.includes("proposed_unverified");
+    if (!validContext) return json({ error: { message: "France CM1 must receive only its own level-specific source context." } }, 500);
+    content = "France CM1 context received. We can explore fractions greater than one using a number line. What might five quarters represent?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-FRA-CM2")) {
+    const validContext = systemContent.includes("For CM2")
+      && systemContent.includes("Ordinary denominators are at most 60")
+      && systemContent.includes("fractions of quantities")
+      && !systemContent.includes("Ordinary denominators are at most 20");
+    if (!validContext) return json({ error: { message: "France CM2 must receive only its own level-specific source context." } }, 500);
+    content = "France CM2 context received. Let's work out a fraction of a quantity with a visual model. What is one third of twelve?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-FRA-SIXIEME")) {
+    const validContext = systemContent.includes("For Sixième")
+      && systemContent.includes("quotient meaning")
+      && systemContent.includes("connect it to division")
+      && !systemContent.includes("Ordinary denominators are at most 20")
+      && !systemContent.includes("Ordinary denominators are at most 60");
+    if (!validContext) return json({ error: { message: "France Sixième must receive only its own level-specific quotient context." } }, 500);
+    content = "France Sixième context received. A fraction can express a quotient: how would you share three units equally between four people?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-FRA-5E")) {
+    const validContext = systemContent.includes("No source progression observation is registered for this exact selected level")
+      && !systemContent.includes("For CM1")
+      && !systemContent.includes("For CM2")
+      && !systemContent.includes("For Sixième");
+    if (!validContext) return json({ error: { message: "France 5e must not inherit Cycle 3 progressions." } }, 500);
+    content = "There is no registered source progression for this selected level yet. We can still practise the original fraction foundations without claiming French 5e alignment.";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-ESP-YEAR4")) {
     const validContext = systemContent.includes("Spain")
       && systemContent.includes("Cycle 2 (Years 3–4)")
       && systemContent.includes("proper fractions with denominators up to 12 in everyday contexts")

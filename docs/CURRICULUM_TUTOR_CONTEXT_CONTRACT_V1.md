@@ -5,7 +5,7 @@ This layer attaches a selected, server-retrieved education-system profile and so
 The optional \`curriculum_selection\` object contains:
 - \`systemCode\`: US, ENG, CAN, CHN, FIN, SGP, IND, ESP, FRA, DEU, ITA, PRT, RUS, TUR, SAU, KOR, JPN or KEN.
 - \`profileId\`: optional registered board/provincial/textbook profile; required when the system has multiple profiles and the grade does not uniquely identify one.
-- \`subjectArea\`: mathematics only in this release. Ten of the 11 locale-expansion profiles remain metadata-only with no progression observations. Spain has one source-linked Cycle 2 (Years 3–4) fractions proposal, still unverified.
+- \`subjectArea\`: mathematics only in this release. Nine of the 11 locale-expansion profiles remain metadata-only with no progression observations. Spain has one source-linked Cycle 2 (Years 3–4) fractions proposal and France has three separate Cycle 3 level proposals (CM1, CM2 and Sixième); all remain unverified.
 - \`gradeLevel\`: optional jurisdiction-specific label such as Grade 4, Year 4, Primary 4, Stage 2 or Class 3. It is not cross-country grade equivalence or official placement.
 - \`teachingLanguage\`: one of the 14 current interface locale codes.
 
@@ -32,3 +32,15 @@ Several profiles represent a federal/national baseline only (Germany and Spain),
 The Spain profile now includes one source-linked observation for Mathematics Cycle 2 (Years 3–4) from Royal Decree 157/2022, Annex II. The official source defines primary education as three cycles of two academic years and lists proper fractions with denominators up to 12 in everyday contexts within Second Cycle basic knowledge. It also identifies mental calculation with natural numbers and fractions, and comparison/order of natural numbers and fractions.
 
 The observation is a short original paraphrase with status `proposed_unverified`. It is a two-year-cycle national-minimum reference only; it is not a per-year outcome, autonomous-community curriculum, school programme or official Einstein Minds grade crosswalk. Tutor may reuse this band for a learner-selected Year 3 or Year 4 only with the unverified status visible. Year 5 must return no progression and must not borrow the Cycle 2 observation. Local educator review and territorial curriculum verification remain outstanding.
+
+
+## France Cycle 3 fractions — v0.5.0
+
+The French 2025 mathematics programme for Cycle 3 defines separate fractions sections for CM1, CM2 and Sixième. Its implementation was phased: CM1 and Sixième from 2025–26, then CM2 from 2026–27. Current official éduscol guidance confirms all three levels are in application from school year 2026–27.
+
+The staging catalogue stores separate source-linked, original paraphrase observations for:
+- CM1: fractions greater than one, measurement/number-line meanings, unit-fraction operator, comparisons and operations; ordinary denominator limit 20 with decimal-fraction exception.
+- CM2: consolidation, fraction-of-quantity use, comparison and operations; ordinary denominator limit 60 with decimal-fraction exceptions.
+- Sixième: quotient meaning linked to division and problem solving, multiplicative/percentage use and comparison.
+
+All three observations and the single profile-level crosswalk are `proposed_unverified`. Tutor selection uses exact French labels: CM1, CM2 and Sixième. Other levels, including 5e, receive no inherited Cycle 3 progression. Rights and local educator reviews remain outstanding.
