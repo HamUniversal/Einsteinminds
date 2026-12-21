@@ -83,7 +83,50 @@ Deno.serve(async (req: Request) => {
       && typeof message.content === "string"
       && message.content.includes(arithmeticQuestion),
   );
-  if (prompt.includes("CURRICULUM-STAGING-SMOKE-DEU-JG4")) {
+  if (prompt.includes("CURRICULUM-STAGING-SMOKE-JPN-G2")) {
+    const validContext = systemContent.includes("For 第2学年")
+      && systemContent.includes("one-half and one-third")
+      && !systemContent.includes("For 第3学年")
+      && systemContent.includes("proposed_unverified");
+    if (!validContext) return json({ error: { message: "Japan 第2学年 must receive only the simple-fraction foundation source context." } }, 500);
+    content = "Japan 第2学年 context received. Think of one whole chocolate bar. What would one-half mean if you shared it equally?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-JPN-G3")) {
+    const validContext = systemContent.includes("For 第3学年")
+      && systemContent.includes("unit fractions")
+      && systemContent.includes("simple cases of fraction addition and subtraction")
+      && !systemContent.includes("For 第4学年");
+    if (!validContext) return json({ error: { message: "Japan 第3学年 must receive only its unit-fraction and simple-operation source context." } }, 500);
+    content = "Japan 第3学年 context received. A unit fraction is one equal part. How many one-fourths make one whole?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-JPN-G4")) {
+    const validContext = systemContent.includes("For 第4学年")
+      && systemContent.includes("same-denominator fractions")
+      && systemContent.includes("equivalent fractions")
+      && !systemContent.includes("unlike denominators");
+    if (!validContext) return json({ error: { message: "Japan 第4学年 must receive only its same-denominator fraction source context." } }, 500);
+    content = "Japan 第4学年 context received. Two fractions can have different names but the same size. Can you show an equivalent fraction?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-JPN-G5")) {
+    const validContext = systemContent.includes("For 第5学年")
+      && systemContent.includes("unlike denominators")
+      && systemContent.includes("division results as fractions")
+      && !systemContent.includes("fraction multiplication/division");
+    if (!validContext) return json({ error: { message: "Japan 第5学年 must receive only its equivalence, quotient and unlike-denominator addition/subtraction source context." } }, 500);
+    content = "Japan 第5学年 context received. Let's add one-half and one-third by making equal-sized parts. Which common denominator could help?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-JPN-G6")) {
+    const validContext = systemContent.includes("For 第6学年")
+      && systemContent.includes("multiplying and dividing fractions")
+      && !systemContent.includes("For 第5学年");
+    if (!validContext) return json({ error: { message: "Japan 第6学年 must receive only its fraction multiplication/division source context." } }, 500);
+    content = "Japan 第6学年 context received. If you take two-thirds of three-quarters, which quantities are being multiplied?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-JPN-JH1")) {
+    const validContext = systemContent.includes("No source progression observation is registered for this exact selected level")
+      && !systemContent.includes("For 第2学年")
+      && !systemContent.includes("For 第3学年")
+      && !systemContent.includes("For 第4学年")
+      && !systemContent.includes("For 第5学年")
+      && !systemContent.includes("For 第6学年");
+    if (!validContext) return json({ error: { message: "Japan lower-secondary must not inherit an elementary fractions observation." } }, 500);
+    content = "There is no registered source progression for this selected level yet. We can still practise general fraction foundations without claiming a Japan lower-secondary alignment.";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-DEU-JG4")) {
     const validContext = systemContent.includes("Jahrgangsstufe 4")
       && systemContent.includes("one-half metre")
       && systemContent.includes("three-quarters of an hour")

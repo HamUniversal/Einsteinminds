@@ -5,7 +5,7 @@ This layer attaches a selected, server-retrieved education-system profile and so
 The optional \`curriculum_selection\` object contains:
 - \`systemCode\`: US, ENG, CAN, CHN, FIN, SGP, IND, ESP, FRA, DEU, ITA, PRT, RUS, TUR, SAU, KOR, JPN or KEN.
 - \`profileId\`: optional registered board/provincial/textbook profile; required when the system has multiple profiles and the grade does not uniquely identify one.
-- \`subjectArea\`: mathematics only in this release. Eight of the 11 locale-expansion profiles remain metadata-only with no progression observations. Spain has one source-linked Cycle 2 (Years 3–4) fractions proposal, France has three separate Cycle 3 level proposals (CM1, CM2 and Sixième), and Germany has one narrow end-of-Jahrgangsstufe-4 measurement-fractions proposal; all remain unverified.
+- \`subjectArea\`: mathematics only in this release. Seven of the 11 locale-expansion profiles remain metadata-only with no progression observations. Spain has one source-linked Cycle 2 proposal, France has three Cycle 3 level proposals, Germany has one end-of-Jahrgangsstufe-4 measurement-fractions proposal, and Japan has five MEXT elementary level proposals (第2学年–第6学年); all remain unverified.
 - \`gradeLevel\`: optional jurisdiction-specific label such as Grade 4, Year 4, Primary 4, Stage 2 or Class 3. It is not cross-country grade equivalence or official placement.
 - \`teachingLanguage\`: one of the 14 current interface locale codes.
 
@@ -51,3 +51,21 @@ All three observations and the single profile-level crosswalk are `proposed_unve
 The 2022 KMK Mathematics Educational Standards for the primary level set target competencies at the end of `Jahrgangsstufe 4`. The official printed page 15, in the “Größen und Messen” strand, states that learners should know and understand common simple everyday fractions in connection with measures. Examples include one-half metre, three-quarters of an hour and one-quarter litre.
 
 The staging release registers one short original paraphrase for `Jahrgangsstufe 4` only. It does not claim a full fractions unit, fraction-operation progression or year-by-year school sequence. The profile represents a KMK national reference; the 16 Länder retain their own curricula and implementation requirements. Tutor retrieves only the exact `Jahrgangsstufe 4` observation; `Jahrgangsstufe 5` receives no inherited progression. The profile and its proposed crosswalk remain under review and unverified.
+
+
+## Japan elementary fractions — v0.7.0
+
+The MEXT 2017 Elementary School Courses of Study and official Mathematics commentary support five separate source-linked observations:
+- 第2学年: simple fractions, including one-half and one-third.
+- 第3学年: equal-part and unit-fraction meaning, and simple addition/subtraction cases.
+- 第4学年: simple equivalent fractions and same-denominator addition/subtraction.
+- 第5学年: equivalent fractions, fraction representation of division results, comparison, and unlike-denominator addition/subtraction.
+- 第6学年: fraction multiplication and division.
+
+The source records retain MEXT's exact Japanese school-year labels. Tutor must not translate them into an assumed foreign grade equivalence. The combined Japan profile still includes lower-secondary metadata, but lower-secondary mathematics (中学1–3年) remains unmapped in this tranche.
+
+### Next Course of Study revision status
+
+MEXT distributed an answer draft (答申案) on 18 December 2026; it is not a promulgated replacement. As of the 21 December source check, a Central Council meeting is scheduled for 24 December to consider the next Course of Study answer draft. The 2017 elementary standard remains the published baseline in this registry until a formal revised Course of Study is issued and checked. Recheck this source edition after the formal decision; do not teach from a draft as though it were already in force.
+
+All five Japan progression observations and the profile-level crosswalk are `proposed_unverified`. The 2017 course and commentary source records remain metadata-only pending rights review. Local Japanese educator review is required before a learner pilot.

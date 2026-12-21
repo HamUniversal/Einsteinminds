@@ -152,6 +152,62 @@ try{
   assert.equal(germanyGrade5.data?.curriculum_context?.gradeAlignmentStatus,"no_progression_for_selected_level");
   assert.match(germanyGrade5.data?.reply||"",/no registered source progression/);
 
+  const japanG2=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-JPN-G2: Practise elementary fractions for my Japanese level.",
+    {systemCode:"JPN",subjectArea:"mathematics",gradeLevel:"第2学年",teachingLanguage:"ja"}
+  );
+  assert.equal(japanG2.response.status,200,"Authenticated Japan 第2学年 Tutor call: "+JSON.stringify(japanG2.data));
+  assert.equal(japanG2.data?.curriculum_context?.profileId,"japan-mext-mathematics-elementary-lower-secondary");
+  assert.equal(japanG2.data?.curriculum_context?.selectedGradeLevel,"第2学年");
+  assert.equal(japanG2.data?.curriculum_context?.progressionCount,1);
+  assert.equal(japanG2.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(japanG2.data?.reply||"",/Japan 第2学年 context received/);
+
+  const japanG3=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-JPN-G3: Practise elementary fractions for my Japanese level.",
+    {systemCode:"JPN",subjectArea:"mathematics",gradeLevel:"第3学年",teachingLanguage:"ja"}
+  );
+  assert.equal(japanG3.response.status,200,"Authenticated Japan 第3学年 Tutor call: "+JSON.stringify(japanG3.data));
+  assert.equal(japanG3.data?.curriculum_context?.progressionCount,1);
+  assert.equal(japanG3.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(japanG3.data?.reply||"",/Japan 第3学年 context received/);
+
+  const japanG4=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-JPN-G4: Practise elementary fractions for my Japanese level.",
+    {systemCode:"JPN",subjectArea:"mathematics",gradeLevel:"第4学年",teachingLanguage:"ja"}
+  );
+  assert.equal(japanG4.response.status,200,"Authenticated Japan 第4学年 Tutor call: "+JSON.stringify(japanG4.data));
+  assert.equal(japanG4.data?.curriculum_context?.progressionCount,1);
+  assert.equal(japanG4.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(japanG4.data?.reply||"",/Japan 第4学年 context received/);
+
+  const japanG5=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-JPN-G5: Practise elementary fractions for my Japanese level.",
+    {systemCode:"JPN",subjectArea:"mathematics",gradeLevel:"第5学年",teachingLanguage:"ja"}
+  );
+  assert.equal(japanG5.response.status,200,"Authenticated Japan 第5学年 Tutor call: "+JSON.stringify(japanG5.data));
+  assert.equal(japanG5.data?.curriculum_context?.progressionCount,1);
+  assert.equal(japanG5.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(japanG5.data?.reply||"",/Japan 第5学年 context received/);
+
+  const japanG6=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-JPN-G6: Practise elementary fractions for my Japanese level.",
+    {systemCode:"JPN",subjectArea:"mathematics",gradeLevel:"第6学年",teachingLanguage:"ja"}
+  );
+  assert.equal(japanG6.response.status,200,"Authenticated Japan 第6学年 Tutor call: "+JSON.stringify(japanG6.data));
+  assert.equal(japanG6.data?.curriculum_context?.progressionCount,1);
+  assert.equal(japanG6.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(japanG6.data?.reply||"",/Japan 第6学年 context received/);
+
+  const japanSecondary=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-JPN-JH1: Practise fractions for my selected Japanese school level.",
+    {systemCode:"JPN",subjectArea:"mathematics",gradeLevel:"中学1年",teachingLanguage:"ja"}
+  );
+  assert.equal(japanSecondary.response.status,200,"Authenticated Japan lower-secondary no-fallback Tutor call: "+JSON.stringify(japanSecondary.data));
+  assert.equal(japanSecondary.data?.curriculum_context?.progressionCount,0);
+  assert.equal(japanSecondary.data?.curriculum_context?.gradeAlignmentStatus,"no_progression_for_selected_level");
+  assert.match(japanSecondary.data?.reply||"",/no registered source progression/);
+
   const ambiguousIndia=await tutorTurn(
     "CURRICULUM-STAGING-SMOKE-INDIA-AMBIGUOUS: Please choose my curriculum.",
     {systemCode:"IND",subjectArea:"mathematics",teachingLanguage:"en"}
@@ -204,4 +260,4 @@ try{
   }
 }
 assert.equal(deleted,true,"Synthetic staging Auth fixture was not cleaned up.");
-console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4, Spain Cycle 2, France CM1/CM2/Sixième and Germany Jahrgangsstufe 4 exact-level retrieval/no-fallback, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");
+console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4, Spain Cycle 2, France CM1/CM2/Sixième and Germany Jahrgangsstufe 4 and Japan 第2学年–第6学年 exact-level retrieval, lower-secondary no-fallback, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");

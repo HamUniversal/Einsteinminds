@@ -111,6 +111,41 @@ assert.equal(germanGrade5Context.metadata.gradeAlignmentStatus,"no_progression_f
 assert.match(germanGrade5Context.context,/Do not substitute a neighbouring grade or stage/);
 assert.doesNotMatch(germanGrade5Context.context,/one-half metre/);
 
+const japanCatalogue={
+ profiles:[{profile_id:"japan-mext-mathematics-elementary-lower-secondary",system_code:"JPN",system_name:"Japan",title:"MEXT Courses of Study — Elementary Mathematics and Lower-Secondary Mathematics",jurisdiction:"Japan — national elementary and lower-secondary education",level_scope:"Elementary mathematics fractions proposals 第2学年–第6学年; lower-secondary metadata-only",subject_scopes:["mathematics"],coverage_status:"under_review",sources:[]}],
+ starter_outcomes:data.starter_outcomes,
+ progression_observations:[
+  {profile_id:"japan-mext-mathematics-elementary-lower-secondary",subject_area:"mathematics",level_label:"第2学年",strand:"A 数と計算 — 簡単な分数",candidate_references:["MEXT 2017 Grade 2 simple fractions"],observation_summary:"For 第2学年, recognize simple fractions such as one-half and one-third by dividing an original whole into equal parts, and reason about the size of each fraction relative to that whole.",mapping_status:"proposed_unverified",source_locator:"2017 MEXT Course of Study, 第2学年 A(1)(カ), printed page 69; MEXT commentary Grade 2 foundation, p.152",review_note:"Simple-fraction foundation only; pending educator review."},
+  {profile_id:"japan-mext-mathematics-elementary-lower-secondary",subject_area:"mathematics",level_label:"第3学年",strand:"A 数と計算 — 分数とその表し方",candidate_references:["MEXT 2017 Grade 3 A(6)"],observation_summary:"For 第3学年, represent equal parts and fractional amounts; understand that a fraction is composed of repeated unit fractions; compare sizes by considering the unit fraction; understand and calculate simple cases of fraction addition and subtraction.",mapping_status:"proposed_unverified",source_locator:"2017 MEXT Course of Study, 第3学年 A(6), printed page 74",review_note:"Equal-part, measure and unit-fraction meanings and simple operations; pending review."},
+  {profile_id:"japan-mext-mathematics-elementary-lower-secondary",subject_area:"mathematics",level_label:"第4学年",strand:"A 数と計算 — 分数とその加法及び減法",candidate_references:["MEXT 2017 Grade 4 A(5)"],observation_summary:"For 第4学年, recognize simple fractions that have the same value, and add and subtract fractions with the same denominator. The course vocabulary also introduces proper fractions, improper fractions and mixed numbers.",mapping_status:"proposed_unverified",source_locator:"2017 MEXT Course of Study, 第4学年 A(5), printed page 79; terms printed page 82",review_note:"Same-denominator operations only; unlike-denominator operations are not assigned here."},
+  {profile_id:"japan-mext-mathematics-elementary-lower-secondary",subject_area:"mathematics",level_label:"第5学年",strand:"A 数と計算 — 分数の意味と表し方／分数の加法及び減法",candidate_references:["MEXT 2017 Grade 5 A(4) and A(5)"],observation_summary:"For 第5学年, express integers and decimals as fractions and fractions as decimals where applicable; understand division results as fractions; generate equivalent fractions by scaling numerator and denominator equally; compare fractions; and add and subtract fractions with unlike denominators.",mapping_status:"proposed_unverified",source_locator:"2017 MEXT Course of Study, 第5学年 A(4) and A(5), printed pages 84–85",review_note:"Unlike-denominator addition/subtraction starts at this level; no fraction multiplication/division is asserted."},
+  {profile_id:"japan-mext-mathematics-elementary-lower-secondary",subject_area:"mathematics",level_label:"第6学年",strand:"A 数と計算 — 分数の乗法及び除法",candidate_references:["MEXT 2017 Grade 6 A(1)"],observation_summary:"For 第6学年, understand the meanings of multiplying and dividing fractions, including cases with an integer or fraction multiplier/divisor; calculate fraction products and quotients; and use arithmetic relationships and laws for fraction multiplication and division.",mapping_status:"proposed_unverified",source_locator:"2017 MEXT Course of Study, 第6学年 A(1), printed page 89",review_note:"Elementary fraction multiplication/division target only; lower-secondary remains outside this observation."}
+ ]
+};
+for(const level of ["第2学年","第3学年","第4学年","第5学年","第6学年"]){
+ const selection=resolveCurriculumSelection({systemCode:"JPN",subjectArea:"mathematics",gradeLevel:level,teachingLanguage:"ja"},"teach");
+ const japanLevelContext=buildCurriculumTutorContext(japanCatalogue,selection.selection);
+ assert.equal(japanLevelContext.ok,true);
+ assert.equal(japanLevelContext.metadata.systemCode,"JPN");
+ assert.equal(japanLevelContext.metadata.selectedGradeLevel,level);
+ assert.equal(japanLevelContext.metadata.progressionCount,1);
+ assert.equal(japanLevelContext.metadata.gradeAlignmentStatus,"candidate_only_unverified");
+ assert.ok(japanLevelContext.context.includes("For "+level));
+ assert.equal(japanLevelContext.metadata.teachingLanguage,"ja");
+ for(const other of ["第2学年","第3学年","第4学年","第5学年","第6学年"].filter(x=>x!==level)){
+   assert.ok(!japanLevelContext.context.includes("For "+other),"Japan "+level+" context excludes "+other);
+ }
+ assert.equal(japanLevelContext.metadata.release,"global-curriculum-initial-release@0.7.0");
+}
+for(const level of ["第1学年","中学1年"]){
+ const selection=resolveCurriculumSelection({systemCode:"JPN",subjectArea:"mathematics",gradeLevel:level,teachingLanguage:"ja"},"teach");
+ const japanUnmappedContext=buildCurriculumTutorContext(japanCatalogue,selection.selection);
+ assert.equal(japanUnmappedContext.metadata.progressionCount,0);
+ assert.equal(japanUnmappedContext.metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
+ assert.match(japanUnmappedContext.context,/Do not substitute a neighbouring grade or stage/);
+ assert.doesNotMatch(japanUnmappedContext.context,/one-half and one-third|unit fractions|same-denominator|unlike denominators|multiplying and dividing fractions/);
+}
+
 const ctx=buildCurriculumTutorContext(data,sgp.selection);
 assert.equal(ctx.ok,true);
 assert.equal(ctx.metadata.systemCode,"SGP");

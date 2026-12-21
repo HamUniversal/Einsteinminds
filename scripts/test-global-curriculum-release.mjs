@@ -12,6 +12,7 @@ const progressionMigration = fs.readFileSync(path.join(root, "supabase/migration
 const spainProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221194000_spain_primary_math_cycle2_fractions_v1.sql"), "utf8");
 const franceProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221195000_france_cycle3_fractions_v1.sql"), "utf8");
 const germanyProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221196000_germany_primary_simple_fractions_v1.sql"), "utf8");
+const japanProgressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221197000_japan_elementary_fractions_v1.sql"), "utf8");
 const progression = JSON.parse(fs.readFileSync(path.join(root, registry.progressionFile), "utf8"));
 
 
@@ -20,14 +21,14 @@ assert.equal(registry.releaseId, "global-curriculum-initial-release");
 assert.equal(registry.releaseStatus, "staging_preview");
 assert.equal(registry.systems.length, 18);
 assert.equal(registry.profiles.length, 19);
-assert.equal(registry.sources.length, 35);
-assert.equal(registry.crosswalkCandidates.length, 11);
+assert.equal(registry.sources.length, 39);
+assert.equal(registry.crosswalkCandidates.length, 12);
 assert.equal(schema.properties.releaseId.const, registry.releaseId);
 assert.equal(schema.properties.systems.minItems, 18);
 assert.equal(schema.properties.profiles.minItems, 19);
-assert.equal(schema.properties.sources.minItems, 35);
-assert.equal(schema.properties.crosswalkCandidates.minItems, 11);
-assert.equal(registry.progressionCount, 18);
+assert.equal(schema.properties.sources.minItems, 39);
+assert.equal(schema.properties.crosswalkCandidates.minItems, 12);
+assert.equal(registry.progressionCount, 23);
 assert.equal(schema.properties.progressionFile.type, "string");
 
 const unique = (values, label) => assert.equal(new Set(values).size, values.length, label + " must be unique");
@@ -67,23 +68,33 @@ for(const code of expandedSystems){
     assert.equal(progression.observations.filter(x=>x.profileId===profile.profileId).length,1);
     assert.equal(registry.crosswalkCandidates.filter(x=>x.profileId===profile.profileId).length,1);
     assert.ok(profile.sourceIds.includes("germany-kmk-maths-primary-2022"));
+  }else if(code==="JPN"){
+    assert.equal(profile.coverageStatus,"under_review");
+    assert.equal(progression.observations.filter(x=>x.profileId===profile.profileId).length,5);
+    assert.equal(registry.crosswalkCandidates.filter(x=>x.profileId===profile.profileId).length,1);
+    assert.deepEqual(progression.observations.filter(x=>x.profileId===profile.profileId).map(x=>x.levelLabel).sort(),["第2学年","第3学年","第4学年","第5学年","第6学年"].sort());
+    assert.ok(profile.sourceIds.includes("japan-mext-elementary-maths-commentary-2017"));
+    assert.ok(profile.sourceIds.includes("japan-mext-next-guidelines-answer-draft-2026"));
+    assert.ok(profile.sourceIds.includes("japan-mext-next-guidelines-council-agenda-dec2026"));
   }else{
     assert.equal(profile.coverageStatus,"registered_metadata_only");
     assert.ok(!progression.observations.some(x=>x.profileId===profile.profileId));
     assert.ok(!registry.crosswalkCandidates.some(x=>x.profileId===profile.profileId));
   }
 }
-assert.equal(registry.releaseVersion,"0.6.0");
+assert.equal(registry.releaseVersion,"0.7.0");
 assert.deepEqual(registry.releaseGates.localeExpansionSystemsAdded,expandedSystems);
 assert.equal(registry.releaseGates.localeExpansionSystemsTotal,18);
-assert.equal(registry.releaseGates.localeExpansionProgressionsAdded,5);
+assert.equal(registry.releaseGates.localeExpansionProgressionsAdded,10);
+assert.equal(registry.releaseGates.japanElementaryFractions.levelLabels.length,5);
+assert.equal(registry.releaseGates.japanNextCoursesOfStudyStatus.nextRevisionStatus,"answer_draft_not_promulgated");
 assert.equal(registry.releaseGates.germanyGrade4Fractions.mappingStatus,"proposed_unverified");
 assert.equal(registry.releaseGates.germanyGrade4Fractions.levelLabel,"Jahrgangsstufe 4");
 assert.equal(registry.releaseGates.franceCycle3Fractions.mappingStatus,"proposed_unverified");
 assert.deepEqual(registry.releaseGates.franceCycle3Fractions.levelLabels,["CM1","CM2","Sixième"]);
 assert.equal(registry.releaseGates.spainCycle2Fractions.mappingStatus,"proposed_unverified");
 assert.equal(registry.releaseGates.localeExpansionProfilesTotal,19);
-assert.equal(registry.releaseGates.localeExpansionSourcesTotal,35);
+assert.equal(registry.releaseGates.localeExpansionSourcesTotal,39);
 
 for (const source of registry.sources) {
   assert.ok(profileIds.has(source.profileId), source.sourceId + " belongs to a known profile");
@@ -156,10 +167,10 @@ assert.doesNotMatch(migration, /insert into auth\.|update auth\.|delete from aut
 
 
 const progressionIds = new Set(progression.observations.map(x => x.progressionId));
-assert.equal(progression.observations.length, 18);
+assert.equal(progression.observations.length, 23);
 assert.equal(progression.lifecycle, "draft");
 assert.equal(progression.subjectArea, "mathematics");
-assert.equal(progressionIds.size, 18);
+assert.equal(progressionIds.size, 23);
 for (const item of progression.observations) {
   assert.ok(profileIds.has(item.profileId), item.progressionId + " profile exists");
   assert.ok(sourceIds.has(item.sourceId), item.progressionId + " source exists");
@@ -202,6 +213,22 @@ assert.match(germanyObservation.reviewNote,/Land-level alignment|Land-specific/i
 assert.equal(registry.profiles.find(x=>x.profileId==="germany-kmk-mathematics-primary-standards").coverageStatus,"under_review");
 assert.equal(registry.crosswalkCandidates.find(x=>x.crosswalkId==="xw-germany-maths-simple-fractions-measures-grade4").mappingStatus,"proposed_unverified");
 assert.equal(registry.sources.find(x=>x.sourceId==="germany-kmk-maths-primary-2022").sourceUrl,"https://www.kmk.org/fileadmin/Dateien/veroeffentlichungen_beschluesse/2022/2022_06_23-Bista-Primarbereich-Mathe.pdf");
+const japanProgressions=progression.observations.filter(x=>x.profileId==="japan-mext-mathematics-elementary-lower-secondary");
+assert.deepEqual(japanProgressions.map(x=>x.levelLabel).sort(),["第2学年","第3学年","第4学年","第5学年","第6学年"].sort());
+assert.ok(japanProgressions.every(x=>x.mappingStatus==="proposed_unverified"));
+assert.match(japanProgressions.find(x=>x.levelLabel==="第2学年").observationSummary,/one-half and one-third/);
+assert.match(japanProgressions.find(x=>x.levelLabel==="第3学年").observationSummary,/unit fractions/);
+assert.match(japanProgressions.find(x=>x.levelLabel==="第4学年").observationSummary,/same-denominator/);
+assert.match(japanProgressions.find(x=>x.levelLabel==="第5学年").observationSummary,/unlike denominators/);
+assert.match(japanProgressions.find(x=>x.levelLabel==="第6学年").observationSummary,/multiplying and dividing fractions/);
+assert.equal(registry.profiles.find(x=>x.profileId==="japan-mext-mathematics-elementary-lower-secondary").coverageStatus,"under_review");
+assert.equal(registry.crosswalkCandidates.find(x=>x.crosswalkId==="xw-japan-maths-elementary-fractions-2017").mappingStatus,"proposed_unverified");
+assert.equal(registry.sources.find(x=>x.sourceId==="japan-mext-next-guidelines-answer-draft-2026").rightsState,"metadata_only_pending_rights_review");
+assert.equal(registry.sources.find(x=>x.sourceId==="japan-mext-next-guidelines-answer-draft-2026").extractionState,"metadata_only");
+assert.equal(registry.releaseGates.japanNextCoursesOfStudyStatus.asOf,"2026-12-21");
+assert.equal(registry.releaseGates.japanNextCoursesOfStudyStatus.upcomingMeetingOutcomeKnown,false);
+assert.equal(registry.releaseGates.japanNextCoursesOfStudyStatus.currentPublishedElementaryEdition,"MEXT 2017 Notification (Heisei 29)");
+assert.equal(registry.releaseGates.japanElementaryFractions.lowerSecondaryIncluded,false);
 
 assert.equal(progression.observations.find(x => x.progressionId === "india-ncert-maths-fractions-class-3").mappingStatus, "not_assessed");
 assert.match(registry.sources.find(x => x.sourceId === "india-ncert-maths-mela-class3-2026-27").notes, /all rights reserved/i);
@@ -225,7 +252,16 @@ assert.match(germanyProgressionMigration,/Jahrgangsstufe 4/);
 assert.match(germanyProgressionMigration,/xw-germany-maths-simple-fractions-measures-grade4/);
 assert.match(germanyProgressionMigration,/release_version.*0\.6\.0/i);
 assert.match(germanyProgressionMigration,/printed page 15/);
+assert.match(japanProgressionMigration,/japan-maths-fractions-grade2-foundations/);
+assert.match(japanProgressionMigration,/japan-maths-fractions-grade3-meaning-unit-fractions/);
+assert.match(japanProgressionMigration,/japan-maths-fractions-grade4-equivalence-same-denominator/);
+assert.match(japanProgressionMigration,/japan-maths-fractions-grade5-equivalence-unlike-denominators/);
+assert.match(japanProgressionMigration,/japan-maths-fractions-grade6-multiplication-division/);
+assert.match(japanProgressionMigration,/xw-japan-maths-elementary-fractions-2017/);
+assert.match(japanProgressionMigration,/release_version.*0\.7\.0/i);
+assert.match(japanProgressionMigration,/答申案/);
+assert.match(japanProgressionMigration,/2026-12-24/);
 
 assert.doesNotMatch(progressionMigration, /grant .* to anon|grant .* to authenticated/i);
 
-console.log("Global Curriculum Registry v0.6.0: 18 systems, 19 scoped profiles, 35 official-source metadata records, 5 original outcomes, 11 unapproved crosswalk proposals, 18 source-linked progression observations, 14 independent interface locales; Spain, France and Germany remain under review.");
+console.log("Global Curriculum Registry v0.7.0: 18 systems, 19 scoped profiles, 39 official-source metadata records, 5 original outcomes, 12 unapproved crosswalk proposals, 23 source-linked progression observations, 14 independent interface locales; Spain, France, Germany and Japan remain under review.");
