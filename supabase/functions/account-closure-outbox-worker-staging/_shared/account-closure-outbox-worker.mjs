@@ -253,19 +253,24 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
     }
 
     async function settle(task, outcome, errorCode = null, delaySeconds = null) {
-      const nextAt = delaySeconds === null
-        ? null
-        : new Date(Date.now() + delaySeconds * 1000).toISOString();
+      const exhausted = outcome === "retryable_failure" &&
+        Number.isFinite(Number(task.attempts)) &&
+        Number.isFinite(Number(task.max_attempts)) &&
+        Number(task.attempts) >= Number(task.max_attempts);
+      const finalOutcome = exhausted ? "failed" : outcome;
+      const nextAt = finalOutcome === "retryable_failure" && delaySeconds !== null
+        ? new Date(Date.now() + delaySeconds * 1000).toISOString()
+        : null;
       await rpc("settle_account_closure_outbox_v1", {
         p_outbox_id: task.outbox_id,
         p_expected_version: Number(task.version),
         p_worker_ref: workerRef,
-        p_outcome: outcome,
-        p_error_code: errorCode,
+        p_outcome: finalOutcome,
+        p_error_code: finalOutcome === "processed" ? null : errorCode,
         p_next_attempt_at: nextAt,
       });
-      if (outcome === "processed") summary.processed++;
-      else if (outcome === "retryable_failure") summary.retryScheduled++;
+      if (finalOutcome === "processed") summary.processed++;
+      else if (finalOutcome === "retryable_failure") summary.retryScheduled++;
       else summary.failed++;
     }
 
