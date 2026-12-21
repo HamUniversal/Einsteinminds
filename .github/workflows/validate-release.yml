@@ -187,7 +187,7 @@ jobs:
           for index in range(section_start + 1, section_end):
               if lines[index].strip() == "port = 54322":
                   indent = lines[index][:len(lines[index]) - len(lines[index].lstrip())]
-                  lines[index] = f"{indent}port = {port}\\n"
+                  lines[index] = f"{indent}port = {port}\n"
                   break
           else:
               raise SystemExit("Could not isolate the default Supabase database port")
