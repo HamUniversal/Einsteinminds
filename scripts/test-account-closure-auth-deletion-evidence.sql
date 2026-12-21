@@ -13,6 +13,7 @@ INSERT INTO auth.users (
 
 CREATE TEMP TABLE auth_deletion_evidence_fixture (
   closure_id text NOT NULL,
+  outbox_id text NOT NULL,
   user_sha256 text NOT NULL,
   bad_evidence_ref text NOT NULL,
   good_evidence_ref text NOT NULL,
@@ -27,7 +28,6 @@ DECLARE
   v_claim record;
   v_bad record;
   v_good record;
-  v_retry record;
   v_user_id uuid := '9a000000-0000-4000-8000-000000000199';
   v_user_hash text := encode(extensions.digest(convert_to(v_user_id::text,'UTF8'),'sha256'),'hex');
   v_actor text := 'actor_auth_delete_test_0001';
@@ -116,9 +116,9 @@ BEGIN
   );
 
   INSERT INTO pg_temp.auth_deletion_evidence_fixture(
-    closure_id,user_sha256,bad_evidence_ref,good_evidence_ref,actor_ref
+    closure_id,outbox_id,user_sha256,bad_evidence_ref,good_evidence_ref,actor_ref
   ) VALUES (
-    v_request.closure_id,v_user_hash,v_bad.evidence_ref,v_good.evidence_ref,v_actor
+    v_request.closure_id,v_target.outbox_id,v_user_hash,v_bad.evidence_ref,v_good.evidence_ref,v_actor
   );
 END
 $setup$;
@@ -129,6 +129,7 @@ DO $assertions$
 DECLARE
   v_fixture record;
   v_target private.account_closure_auth_deletion_targets%rowtype;
+  v_retry record;
 BEGIN
   SELECT * INTO v_fixture FROM pg_temp.auth_deletion_evidence_fixture;
   IF NOT FOUND THEN RAISE EXCEPTION 'synthetic Auth deletion fixture missing'; END IF;
@@ -170,7 +171,7 @@ BEGIN
   -- a new worker has a new lease/actor and records fresh verified-absence evidence.
   SELECT * INTO v_retry
   FROM public.record_account_closure_execution_evidence_v1(
-    v_fixture.closure_id,v_target.outbox_id,'auth_identity_delete',
+    v_fixture.closure_id,v_fixture.outbox_id,'auth_identity_delete',
     'auth_user_deleted_verified',
     jsonb_build_object(
       'authUserSha256',v_fixture.user_sha256,
