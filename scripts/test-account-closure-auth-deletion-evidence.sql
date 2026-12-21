@@ -27,6 +27,7 @@ DECLARE
   v_claim record;
   v_bad record;
   v_good record;
+  v_retry record;
   v_user_id uuid := '9a000000-0000-4000-8000-000000000199';
   v_user_hash text := encode(extensions.digest(convert_to(v_user_id::text,'UTF8'),'sha256'),'hex');
   v_actor text := 'actor_auth_delete_test_0001';
@@ -165,10 +166,24 @@ BEGIN
     RAISE EXCEPTION 'valid evidence-bound Auth deletion marker did not apply';
   END IF;
 
+  -- Simulate a retry after deletion-marker commit but before queue settlement:
+  -- a new worker has a new lease/actor and records fresh verified-absence evidence.
+  SELECT * INTO v_retry
+  FROM public.record_account_closure_execution_evidence_v1(
+    v_fixture.closure_id,v_target.outbox_id,'auth_identity_delete',
+    'auth_user_deleted_verified',
+    jsonb_build_object(
+      'authUserSha256',v_fixture.user_sha256,
+      'deleteApiInvoked',false,
+      'alreadyMarkedDeleted',true,
+      'verifiedAbsent',true,
+      'scope','synthetic-staging-only'
+    )
+  );
   IF NOT public.mark_account_auth_deleted_v1(
-    v_fixture.closure_id,v_fixture.user_sha256,v_fixture.good_evidence_ref,v_fixture.actor_ref
+    v_fixture.closure_id,v_fixture.user_sha256,v_retry.evidence_ref,'actor_auth_delete_retry_0002'
   ) THEN
-    RAISE EXCEPTION 'idempotent Auth deletion marker replay did not succeed';
+    RAISE EXCEPTION 'retry with fresh verified evidence and actor was not idempotent';
   END IF;
 
   SELECT * INTO v_target
