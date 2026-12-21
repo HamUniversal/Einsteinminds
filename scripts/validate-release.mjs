@@ -81,6 +81,7 @@ const required = [
   "supabase/r42/account_closure_outbox_claim_scoped_v1.sql",
   "supabase/r42/account_closure_outbox_payload_binding_v2.sql",
   "supabase/r42/account_closure_auth_deletion_evidence_binding_v2.sql",
+  "supabase/r42/account_closure_execution_evidence_lease_v2.sql",
   "scripts/test-account-closure-outbox-executor.sql",
   "scripts/test-account-closure-auth-deletion-evidence.sql",
   "docs/ACCOUNT_CLOSURE_OUTBOX_EXECUTOR_STAGING_V1.md",
