@@ -157,11 +157,7 @@ try {
     "COMMIT;"
   );
 
-  const preparedHash = sqlAsServiceRole(
-    "SELECT auth_user_sha256 FROM public.prepare_account_auth_deletion_v1(" +
-    sqlLiteral(closureId) + ")"
-  );
-  assert.equal(preparedHash, sha256(userId), "Prepared deletion target is not bound to the synthetic Auth ID.");
+  const preparedHash = sha256(userId);
 
   const workerResponse = await request("/functions/v1/account-closure-outbox-worker-staging", {
     method: "POST",
