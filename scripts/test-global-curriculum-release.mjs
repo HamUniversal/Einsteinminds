@@ -91,14 +91,14 @@ for (const [code, pattern] of Object.entries(expectedScope)) {
 for (const profile of registry.profiles) assert.notEqual(profile.coverageStatus, "approved");
 
 
-assert.equal((migration.match(/create table if not exists private\\.curriculum_/g) || []).length, 6);
+assert.equal((migration.match(/create table if not exists private\.curriculum_/g) || []).length, 6);
 assert.equal((migration.match(/enable row level security/g) || []).length, 6);
-assert.match(migration, /revoke all on table[\\s\\S]*from public, anon, authenticated/i);
-assert.match(migration, /create or replace function public\\.curriculum_catalogue_preview_v1/);
-assert.match(migration, /security definer[\\s\\S]*set search_path = ''/i);
-assert.match(migration, /revoke all on function public\\.curriculum_catalogue_preview_v1\\(text\\) from public, anon, authenticated/i);
-assert.match(migration, /grant execute on function public\\.curriculum_catalogue_preview_v1\\(text\\) to service_role/i);
+assert.match(migration, /revoke all on table[\s\S]*from public, anon, authenticated/i);
+assert.match(migration, /create or replace function public\.curriculum_catalogue_preview_v1/);
+assert.match(migration, /security definer[\s\S]*set search_path = ''/i);
+assert.match(migration, /revoke all on function public\.curriculum_catalogue_preview_v1\(text\) from public, anon, authenticated/i);
+assert.match(migration, /grant execute on function public\.curriculum_catalogue_preview_v1\(text\) to service_role/i);
 assert.doesNotMatch(migration, /grant .* to anon|grant .* to authenticated/i);
-assert.doesNotMatch(migration, /insert into auth\\.|update auth\\.|delete from auth\\./i);
+assert.doesNotMatch(migration, /insert into auth\.|update auth\.|delete from auth\./i);
 
 console.log("Global Curriculum Initial Release v0.1.0: 7 systems, 7 scoped profiles, " + registry.sources.length + " official source records, 5 original outcomes, " + registry.crosswalkCandidates.length + " unapproved crosswalk proposals, 14 independent locale tags; production and learner data remain untouched.");
