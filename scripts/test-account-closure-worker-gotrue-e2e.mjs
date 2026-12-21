@@ -106,15 +106,29 @@ try {
   assert.ok(before.sessions >= 1);
   assert.ok(before.refreshTokens >= 1);
 
-  const idempotencyHash = randomBytes(32).toString("hex");
-  const requestResult = sqlAsServiceRole(
-    "SELECT closure_id || '|' || subject_ref " +
-    "FROM public.create_account_closure_request_v1(" + safeUuid(userId) + "," + sqlLiteral(idempotencyHash) + ")"
-  );
-  const [createdClosureId, subjectRef] = requestResult.split("|");
-  assert.match(createdClosureId || "", /^clo_[A-Za-z0-9_-]{12,96}$/);
+  const idempotencyKey = randomUUID() + "-closure-worker-e2e";
+  const intake = await request("/functions/v1/account-closure-request-staging", {
+    method: "POST",
+    headers: {
+      apikey: anonKey,
+      Authorization: "Bearer " + signedIn.data.access_token,
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify({ action: "request" }),
+  });
+  assert.equal(intake.status, 202, "Authenticated closure request intake failed: " + intake.raw);
+  assert.equal(intake.data?.accepted, true);
+  assert.equal(intake.data?.syntheticOnly, true);
+  assert.equal(intake.data?.outboxWorkerStarted, true, "Request intake did not invoke the local outbox worker.");
+  assert.equal(intake.data?.outboxWorker?.productionTouched, false);
+  assert.equal(intake.data?.outboxWorker?.providerDeletionClaimed, false);
+  assert.equal(intake.data?.outboxWorker?.claimed, 5);
+  closureId = intake.data?.closureId;
+  const subjectRef = intake.data?.subjectRef;
+  assert.match(closureId || "", /^clo_[A-Za-z0-9_-]{12,96}$/);
   assert.match(subjectRef || "", /^sub_[A-Za-z0-9_-]{12,96}$/);
-  closureId = createdClosureId;
+  assert.deepEqual(authCounts(userId), before, "Initial request intake must not delete the synthetic Auth identity.");
 
   // This synthetic receipt is a test harness precondition used only to exercise
   // the downstream worker -> GoTrue Admin deletion path. It is NOT a valid
