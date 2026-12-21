@@ -107,8 +107,8 @@ Deno.serve(async (req: Request) => {
   } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-JPN-G5")) {
     const validContext = systemContent.includes("For 第5学年")
       && systemContent.includes("unlike denominators")
-      && systemContent.includes("division results as fractions")
-      && !systemContent.includes("fraction multiplication/division");
+      && systemContent.includes("result of integer division can be represented as a fraction")
+      && systemContent.includes("not a claim that fraction multiplication/division is taught here");
     if (!validContext) return json({ error: { message: "Japan 第5学年 must receive only its equivalence, quotient and unlike-denominator addition/subtraction source context." } }, 500);
     content = "Japan 第5学年 context received. Let's add one-half and one-third by making equal-sized parts. Which common denominator could help?";
   } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-JPN-G6")) {
