@@ -119,7 +119,7 @@ jobs:
       - name: Type-check staging curriculum catalogue preview Edge Function
         run: deno check --no-config supabase/functions/curriculum-catalogue-preview-staging/index.ts
       - name: Type-check staging Tutor curriculum preview Edge Function
-        run: deno check --no-config supabase/functions/agent-tutor-curriculum-preview-staging/index.ts
+        run: deno check --no-config supabase/functions/agent-tutor-curriculum-preview-staging/source/index.ts
       - name: Type-check CI-only mock OpenAI-compatible provider
         run: deno check --no-config supabase/functions/mock-openai/index.ts
       - name: Test Ask Tutor math renderer
