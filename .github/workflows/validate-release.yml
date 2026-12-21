@@ -331,6 +331,11 @@ jobs:
           test -n "$closure_auth_retry_migration_file"
           cat supabase/r42/account_closure_auth_deletion_idempotent_retry_v3.sql > "$closure_auth_retry_migration_file"
           sleep 1
+          supabase migration new r42_account_closure_auth_deletion_prepare_resume_v4
+          closure_auth_prepare_resume_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_auth_deletion_prepare_resume_v4.sql' -print -quit)"
+          test -n "$closure_auth_prepare_resume_migration_file"
+          cat supabase/r42/account_closure_auth_deletion_prepare_resume_v4.sql > "$closure_auth_prepare_resume_migration_file"
+          sleep 1
           supabase migration new r42_account_restore_replay_v2
           restore_replay_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_restore_replay_v2.sql' -print -quit)"
           test -n "$restore_replay_migration_file"
