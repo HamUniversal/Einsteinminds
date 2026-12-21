@@ -22,6 +22,8 @@ BEGIN
     clock_timestamp()
   );
 
+  SET LOCAL ROLE service_role;
+
   SELECT * INTO v_request
   FROM public.create_account_closure_request_v1(
     v_user_id,
