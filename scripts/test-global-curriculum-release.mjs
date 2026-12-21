@@ -8,17 +8,24 @@ const registry = JSON.parse(fs.readFileSync(path.join(root, "curriculum/global/i
 const schema = JSON.parse(fs.readFileSync(path.join(root, "curriculum/global/schema-v1.json"), "utf8"));
 const englishPack = JSON.parse(fs.readFileSync(path.join(root, "domain-packs/english-reading-vocabulary/0.1.0.json"), "utf8"));
 const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261221190000_global_curriculum_registry_v1.sql"), "utf8");
+const progressionMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261221191500_global_curriculum_progression_v1.sql"), "utf8");
+const progression = JSON.parse(fs.readFileSync(path.join(root, "curriculum/global/fractions-progression-0.1.0.json"), "utf8"));
 
 
 assert.equal(registry.schemaVersion, "1.0.0");
 assert.equal(registry.releaseId, "global-curriculum-initial-release");
 assert.equal(registry.releaseStatus, "staging_preview");
 assert.equal(registry.systems.length, 7);
-assert.equal(registry.profiles.length, 7);
-assert.ok(registry.sources.length >= 10);
+assert.equal(registry.profiles.length, 8);
+assert.equal(registry.sources.length, 13);
+assert.equal(registry.crosswalkCandidates.length, 8);
 assert.equal(schema.properties.releaseId.const, registry.releaseId);
 assert.equal(schema.properties.systems.minItems, 7);
-assert.equal(schema.properties.profiles.minItems, 7);
+assert.equal(schema.properties.profiles.minItems, 8);
+assert.equal(schema.properties.sources.minItems, 13);
+assert.equal(schema.properties.crosswalkCandidates.minItems, 8);
+assert.equal(registry.progressionCount, 13);
+assert.equal(schema.properties.progressionFile.type, "string");
 
 const unique = (values, label) => assert.equal(new Set(values).size, values.length, label + " must be unique");
 unique(registry.systems.map(x => x.systemCode), "System codes");
@@ -70,6 +77,8 @@ assert.match(registry.localePolicy.selectionRule, /Never infer education system 
 assert.equal(registry.releaseGates.productionDeployment, false);
 assert.equal(registry.releaseGates.tutorRuntimeIntegration, false);
 assert.equal(registry.releaseGates.learnerDataCollection, false);
+assert.equal(registry.releaseGates.stagingTutorPreviewIntegration, true);
+assert.equal(registry.releaseGates.productionTutorIntegration, false);
 
 assert.equal(englishPack.packId, "english-reading-vocabulary");
 assert.equal(englishPack.competencies.length, 60);
@@ -82,7 +91,7 @@ const expectedScope = {
   CHN: /2022/i,
   FIN: /local/i,
   SGP: /October 2025/i,
-  IND: /one board-specific sample/i,
+  IND: /NCERT Class 3.*CBSE Class IX/i,
 };
 for (const [code, pattern] of Object.entries(expectedScope)) {
   const system = registry.systems.find(x => x.systemCode === code);
@@ -101,4 +110,31 @@ assert.match(migration, /grant execute on function public\.curriculum_catalogue_
 assert.doesNotMatch(migration, /grant .* to anon|grant .* to authenticated/i);
 assert.doesNotMatch(migration, /insert into auth\.|update auth\.|delete from auth\./i);
 
-console.log("Global Curriculum Initial Release v0.1.0: 7 systems, 7 scoped profiles, " + registry.sources.length + " official source records, 5 original outcomes, " + registry.crosswalkCandidates.length + " unapproved crosswalk proposals, 14 independent locale tags; production and learner data remain untouched.");
+
+const progressionIds = new Set(progression.observations.map(x => x.progressionId));
+assert.equal(progression.observations.length, 13);
+assert.equal(progression.lifecycle, "draft");
+assert.equal(progression.subjectArea, "mathematics");
+assert.equal(progressionIds.size, 13);
+for (const item of progression.observations) {
+  assert.ok(profileIds.has(item.profileId), item.progressionId + " profile exists");
+  assert.ok(sourceIds.has(item.sourceId), item.progressionId + " source exists");
+  assert.equal(item.subjectArea, "mathematics");
+  assert.ok(item.levelLabel.length > 0);
+  assert.ok(item.observationSummary.length > 30);
+  assert.ok(["proposed_unverified", "not_assessed"].includes(item.mappingStatus));
+  assert.ok(!["approved", "verified", "official"].includes(item.mappingStatus));
+}
+assert.equal(progression.observations.filter(x => x.systemCode === "US").length, 3);
+assert.equal(progression.observations.filter(x => x.systemCode === "ENG").length, 3);
+assert.equal(progression.observations.find(x => x.systemCode === "FIN").mappingStatus, "not_assessed");
+assert.equal(progression.observations.find(x => x.progressionId === "india-ncert-maths-fractions-class-3").mappingStatus, "not_assessed");
+assert.match(registry.sources.find(x => x.sourceId === "india-ncert-maths-mela-class3-2026-27").notes, /all rights reserved/i);
+assert.match(registry.profiles.find(x => x.profileId === "india-ncert-foundational-math-class3").notes, /metadata-only/i);
+assert.match(progressionMigration, /create table if not exists private\.curriculum_progression_observations/);
+assert.match(progressionMigration, /alter table private\.curriculum_progression_observations enable row level security/);
+assert.match(progressionMigration, /revoke all on table[\s\S]*curriculum_progression_observations[\s\S]*from public, anon, authenticated/i);
+assert.match(progressionMigration, /grant execute on function public\.curriculum_catalogue_preview_v1\(text\) to service_role/i);
+assert.doesNotMatch(progressionMigration, /grant .* to anon|grant .* to authenticated/i);
+
+console.log("Global Curriculum Initial Release v0.2.0: 7 systems, 8 scoped profiles, " + registry.sources.length + " sources, 5 original outcomes, " + registry.crosswalkCandidates.length + " unapproved crosswalk proposals, " + progression.observations.length + " progression observations, 14 independent locale tags; production and learner data remain untouched.");
