@@ -82,7 +82,7 @@ const expectedScope = {
   CHN: /2022/i,
   FIN: /local/i,
   SGP: /October 2025/i,
-  IND: /CBSE is one board/i,
+  IND: /one board-specific sample/i,
 };
 for (const [code, pattern] of Object.entries(expectedScope)) {
   const system = registry.systems.find(x => x.systemCode === code);
