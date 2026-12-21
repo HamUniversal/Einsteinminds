@@ -101,7 +101,18 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
 
     const url = env("SUPABASE_URL") || "";
     const serviceRoleKey = env("SUPABASE_SERVICE_ROLE_KEY") || "";
-    if (projectRef(url) !== STAGING_PROJECT_REF) return response({ error: "staging_only" }, 404);
+    let localCiAllowed = false;
+    try {
+      const parsedUrl = new URL(url);
+      localCiAllowed = env("R42_ALLOW_LOCAL_TEST") === "true"
+        && parsedUrl.protocol === "http:"
+        && ["127.0.0.1", "localhost"].includes(parsedUrl.hostname);
+    } catch {
+      localCiAllowed = false;
+    }
+    if (projectRef(url) !== STAGING_PROJECT_REF && !localCiAllowed) {
+      return response({ error: "staging_only" }, 404);
+    }
     if (!serviceRoleKey || typeof createAdminClient !== "function") {
       return response({ error: "worker_not_configured" }, 503);
     }
