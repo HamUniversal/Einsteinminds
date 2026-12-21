@@ -24,6 +24,8 @@ GRANT SELECT ON pg_temp.auth_deletion_evidence_fixture TO service_role;
 DO $setup$
 DECLARE
   v_request record;
+  v_prepared record;
+  v_prepared_retry record;
   v_target record;
   v_claim record;
   v_bad record;
@@ -45,11 +47,6 @@ BEGIN
       updated_at=clock_timestamp()
   WHERE closure_id=v_request.closure_id;
 
-  UPDATE private.account_subject_refs
-  SET auth_user_id=NULL,binding_state='detached',detached_at=clock_timestamp()
-  WHERE subject_ref=v_request.subject_ref AND auth_user_id=v_user_id;
-  IF NOT FOUND THEN RAISE EXCEPTION 'synthetic subject detachment failed'; END IF;
-
   INSERT INTO private.account_closure_completion_receipts (
     receipt_ref,closure_id,overall_status,all_data_erased_claim_allowed,
     policy_version,category_count,receipt_body,receipt_sha256,expires_at
@@ -60,9 +57,29 @@ BEGIN
     repeat('a',64),clock_timestamp()+interval '366 days'
   );
 
-  INSERT INTO private.account_closure_auth_deletion_targets (
-    closure_id,auth_user_id,auth_user_sha256,state
-  ) VALUES (v_request.closure_id,v_user_id,v_user_hash,'pending');
+  -- Prepare a deletion target, then simulate a worker crash before detachment.
+  SELECT * INTO v_prepared
+  FROM public.prepare_account_auth_deletion_v1(v_request.closure_id);
+  IF v_prepared.auth_user_id IS DISTINCT FROM v_user_id
+    OR v_prepared.auth_user_sha256<>v_user_hash
+    OR v_prepared.already_deleted THEN
+    RAISE EXCEPTION 'initial synthetic Auth deletion target preparation failed';
+  END IF;
+
+  -- The next worker must be able to resume the same target while the subject
+  -- is still active, then the normal worker sequence detaches it.
+  SELECT * INTO v_prepared_retry
+  FROM public.prepare_account_auth_deletion_v1(v_request.closure_id);
+  IF v_prepared_retry.auth_user_id IS DISTINCT FROM v_user_id
+    OR v_prepared_retry.auth_user_sha256<>v_user_hash
+    OR v_prepared_retry.already_deleted THEN
+    RAISE EXCEPTION 'prepared Auth deletion target did not resume idempotently before detachment';
+  END IF;
+
+  UPDATE private.account_subject_refs
+  SET auth_user_id=NULL,binding_state='detached',detached_at=clock_timestamp()
+  WHERE subject_ref=v_request.subject_ref AND auth_user_id=v_user_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'synthetic subject detachment failed'; END IF;
 
   SELECT * INTO v_target
   FROM public.enqueue_account_auth_deletion_task_v1(v_request.closure_id);
