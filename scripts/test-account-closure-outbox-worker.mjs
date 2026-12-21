@@ -67,7 +67,8 @@ function makeHarness({
         }], error: null };
       case "get_account_closure_disposition_v1":
         return { data: getDispositionRows, error: null };
-      case "claim_account_closure_outbox_v1":
+      case "claim_account_closure_outbox_for_closure_v1":
+        assert.equal(args.p_closure_id, "clo_1234567890abcdef");
         return { data: nextClaim < claims.length ? [claims[nextClaim++]] : [], error: null };
       case "settle_account_closure_outbox_v1":
         return { data: true, error: null };
