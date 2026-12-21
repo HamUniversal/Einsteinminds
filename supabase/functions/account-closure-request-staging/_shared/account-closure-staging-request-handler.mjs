@@ -223,6 +223,27 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
           !Number.isInteger(Number(row.lifecycle_version))) {
         return reply({ error: "closure_request_result_invalid" }, 503, origin);
       }
+
+      // This internal service-role call starts the durable outbox runner.
+      // The worker independently validates the staging project and synthetic
+      // identity. A worker outage never loses the request already committed.
+      let workerSummary = null;
+      let workerStarted = false;
+      try {
+        if (typeof adminClient.functions?.invoke === "function") {
+          const workerResult = await adminClient.functions.invoke(
+            "account-closure-outbox-worker-staging",
+            { body: { action: "drain", closureId: row.closure_id, maxTasks: 6 } },
+          );
+          if (!workerResult?.error && isRecord(workerResult?.data)) {
+            workerStarted = true;
+            workerSummary = workerResult.data;
+          }
+        }
+      } catch {
+        // Persisted request/outbox remains available for a later idempotent retry.
+      }
+
       return reply({
         accepted: true,
         staging: true,
@@ -232,7 +253,9 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
         state: row.lifecycle_state,
         version: Number(row.lifecycle_version),
         duplicate: row.duplicate === true,
-        note: "Request recorded only. No account access was frozen and no data, Auth identity, billing record, or provider data was deleted.",
+        outboxWorkerStarted: workerStarted,
+        outboxWorker: workerSummary,
+        note: "Request and durable work items are staging-only. Unsupported provider tasks remain blocked and retryable; no learner or production account was deleted.",
       }, 202, origin);
     } catch {
       return reply({ error: "closure_request_unavailable" }, 503, origin);
