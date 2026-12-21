@@ -37,6 +37,7 @@ function makeHarness({
   const calls = [];
   let authLookups = 0;
   let nextClaim = 0;
+  let authUserDeleted = false;
   const rpc = async (name, args) => {
     calls.push(["rpc", name, args]);
     switch (name) {
@@ -82,11 +83,14 @@ function makeHarness({
         getUserById: async id => {
           authLookups++;
           calls.push(["getUserById", id]);
-          const error = lookupErrors[authLookups - 1];
+          const error = authUserDeleted
+            ? { status: 404, code: "user_not_found", message: "User not found" }
+            : lookupErrors[authLookups - 1];
           return error ? { data: { user: null }, error } : { data: { user }, error: null };
         },
         deleteUser: async id => {
           calls.push(["deleteUser", id]);
+          authUserDeleted = true;
           return { data: { user: null }, error: null };
         },
       },
