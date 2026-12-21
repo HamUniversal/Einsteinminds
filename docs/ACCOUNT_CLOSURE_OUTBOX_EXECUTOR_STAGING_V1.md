@@ -41,7 +41,8 @@ The request endpoint starts one bounded worker drain after a successful request.
 
 - Synthetic HTTP adapter tests: service-role-only access, staging-project guard, synthetic identity verification, idempotent queue start, separate lease ownership, retry scheduling and post-receipt Auth deletion verification.
 - Transactional PostgreSQL tests: synthetic Auth fixtures, deterministic five-job enqueue, immutable payload-hash verification, independent closure-scoped leases, wrong-owner settlement denial, retry scheduling, payload-to-task binding, unleased evidence rejection, false/missing evidence rejection, hash/subject mismatch rejection, idempotent Auth-deletion attestation across a fresh lease/actor after a simulated settlement crash, and rollback of all fixtures.
-- GitHub Actions release validation type-checks both Edge Functions, runs worker unit tests, applies the ordered R42 migrations to an isolated PostgreSQL 17 / local Supabase stack, and executes the synthetic GoTrue hard-delete session/refresh-token cascade integration test.
+- A local CI-only end-to-end test drives the actual Edge Function worker against a loopback Supabase stack: it creates and signs in a disposable `@example.invalid` identity, uses an explicitly test-only receipt to isolate the downstream executor, invokes the worker, and verifies GoTrue Admin hard deletion, identity/session/refresh-token cascade, detached subject binding, cleared raw Auth ID, immutable execution evidence and processed outbox settlement. The CI-only escape hatch requires an explicit environment flag and a literal loopback HTTP host; it cannot enable a remote or production endpoint.
+- GitHub Actions also runs the independent GoTrue deletion/refresh-token cascade and full Auth/JWT/Edge Function/RLS integration tests.
 
 ## Current staging migration additions
 
