@@ -38,6 +38,12 @@ function makeHandler({ env = envBase, user = SYNTHETIC_USER, rpcResult, rpcError
             duplicate: false,
           }], error: null };
       },
+      functions: {
+        invoke: async (name, args) => {
+          calls.push(["invoke", name, args]);
+          return { data: { worker: "r42-staging-synthetic-only", processed: 0 }, error: null };
+        },
+      },
     }),
   });
   return { handler, calls };
@@ -74,6 +80,11 @@ function makeRequest({
   assert.equal(rpc[2].p_auth_user_id, SYNTHETIC_USER.id);
   assert.match(rpc[2].p_idempotency_key_hash, /^[a-f0-9]{64}$/);
   assert.equal(Object.hasOwn(result, "authUserId"), false);
+  assert.equal(result.outboxWorkerStarted, true);
+  assert.equal(result.outboxWorker.worker, "r42-staging-synthetic-only");
+  const workerCall = calls.find(call => call[0] === "invoke");
+  assert.equal(workerCall[1], "account-closure-outbox-worker-staging");
+  assert.equal(workerCall[2].body.closureId, result.closureId);
 }
 
 {
