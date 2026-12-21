@@ -127,7 +127,16 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
     if (request.method !== "POST") return reply({ error: "method_not_allowed" }, 405, origin);
 
     const url = env("SUPABASE_URL") || "";
-    if (projectRef(url) !== STAGING_PROJECT_REF) {
+    let localCiAllowed = false;
+    try {
+      const parsedUrl = new URL(url);
+      localCiAllowed = env("R42_ALLOW_LOCAL_TEST") === "true"
+        && parsedUrl.protocol === "http:"
+        && ["127.0.0.1", "localhost"].includes(parsedUrl.hostname);
+    } catch {
+      localCiAllowed = false;
+    }
+    if (projectRef(url) !== STAGING_PROJECT_REF && !localCiAllowed) {
       return reply({ error: "staging_only" }, 404, origin);
     }
 
