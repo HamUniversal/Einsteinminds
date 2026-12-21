@@ -16,7 +16,9 @@
     "sources",
     "starterPathway",
     "crosswalkCandidates",
-    "releaseGates"
+    "releaseGates",
+    "progressionFile",
+    "progressionCount"
   ],
   "properties": {
     "schemaVersion": {
@@ -64,7 +66,7 @@
     },
     "profiles": {
       "type": "array",
-      "minItems": 7,
+      "minItems": 8,
       "items": {
         "type": "object",
         "required": [
@@ -82,7 +84,7 @@
     },
     "sources": {
       "type": "array",
-      "minItems": 10,
+      "minItems": 13,
       "items": {
         "type": "object",
         "required": [
@@ -112,7 +114,7 @@
     },
     "crosswalkCandidates": {
       "type": "array",
-      "minItems": 7,
+      "minItems": 8,
       "items": {
         "type": "object",
         "required": [
@@ -134,6 +136,13 @@
         "requiredBeforePilot",
         "24HourMvpAcceptance"
       ]
+    },
+    "progressionFile": {
+      "type": "string"
+    },
+    "progressionCount": {
+      "type": "integer",
+      "minimum": 1
     }
   },
   "additionalProperties": true

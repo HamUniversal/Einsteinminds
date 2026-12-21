@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "0.1.0",
+  "releaseVersion": "0.2.0",
   "releaseStatus": "staging_preview",
   "createdOn": "2026-12-21",
   "localePolicy": {
@@ -96,11 +96,12 @@
       "systemCode": "IND",
       "name": "India",
       "profileIds": [
-        "india-cbse-secondary-mathematics-2026-27"
+        "india-cbse-secondary-mathematics-2026-27",
+        "india-ncert-foundational-math-class3"
       ],
       "jurisdictionModel": "National framework plus board and state curricula",
-      "scopeNote": "NCF-SE 2023 is registered as a national framework reference. CBSE Class IX Mathematics 2026–27 is one board-specific sample, not a single curriculum for all Indian learners.",
-      "notIncluded": "Other CBSE grades, state boards, CISCE, NIOS and other board-specific syllabuses."
+      "scopeNote": "NCF-SE 2023 framework, NCERT Class 3 Maths Mela textbook sample and CBSE Class IX 2026–27 board sample are registered. NCERT and CBSE examples are distinct; neither makes one nationwide curriculum.",
+      "notIncluded": "Other boards, state curricula, NCERT adoption variations and grades not explicitly registered."
     }
   ],
   "profiles": [
@@ -251,6 +252,25 @@
         "en"
       ],
       "notes": "CBSE is one board; NCF-SE 2023 does not erase state/board differences."
+    },
+    {
+      "profileId": "india-ncert-foundational-math-class3",
+      "systemCode": "IND",
+      "title": "NCERT Maths Mela — Class 3 Mathematics textbook sample",
+      "jurisdiction": "India — NCERT textbook sample",
+      "levelScope": "Class 3; textbook reference only",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "NCERT textbook developed with reference to NEP 2020 and NCF-SE 2023; it is a national textbook sample and does not establish adoption by every board or state.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "india-ncert-maths-mela-class3-2026-27"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "The About the Book page lists an introduction to fractions. The PDF is metadata-only; copyright prohibits storage/reproduction without prior permission."
     }
   ],
   "sources": [
@@ -330,13 +350,13 @@
       "title": "Compulsory Education Mathematics Curriculum Standards (2022)",
       "authority": "Ministry of Education of the People's Republic of China",
       "sourceType": "official_standard_pdf",
-      "sourceUrl": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582346895190.pdf",
+      "sourceUrl": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220510531636118932.pdf",
       "versionLabel": "2022",
       "publishedOrUpdated": "Confirm edition when ingested",
       "accessedOn": "2026-12-21",
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
-      "notes": "No grade-specific outcome mapping asserted."
+      "notes": "Official 2022 compulsory-education mathematics curriculum standard. Stage 2 covers Grades 3–4 and Stage 3 covers Grades 5–6; grade-band observations are paraphrased separately."
     },
     {
       "sourceId": "finland-national-core-basic-education",
@@ -407,6 +427,34 @@
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
       "notes": "The syllabus describes alignment to NEP 2020 and NCF-SE 2023."
+    },
+    {
+      "sourceId": "canada-ontario-g4-math-b1",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Ontario Mathematics Curriculum — Grade 4, Strand B1 Number Sense",
+      "authority": "Ontario Ministry of Education / DCP curriculum portal",
+      "sourceType": "official_curriculum_expectations_page",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/curriculum/elementary-mathematics/grades/g4-math/strand-b/b1",
+      "versionLabel": "Ontario Mathematics Curriculum, Grade 4 (2020 curriculum portal)",
+      "publishedOrUpdated": "Current DCP online curriculum page; access date recorded",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Current official portal identifies Grade 4 expectations B1.4–B1.6 on representing, comparing and counting fractions. Only metadata and short paraphrases are stored."
+    },
+    {
+      "sourceId": "india-ncert-maths-mela-class3-2026-27",
+      "profileId": "india-ncert-foundational-math-class3",
+      "title": "Maths Mela — Textbook of Mathematics for Class 3",
+      "authority": "National Council of Educational Research and Training (NCERT)",
+      "sourceType": "official_textbook_metadata",
+      "sourceUrl": "https://www.ncert.nic.in/textbook/pdf/cemm1ps.pdf",
+      "versionLabel": "First edition April 2024; Reprint 2026–27",
+      "publishedOrUpdated": "First edition April 2024; current PDF states Reprint 2026–27",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "The About the Book page lists an introduction to fractions. Copyright © NCERT 2024, all rights reserved; no textbook pages or exercises are copied or stored."
     }
   ],
   "starterPathway": {
@@ -526,6 +574,15 @@
       "candidateReference": null,
       "mappingStatus": "not_assessed",
       "note": "Class IX is not a substitute for foundational grade mapping; obtain earlier-stage/state/board sources."
+    },
+    {
+      "crosswalkId": "xw-india-ncert-class3-fractions-intro",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "india-ncert-foundational-math-class3",
+      "sourceId": "india-ncert-maths-mela-class3-2026-27",
+      "candidateReference": "Class 3 Maths Mela — Introduction to Fractions chapter",
+      "mappingStatus": "proposed_unverified",
+      "note": "NCERT's About the Book page confirms an introduction-to-fractions chapter, but exact chapter objectives and alignment to this original outcome have not been educator-reviewed; textbook content remains rights restricted."
     }
   ],
   "existingDomainAssets": [
@@ -561,13 +618,21 @@
     ],
     "24HourMvpAcceptance": [
       "7 education-system profiles registered",
-      "official source metadata registered with provenance",
+      "8 jurisdiction/profile records including separate India NCERT and CBSE samples",
+      "13 official source metadata records with provenance",
       "14 UI locales independent of education-system selection",
       "5 original fractions foundation outcomes",
-      "7 crosswalk proposals with honest review state",
-      "staging metadata catalogue and authenticated preview API",
-      "automated structural regression checks",
+      "8 unapproved crosswalk proposals",
+      "13 source-linked progression observations including explicit not-assessed gaps",
+      "staging metadata catalogue and authenticated Tutor preview API",
+      "automated structural, Deno type-check and Tutor-context regression checks",
       "no production or learner-data mutation"
-    ]
-  }
+    ],
+    "stagingTutorPreviewIntegration": true,
+    "productionTutorIntegration": false
+  },
+  "releaseNotes": "Adds source-traceable fractions progression observations and a metadata-only NCERT Class 3 India profile. All jurisdiction mappings remain proposed or not assessed until educator review.",
+  "progressionFile": "curriculum/global/fractions-progression-0.1.0.json",
+  "progressionCount": 13,
+  "profileCoverageNotes": "Seven education systems are represented by eight specific profiles. Country-level coverage is not implied by a single board/provincial/textbook sample."
 }
