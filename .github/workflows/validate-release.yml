@@ -311,6 +311,11 @@ jobs:
           test -n "$closure_outbox_claim_migration_file"
           cat supabase/r42/account_closure_outbox_claim_scoped_v1.sql > "$closure_outbox_claim_migration_file"
           sleep 1
+          supabase migration new r42_account_closure_auth_deletion_evidence_binding_v2
+          closure_auth_evidence_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_auth_deletion_evidence_binding_v2.sql' -print -quit)"
+          test -n "$closure_auth_evidence_migration_file"
+          cat supabase/r42/account_closure_auth_deletion_evidence_binding_v2.sql > "$closure_auth_evidence_migration_file"
+          sleep 1
           supabase migration new r42_account_restore_replay_v2
           restore_replay_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_restore_replay_v2.sql' -print -quit)"
           test -n "$restore_replay_migration_file"
@@ -413,6 +418,12 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-account-closure-outbox-executor.sql
+      - name: Validate evidence-bound synthetic Auth deletion attestation
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-closure-auth-deletion-evidence.sql
       - name: Verify GoTrue hard-delete session and refresh-token cascade
         run: node scripts/test-auth-hard-delete-cascade.mjs
         env:
