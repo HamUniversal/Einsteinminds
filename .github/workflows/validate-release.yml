@@ -167,6 +167,7 @@ jobs:
           # collisions when both events validate the same curriculum branch.
           SUPABASE_DB_PORT="$((61000 + GITHUB_RUN_ID % 4000))"
           export SUPABASE_DB_PORT
+          echo "SUPABASE_DB_PORT=${SUPABASE_DB_PORT}" >> "$GITHUB_ENV"
           python3 - <<'PY'
           import os
           from pathlib import Path
