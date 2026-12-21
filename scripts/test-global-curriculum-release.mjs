@@ -198,7 +198,7 @@ assert.equal(germanyObservation.mappingStatus,"proposed_unverified");
 assert.match(germanyObservation.observationSummary,/one-half metre/);
 assert.match(germanyObservation.observationSummary,/three-quarters of an hour/);
 assert.match(germanyObservation.observationSummary,/one-quarter litre/);
-assert.match(germanyObservation.reviewNote,/16 Länder|Land-specific/i);
+assert.match(germanyObservation.reviewNote,/Land-level alignment|Land-specific/i);
 assert.equal(registry.profiles.find(x=>x.profileId==="germany-kmk-mathematics-primary-standards").coverageStatus,"under_review");
 assert.equal(registry.crosswalkCandidates.find(x=>x.crosswalkId==="xw-germany-maths-simple-fractions-measures-grade4").mappingStatus,"proposed_unverified");
 assert.equal(registry.sources.find(x=>x.sourceId==="germany-kmk-maths-primary-2022").sourceUrl,"https://www.kmk.org/fileadmin/Dateien/veroeffentlichungen_beschluesse/2022/2022_06_23-Bista-Primarbereich-Mathe.pdf");
