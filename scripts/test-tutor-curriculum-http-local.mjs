@@ -73,6 +73,26 @@ try{
   assert.equal(singapore.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
   assert.match(singapore.data?.reply||"",/Singapore Primary 4 context received/);
 
+  const spainYear4=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-ESP-YEAR4: Practise fractions for my selected year.",
+    {systemCode:"ESP",subjectArea:"mathematics",gradeLevel:"Year 4",teachingLanguage:"es"}
+  );
+  assert.equal(spainYear4.response.status,200,"Authenticated Spain Year 4 Tutor call: "+JSON.stringify(spainYear4.data));
+  assert.equal(spainYear4.data?.curriculum_context?.systemCode,"ESP");
+  assert.equal(spainYear4.data?.curriculum_context?.profileId,"spain-national-minimum-maths-primary");
+  assert.equal(spainYear4.data?.curriculum_context?.progressionCount,1);
+  assert.equal(spainYear4.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(spainYear4.data?.reply||"",/Spain Cycle 2 source context received/);
+
+  const spainYear5=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-ESP-YEAR5: Practise fractions for my selected year.",
+    {systemCode:"ESP",subjectArea:"mathematics",gradeLevel:"Year 5",teachingLanguage:"es"}
+  );
+  assert.equal(spainYear5.response.status,200,"Authenticated Spain Year 5 no-fallback Tutor call: "+JSON.stringify(spainYear5.data));
+  assert.equal(spainYear5.data?.curriculum_context?.progressionCount,0);
+  assert.equal(spainYear5.data?.curriculum_context?.gradeAlignmentStatus,"no_progression_for_selected_level");
+  assert.match(spainYear5.data?.reply||"",/no registered source progression/);
+
   const ambiguousIndia=await tutorTurn(
     "CURRICULUM-STAGING-SMOKE-INDIA-AMBIGUOUS: Please choose my curriculum.",
     {systemCode:"IND",subjectArea:"mathematics",teachingLanguage:"en"}
@@ -125,4 +145,4 @@ try{
   }
 }
 assert.equal(deleted,true,"Synthetic staging Auth fixture was not cleaned up.");
-console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4 exact progression injection, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");
+console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4 and Spain Cycle 2 exact progression/no-fallback, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");

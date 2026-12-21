@@ -16,13 +16,13 @@ function progressionMatchesLevel(item, level) {
   if(!label)return false;
   if(label===requested || label.startsWith(requested+" ") || label.includes(" — "+requested))return true;
 
-  // China uses named stages with grade bands. Match a learner-selected grade
-  // only when the official source locator explicitly states that grade band.
-  const chosen=requested.match(/^(grade|grades|year|years|class)\s+(\d+)$/);
-  const range=label.match(/\bgrades?\s+(\d+)\s*-\s*(\d+)\b/);
-  if(chosen&&range&&(chosen[1]==="grade"||chosen[1]==="grades")){
+  // Match a learner-selected grade/year only when the registered source
+  // observation explicitly states the same kind of multi-year band.
+  const chosen=requested.match(/^(grade|year|class)\s+(\d+)$/);
+  const range=label.match(/\b(grades?|years?|classes?)\s+(\d+)\s*-\s*(\d+)\b/);
+  if(chosen&&range&&range[1].replace(/s$/,"")===chosen[1]){
     const n=Number(chosen[2]);
-    return n>=Number(range[1])&&n<=Number(range[2]);
+    return n>=Number(range[2])&&n<=Number(range[3]);
   }
   return false;
 }
@@ -123,6 +123,6 @@ export function buildCurriculumTutorContext(catalogue,selection){
     selectedGradeLevel:selection.gradeLevel||null,subjectArea:selection.subjectArea,
     teachingLanguage:selection.teachingLanguage,coverageStatus:clean(profile.coverage_status,48),
     sourceCount:sources.length,outcomeCount:objectives.length,progressionCount:safeProgressions.length,
-    gradeAlignmentStatus,release:"global-curriculum-initial-release@0.3.0"
+    gradeAlignmentStatus,release:"global-curriculum-initial-release@0.4.0"
   }};
 }

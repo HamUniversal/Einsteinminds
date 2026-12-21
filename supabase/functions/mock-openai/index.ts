@@ -83,7 +83,19 @@ Deno.serve(async (req: Request) => {
       && typeof message.content === "string"
       && message.content.includes(arithmeticQuestion),
   );
-  if (prompt.includes("CURRICULUM-STAGING-SMOKE-SGP-P4")) {
+  if (prompt.includes("CURRICULUM-STAGING-SMOKE-ESP-YEAR4")) {
+    const validContext = systemContent.includes("Spain")
+      && systemContent.includes("Cycle 2 (Years 3–4)")
+      && systemContent.includes("proper fractions with denominators up to 12 in everyday contexts")
+      && systemContent.includes("proposed_unverified");
+    if (!validContext) return json({ error: { message: "Spain Year 4 must receive only the proposed Cycle 2 fraction source context." } }, 500);
+    content = "Spain Cycle 2 source context received. We can practise fractions with equal parts; what would one quarter mean?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-ESP-YEAR5")) {
+    const validContext = systemContent.includes("No source progression observation is registered for this exact selected level")
+      && !systemContent.includes("proper fractions with denominators up to 12 in everyday contexts");
+    if (!validContext) return json({ error: { message: "Spain Year 5 must not inherit Cycle 2 progressions." } }, 500);
+    content = "There is no registered source progression for this selected level yet. We can still practise the general draft fraction foundations without claiming a Spain Year 5 alignment.";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-SGP-P4")) {
     const validContext = systemContent.includes("Singapore")
       && systemContent.includes("Primary 4")
       && systemContent.includes("Work with mixed/improper fractions")

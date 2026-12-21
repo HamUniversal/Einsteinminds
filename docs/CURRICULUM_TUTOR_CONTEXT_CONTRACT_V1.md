@@ -5,7 +5,7 @@ This layer attaches a selected, server-retrieved education-system profile and so
 The optional \`curriculum_selection\` object contains:
 - \`systemCode\`: US, ENG, CAN, CHN, FIN, SGP, IND, ESP, FRA, DEU, ITA, PRT, RUS, TUR, SAU, KOR, JPN or KEN.
 - \`profileId\`: optional registered board/provincial/textbook profile; required when the system has multiple profiles and the grade does not uniquely identify one.
-- \`subjectArea\`: mathematics only in this release. The 11 locale-expansion profiles are metadata-only and currently have no grade-level progression observations.
+- \`subjectArea\`: mathematics only in this release. Ten of the 11 locale-expansion profiles remain metadata-only with no progression observations. Spain has one source-linked Cycle 2 (Years 3–4) fractions proposal, still unverified.
 - \`gradeLevel\`: optional jurisdiction-specific label such as Grade 4, Year 4, Primary 4, Stage 2 or Class 3. It is not cross-country grade equivalence or official placement.
 - \`teachingLanguage\`: one of the 14 current interface locale codes.
 
@@ -25,3 +25,10 @@ The registry now includes 18 education systems and 19 scoped profiles across the
 These 11 additions are metadata-only profiles. Each identifies its education authority, official source edition and scope boundary. They have no source-linked grade progression observations or approved crosswalks. A Tutor request may select the profile, but a selected grade with no exact observation returns `no_progression_for_selected_level`; no neighbouring system, grade or level is substituted.
 
 Several profiles represent a federal/national baseline only (Germany and Spain), phased programme adoption (France and Italy), a bounded school stage (Russia, Türkiye, Portugal and Japan), or framework/study-plan metadata pending detailed grade documents (Saudi Arabia and Kenya). The teaching language remains independent from education-system selection.
+
+
+## Spain national-minimum mathematics — v0.4.0
+
+The Spain profile now includes one source-linked observation for Mathematics Cycle 2 (Years 3–4) from Royal Decree 157/2022, Annex II. The official source defines primary education as three cycles of two academic years and lists proper fractions with denominators up to 12 in everyday contexts within Second Cycle basic knowledge. It also identifies mental calculation with natural numbers and fractions, and comparison/order of natural numbers and fractions.
+
+The observation is a short original paraphrase with status `proposed_unverified`. It is a two-year-cycle national-minimum reference only; it is not a per-year outcome, autonomous-community curriculum, school programme or official Einstein Minds grade crosswalk. Tutor may reuse this band for a learner-selected Year 3 or Year 4 only with the unverified status visible. Year 5 must return no progression and must not borrow the Cycle 2 observation. Local educator review and territorial curriculum verification remain outstanding.

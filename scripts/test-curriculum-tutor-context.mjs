@@ -32,18 +32,32 @@ const data={
 };
 
 const spanishCatalogue={
- profiles:[{profile_id:"spain-national-minimum-maths-primary",system_code:"ESP",system_name:"Spain",title:"LOMLOE National Minimum Curriculum — Primary Mathematics",jurisdiction:"Spain — national minimum primary curriculum",level_scope:"Primary education (Years 1–6); national minimum framework",subject_scopes:["mathematics"],coverage_status:"registered_metadata_only",sources:[]}],
+ profiles:[{profile_id:"spain-national-minimum-maths-primary",system_code:"ESP",system_name:"Spain",title:"LOMLOE National Minimum Curriculum — Primary Mathematics",jurisdiction:"Spain — national minimum primary curriculum",level_scope:"Primary education (Years 1–6); national minimum framework",subject_scopes:["mathematics"],coverage_status:"under_review",sources:[]}],
  starter_outcomes:[{title:"The whole and equal parts",objective:"Represent a fraction as equal parts of a defined whole.",level_assignment:"ungraded_global_foundation",review_status:"draft"}],
- progression_observations:[]
+ progression_observations:[{profile_id:"spain-national-minimum-maths-primary",subject_area:"mathematics",level_label:"Cycle 2 (Years 3–4)",strand:"Number sense — quantity, operations and relationships",candidate_references:["RD 157/2022 Annex II, Second Cycle, Number Sense, Quantity and Relationships"],observation_summary:"Use proper fractions with denominators up to 12 in everyday contexts; develop mental calculation strategies with natural numbers and fractions; compare and order natural numbers and fractions in everyday contexts.",mapping_status:"proposed_unverified",source_locator:"BOE-A-2022-3296, Annex II, Mathematics, Second Cycle",review_note:"Two-year national-minimum cycle only; local educator review and territorial curriculum verification remain outstanding."}]
 };
-const spanishSelection=resolveCurriculumSelection({systemCode:"ESP",subjectArea:"mathematics",gradeLevel:"Grade 4",teachingLanguage:"en"},"teach");
-const spanishContext=buildCurriculumTutorContext(spanishCatalogue,spanishSelection.selection);
-assert.equal(spanishContext.ok,true);
-assert.equal(spanishContext.metadata.systemCode,"ESP");
-assert.equal(spanishContext.metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
-assert.equal(spanishContext.metadata.progressionCount,0);
-assert.equal(spanishContext.metadata.release,"global-curriculum-initial-release@0.3.0");
-assert.match(spanishContext.context,/Do not substitute a neighbouring grade or stage/);
+const spanishCycle=resolveCurriculumSelection({systemCode:"ESP",subjectArea:"mathematics",gradeLevel:"Cycle 2",teachingLanguage:"es"},"teach");
+const spanishCycleContext=buildCurriculumTutorContext(spanishCatalogue,spanishCycle.selection);
+assert.equal(spanishCycleContext.ok,true);
+assert.equal(spanishCycleContext.metadata.gradeAlignmentStatus,"candidate_only_unverified");
+assert.equal(spanishCycleContext.metadata.progressionCount,1);
+assert.match(spanishCycleContext.context,/denominators up to 12/);
+
+const spanishYear3=resolveCurriculumSelection({systemCode:"ESP",subjectArea:"mathematics",gradeLevel:"Year 3",teachingLanguage:"es"},"teach");
+const spanishYear3Context=buildCurriculumTutorContext(spanishCatalogue,spanishYear3.selection);
+assert.equal(spanishYear3Context.metadata.progressionCount,1);
+assert.equal(spanishYear3Context.metadata.gradeAlignmentStatus,"candidate_only_unverified");
+
+const spanishYear4=resolveCurriculumSelection({systemCode:"ESP",subjectArea:"mathematics",gradeLevel:"Year 4",teachingLanguage:"es"},"teach");
+const spanishYear4Context=buildCurriculumTutorContext(spanishCatalogue,spanishYear4.selection);
+assert.equal(spanishYear4Context.metadata.progressionCount,1);
+assert.equal(spanishYear4Context.metadata.gradeAlignmentStatus,"candidate_only_unverified");
+
+const spanishYear5=resolveCurriculumSelection({systemCode:"ESP",subjectArea:"mathematics",gradeLevel:"Year 5",teachingLanguage:"es"},"teach");
+const spanishYear5Context=buildCurriculumTutorContext(spanishCatalogue,spanishYear5.selection);
+assert.equal(spanishYear5Context.metadata.progressionCount,0);
+assert.equal(spanishYear5Context.metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
+assert.match(spanishYear5Context.context,/Do not substitute a neighbouring grade or stage/);
 
 const ctx=buildCurriculumTutorContext(data,sgp.selection);
 assert.equal(ctx.ok,true);
