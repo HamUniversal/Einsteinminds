@@ -2,8 +2,8 @@
  * Staging-only account-closure request intake.
  *
  * This adapter creates an idempotent request record for synthetic test
- * identities only. It does not freeze accounts, process the outbox, contact
- * providers, delete Auth users, or issue completion receipts.
+ * identities only, then starts the staging-only outbox worker. It does not
+ * freeze accounts, contact providers, delete Auth users, or issue receipts.
  */
 const STAGING_PROJECT_REF = "ndbqwonnbxhrcgzhnulb";
 const MAX_BODY_BYTES = 2048;
