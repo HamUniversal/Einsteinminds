@@ -319,6 +319,9 @@ BEGIN
   FROM private.account_subject_refs
   WHERE subject_ref=v_closure.subject_ref
   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='account_subject_reference_missing';
+  END IF;
 
   SELECT t.auth_user_id,t.auth_user_sha256,t.state
   INTO v_user_id,v_hash,v_state
@@ -387,6 +390,9 @@ BEGIN
   END IF;
   SELECT * INTO v_subject FROM private.account_subject_refs
   WHERE subject_ref=v_closure.subject_ref FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='account_subject_reference_missing';
+  END IF;
   SELECT * INTO v_target FROM private.account_closure_auth_deletion_targets
   WHERE closure_id=p_closure_id FOR UPDATE;
   IF NOT FOUND OR v_target.state<>'pending' OR v_target.auth_user_id IS NULL
