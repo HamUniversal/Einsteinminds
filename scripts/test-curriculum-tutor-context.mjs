@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {buildCurriculumTutorContext,resolveCurriculumSelection} from "../supabase/functions/_shared/curriculum-context.mjs";
+const none=resolveCurriculumSelection(undefined,"teach");assert.equal(none.ok,true);assert.equal(none.selection,null);
+const selected=resolveCurriculumSelection({systemCode:"sgp",subjectArea:"mathematics",gradeLevel:"Primary 4",teachingLanguage:"en"},"teach");
+assert.deepEqual(selected.selection,{systemCode:"SGP",subjectArea:"mathematics",gradeLevel:"Primary 4",teachingLanguage:"en"});
+assert.equal(resolveCurriculumSelection({systemCode:"XX",subjectArea:"mathematics"}).code,"UNSUPPORTED_CURRICULUM_SYSTEM");
+assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"science"}).code,"CURRICULUM_SUBJECT_NOT_READY");
+assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"mathematics"},"general").code,"CURRICULUM_REQUIRES_TUTOR_MODE");
+assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"mathematics",teachingLanguage:"xx"}).code,"UNSUPPORTED_CURRICULUM_LANGUAGE");
+const data={profiles:[{profile_id:"singapore-primary-maths",system_code:"SGP",system_name:"Singapore",title:"MOE Primary Mathematics",jurisdiction:"Singapore",level_scope:"Primary 1–6",coverage_status:"registered_metadata_only",sources:[{title:"Primary Maths Syllabus",authority:"Singapore MOE",version_label:"Updated October 2025",source_url:"https://www.moe.gov.sg/source.pdf",rights_state:"metadata_only_pending_rights_review",extraction_state:"metadata_only"}]}],starter_outcomes:[{title:"The whole and equal parts",objective:"Represent fractions as equal parts of a whole.",level_assignment:"ungraded_global_foundation",review_status:"draft"}]};
+const ctx=buildCurriculumTutorContext(data,selected.selection);
+assert.equal(ctx.ok,true);assert.equal(ctx.metadata.systemCode,"SGP");assert.equal(ctx.metadata.selectedGradeLevel,"Primary 4");assert.equal(ctx.metadata.gradeAlignmentStatus,"not_yet_educator_verified");
+assert.match(ctx.context,/presentation preference, not verified curriculum placement/);assert.match(ctx.context,/No educator-approved grade-specific crosswalk/);assert.match(ctx.context,/Singapore MOE/);
+assert.equal(buildCurriculumTutorContext({profiles:[],starter_outcomes:[]},selected.selection).code,"CURRICULUM_PROFILE_NOT_FOUND");
+console.log("Tutor curriculum context tests passed.");
