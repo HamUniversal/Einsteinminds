@@ -11,6 +11,9 @@ const required = [
   "einsteinminds-app.js",
   "ask-math-renderer.js",
   "scripts/test-ask-math-renderer.cjs",
+  "scripts/backup-supabase-free-tier.sh",
+  "scripts/verify-backup-data-scope.mjs",
+  "scripts/test-backup-helper.sh",
   "schemas/learning-domain-pack-v1.schema.json",
   "schemas/learning-evidence-event-v1.schema.json",
   "supabase/functions/_shared/universal-learning-contracts.mjs",
@@ -65,6 +68,32 @@ const required = [
   "scripts/test-account-export-device-handoff.mjs",
   "scripts/test-account-export-cloud-flush.mjs",
   "scripts/test-account-closure-lifecycle.mjs",
+  "supabase/functions/_shared/account-closure-guardrails.mjs",
+  "scripts/test-account-closure-guardrails.mjs",
+  "supabase/functions/account-closure-request-staging/_shared/account-closure-staging-request-handler.mjs",
+  "supabase/functions/account-closure-request-staging/index.ts",
+  "scripts/test-account-closure-staging-request.mjs",
+  "supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker.mjs",
+  "supabase/functions/account-closure-outbox-worker-staging/index.ts",
+  "scripts/test-account-closure-outbox-worker.mjs",
+  "scripts/test-account-closure-worker-gotrue-e2e.mjs",
+  "supabase/r42/account_closure_outbox_executor_v1.sql",
+  "supabase/r42/account_closure_auth_user_verification_grant_v1.sql",
+  "supabase/r42/account_closure_outbox_claim_scoped_v1.sql",
+  "supabase/r42/account_closure_outbox_payload_binding_v2.sql",
+  "supabase/r42/account_closure_auth_deletion_evidence_binding_v2.sql",
+  "supabase/r42/account_closure_execution_evidence_lease_v2.sql",
+  "supabase/r42/account_closure_auth_deletion_idempotent_retry_v3.sql",
+  "supabase/r42/account_closure_auth_deletion_prepare_resume_v4.sql",
+  "scripts/test-account-closure-outbox-executor.sql",
+  "scripts/test-account-closure-auth-deletion-evidence.sql",
+  "docs/ACCOUNT_CLOSURE_OUTBOX_EXECUTOR_STAGING_V1.md",
+  "docs/ACCOUNT_CLOSURE_HOSTINGER_RETENTION_EVIDENCE_2026-12-21.md",
+  "docs/ACCOUNT_CLOSURE_EXTERNAL_PROCESSOR_RETENTION_EVIDENCE_2026-12-21.md",
+  "docs/ACCOUNT_CLOSURE_GUARDRAILS_SOURCE_ONLY_2026-12-18.md",
+  "docs/ACCOUNT_CLOSURE_PERSISTENCE_AND_RESTORE_QUARANTINE_V1.md",
+  "supabase/r42/account_closure_persistence_v1.sql",
+  "scripts/test-account-closure-persistence.sql",
   "scripts/test-account-closure-impact.mjs",
   "docs/ADR_0001_CONTRACT_FIRST_MODULAR_LEARNING_KERNEL.md",
   "einsteinminds-resource-network.js",
@@ -168,7 +197,7 @@ function checkInlineScripts(file, html) {
 }
 if (root) checkInlineScripts("index.html", root);
 if (classic) checkInlineScripts("classic/index.html", classic);
-for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/account-export-orchestrator.mjs", "supabase/functions/_shared/account-export-postgres-source-map.mjs", "supabase/functions/_shared/account-export-preview-handler.mjs", "scripts/test-english-domain-pack.mjs", "scripts/test-rollback-agent-provider-guard.mjs"]) {
+for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/account-export-orchestrator.mjs", "supabase/functions/_shared/account-export-postgres-source-map.mjs", "supabase/functions/_shared/account-export-preview-handler.mjs", "scripts/test-english-domain-pack.mjs", "scripts/test-rollback-agent-provider-guard.mjs", "scripts/verify-backup-data-scope.mjs"]) {
   if (!fs.existsSync(file)) continue;
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) fail.push(`JavaScript syntax failure in ${file}: ${result.stderr || result.stdout}`);

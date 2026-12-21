@@ -5,7 +5,7 @@ concurrency:
   cancel-in-progress: true
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-learning-record-deletion-source-20261213, architecture/track-live-directory-edge-source-20261213, architecture/account-closure-lifecycle-decisions-20261213, architecture/account-export-synthetic-contract-tests-20261213, architecture/account-export-coverage-matrix-20261213, architecture/account-export-core-synthetic-20261214, architecture/account-export-adapter-contract-20261214, architecture/account-export-postgres-source-map-20261214]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, architecture/math-fractions-domain-pack-20261213, architecture/institutional-tenancy-data-governance-20261213, architecture/tenant-r42-provisioning-20261213, architecture/r42-evidence-consent-provenance-20261213, architecture/r42-learning-record-deletion-source-20261213, architecture/track-live-directory-edge-source-20261213, architecture/account-closure-lifecycle-decisions-20261213, architecture/account-export-synthetic-contract-tests-20261213, architecture/account-export-coverage-matrix-20261213, architecture/account-export-core-synthetic-20261214, architecture/account-export-adapter-contract-20261214, architecture/account-export-postgres-source-map-20261214, architecture/account-closure-guardrails-20261218]
   push:
     branches:
       - hardening/r42-function-execute-defaults
@@ -17,6 +17,7 @@ on:
       - main
       - architecture/account-closure-impact-register-20261213
       - architecture/track-live-directory-edge-source-20261213
+      - architecture/account-closure-guardrails-20261218
       - architecture/account-export-coverage-matrix-20261213
       - architecture/account-export-synthetic-contract-tests-20261213
       - architecture/account-export-core-synthetic-20261214
@@ -135,6 +136,33 @@ jobs:
         run: node scripts/test-account-closure-impact.mjs
       - name: Validate account-closure lifecycle policy and engineering gates
         run: node scripts/test-account-closure-lifecycle.mjs
+      - name: Test source-only account-closure orchestration guardrails
+        run: node scripts/test-account-closure-guardrails.mjs
+      - name: Type-check synthetic-only staging account-closure request endpoint
+        run: deno check --no-config supabase/functions/account-closure-request-staging/index.ts
+      - name: Test synthetic-only staging account-closure request adapter
+        run: node scripts/test-account-closure-staging-request.mjs
+      - name: Type-check staging-only account-closure outbox worker
+        run: deno check --no-config supabase/functions/account-closure-outbox-worker-staging/index.ts
+      - name: Type-check account-closure outbox worker adapter
+        run: deno check --no-config supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker.mjs
+      - name: Test staging-only account-closure outbox worker and guarded Auth deletion
+        run: node scripts/test-account-closure-outbox-worker.mjs
+      - name: Type-check versioned account tombstone envelope v2
+        run: deno check --no-config supabase/functions/_shared/account-tombstone-envelope-v2.mjs
+      - name: Test versioned account tombstone envelope v2
+        run: node scripts/test-account-tombstone-envelope-v2.mjs
+      - name: Type-check account tombstone replay v2 orchestrator
+        run: deno check --no-config supabase/functions/_shared/account-tombstone-replay-v2.mjs
+      - name: Test account tombstone replay v2 orchestration
+        run: node scripts/test-account-tombstone-replay-v2.mjs
+      - name: Syntax-check synthetic-only AWS recovery worker
+        run: |
+          node --check aws/lambda/r42-recovery-worker/index.mjs
+          node --check aws/lambda/r42-recovery-worker/worker.mjs
+          bash -n aws/lambda/r42-recovery-worker/deploy-staging.sh
+      - name: Test synthetic-only R42 recovery worker S3, encryption, retention and fail-closed gates
+        run: node scripts/test-r42-recovery-worker.mjs
       - name: Validate account-wide export coverage matrix and safety gates
         if: hashFiles('scripts/test-account-export-coverage.mjs') != ''
         run: node scripts/test-account-export-coverage.mjs
@@ -219,6 +247,13 @@ jobs:
           test -n "$tenant_migration_file"
           cat supabase/r42/institutional_tenancy.sql > "$tenant_migration_file"
           sleep 1
+          if [ -f supabase/r42/tenant_authority_services.sql ]; then
+            supabase migration new r42_tenant_authority_services_preview
+            tenant_authority_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_tenant_authority_services_preview.sql' -print -quit)"
+            test -n "$tenant_authority_migration_file"
+            cat supabase/r42/tenant_authority_services.sql > "$tenant_authority_migration_file"
+          fi
+          sleep 1
           if [ -f supabase/r42/learning_evidence_consent_provenance.sql ]; then
             supabase migration new r42_evidence_consent_provenance_preview
             provenance_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_evidence_consent_provenance_preview.sql' -print -quit)"
@@ -255,6 +290,56 @@ jobs:
           snapshot_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_export_snapshot_v1.sql' -print -quit)"
           test -n "$snapshot_migration_file"
           cat supabase/r42/account_export_snapshot_v1.sql > "$snapshot_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_persistence_preview
+          closure_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_persistence_preview.sql' -print -quit)"
+          test -n "$closure_migration_file"
+          cat supabase/r42/account_closure_persistence_v1.sql > "$closure_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_outbox_executor_v1
+          closure_outbox_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_outbox_executor_v1.sql' -print -quit)"
+          test -n "$closure_outbox_migration_file"
+          cat supabase/r42/account_closure_outbox_executor_v1.sql > "$closure_outbox_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_auth_user_verification_grant_v1
+          closure_auth_grant_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_auth_user_verification_grant_v1.sql' -print -quit)"
+          test -n "$closure_auth_grant_migration_file"
+          cat supabase/r42/account_closure_auth_user_verification_grant_v1.sql > "$closure_auth_grant_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_outbox_claim_scoped_v1
+          closure_outbox_claim_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_outbox_claim_scoped_v1.sql' -print -quit)"
+          test -n "$closure_outbox_claim_migration_file"
+          cat supabase/r42/account_closure_outbox_claim_scoped_v1.sql > "$closure_outbox_claim_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_outbox_payload_binding_v2
+          closure_payload_binding_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_outbox_payload_binding_v2.sql' -print -quit)"
+          test -n "$closure_payload_binding_migration_file"
+          cat supabase/r42/account_closure_outbox_payload_binding_v2.sql > "$closure_payload_binding_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_auth_deletion_evidence_binding_v2
+          closure_auth_evidence_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_auth_deletion_evidence_binding_v2.sql' -print -quit)"
+          test -n "$closure_auth_evidence_migration_file"
+          cat supabase/r42/account_closure_auth_deletion_evidence_binding_v2.sql > "$closure_auth_evidence_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_execution_evidence_lease_v2
+          closure_execution_lease_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_execution_evidence_lease_v2.sql' -print -quit)"
+          test -n "$closure_execution_lease_migration_file"
+          cat supabase/r42/account_closure_execution_evidence_lease_v2.sql > "$closure_execution_lease_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_auth_deletion_idempotent_retry_v3
+          closure_auth_retry_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_auth_deletion_idempotent_retry_v3.sql' -print -quit)"
+          test -n "$closure_auth_retry_migration_file"
+          cat supabase/r42/account_closure_auth_deletion_idempotent_retry_v3.sql > "$closure_auth_retry_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_auth_deletion_prepare_resume_v4
+          closure_auth_prepare_resume_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_auth_deletion_prepare_resume_v4.sql' -print -quit)"
+          test -n "$closure_auth_prepare_resume_migration_file"
+          cat supabase/r42/account_closure_auth_deletion_prepare_resume_v4.sql > "$closure_auth_prepare_resume_migration_file"
+          sleep 1
+          supabase migration new r42_account_restore_replay_v2
+          restore_replay_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_restore_replay_v2.sql' -print -quit)"
+          test -n "$restore_replay_migration_file"
+          cat supabase/r42/account_restore_replay_v2.sql > "$restore_replay_migration_file"
           # CI creates already-confirmed synthetic Auth users and never reads inbox mail.
           # Exclude Mailpit to avoid the runner's occupied legacy Inbucket port 54324.
           supabase start --exclude mailpit
@@ -300,6 +385,7 @@ jobs:
           LLM_BASE_URL=http://kong:8000/functions/v1/mock-openai
           ALLOW_LOCAL_LLM_BASE_URL=true
           R42_TEST_MOCK_PROVIDER=true
+          R42_ALLOW_LOCAL_TEST=true
           EOF
           chmod 600 supabase/functions/.env
           {
@@ -341,6 +427,37 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-account-export-snapshot-v1.sql
+      - name: Validate durable account-closure persistence and restore quarantine
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-closure-persistence.sql
+      - name: Validate durable account-closure outbox leases and synthetic work items
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-closure-outbox-executor.sql
+      - name: Validate evidence-bound synthetic Auth deletion attestation
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-closure-auth-deletion-evidence.sql
+      - name: Verify GoTrue hard-delete session and refresh-token cascade
+        run: node scripts/test-auth-hard-delete-cascade.mjs
+        env:
+          SUPABASE_LOCAL_URL: ${{ env.SUPABASE_LOCAL_URL }}
+          SUPABASE_LOCAL_ANON_KEY: ${{ env.SUPABASE_LOCAL_ANON_KEY }}
+          SUPABASE_LOCAL_SERVICE_ROLE_KEY: ${{ env.SUPABASE_LOCAL_SERVICE_ROLE_KEY }}
+          SUPABASE_LOCAL_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      - name: Validate institutional tenant dual-control, isolation, educator scope and revocation
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-tenant-authority-integration.sql
       - name: Validate production-derived account-export source fixture constraints, RLS and grants
         run: |
           set -euo pipefail
@@ -353,7 +470,7 @@ jobs:
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
           # so the mock provider can receive the CI-only provider bearer token without a Supabase JWT.
           nohup supabase functions serve --no-verify-jwt --env-file supabase/functions/.env > /tmp/r42-edge-functions.log 2>&1 &
-          for slug in learning-record-consent agent agent-tutor-preview; do
+          for slug in learning-record-consent agent agent-tutor-preview account-closure-request-staging account-closure-outbox-worker-staging; do
             ready=false
             for attempt in $(seq 1 90); do
               code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
@@ -372,6 +489,10 @@ jobs:
           done
           sleep 2
           node scripts/test-learning-record-supabase-local.mjs || {
+            cat /tmp/r42-edge-functions.log
+            exit 1
+          }
+          node scripts/test-account-closure-worker-gotrue-e2e.mjs || {
             cat /tmp/r42-edge-functions.log
             exit 1
           }

@@ -1,0 +1,9 @@
+{
+  "name": "einsteinminds-r42-recovery-worker",
+  "private": true,
+  "type": "module",
+  "description": "Synthetic-only immutable staging tombstone sidecar publisher.",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.0.0"
+  }
+}
