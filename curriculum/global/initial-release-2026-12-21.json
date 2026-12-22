@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "1.0.0",
+  "releaseVersion": "1.1.0",
   "releaseStatus": "production",
   "createdOn": "2026-12-22",
   "localePolicy": {
@@ -461,15 +461,16 @@
         "mathematics"
       ],
       "structure": "National curriculum indications with phased introduction by entering cohort.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
         "italy-indicazioni-decree-2025",
-        "italy-indicazioni-national-2025-pdf"
+        "italy-indicazioni-national-2025-pdf",
+        "italy-indicazioni-decree-221-2025-final"
       ],
       "localizationLanguages": [
         "it"
       ],
-      "notes": "Transition is cohort-based. The 2012 indications continue for intermediate cohorts until completion; the 2025 indications are not treated as universally active for every class in 2026–27."
+      "notes": "Final Decree No. 221 of 9 December 2025 was published 27 January 2026 and took effect 11 February 2026. New Indicazioni adoption begins in 2026–27 only with first-year primary and first-year lower-secondary cohorts; intermediate cohorts already in progress continue under the 2012 indications until completion. This tranche verifies the final phase-in rule but does not infer new grade-level mathematics outcomes for intermediate cohorts."
     },
     {
       "profileId": "portugal-aprendizagens-essenciais-math-basic",
@@ -502,15 +503,16 @@
         "mathematics"
       ],
       "structure": "Federal educational programme aligned to federal state educational standards; local school programmes may add implementation detail.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
         "russia-fop-basic-general-current",
-        "russia-fses-basic-general-2025"
+        "russia-fses-basic-general-2025",
+        "russia-edsoo-mathematics-5-9-frp-2025"
       ],
       "localizationLanguages": [
         "ru"
       ],
-      "notes": "Grades 5–9 metadata profile only. Current consolidated document and amendments effective 1 September 2026 need direct file review before extracting progression."
+      "notes": "Current 2026/27 EDSOO mathematics guidance points teachers to the federal working programmes; the current portal lists the Mathematics 5–9 basic-level programme. Candidate paraphrases cover Grades 5–6 number work and Grades 7–9 Algebra, Geometry and Probability/Statistics bands. The source is in Russian; translation and educator verification remain pending."
     },
     {
       "profileId": "turkiye-maarif-model-mathematics-secondary",
@@ -553,7 +555,7 @@
       "localizationLanguages": [
         "ar"
       ],
-      "notes": "This is a curriculum-governance and study-plan profile, not a grade-by-grade mathematics outcome dataset. Obtain approved curriculum files through the Ministry portal before extraction."
+      "notes": "The current registered sources are study-plan/curriculum-governance references only. The accessible copy of the ETEC framework is marked draft and is not used as an approved subject-level authority. Keep mathematics unmapped until the approved national framework and grade-level subject standards are obtained."
     },
     {
       "profileId": "south-korea-2022-revised-national-curriculum-math",
@@ -572,7 +574,7 @@
       "localizationLanguages": [
         "ko"
       ],
-      "notes": "National curriculum framework metadata only. Mathematics appendix must be separately examined before any level-specific mappings are drafted."
+      "notes": "The official MOE Notice No. 2022-33 confirms a separate mathematics curriculum appendix (Appendix 8). The ministry's 15.1 MB subject-appendix ZIP is not readable in this review, so no subject-level outcomes are inferred; obtain and validate the appendix before mapping."
     },
     {
       "profileId": "japan-mext-mathematics-elementary-lower-secondary",
@@ -608,15 +610,18 @@
         "mathematics"
       ],
       "structure": "National competency-based curriculum framework with subject-specific curriculum designs and implementation materials.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
         "kenya-kicd-framework-portal-2019",
-        "kenya-kicd-framework-pdf-2019"
+        "kenya-kicd-framework-pdf-2019",
+        "kenya-kicd-mathematics-grade7-design-2024",
+        "kenya-kicd-mathematics-grade8-design-2024",
+        "kenya-kicd-mathematics-grade9-design-2024"
       ],
       "localizationLanguages": [
         "en"
       ],
-      "notes": "Framework-level metadata only. The official KICD curriculum designs for each grade and any newer implementation updates must be reviewed before progression extraction."
+      "notes": "KICD's current Junior School Designs portal lists official Grade 7, Grade 8 and Grade 9 curriculum designs. This release adds three candidate mathematics observations per grade from selected number, algebra, measurement and probability sub-strands. It is not the complete Kenyan CBC Mathematics sequence; all mappings require local educator review and rights review."
     }
   ],
   "sources": [
@@ -1333,6 +1338,76 @@
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
       "notes": "Official Grade 10 geometric-shapes theme. Turkish-source interpretation and educator validation remain required; no complete Grade 10 mathematics sequence is claimed."
+    },
+    {
+      "sourceId": "italy-indicazioni-decree-221-2025-final",
+      "profileId": "italy-indicazioni-nazionali-2025-first-cycle",
+      "title": "Decreto 9 dicembre 2025, n. 221 — final National Indications and cohort transition",
+      "authority": "Italian Ministry of Education and Merit; Gazzetta Ufficiale della Repubblica Italiana",
+      "sourceType": "official_final_national_curriculum_regulation",
+      "sourceUrl": "https://www.gazzettaufficiale.it/eli/id/2026/01/27/26G00021/SG",
+      "versionLabel": "Decree No. 221 of 9 December 2025, published 27 January 2026; effective 11 February 2026",
+      "publishedOrUpdated": "Official final regulation; entry into force 11 February 2026; rollout from school year 2026–27",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Final regulation adopts the 2025 first-cycle Indicazioni. New indications start with first-year primary and first-year lower-secondary cohorts in 2026–27; intermediate cohorts already running in 2025–26 continue under the 2012 indications until completion. Italy therefore remains without new numeric grade-level progressions in this tranche; do not apply the new framework to intermediate cohorts."
+    },
+    {
+      "sourceId": "russia-edsoo-mathematics-5-9-frp-2025",
+      "profileId": "russia-federal-basic-general-education",
+      "title": "Federal Working Programme — Mathematics, Grades 5–9 (Basic Level)",
+      "authority": "Russian Ministry of Education; Institute for Education Content and Methods (EDSOO)",
+      "sourceType": "official_federal_subject_work_program_pdf",
+      "sourceUrl": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_matematika-5-9_baza.pdf",
+      "versionLabel": "Federal Working Programme Mathematics 5–9, basic level, July 2025 edition",
+      "publishedOrUpdated": "Current EDSOO programme listing; referenced in the official 22 September 2026 mathematics guidance for the 2026/27 school year",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Current EDSOO 2026/27 teaching guidance links teachers to the Federal Working Programmes; this 5–9 basic-level Mathematics programme appears in the current official listing. Original summaries are limited to its official grade bands and outcomes. Russian-language interpretation and educator validation remain pending."
+    },
+    {
+      "sourceId": "kenya-kicd-mathematics-grade7-design-2024",
+      "profileId": "kenya-kicd-basic-education-framework",
+      "title": "Junior School Curriculum Design — Mathematics, Grade 7",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_grade_level_mathematics_curriculum_design",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2024/01/GRADE.7.MATHEMATICS.pdf",
+      "versionLabel": "KICD Junior School Mathematics Grade 7 curriculum design, 2024",
+      "publishedOrUpdated": "Official KICD curriculum design published 2024; current Junior School Designs portal lists Grade 7–9 learning areas, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 7 mathematics design. Source-linked entries are restricted to the displayed Grade 7 strands and sub-strands; they are short original paraphrases, not copied curriculum outcomes. Rights and educator review remain pending."
+    },
+    {
+      "sourceId": "kenya-kicd-mathematics-grade8-design-2024",
+      "profileId": "kenya-kicd-basic-education-framework",
+      "title": "Junior School Curriculum Design — Mathematics, Grade 8",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_grade_level_mathematics_curriculum_design",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2024/06/Mathematics-Grade-8-Design-Formatted-April-2024.pdf",
+      "versionLabel": "KICD Junior School Mathematics Grade 8 curriculum design, April 2024",
+      "publishedOrUpdated": "Official KICD design dated April 2024; current Junior School Designs portal lists Grade 7–9 learning areas, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 8 mathematics design. Only the referenced official sub-strands are represented; this does not imply a complete Grade 8 course or school-specific sequencing. Rights and educator review remain pending."
+    },
+    {
+      "sourceId": "kenya-kicd-mathematics-grade9-design-2024",
+      "profileId": "kenya-kicd-basic-education-framework",
+      "title": "Junior School Curriculum Design — Mathematics, Grade 9",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_grade_level_mathematics_curriculum_design",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2024/06/Mathematics-Grade-9-Design-Formatted-April-2024.pdf",
+      "versionLabel": "KICD Junior School Mathematics Grade 9 curriculum design, April 2024",
+      "publishedOrUpdated": "Official KICD design dated April 2024; current Junior School Designs portal lists Grade 7–9 learning areas, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 9 mathematics design. Only the referenced official sub-strands are represented; school implementation and the full curriculum remain outside this tranche. Rights and educator review remain pending."
     }
   ],
   "starterPathway": {
@@ -1581,7 +1656,7 @@
       "educatorReviewRequired": true,
       "sourceContentCopied": false
     },
-    "progressionUpdate": "81 source-linked Mathematics progression observations across 18 registered systems; all candidate mappings remain proposed_unverified or not_assessed, with zero approved.",
+    "progressionUpdate": "94 source-linked Mathematics progression observations across 18 registered systems; candidate mappings remain proposed_unverified or not_assessed, with zero approved.",
     "franceCycle3Fractions": {
       "profileId": "france-national-mathematics-cycle3",
       "levelLabels": [
@@ -1735,12 +1810,37 @@
       "educatorValidation": "required",
       "mappingStatus": "proposed_unverified"
     },
-    "currentProgressionTotal": 81,
-    "currentSourceMetadataTotal": 51,
-    "currentApprovedCrosswalks": 0
+    "currentProgressionTotal": 94,
+    "currentSourceMetadataTotal": 56,
+    "currentApprovedCrosswalks": 0,
+    "mathStrandsExpansion1_1": {
+      "version": "1.1.0",
+      "progressionObservationsAdded": 13,
+      "sourceRecordsAdded": 5,
+      "systems": [
+        "KEN",
+        "RUS"
+      ],
+      "observationsBySystem": {
+        "KEN": 9,
+        "RUS": 4
+      },
+      "approvedMappings": 0,
+      "allNewMappingsStatus": "proposed_unverified",
+      "scopeBoundaries": [
+        "Kenya adds three selected candidate observations per KICD Junior School Mathematics grade for Grades 7, 8 and 9; the release is not a complete CBC subject map.",
+        "Russia adds a Grades 5–6 number band and selected Grades 7–9 Algebra, Geometry and Probability/Statistics bands from the current EDSOO federal working programme listing.",
+        "Italy's final 2025 National Indications and transition rule are verified, but no outcomes are mapped for intermediate cohorts still under the 2012 curriculum.",
+        "South Korea's official Mathematics Appendix 8 remains unexamined because the MOE subject ZIP cannot be read in this session.",
+        "Saudi Arabia remains unmapped because the accessible ETEC framework copy is marked draft and the current Ministry study plans do not provide grade-specific subject outcomes."
+      ],
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorValidation": "required",
+      "mappingStatus": "proposed_unverified"
+    }
   },
-  "releaseNotes": "Global Curriculum Mathematics 1.0.0 adds 16 source-linked original paraphrase observations across Finland (national Grades 3–6 and 7–9 bands), Spain (primary Cycles 2–3), Portugal (1.º ano only) and Türkiye (selected Grade 9–10 themes). The production catalogue now contains 18 systems, 19 profiles, 51 metadata-only sources and 81 mathematics progression observations. All new mappings remain proposed_unverified; no approved crosswalks or complete national K–12 claims are made.",
-  "progressionFile": "curriculum/global/mathematics-progression-1.0.0.json",
-  "progressionCount": 81,
-  "profileCoverageNotes": "Eighteen education systems are registered across nineteen scoped profiles. Individual entries may represent national-minimum frameworks, boards or bounded local/jurisdictional samples; they do not imply complete national curriculum coverage. Finland's national Grades 3–6 and 7–9 bands still require municipal/school overlays; Portugal maps 1.º ano only; Türkiye includes selected Grade 9–10 themes; and Spain samples national-minimum primary Cycles 2–3, not autonomous-community curricula."
+  "releaseNotes": "Global Curriculum Mathematics 1.1.0 adds 13 source-linked original paraphrase observations: nine across Kenya KICD Grades 7–9 and four across Russian Federation basic general education bands (Grades 5–6 and selected Grades 7–9 courses). It also registers Italy's final Decree No. 221 and the cohort phase-in rule without implying new outcomes for intermediate classes. The catalogue now contains 18 systems, 19 profiles, 56 metadata-only source records and 94 Mathematics progression observations. Korea and Saudi Arabia remain unmapped pending usable approved subject sources; all new mappings remain proposed_unverified and zero crosswalks are approved.",
+  "progressionFile": "curriculum/global/mathematics-progression-1.1.0.json",
+  "progressionCount": 94,
+  "profileCoverageNotes": "Eighteen education systems are registered across nineteen scoped profiles. Entries may represent national-minimum frameworks, boards or bounded local samples; they do not imply complete national coverage. Finland uses national Grades 3–6 and 7–9 bands; Spain samples national-minimum primary Cycles 2–3; Portugal covers 1.º ano; Türkiye includes selected Grade 9–10 themes; Kenya now has selected KICD Grades 7–9 sub-strands; and Russia has selected federal Mathematics course bands. Italy's final curriculum is cohort-phased; Korea's mathematics appendix and Saudi Arabia's approved grade-level mathematics standards remain unmapped."
 }
