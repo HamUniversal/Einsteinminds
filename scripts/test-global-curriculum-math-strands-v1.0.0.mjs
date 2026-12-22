@@ -23,7 +23,7 @@ assert.equal(new Set(progression.observations.map(x=>x.progressionId)).size,81);
 assert.equal(registry.releaseGates.mathStrandsExpansion1_0.progressionObservationsAdded,16);
 assert.equal(registry.releaseGates.mathStrandsExpansion1_0.sourceRecordsAdded,8);
 assert.equal(registry.releaseGates.mathStrandsExpansion1_0.approvedMappings,0);
-assert.match(helper,/:"1\.0\.0"/);
+assert.match(helper,/catalogue\.release_version/);
 
 const profileIds=new Set(registry.profiles.map(x=>x.profileId));
 const sourceIds=new Set(registry.sources.map(x=>x.sourceId));
