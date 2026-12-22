@@ -51,7 +51,7 @@ assert.ok(client.includes("const SPEECH_REQUEST_TIMEOUT_MS = 100_000;") && clien
 assert.ok(edge.includes("const PROVIDER_TIMEOUT_MS = 90_000;") &&
   edge.includes("setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS)"),
   "The provider timeout must allow full responses and remain below the Supabase request ceiling.");
-assert.ok(client.includes("Voice generation timed out."),
+assert.ok(client.includes("Voice generation timed out"),
   "Speech requests must surface a clear timeout instead of remaining busy.");
 assert.ok(client.includes('if (message.role !== "user")'),
   "Listen and Refresh are assistant-only actions.");
