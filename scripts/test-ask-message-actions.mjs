@@ -9,9 +9,37 @@ const workflow = fs.readFileSync(".github/workflows/validate-release.yml", "utf8
 
 new vm.Script(client, { filename: "ask-message-actions.js" });
 
+const cleanerMatch = client.match(/function emCleanSpokenText\(value\) \{[\s\S]*?^\}/m);
+const builderMatch = client.match(/function emBuildSpokenText\(message, cleanDisplayText\) \{[\s\S]*?^\}/m);
+assert.ok(cleanerMatch && builderMatch, "Pure speech-cleaning helpers must be present for direct tests.");
+const speechHelpers = vm.runInNewContext(
+  cleanerMatch[0] + "\n" + builderMatch[0] + "\n({ emCleanSpokenText, emBuildSpokenText })"
+);
+const markdownSample = "# **Answer**\n\n* First point.\n* Second point.\n\nRead [the guide](https://example.com/guide).\n";
+assert.equal(
+  speechHelpers.emCleanSpokenText(markdownSample),
+  "Answer\n\nFirst point.\nSecond point.\n\nRead the guide.",
+  "Speech cleanup must remove Markdown asterisks, headings, bullets and spoken URLs."
+);
+const repeatedSample = {
+  role: "assistant",
+  lead: "## **Lesson**\n\nThe answer is 42. This is useful.",
+  steps: ["The answer is 42.", "This is useful.", "Check your work."]
+};
+assert.equal(
+  speechHelpers.emBuildSpokenText(repeatedSample, value => String(value || "")),
+  "Lesson The answer is 42. This is useful. Check your work.",
+  "Speech must omit duplicate sentences repeated between the answer and its steps."
+);
+assert.equal(
+  speechHelpers.emCleanSpokenText("Two * three equals six."),
+  "Two times three equals six.",
+  "A mathematical multiplication sign must be spoken as times, not asterisk."
+);
+
 const appTag = html.indexOf('src="/einsteinminds-app.js?');
 const reliabilityTag = html.indexOf('src="/ask-send-reliability.js?');
-const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-9');
+const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-10');
 assert.ok(appTag >= 0 && reliabilityTag > appTag && voiceTag > reliabilityTag,
   "Ask voice extension must load after the main app and send reliability guard.");
 
@@ -142,6 +170,11 @@ assert.ok(edge.includes('encoding: "mp3"'),
   "Voice response must request MP3 output.");
 assert.ok(edge.includes('"/auth/v1/user"'),
   "Server must validate the caller's Supabase access token.");
+assert.ok(client.includes("playback.index !== index") &&
+  client.includes("Clear any stale native queue") &&
+  client.includes("window.speechSynthesis.cancel();"),
+  "Native speech must prevent duplicate chunk starts and clear stale overlapping utterances.");
+
 assert.ok(client.includes("function splitSpeechText(value)") &&
   client.includes("MAX_SPEECH_CHUNK_CHARS = 1800") &&
   client.includes('player.addEventListener("ended"'),
@@ -170,4 +203,4 @@ assert.ok(workflow.includes("node scripts/test-ask-message-actions.mjs"),
 assert.ok(workflow.includes("deno check --no-config supabase/functions/ask-voice/index.ts"),
   "Release CI must type-check the voice Edge Function.");
 
-console.log("Ask message actions, single-icon read-aloud playback, Settings voice preference, long-response chunking, provider 429 backoff, and MP3 decoding passed.");
+console.log("Ask message actions, clean natural speech, duplicate-free playback, single-icon controls, Settings voice preference, long-response chunking, provider backoff, and MP3 decoding passed.");

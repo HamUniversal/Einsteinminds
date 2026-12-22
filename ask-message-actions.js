@@ -1,5 +1,66 @@
 /* Einstein Minds — Ask message tools and voice preferences.
    Loads after the main app and reuses its authenticated Supabase client and settings surface. */
+/* Convert the visible answer to clean prose before sending it to speech synthesis. */
+function emCleanSpokenText(value) {
+  let text = String(value == null ? "" : value);
+  text = text.replace(/\x60{3}[\s\S]*?(?:\x60{3}|$)/g, " ");
+  text = text.replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1");
+  text = text.replace(/\[([^\]]+)\]\((?:https?:\/\/[^)\s]+)[^)]*\)/gi, "$1");
+  text = text.replace(/<https?:\/\/[^>]+>/gi, " ");
+  text = text.replace(/https?:\/\/[^\s)]+/gi, " ");
+  text = text.replace(/<[^>]*>/g, " ");
+  text = text.replace(/^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*$/gm, " ");
+  text = text.replace(/^[ \t]{0,3}#{1,6}[ \t]*/gm, "");
+  text = text.replace(/^[ \t]*>+[ \t]?/gm, "");
+  text = text.replace(/^[ \t]*(?:[-+*•▪][ \t]+|\d+[.)][ \t]+)/gm, "");
+  text = text.replace(/\*\*([\s\S]*?)\*\*/g, "$1");
+  text = text.replace(/__([\s\S]*?)__/g, "$1");
+  text = text.replace(/~~([\s\S]*?)~~/g, "$1");
+  text = text.replace(/\*([^*\n]+)\*/g, "$1");
+  text = text.replace(/_([^_\n]+)_/g, "$1");
+  text = text.replace(/\\([*_#\x60])/g, "$1");
+  text = text.replace(/([A-Za-z0-9)])\s*\*\s*([A-Za-z0-9(])/g, "$1 times $2");
+  text = text.replace(/[*\x60#]/g, " ");
+  text = text.replace(/^[ \t]*(?:answer|response|explanation|summary)[ \t]*:[ \t]*/gim, "");
+  text = text.replace(/\|/g, ", ");
+  text = text.replace(/&nbsp;|&#160;/gi, " ");
+  text = text.replace(/&amp;/gi, " and ");
+  text = text.replace(/&lt;/gi, " less than ");
+  text = text.replace(/&gt;/gi, " greater than ");
+  text = text.replace(/&#42;|&#x2a;|&ast;/gi, " ");
+  text = text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n");
+  return text.replace(/[ \t]{2,}/g, " ").trim();
+}
+
+function emBuildSpokenText(message, cleanDisplayText) {
+  if (!message) return "";
+  const cleanDisplay = typeof cleanDisplayText === "function"
+    ? cleanDisplayText
+    : value => String(value == null ? "" : value);
+  const fields = message.role === "user"
+    ? [message.text]
+    : [message.lead, ...(Array.isArray(message.steps) ? message.steps : [])];
+  const spoken = [];
+  const seen = new Set();
+
+  fields.forEach(value => {
+    const cleaned = emCleanSpokenText(cleanDisplay(value));
+    if (!cleaned) return;
+    const lines = cleaned.split(/\n+/);
+    lines.forEach(line => {
+      const sentences = line.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g) || [line];
+      sentences.forEach(sentence => {
+        const part = sentence.replace(/\s+/g, " ").trim();
+        const key = part.toLowerCase().replace(/[\s.,!?;:'"“”‘’()[\]{}<>/\\|*_~\-–—]+/g, "");
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        spoken.push(part);
+      });
+    });
+  });
+  return spoken.join(" ").replace(/\s+([,.;!?])/g, "$1").replace(/\s{2,}/g, " ").trim();
+}
+
 (function () {
   "use strict";
 
@@ -246,15 +307,7 @@
   }
 
   function speechText(message) {
-    if (!message) return "";
-    if (message.role === "user") {
-      return String(askCleanDisplayText(message.text) || "").trim();
-    }
-    const parts = [
-      askCleanDisplayText(message.lead),
-      ...(Array.isArray(message.steps) ? message.steps.map(askCleanDisplayText) : [])
-    ].filter(Boolean);
-    return parts.join("\n\n").trim();
+    return emBuildSpokenText(message, askCleanDisplayText);
   }
 
   function cacheKey(voice, text) {
@@ -274,9 +327,12 @@
     if (activeNativePlayback) {
       const playback = activeNativePlayback;
       activeNativePlayback = null;
-      try { window.speechSynthesis.cancel(); } catch (_) {}
       setPlaybackButton(playback.actionButton, "idle", playback.actionKind);
     }
+    // Clear any stale native queue as well as the tracked current utterance.
+    try {
+      if (nativeSpeechAvailable()) window.speechSynthesis.cancel();
+    } catch (_) {}
     if (activeAudio) {
       const player = activeAudio;
       const actionButton = activeAudioActionButton;
@@ -463,6 +519,11 @@
       if (activeAudio !== player) return;
       activeAudio = null;
       activeAudioActionButton = null;
+      try {
+        player.pause();
+        player.removeAttribute("src");
+        player.load();
+      } catch (_) {}
       if (activeAudioUrl) {
         try { URL.revokeObjectURL(activeAudioUrl); } catch (_) {}
         activeAudioUrl = "";
@@ -544,11 +605,15 @@
       setPlaybackButton(actionButton, "playing", actionKind);
 
       utterance.onend = () => {
-        if (activeNativePlayback === playback) speakPart(index + 1);
+        // Some browser engines can dispatch a completion callback twice.
+        // Only the currently expected chunk may advance the playback queue.
+        if (activeNativePlayback !== playback || playback.index !== index) return;
+        speakPart(index + 1);
       };
       utterance.onerror = (event) => {
         if (activeNativePlayback !== playback || event.error === "canceled" || event.error === "interrupted") return;
         activeNativePlayback = null;
+        try { window.speechSynthesis.cancel(); } catch (_) {}
         setPlaybackButton(actionButton, "idle", actionKind);
         showToast("Your device could not play this voice. Try another browser or device.", "info");
       };
@@ -556,6 +621,7 @@
         window.speechSynthesis.speak(utterance);
       } catch (_) {
         activeNativePlayback = null;
+        try { window.speechSynthesis.cancel(); } catch (_) {}
         setPlaybackButton(actionButton, "idle", actionKind);
         showToast("Built-in speech is unavailable on this device.", "info");
       }
