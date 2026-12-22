@@ -45,7 +45,7 @@ assert.ok(!client.includes("function mountVoicePicker"),
   "The voice chooser must no longer appear in the Ask composer.");
 assert.ok(client.includes("function cancelPendingSpeech()") && client.includes("controller.abort()"),
   "New voice requests must be able to cancel stale pending requests.");
-assert.ok(client.includes("Speech generation timed out."),
+assert.ok(client.includes("Voice generation timed out."),
   "Speech requests must surface a clear timeout instead of remaining busy.");
 assert.ok(client.includes('if (message.role !== "user")'),
   "Listen and Refresh are assistant-only actions.");
