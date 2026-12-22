@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { buildCurriculumTutorContext, resolveCurriculumSelection } from "../supabase/functions/_shared/curriculum-context.mjs";
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
-const registry=JSON.parse(fs.readFileSync(path.join(root,"curriculum/global/initial-release-2026-12-21.json"),"utf8"));
+const registry=JSON.parse(fs.readFileSync(path.join(root,"curriculum/global/initial-release-2026-12-21.v1.0.0.json"),"utf8"));
 const progression=JSON.parse(fs.readFileSync(path.join(root,registry.progressionFile),"utf8"));
 const migration=fs.readFileSync(path.join(root,"supabase/migrations/20261222110000_global_curriculum_math_strands_v1_0_0.sql"),"utf8");
 const helper=fs.readFileSync(path.join(root,"supabase/functions/_shared/curriculum-context.mjs"),"utf8");
