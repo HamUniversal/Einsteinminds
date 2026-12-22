@@ -478,6 +478,10 @@
       if (activeAudio !== player) return;
       activeAudio = null;
       activeAudioActionButton = null;
+      if (activeAudioUrl) {
+        try { URL.revokeObjectURL(activeAudioUrl); } catch (_) {}
+        activeAudioUrl = "";
+      }
       setPlaybackButton(actionButton, "idle", actionKind);
     }
 
