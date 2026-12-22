@@ -1,0 +1,1356 @@
+{
+  "schemaVersion": "1.0.0",
+  "progressionId": "global-fractions-progression",
+  "version": "1.0.0",
+  "lifecycle": "draft",
+  "subjectArea": "mathematics",
+  "topic": "mathematics-strands",
+  "purpose": "A source-traceable working register for Global Curriculum Mathematics 1.0.0. It preserves the 0.9.0 observations and adds selected official-source mathematics bands/themes for Finland, Spain, Portugal and Türkiye. All entries are original short paraphrases or explicit not-assessed gaps; this is not a cross-country equivalence table.",
+  "sourcePolicy": {
+    "storedContent": "Only source IDs, stable references, level labels and short original paraphrases are stored. No standards paragraphs, textbook pages, worksheets or assessment items are copied.",
+    "rights": "Every source remains metadata-only and pending rights review. NCERT and Singapore documents include copyright/reproduction restrictions.",
+    "approval": "All candidate mappings remain proposed_unverified or not_assessed. No official alignment claim, grade equivalence or educator approval is asserted."
+  },
+  "observations": [
+    {
+      "progressionId": "us-math-fractions-grade-3",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 3",
+      "subjectArea": "mathematics",
+      "strand": "Number and Operations—Fractions",
+      "candidateReferences": [
+        "3.NF.A.1",
+        "3.NF.A.2",
+        "3.NF.A.3"
+      ],
+      "observationSummary": "Build the meaning of unit and non-unit fractions as equal parts of a whole; locate fractions on number lines; explain simple equivalence and compare fraction sizes.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 3, 3.NF (PDF printed page 24)",
+      "reviewNote": "Source identifiers located. Einstein Minds outcome equivalence, local state adoption and grade placement need educator review."
+    },
+    {
+      "progressionId": "us-math-fractions-grade-4",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 4",
+      "subjectArea": "mathematics",
+      "strand": "Number and Operations—Fractions",
+      "candidateReferences": [
+        "4.NF.A.1",
+        "4.NF.A.2",
+        "4.NF.B.3",
+        "4.NF.B.4"
+      ],
+      "observationSummary": "Extend equivalence and ordering, compare different numerators and denominators while holding the whole constant, build fractions from unit fractions, add/subtract like denominators and multiply a fraction by a whole number.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 4, 4.NF (PDF printed page 30)",
+      "reviewNote": "Candidate references are source-derived; adoption varies by state and official alignment has not been reviewed."
+    },
+    {
+      "progressionId": "us-math-fractions-grade-5",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 5",
+      "subjectArea": "mathematics",
+      "strand": "Number and Operations—Fractions",
+      "candidateReferences": [
+        "5.NF.A.1",
+        "5.NF.A.2",
+        "5.NF.B.3",
+        "5.NF.B.4"
+      ],
+      "observationSummary": "Use equivalent fractions to add and subtract unlike denominators; interpret a fraction as division; extend multiplication to fraction products and contextual problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 5, 5.NF (PDF printed page 36)",
+      "reviewNote": "Candidate references are source-derived; adoption varies by state and official alignment has not been reviewed."
+    },
+    {
+      "progressionId": "england-maths-fractions-year-3",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 3",
+      "subjectArea": "mathematics",
+      "strand": "Number—fractions",
+      "candidateReferences": [
+        "Year 3 programme of study — Number, fractions"
+      ],
+      "observationSummary": "Count in tenths; recognise unit/non-unit fractions of sets and quantities; use fractions as numbers; recognise small-denominator equivalence; add/subtract same-denominator fractions within one whole; compare and order unit fractions and same-denominator fractions.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 3, Number—fractions",
+      "reviewNote": "Paraphrased from the official England programme. Map to Einstein Minds outcomes and local school context before any alignment claim."
+    },
+    {
+      "progressionId": "england-maths-fractions-year-4",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 4",
+      "subjectArea": "mathematics",
+      "strand": "Number—fractions (including decimals)",
+      "candidateReferences": [
+        "Year 4 programme of study — Number, fractions"
+      ],
+      "observationSummary": "Recognise common equivalent-fraction families; calculate fractions of quantities; add/subtract same-denominator fractions; connect fractions with decimals and extend number-line reasoning.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 4, Number—fractions",
+      "reviewNote": "Paraphrased from the official England programme; source statements are not reproduced."
+    },
+    {
+      "progressionId": "england-maths-fractions-year-5",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 5",
+      "subjectArea": "mathematics",
+      "strand": "Number—fractions (including decimals and percentages)",
+      "candidateReferences": [
+        "Year 5 programme of study — Number, fractions"
+      ],
+      "observationSummary": "Compare/order fractions with denominators that are multiples of a common number; write equivalent fractions; work with mixed and improper forms; add/subtract same or related denominators; multiply proper and mixed fractions by whole numbers.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 5, Number—fractions",
+      "reviewNote": "Paraphrased from the official England programme; source-to-outcome equivalence remains unreviewed."
+    },
+    {
+      "progressionId": "canada-ontario-maths-grade-4-fractions",
+      "systemCode": "CAN",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "sourceId": "canada-ontario-g4-math-b1",
+      "levelLabel": "Grade 4",
+      "subjectArea": "mathematics",
+      "strand": "B1 Number Sense",
+      "candidateReferences": [
+        "B1.4",
+        "B1.5",
+        "B1.6"
+      ],
+      "observationSummary": "Represent halves through tenths with models and standard notation; explain numerator and denominator; compare/order equal-share fractions and count by unit fractions.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Ontario DCP curriculum portal, Grade 4 Mathematics, Strand B1, specific expectations B1.4–B1.6",
+      "reviewNote": "Current official DCP portal checked. Mapping to Einstein Minds outcomes and any local implementation are not approved."
+    },
+    {
+      "progressionId": "china-maths-fractions-stage-2",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "levelLabel": "Stage 2 (Grades 3–4)",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — Numbers and Operations",
+      "candidateReferences": [
+        "2022 Mathematics Curriculum Standard — Stage 2 (Grades 3–4)"
+      ],
+      "observationSummary": "The stage outcome introduces decimals and fractions in contexts and expects simple addition/subtraction with decimals and fractions, alongside integer operations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Compulsory Education Mathematics Curriculum Standards (2022), Stage 2 (Grades 3–4)",
+      "reviewNote": "Paraphrased from the official Chinese-language standard. Translation, exact content requirements, school implementation and outcome equivalence need expert review."
+    },
+    {
+      "progressionId": "china-maths-fractions-stage-3",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "levelLabel": "Stage 3 (Grades 5–6)",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — Numbers and Operations",
+      "candidateReferences": [
+        "2022 Mathematics Curriculum Standard — Stage 3 (Grades 5–6)"
+      ],
+      "observationSummary": "The stage outcome deepens understanding of decimals and fractions and expects the four operations with them, with explicit attention to consistent units and operation reasoning.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Compulsory Education Mathematics Curriculum Standards (2022), Stage 3 (Grades 5–6)",
+      "reviewNote": "Paraphrased from the official Chinese-language standard. Translation, exact content requirements, school implementation and outcome equivalence need expert review."
+    },
+    {
+      "progressionId": "finland-maths-fractions-local-curriculum-gap",
+      "systemCode": "FIN",
+      "profileId": "finland-basic-education-national-core",
+      "sourceId": "finland-national-core-basic-education",
+      "levelLabel": "Grades 1–9 — national core and local curriculum overlay",
+      "subjectArea": "mathematics",
+      "strand": "Mathematics",
+      "candidateReferences": [],
+      "observationSummary": "The national core curriculum is the national framework and local municipalities/schools elaborate it. A grade-specific fractions progression has not yet been verified in the sources registered for this release.",
+      "mappingStatus": "not_assessed",
+      "sourceLocator": "Finnish National Agency for Education, National Core Curriculum for Basic Education portal",
+      "reviewNote": "Do not infer specific fraction grade placement from the broad national-core page. Retrieve the relevant subject and local curriculum documents before mapping."
+    },
+    {
+      "progressionId": "singapore-maths-fractions-primary-3",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "levelLabel": "Primary 3",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — Fractions",
+      "candidateReferences": [
+        "Primary Three — Equivalent fractions",
+        "Primary Three — Addition and Subtraction"
+      ],
+      "observationSummary": "Work with equivalent fractions and simplest forms; compare/order unlike fractions with denominators up to 12; add/subtract related fractions within one whole with denominators up to 12.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Singapore MOE 2021 Primary Mathematics Syllabus, updated October 2025, Primary Three (printed page 35)",
+      "reviewNote": "Official syllabus is copyright-protected. Only source IDs and original short paraphrase are stored; exact mapping and rights review remain open."
+    },
+    {
+      "progressionId": "singapore-maths-fractions-primary-4",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "levelLabel": "Primary 4",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — Fractions",
+      "candidateReferences": [
+        "Primary Four — Mixed Numbers and Improper Fractions",
+        "Primary Four — Fraction of a Set",
+        "Primary Four — Addition and Subtraction"
+      ],
+      "observationSummary": "Work with mixed/improper fractions and fractions of a set; add/subtract fractions with denominators up to 12, with no more than two different denominators; link fraction and decimal representations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Singapore MOE 2021 Primary Mathematics Syllabus, updated October 2025, Primary Four (printed pages 37–38)",
+      "reviewNote": "Official syllabus is copyright-protected. Only source IDs and original short paraphrase are stored; exact mapping and rights review remain open."
+    },
+    {
+      "progressionId": "india-ncert-maths-fractions-class-3",
+      "systemCode": "IND",
+      "profileId": "india-ncert-foundational-math-class3",
+      "sourceId": "india-ncert-maths-mela-class3-2026-27",
+      "levelLabel": "Class 3",
+      "subjectArea": "mathematics",
+      "strand": "Whole numbers and operations; Introduction to fractions",
+      "candidateReferences": [
+        "Maths Mela Class 3 — About the Book: introduction to fractions"
+      ],
+      "observationSummary": "The NCERT Class 3 textbook's About the Book section lists an introduction to fractions among its chapter topics; chapter-level outcomes have not yet been extracted or educator-reviewed.",
+      "mappingStatus": "not_assessed",
+      "sourceLocator": "NCERT Maths Mela, Textbook of Mathematics for Class 3, About the Book; PDF states Reprint 2026–27",
+      "reviewNote": "NCERT textbook has all-rights-reserved reproduction terms. Store metadata only; do not copy questions, chapter text or artwork."
+    },
+    {
+      "progressionId": "spain-maths-fractions-cycle2",
+      "systemCode": "ESP",
+      "profileId": "spain-national-minimum-maths-primary",
+      "sourceId": "spain-rd-157-2022-primary",
+      "levelLabel": "Cycle 2 (Years 3–4)",
+      "subjectArea": "mathematics",
+      "strand": "Number sense — quantity, operations and relationships",
+      "candidateReferences": [
+        "Royal Decree 157/2022, Annex II — Mathematics — Second Cycle — A. Number Sense — 2. Quantity",
+        "Royal Decree 157/2022, Annex II — Mathematics — Second Cycle — A. Number Sense — 4. Relationships"
+      ],
+      "observationSummary": "Use proper fractions with denominators up to 12 in everyday contexts; develop mental-calculation strategies involving natural numbers and fractions; compare and order natural numbers and fractions in everyday situations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Royal Decree 157/2022, Annex II, Mathematics, Second Cycle, Basic Knowledge, A. Number Sense, 2. Quantity and 4. Relationships; consolidated BOE HTML, accessed 21 December 2026.",
+      "reviewNote": "Primary education has three cycles of two academic years each; Cycle 2 covers Years 3–4. This is a national-minimum proposal only, not an autonomous-community, school-level or per-year curriculum alignment. Local educator review remains outstanding."
+    },
+    {
+      "progressionId": "france-maths-fractions-cm1",
+      "systemCode": "FRA",
+      "profileId": "france-national-mathematics-cycle3",
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "levelLabel": "CM1",
+      "subjectArea": "mathematics",
+      "strand": "Nombres, calcul et résolution de problèmes — fractions",
+      "candidateReferences": [
+        "Bulletin officiel n°16 du 17 avril 2025, programme de mathématiques cycle 3, CM1 — Les fractions, objectifs d’apprentissage",
+        "CM1 fraction denominator scope: 20 maximum, except decimal fractions up to denominator 100"
+      ],
+      "observationSummary": "For CM1, extend fraction study beyond 1. Interpret fractions as equal parts of a whole, measures and numbers on a number line; use unit fractions as multiplicative operators on quantities. Read, represent and write fractions, decompose fractions greater than 1 into an integer plus a proper fraction, bound and locate fractions, compare them, add and subtract them, and determine a fraction of a quantity. Ordinary denominators are at most 20, except decimal fractions which may use denominator 100.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Bulletin officiel n°16, mathematics programme Cycle 3, CM1 section, Les fractions; printed PDF page 367, Annex — learning objectives table.",
+      "reviewNote": "Exact CM1 programme subsection. The denominator bound excludes decimal fractions as stated in the source. This is a source-linked candidate, not a local teacher-reviewed lesson sequence or approved alignment."
+    },
+    {
+      "progressionId": "france-maths-fractions-cm2",
+      "systemCode": "FRA",
+      "profileId": "france-national-mathematics-cycle3",
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "levelLabel": "CM2",
+      "subjectArea": "mathematics",
+      "strand": "Nombres, calcul et résolution de problèmes — fractions",
+      "candidateReferences": [
+        "Bulletin officiel n°16 du 17 avril 2025, programme de mathématiques cycle 3, CM2 — Les fractions, objectifs d’apprentissage",
+        "CM2 fraction denominator scope: 60 maximum; decimal fractions may use denominators 100 or 1,000"
+      ],
+      "observationSummary": "For CM2, consolidate the previous year's meanings of fractions as equal parts, measures and numbers on a number line. Extend their multiplicative-operator role to finding fractions of quantities or measures. Read, represent and write fractions, decompose fractions greater than 1, bound and place them on a number line, compare, add and subtract fractions, calculate an integer times a fraction, and determine a fraction of a quantity. Ordinary denominators are at most 60; decimal fractions may use denominators 100 or 1,000.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Bulletin officiel n°16, mathematics programme Cycle 3, CM2 section, Les fractions; printed PDF page 372, Annex — learning objectives table.",
+      "reviewNote": "Exact CM2 programme subsection. The denominator bound distinguishes ordinary fractions from decimal fractions. Do not infer a national school sequence beyond the official CM2 outcomes; educator review remains open."
+    },
+    {
+      "progressionId": "france-maths-fractions-sixieme",
+      "systemCode": "FRA",
+      "profileId": "france-national-mathematics-cycle3",
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "levelLabel": "Sixième",
+      "subjectArea": "mathematics",
+      "strand": "Nombres, calcul et résolution de problèmes — fractions",
+      "candidateReferences": [
+        "Bulletin officiel n°16 du 17 avril 2025, programme de mathématiques cycle 3, Sixième — Les fractions",
+        "Sixième fractions: quotient meaning, problem solving, multiplication by an integer, comparison/equality, percentage operator"
+      ],
+      "observationSummary": "For Sixième, develop the quotient meaning of a fraction and connect it explicitly with division through equal-sharing representations and problem solving. Maintain earlier part-whole and measurement meanings, use fractions multiplicatively on numbers including percentage contexts, multiply a fraction by an integer, and compare fractions including equality. No general denominator ceiling is asserted by this observation.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Bulletin officiel n°16, mathematics programme Cycle 3, Sixième section, Les fractions; printed PDF page 376, Annex — quotient meaning and fraction objectives.",
+      "reviewNote": "Exact Sixième subsection. The focus is the quotient interpretation and its connection to division; no denominator limit is inferred. This remains a source-linked candidate pending educator review."
+    },
+    {
+      "progressionId": "germany-maths-simple-fractions-measures-grade4",
+      "systemCode": "DEU",
+      "profileId": "germany-kmk-mathematics-primary-standards",
+      "sourceId": "germany-kmk-maths-primary-2022",
+      "levelLabel": "Jahrgangsstufe 4",
+      "subjectArea": "mathematics",
+      "strand": "Größen und Messen — einfache Brüche im Zusammenhang mit Größen",
+      "candidateReferences": [
+        "KMK Bildungsstandards Mathematik Primarbereich (2022), Leitidee Größen und Messen, Über Größenvorstellungen verfügen, end-of-Jahrgangsstufe-4 expectation",
+        "Source examples: 1/2 m; three-quarter hour; 1/4 l"
+      ],
+      "observationSummary": "At the end of Jahrgangsstufe 4, understand common simple fractions when they describe familiar measures and quantities, for example one-half metre, three-quarters of an hour and one-quarter litre. This source observation covers measurement contexts only; it does not establish a general fractions operations sequence.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "KMK Bildungsstandards für das Fach Mathematik — Primarbereich (resolution 15 October 2004, revised 23 June 2022), printed page 15, Leitidee Größen und Messen, section Über Größenvorstellungen verfügen, final bullet point.",
+      "reviewNote": "The standard describes target competences at the end of Jahrgangsstufe 4. The observation is limited to common simple fractions in measurement contexts, not a year-by-year teaching sequence or a Land-specific curriculum. Educator review and Land-level alignment remain outstanding."
+    },
+    {
+      "progressionId": "japan-maths-fractions-grade2-foundations",
+      "systemCode": "JPN",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "sourceId": "japan-mext-elementary-maths-commentary-2017",
+      "levelLabel": "第2学年",
+      "subjectArea": "mathematics",
+      "strand": "A 数と計算 — 簡単な分数",
+      "candidateReferences": [
+        "2017 Elementary School Courses of Study, Mathematics, 第2学年, A(1)(カ) — simple fractions",
+        "MEXT commentary, Mathematics, Grade 2 simple-fraction foundation: 1/2 and 1/3 in relation to the original whole"
+      ],
+      "observationSummary": "For 第2学年, recognize simple fractions such as one-half and one-third by dividing an original whole into equal parts, and reason about the size of each fraction relative to that whole. Use familiar everyday contexts to make the size of a simple fraction meaningful.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "MEXT 2017 Elementary School Courses of Study, Mathematics, 第2学年, A(1)(カ), printed page 69; official Mathematics commentary, note immediately before the Grade 3 fractions section, printed page 152.",
+      "reviewNote": "This is the simple-fraction foundation only. The source does not assign a broad fraction calculation sequence to 第2学年. Original paraphrase, pending Japanese primary mathematics educator review."
+    },
+    {
+      "progressionId": "japan-maths-fractions-grade3-meaning-unit-fractions",
+      "systemCode": "JPN",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "sourceId": "japan-mext-elementary-course-2017",
+      "levelLabel": "第3学年",
+      "subjectArea": "mathematics",
+      "strand": "A 数と計算 — 分数とその表し方",
+      "candidateReferences": [
+        "2017 Elementary School Courses of Study, Mathematics, 第3学年, A(6)(ア)–(ウ) — fraction meaning/representation and simple addition/subtraction",
+        "Unit-fraction representation and simple cases of fraction addition/subtraction"
+      ],
+      "observationSummary": "For 第3学年, use fractions to represent equal parts and fractional amounts, understand that a fraction is composed of repeated unit fractions, and read and express fractions using numerator and denominator. Compare sizes by considering the unit fraction, and understand and calculate simple cases of fraction addition and subtraction.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "MEXT 2017 Elementary School Courses of Study, Mathematics, 第3学年, A(6), printed page 74; official Mathematics commentary, A(6) fraction meaning and representation, printed pages 152–153.",
+      "reviewNote": "This is limited to equal-part, measure and unit-fraction meanings and simple cases of addition/subtraction. It does not import the later quotient/fraction-of-a-quantity interpretations. Original paraphrase, pending educator review."
+    },
+    {
+      "progressionId": "japan-maths-fractions-grade4-equivalence-same-denominator",
+      "systemCode": "JPN",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "sourceId": "japan-mext-elementary-course-2017",
+      "levelLabel": "第4学年",
+      "subjectArea": "mathematics",
+      "strand": "A 数と計算 — 分数とその加法及び減法",
+      "candidateReferences": [
+        "2017 Elementary School Courses of Study, Mathematics, 第4学年, A(5)(ア)–(イ) — simple equivalent fractions and same-denominator addition/subtraction",
+        "第4学年 terminology list includes 真分数, 仮分数 and 帯分数"
+      ],
+      "observationSummary": "For 第4学年, recognize simple fractions that have the same value, and add and subtract fractions with the same denominator. The course vocabulary also introduces the distinctions among proper fractions, improper fractions and mixed numbers. Use the unit structure of fractions to find equivalent representations and explain same-denominator calculations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "MEXT 2017 Elementary School Courses of Study, Mathematics, 第4学年, A(5), printed page 79; terms of use and notation, printed page 82.",
+      "reviewNote": "The official outcomes specify simple equivalence and same-denominator operations. The proposal does not claim unlike-denominator operations at 第4学年. Original paraphrase, pending educator review."
+    },
+    {
+      "progressionId": "japan-maths-fractions-grade5-equivalence-unlike-denominators",
+      "systemCode": "JPN",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "sourceId": "japan-mext-elementary-course-2017",
+      "levelLabel": "第5学年",
+      "subjectArea": "mathematics",
+      "strand": "A 数と計算 — 分数の意味と表し方／分数の加法及び減法",
+      "candidateReferences": [
+        "2017 Elementary School Courses of Study, Mathematics, 第5学年, A(4) — integers/decimals as fractions, quotient as fraction, equivalent fractions and comparison",
+        "2017 Elementary School Courses of Study, Mathematics, 第5学年, A(5) — unlike-denominator addition and subtraction"
+      ],
+      "observationSummary": "For 第5学年, express integers and decimals as fractions and fractions as decimals where applicable; understand that the result of integer division can be represented as a fraction; generate equivalent fractions by multiplying or dividing numerator and denominator by the same number; compare fractions for equality and size; and add and subtract fractions with unlike denominators.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "MEXT 2017 Elementary School Courses of Study, Mathematics, 第5学年, A(4) and A(5), printed pages 84–85.",
+      "reviewNote": "This source band explicitly introduces quotient interpretation and unlike-denominator addition/subtraction. It is not a claim that fraction multiplication/division is taught here. Original paraphrase, pending educator review."
+    },
+    {
+      "progressionId": "japan-maths-fractions-grade6-multiplication-division",
+      "systemCode": "JPN",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "sourceId": "japan-mext-elementary-course-2017",
+      "levelLabel": "第6学年",
+      "subjectArea": "mathematics",
+      "strand": "A 数と計算 — 分数の乗法及び除法",
+      "candidateReferences": [
+        "2017 Elementary School Courses of Study, Mathematics, 第6学年, A(1)(ア)–(ウ) — meanings and calculations for fraction multiplication/division",
+        "Includes integer or fraction multipliers/divisors and arithmetic properties"
+      ],
+      "observationSummary": "For 第6学年, understand the meanings of multiplying and dividing fractions, including cases where the multiplier or divisor is an integer or a fraction; calculate products and quotients of fractions; and understand that the same arithmetic relationships and laws used with integers also apply to fraction multiplication and division.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "MEXT 2017 Elementary School Courses of Study, Mathematics, 第6学年, A(1), printed page 89.",
+      "reviewNote": "This is the elementary fraction multiplication/division target. Lower-secondary mathematics is not mapped by this observation. Original paraphrase, pending educator review."
+    },
+    {
+      "progressionId": "us-math-rational-numbers-grade-6",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 6",
+      "subjectArea": "mathematics",
+      "strand": "The Number System — rational numbers",
+      "candidateReferences": [
+        "6.NS.C.5",
+        "6.NS.C.6",
+        "6.NS.C.7",
+        "6.NS.C.8"
+      ],
+      "observationSummary": "Extend the number system to positive and negative rational quantities; locate rational numbers on number lines and in the coordinate plane; compare and order rational values; interpret absolute value and solve coordinate-plane distance problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 6, The Number System, 6.NS.C.5–8.",
+      "reviewNote": "This is a rational-number continuation beyond the existing Grade 5 fractions entries, not a complete Grade 6 mathematics map. Common Core adoption and local sequencing vary by state; Einstein Minds alignment remains unreviewed."
+    },
+    {
+      "progressionId": "england-maths-fractions-year-2",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 2",
+      "subjectArea": "mathematics",
+      "strand": "Number — fractions",
+      "candidateReferences": [
+        "Year 2 programme of study — Number, fractions"
+      ],
+      "observationSummary": "Develop part-whole understanding by finding one-third, one-quarter, two-quarters and three-quarters of shapes, lengths, sets and quantities; connect two-quarters with one-half; place simple fractions on number lines.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 2, Number — fractions.",
+      "reviewNote": "The statutory programme is set out by year, but schools have flexibility in sequencing teaching across the key stage. This paraphrase is a source-linked candidate, not a school-specific teaching sequence or approved Einstein Minds alignment."
+    },
+    {
+      "progressionId": "england-maths-fractions-year-6",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 6",
+      "subjectArea": "mathematics",
+      "strand": "Number — fractions, decimals and percentages",
+      "candidateReferences": [
+        "Year 6 programme of study — Number, fractions"
+      ],
+      "observationSummary": "Simplify fractions and use common factors or multiples to compare and calculate with different denominators; work with fractions greater than one and mixed numbers; add and subtract unlike-denominator fractions; multiply proper fractions and divide proper fractions by whole numbers; connect fractions with decimal representations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 6, Number — fractions.",
+      "reviewNote": "Short original paraphrase of the Year 6 programme. School sequencing may vary within the key stage; local educator validation and outcome mapping remain outstanding."
+    },
+    {
+      "progressionId": "canada-ontario-maths-grade-6-rational-numbers",
+      "systemCode": "CAN",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "sourceId": "canada-ontario-g6-math-b1",
+      "levelLabel": "Grade 6",
+      "subjectArea": "mathematics",
+      "strand": "B1 Number Sense — Rational Numbers",
+      "candidateReferences": [
+        "Grade 6, Strand B1 — Number Sense (Rational Numbers)"
+      ],
+      "observationSummary": "Extend number sense to rational numbers and connect their representations and uses in mathematical and everyday contexts.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Ontario DCP Mathematics Curriculum, Grade 6, Strand B1 Number Sense — Rational Numbers.",
+      "reviewNote": "The official Grade 6 DCP page identifies the Rational Numbers sub-strand. This deliberately high-level paraphrase does not assert detailed expectations or code-level coverage not independently reviewed; Ontario educator validation remains outstanding."
+    },
+    {
+      "progressionId": "canada-ontario-maths-grade-7-rational-number-operations",
+      "systemCode": "CAN",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "sourceId": "canada-ontario-math-gr1-8",
+      "levelLabel": "Grade 7",
+      "subjectArea": "mathematics",
+      "strand": "Number — rational numbers and fraction operations",
+      "candidateReferences": [
+        "Ontario Mathematics Curriculum 2020, Grade 7 — Number"
+      ],
+      "observationSummary": "Develop rational-number fluency, including addition and subtraction of fractions by using equivalent representations and reasoning about common denominators.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Ontario Ministry of Education, Math curriculum for Grades 1–8, Grade 7 Number section.",
+      "reviewNote": "Original summary from the Ontario Ministry's curriculum overview. This is an Ontario-specific summary, not a Canada-wide curriculum statement or an approved mapping to Einstein Minds outcomes."
+    },
+    {
+      "progressionId": "canada-ontario-maths-grade-8-fraction-decimal-percent",
+      "systemCode": "CAN",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "sourceId": "canada-ontario-math-gr1-8",
+      "levelLabel": "Grade 8",
+      "subjectArea": "mathematics",
+      "strand": "Number — fractions, decimals, percentages and proportional reasoning",
+      "candidateReferences": [
+        "Ontario Mathematics Curriculum 2020, Grade 8 — Number"
+      ],
+      "observationSummary": "Connect fractions, decimals and percentages as equivalent representations and use proportional reasoning to solve contextual problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Ontario Ministry of Education, Math curriculum for Grades 1–8, Grade 8 Number section.",
+      "reviewNote": "Original high-level summary from the Ontario Ministry curriculum overview. The observation is Ontario-specific; detailed DCP expectation mapping and local educator validation remain outstanding."
+    },
+    {
+      "progressionId": "china-maths-rational-numbers-stage-4",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "levelLabel": "Stage 4 (Grades 7–9)",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — rational numbers",
+      "candidateReferences": [
+        "2022 Mathematics Curriculum Standard — Stage 4 (Grades 7–9), Rational Numbers"
+      ],
+      "observationSummary": "Extend number understanding to negative and rational numbers; represent, compare and order rational values; interpret opposites and absolute value; and calculate with rational numbers using the four operations and appropriate operation rules.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Compulsory Education Mathematics Curriculum Standards (2022), Mathematics, Stage 4 (Grades 7–9), Number and Algebra — Rational Numbers.",
+      "reviewNote": "Paraphrased from the official Chinese-language 2022 standard. Translation accuracy, exact grade distribution within the three-year stage, local implementation and outcome equivalence require expert review; do not present this as a separate Grade 7, 8 or 9 sequence."
+    },
+    {
+      "progressionId": "singapore-maths-fractions-primary-5-standard",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "levelLabel": "Primary 5 (Standard)",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — Fractions (Standard Mathematics)",
+      "candidateReferences": [
+        "2021 Primary Mathematics Syllabus, Primary Five, Standard Mathematics — Fractions"
+      ],
+      "observationSummary": "Connect fractions with division and decimal representations; work with mixed numbers; add and subtract mixed numbers; and extend multiplication to whole-number and fraction factors in contextual problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Singapore MOE, 2021 Primary Mathematics Syllabus (updated October 2025), Primary Five, Standard Mathematics, Fractions.",
+      "reviewNote": "The level label explicitly specifies the Standard Mathematics track. Foundation-track content is not represented by this observation; learners must select the exact label rather than a generic Primary 5 label. Syllabus wording is not reproduced; educator and rights review remain open."
+    },
+    {
+      "progressionId": "singapore-maths-fractions-primary-6-standard",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "levelLabel": "Primary 6 (Standard)",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — Fractions (Standard Mathematics)",
+      "candidateReferences": [
+        "2021 Primary Mathematics Syllabus, Primary Six, Standard Mathematics — Fractions"
+      ],
+      "observationSummary": "Extend fraction division, including dividing a proper fraction by a whole number and dividing a whole number or proper fraction by a proper fraction; connect fraction reasoning with ratio contexts.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Singapore MOE, 2021 Primary Mathematics Syllabus (updated October 2025), Primary Six, Standard Mathematics, Fractions.",
+      "reviewNote": "The level label explicitly specifies the Standard Mathematics track. Foundation-track content is not represented by this observation; learners must select the exact label rather than a generic Primary 6 label. Syllabus wording is not reproduced; educator and rights review remain open."
+    },
+    {
+      "progressionId": "india-cbse-maths-rational-numbers-class-9-2026-27",
+      "systemCode": "IND",
+      "profileId": "india-cbse-secondary-mathematics-2026-27",
+      "sourceId": "india-cbse-class9-maths-2026-27",
+      "levelLabel": "Class IX (2026–27)",
+      "subjectArea": "mathematics",
+      "strand": "Number System — Rational Numbers",
+      "candidateReferences": [
+        "CBSE Mathematics Class IX 2026–27, Unit 1: Number System — Rational Numbers"
+      ],
+      "observationSummary": "Develop understanding of rational numbers, represent them on the number line, reason about density by finding rational numbers between two rationals, and connect rational numbers with decimal representations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "CBSE Mathematics Class IX Syllabus 2026–27, Unit 1 — Number System, rational-number competencies.",
+      "reviewNote": "This progression is CBSE Class IX-specific for academic year 2026–27, not an India-wide or NCERT Class IX alignment. The mapping to Einstein Minds outcomes remains unreviewed."
+    },
+    {
+      "progressionId": "us-math-decimals-arithmetic-grade-5",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 5",
+      "subjectArea": "mathematics",
+      "strand": "Number and Operations in Base Ten — decimals and whole-number operations",
+      "candidateReferences": [
+        "5.NBT.A.1–3",
+        "5.NBT.B.5–7"
+      ],
+      "observationSummary": "Extend place-value reasoning to decimals through hundredths; explain patterns when multiplying or dividing by powers of ten; perform multi-digit whole-number operations and add, subtract, multiply and divide decimals to hundredths using place-value reasoning.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 5, Number and Operations in Base Ten (5.NBT).",
+      "reviewNote": "Common Core is a multi-state reference, not a federal curriculum. State adoption, local pacing and Einstein Minds outcome equivalence remain unreviewed."
+    },
+    {
+      "progressionId": "us-math-measurement-data-volume-grade-5",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 5",
+      "subjectArea": "mathematics",
+      "strand": "Measurement and Data — unit conversion, volume and data",
+      "candidateReferences": [
+        "5.MD.A",
+        "5.MD.B",
+        "5.MD.C"
+      ],
+      "observationSummary": "Convert measurements within one system; use line plots and other representations to interpret measurement data; reason about volume as unit cubes and connect volume to multiplication and addition in rectangular prisms.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 5, Measurement and Data (5.MD).",
+      "reviewNote": "Short original paraphrase of the Common Core reference. State adoption and local unit sequencing vary; no approved Einstein Minds mapping is asserted."
+    },
+    {
+      "progressionId": "us-math-geometry-coordinate-plane-grade-5",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 5",
+      "subjectArea": "mathematics",
+      "strand": "Geometry — coordinate plane and classifying figures",
+      "candidateReferences": [
+        "5.G.A",
+        "5.G.B"
+      ],
+      "observationSummary": "Use ordered pairs to locate points in the first-quadrant coordinate plane and interpret them in real-world and mathematical contexts; classify two-dimensional figures by properties such as angle and side relationships.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 5, Geometry (5.G).",
+      "reviewNote": "This is a source-linked candidate, not a state-specific teaching sequence or an approved alignment to Einstein Minds outcomes."
+    },
+    {
+      "progressionId": "us-math-ratios-rates-grade-6",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 6",
+      "subjectArea": "mathematics",
+      "strand": "Ratios and Proportional Relationships",
+      "candidateReferences": [
+        "6.RP.A.1–3"
+      ],
+      "observationSummary": "Understand ratio language and equivalent ratio relationships; use ratio and unit-rate reasoning to solve contextual problems, including problems involving percent and comparison of quantities.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 6, Ratios and Proportional Relationships (6.RP).",
+      "reviewNote": "Common Core adoption and state/local implementations vary. The observation is a source-linked candidate, not a nationwide grade guarantee or approved Einstein Minds crosswalk."
+    },
+    {
+      "progressionId": "us-math-algebra-expressions-equations-grade-6",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 6",
+      "subjectArea": "mathematics",
+      "strand": "Expressions and Equations",
+      "candidateReferences": [
+        "6.EE.A",
+        "6.EE.B",
+        "6.EE.C"
+      ],
+      "observationSummary": "Write, read and evaluate expressions with letters standing for numbers; apply operation properties to equivalent expressions; reason about and solve one-variable equations and inequalities; represent relationships between dependent and independent quantities using tables, graphs and equations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 6, Expressions and Equations (6.EE).",
+      "reviewNote": "Common Core adoption and local sequencing vary by state. Einstein Minds outcome equivalence and educator review remain outstanding."
+    },
+    {
+      "progressionId": "us-math-geometry-area-surface-volume-grade-6",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 6",
+      "subjectArea": "mathematics",
+      "strand": "Geometry — area, surface area and volume",
+      "candidateReferences": [
+        "6.G.A.1–4"
+      ],
+      "observationSummary": "Find areas of triangles, special quadrilaterals and polygons by decomposing or recomposing shapes; calculate surface area of prisms and pyramids; reason about volume of rectangular prisms, including fractional edge lengths; and connect polygons with coordinate-plane representations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 6, Geometry (6.G).",
+      "reviewNote": "Source-linked candidate only; not a state-specific pacing guide or approved Einstein Minds outcome mapping."
+    },
+    {
+      "progressionId": "us-math-statistics-variability-grade-6",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 6",
+      "subjectArea": "mathematics",
+      "strand": "Statistics and Probability — variability and distributions",
+      "candidateReferences": [
+        "6.SP.A",
+        "6.SP.B",
+        "6.SP.C"
+      ],
+      "observationSummary": "Recognize that data vary; describe distributions using center, spread and shape; summarize numerical data sets with appropriate measures and interpret those summaries in the context of the questions investigated.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 6, Statistics and Probability (6.SP).",
+      "reviewNote": "Common Core adoption and local assessment practice vary by state. This short paraphrase is not an approved Einstein Minds alignment."
+    },
+    {
+      "progressionId": "england-maths-number-operations-decimals-percentages-year-6",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 6",
+      "subjectArea": "mathematics",
+      "strand": "Number — place value, four operations, decimals, fractions and percentages",
+      "candidateReferences": [
+        "Year 6 programme of study — Number"
+      ],
+      "observationSummary": "Work fluently with large whole numbers and decimal notation; use formal methods for the four operations, including long multiplication and division; interpret remainders according to context; and connect fractions, decimals, percentages and ratio in problem solving.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 6, Number.",
+      "reviewNote": "England's programmes are written year-by-year, but schools have flexibility to teach relevant Key Stage 2 content at different points within the key stage. This is not a fixed school pacing schedule or an approved Einstein Minds alignment."
+    },
+    {
+      "progressionId": "england-maths-algebra-year-6",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 6",
+      "subjectArea": "mathematics",
+      "strand": "Algebra — formulae, sequences and missing-number relationships",
+      "candidateReferences": [
+        "Year 6 programme of study — Algebra"
+      ],
+      "observationSummary": "Use simple formulae; generate and describe linear number sequences; express missing-number problems algebraically; find number pairs satisfying equations with two unknowns; and enumerate possibilities for combinations of two variables.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 6, Algebra.",
+      "reviewNote": "Year 6 statements are statutory subject to Key Stage flexibility; individual school sequencing varies. Einstein Minds mapping is unverified."
+    },
+    {
+      "progressionId": "england-maths-measurement-year-6",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 6",
+      "subjectArea": "mathematics",
+      "strand": "Measurement — conversions, area and volume",
+      "candidateReferences": [
+        "Year 6 programme of study — Measurement"
+      ],
+      "observationSummary": "Solve problems converting standard metric measures of length, mass, volume and time using decimal notation where appropriate; compare perimeter and area; calculate areas of triangles and parallelograms; and estimate and calculate volumes of cubes and cuboids.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 6, Measurement.",
+      "reviewNote": "This paraphrase does not reproduce statutory wording. School pacing and local teaching sequences may vary within Key Stage 2; educator review remains outstanding."
+    },
+    {
+      "progressionId": "england-maths-geometry-year-6",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 6",
+      "subjectArea": "mathematics",
+      "strand": "Geometry — properties, angles, coordinates and transformations",
+      "candidateReferences": [
+        "Year 6 programme of study — Geometry"
+      ],
+      "observationSummary": "Classify shapes using geometric properties; measure and draw angles in degrees; reason about angle sums and polygon properties; read and use first-quadrant coordinates; and describe positions after reflections and translations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 6, Geometry.",
+      "reviewNote": "Year 6 statements are part of the England Key Stage 2 programme; local sequencing can vary. This is not an educator-approved Einstein Minds crosswalk."
+    },
+    {
+      "progressionId": "england-maths-statistics-year-6",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 6",
+      "subjectArea": "mathematics",
+      "strand": "Statistics — interpreting graphs and tables",
+      "candidateReferences": [
+        "Year 6 programme of study — Statistics"
+      ],
+      "observationSummary": "Solve comparison, sum and difference problems from line graphs; complete, read and interpret tables including timetables; and connect coordinate and scale work to interpretation of data over time.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 6, Statistics.",
+      "reviewNote": "Original short paraphrase; local educators should verify the intended level and sequence. No official alignment to Einstein Minds outcomes is claimed."
+    },
+    {
+      "progressionId": "canada-ontario-maths-grade-6-number-operations",
+      "systemCode": "CAN",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "sourceId": "canada-ontario-g6-math-strands-overview",
+      "levelLabel": "Grade 6",
+      "subjectArea": "mathematics",
+      "strand": "B. Number — number sense and operations",
+      "candidateReferences": [
+        "Ontario Grade 6, Strand B — Number; B1 Number Sense; B2 Operations"
+      ],
+      "observationSummary": "Use whole numbers through one million, decimals, fractions and integers in everyday contexts; apply divisibility and number relationships; and combine number facts and operation strategies to solve multi-step problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Ontario Mathematics Curriculum 2020, Grade 6, strand overview and Number expectations.",
+      "reviewNote": "This is Ontario-specific, not a Canada-wide curriculum statement. It is a short original summary; code-level and local educator validation remain outstanding."
+    },
+    {
+      "progressionId": "canada-ontario-maths-grade-6-algebra",
+      "systemCode": "CAN",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "sourceId": "canada-ontario-g6-math-c2",
+      "levelLabel": "Grade 6",
+      "subjectArea": "mathematics",
+      "strand": "C. Algebra — patterns, expressions, equations and inequalities",
+      "candidateReferences": [
+        "Ontario Grade 6, Strand C — C1 Patterns and Relationships; C2 Equations and Inequalities"
+      ],
+      "observationSummary": "Describe, extend and predict patterns, including constant-rate growth; represent unknowns with variables; combine like degree-one monomials; evaluate expressions with whole numbers and decimal tenths; and solve and verify equations and inequalities in familiar contexts.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Ontario Mathematics Curriculum 2020, Grade 6, C2 Equations and Inequalities; Grade 6 strand overview.",
+      "reviewNote": "Ontario only. The C2 page is source-traceable but the Einstein Minds mapping remains proposed and unverified pending educator review."
+    },
+    {
+      "progressionId": "canada-ontario-maths-grade-6-data-literacy-probability",
+      "systemCode": "CAN",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "sourceId": "canada-ontario-g6-math-strands-overview",
+      "levelLabel": "Grade 6",
+      "subjectArea": "mathematics",
+      "strand": "D. Data — data literacy and probability",
+      "candidateReferences": [
+        "Ontario Grade 6, Strand D — D1 Data Literacy; D2 Probability"
+      ],
+      "observationSummary": "Manage, analyse and use real-life data to support arguments and decisions; examine how data are represented; describe the likelihood of events; and use probability language to make predictions.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Ontario Mathematics Curriculum 2020, Grade 6, D. Data overview and expectations.",
+      "reviewNote": "The source used is the official Grade 6 strand overview. Detailed D1/D2 expectation extraction and Ontario educator validation remain outstanding; not a Canada-wide mapping."
+    },
+    {
+      "progressionId": "canada-ontario-maths-grade-6-spatial-sense-measurement-geometry",
+      "systemCode": "CAN",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "sourceId": "canada-ontario-g6-math-e2",
+      "levelLabel": "Grade 6",
+      "subjectArea": "mathematics",
+      "strand": "E. Spatial Sense — geometric reasoning and measurement",
+      "candidateReferences": [
+        "Ontario Grade 6, Strand E — E1 Geometric and Spatial Reasoning; E2 Measurement"
+      ],
+      "observationSummary": "Compare and convert metric measures of length, area, mass and capacity; use geometric properties and angle relationships; and decompose or recompose shapes to reason about area, perimeter and other measurements.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Ontario Mathematics Curriculum 2020, Grade 6, E2 Measurement; Grade 6 strand overview for E1.",
+      "reviewNote": "Ontario-only. The source page explicitly covers E2 measurement and points to spatial/geometric relationships; local educator validation and code-level mapping remain outstanding."
+    },
+    {
+      "progressionId": "china-maths-number-algebra-stage-3",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "levelLabel": "Stage 3 (Grades 5–6)",
+      "subjectArea": "mathematics",
+      "strand": "数与代数 — 数与运算、数量关系 (Number and Algebra)",
+      "candidateReferences": [
+        "2022 Mathematics Curriculum Standard — Stage 3, Number and Operations; Quantity Relationships"
+      ],
+      "observationSummary": "Develop flexible understanding of decimal and fraction quantities; convert between representations; carry out simple four-operation and mixed calculations with decimals and fractions; and use letters to express relationships, properties and patterns in context.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Compulsory Education Mathematics Curriculum Standards (2022), Stage 3 (Grades 5–6), Number and Algebra.",
+      "reviewNote": "This is a multi-grade national stage band, not a separate Grade 5 or Grade 6 sequence. Translation, province/local implementation and Einstein Minds mapping require expert review."
+    },
+    {
+      "progressionId": "china-maths-geometry-measurement-stage-3",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "levelLabel": "Stage 3 (Grades 5–6)",
+      "subjectArea": "mathematics",
+      "strand": "图形与几何 — 图形的认识与测量、位置与运动 (Geometry and Measurement)",
+      "candidateReferences": [
+        "2022 Mathematics Curriculum Standard — Stage 3, Geometry and Measurement; Position and Movement"
+      ],
+      "observationSummary": "Reason about properties of common plane figures and circles; calculate familiar perimeters, areas and volumes; use ordered pairs to locate positions; and describe transformations such as translation, rotation and symmetry in suitable contexts.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Compulsory Education Mathematics Curriculum Standards (2022), Stage 3 (Grades 5–6), Geometry and Measurement.",
+      "reviewNote": "Stage-level only: individual grade distribution is not asserted. Chinese-language source interpretation and local implementation require expert review."
+    },
+    {
+      "progressionId": "china-maths-statistics-probability-stage-3",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "levelLabel": "Stage 3 (Grades 5–6)",
+      "subjectArea": "mathematics",
+      "strand": "统计与概率 — 数据的收集、整理与表达 (Statistics and Probability)",
+      "candidateReferences": [
+        "2022 Mathematics Curriculum Standard — Stage 3, Data Collection, Organisation and Representation; Random Phenomena"
+      ],
+      "observationSummary": "Collect, organise, analyse and communicate data in response to questions; use suitable statistical charts; interpret average in simple practical situations; and describe the likelihood of random events qualitatively.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Compulsory Education Mathematics Curriculum Standards (2022), Stage 3 (Grades 5–6), Statistics and Probability.",
+      "reviewNote": "Stage 3 is the national Grades 5–6 band; no separate Grade 5 or Grade 6 teaching sequence is implied. Expert review of translation and implementation remains open."
+    },
+    {
+      "progressionId": "china-maths-number-algebra-stage-4",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "levelLabel": "Stage 4 (Grades 7–9)",
+      "subjectArea": "mathematics",
+      "strand": "数与代数 — 实数、代数式与方程 (Number and Algebra)",
+      "candidateReferences": [
+        "2022 Mathematics Curriculum Standard — Stage 4, Number and Algebra"
+      ],
+      "observationSummary": "Extend work with rational numbers and algebraic representations; analyse relationships between quantities; form and interpret expressions and equations; and select operations or symbolic methods to solve contextual problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Compulsory Education Mathematics Curriculum Standards (2022), Stage 4 (Grades 7–9), Number and Algebra.",
+      "reviewNote": "This is a national three-grade stage band, not an individual Grade 7, 8 or 9 claim. Translation and local grade-level distribution require expert review."
+    },
+    {
+      "progressionId": "china-maths-geometry-coordinates-stage-4",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "levelLabel": "Stage 4 (Grades 7–9)",
+      "subjectArea": "mathematics",
+      "strand": "图形与几何 — 图形的性质、变化与坐标 (Geometry, Transformations and Coordinates)",
+      "candidateReferences": [
+        "2022 Mathematics Curriculum Standard — Stage 4, Geometry and Coordinates"
+      ],
+      "observationSummary": "Study properties and relationships of geometric figures; use geometric transformations and coordinate representations to describe and solve problems; and justify conclusions using suitable geometric reasoning.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Compulsory Education Mathematics Curriculum Standards (2022), Stage 4 (Grades 7–9), Geometry and Coordinates.",
+      "reviewNote": "This remains a broad Stage 4 band. Do not assign the observation to one grade without the source's grade and educator review."
+    },
+    {
+      "progressionId": "china-maths-statistics-probability-stage-4",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "levelLabel": "Stage 4 (Grades 7–9)",
+      "subjectArea": "mathematics",
+      "strand": "统计与概率 — 抽样、数据分析与随机事件 (Statistics and Probability)",
+      "candidateReferences": [
+        "2022 Mathematics Curriculum Standard — Stage 4, Sampling and Data Analysis; Random Events"
+      ],
+      "observationSummary": "Use sampling and data analysis to investigate questions; interpret statistical information and variability; and reason about random events and probability in mathematical and practical contexts.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Compulsory Education Mathematics Curriculum Standards (2022), Stage 4 (Grades 7–9), Statistics and Probability.",
+      "reviewNote": "Stage-level paraphrase only; no one-grade distribution is claimed. Translation and local implementation require subject-matter review."
+    },
+    {
+      "progressionId": "singapore-maths-decimals-percentages-primary-5-standard",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "levelLabel": "Primary 5 (Standard)",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — decimals, percentages and rate",
+      "candidateReferences": [
+        "2021 Primary Mathematics Syllabus, Primary Five, Standard Mathematics — Decimals; Percentage; Rate"
+      ],
+      "observationSummary": "Represent, compare and calculate with decimals to three places; use place value when multiplying or dividing by powers of ten; express parts of a whole as percentages and solve percentage-part problems; and use rate as an amount per unit in practical settings.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Singapore MOE, 2021 Primary Mathematics Syllabus (updated October 2025), Primary Five, Standard Mathematics, Number and Algebra.",
+      "reviewNote": "The level is explicitly Primary 5 Standard Mathematics. Foundation-track content is not represented; rights review and educator validation remain outstanding."
+    },
+    {
+      "progressionId": "singapore-maths-measurement-geometry-primary-5-standard",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "levelLabel": "Primary 5 (Standard)",
+      "subjectArea": "mathematics",
+      "strand": "Measurement and Geometry — area, volume and solids",
+      "candidateReferences": [
+        "2021 Primary Mathematics Syllabus, Primary Five, Standard Mathematics — Area and Volume; Nets"
+      ],
+      "observationSummary": "Relate the base and height of a triangle to its area; find areas of composite figures built from familiar shapes; measure volume using cubic units in cubes and cuboids; and interpret or construct simple nets and two-dimensional representations of solids.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Singapore MOE, 2021 Primary Mathematics Syllabus (updated October 2025), Primary Five, Standard Mathematics, Measurement and Geometry.",
+      "reviewNote": "The level is explicitly Primary 5 Standard Mathematics. Foundation-track content is not represented; rights review and educator validation remain outstanding."
+    },
+    {
+      "progressionId": "singapore-maths-number-algebra-primary-6-standard",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "levelLabel": "Primary 6 (Standard)",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — percentage, ratio, rate and algebra",
+      "candidateReferences": [
+        "2021 Primary Mathematics Syllabus, Primary Six, Standard Mathematics — Percentage; Ratio; Rate; Algebra"
+      ],
+      "observationSummary": "Solve percentage problems including finding a whole from a part and percentage and percentage increase/decrease; apply ratio and rate reasoning; use letters to represent unknowns; and interpret or evaluate simple algebraic expressions and equations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Singapore MOE, 2021 Primary Mathematics Syllabus (updated October 2025), Primary Six, Standard Mathematics, Number and Algebra.",
+      "reviewNote": "The level is explicitly Primary 6 Standard Mathematics. Foundation-track content is not represented; rights review and educator validation remain outstanding."
+    },
+    {
+      "progressionId": "singapore-maths-measurement-geometry-primary-6-standard",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "levelLabel": "Primary 6 (Standard)",
+      "subjectArea": "mathematics",
+      "strand": "Measurement and Geometry — circles, composite figures and volume",
+      "candidateReferences": [
+        "2021 Primary Mathematics Syllabus, Primary Six, Standard Mathematics — Area and Circumference of Circle; Volume; Special Quadrilaterals"
+      ],
+      "observationSummary": "Calculate area and circumference of circles and perimeter or area of composite figures; reason about volume of cubes and cuboids and unknown dimensions; and use properties of special quadrilaterals to determine unknown angles.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Singapore MOE, 2021 Primary Mathematics Syllabus (updated October 2025), Primary Six, Standard Mathematics, Measurement and Geometry.",
+      "reviewNote": "The level is explicitly Primary 6 Standard Mathematics. Foundation-track content is not represented; rights review and educator validation remain outstanding."
+    },
+    {
+      "progressionId": "singapore-maths-statistics-primary-6-standard",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "levelLabel": "Primary 6 (Standard)",
+      "subjectArea": "mathematics",
+      "strand": "Statistics — averages and data interpretation",
+      "candidateReferences": [
+        "2021 Primary Mathematics Syllabus, Primary Six, Standard Mathematics — Statistics, Data Analysis"
+      ],
+      "observationSummary": "Interpret data representations and understand average as total value divided by the number of data values; use the relationship between average, total and count to solve simple data-analysis problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Singapore MOE, 2021 Primary Mathematics Syllabus (updated October 2025), Primary Six, Standard Mathematics, Statistics.",
+      "reviewNote": "Primary 6 Standard pathway only. Do not assume this same scope for Foundation Mathematics; rights review and educator validation remain outstanding."
+    },
+    {
+      "progressionId": "india-cbse-maths-algebra-class-9-2026-27",
+      "systemCode": "IND",
+      "profileId": "india-cbse-secondary-mathematics-2026-27",
+      "sourceId": "india-cbse-class9-maths-2026-27",
+      "levelLabel": "Class IX (2026–27)",
+      "subjectArea": "mathematics",
+      "strand": "Algebra — polynomials, sequences, identities and linear equations",
+      "candidateReferences": [
+        "CBSE Mathematics Class IX 2026–27, Unit II: Algebra"
+      ],
+      "observationSummary": "Work with introductory polynomials and progressions; explore and use algebraic identities; and represent or solve linear equations in two variables, including contextual and computational approaches.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "CBSE Mathematics Class IX Syllabus 2026–27, Unit II — Algebra.",
+      "reviewNote": "This is specific to the CBSE Class IX syllabus for 2026–27, not India-wide or NCERT-wide coverage. Educator validation and alignment to original Einstein Minds outcomes remain pending."
+    },
+    {
+      "progressionId": "india-cbse-maths-coordinate-geometry-class-9-2026-27",
+      "systemCode": "IND",
+      "profileId": "india-cbse-secondary-mathematics-2026-27",
+      "sourceId": "india-cbse-class9-maths-2026-27",
+      "levelLabel": "Class IX (2026–27)",
+      "subjectArea": "mathematics",
+      "strand": "Coordinate Geometry — Cartesian plane and coordinate reasoning",
+      "candidateReferences": [
+        "CBSE Mathematics Class IX 2026–27, Unit III: Coordinate Geometry"
+      ],
+      "observationSummary": "Use the two-dimensional Cartesian coordinate system to locate and describe points and interpret coordinate relationships in the plane, with coordinate reasoning used to represent and solve geometric problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "CBSE Mathematics Class IX Syllabus 2026–27, Unit III — Coordinate Geometry.",
+      "reviewNote": "CBSE Class IX only; not an all-India grade mapping. Educator review and alignment to original Einstein Minds outcomes remain pending."
+    },
+    {
+      "progressionId": "india-cbse-maths-geometry-class-9-2026-27",
+      "systemCode": "IND",
+      "profileId": "india-cbse-secondary-mathematics-2026-27",
+      "sourceId": "india-cbse-class9-maths-2026-27",
+      "levelLabel": "Class IX (2026–27)",
+      "subjectArea": "mathematics",
+      "strand": "Geometry — axioms, lines, angles, triangles, quadrilaterals and circles",
+      "candidateReferences": [
+        "CBSE Mathematics Class IX 2026–27, Unit IV: Geometry"
+      ],
+      "observationSummary": "Develop geometric reasoning using definitions, axioms and postulates; analyse lines and angles; reason about triangle congruence and quadrilateral properties; and explore circle relationships through constructions, proofs and contextual problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "CBSE Mathematics Class IX Syllabus 2026–27, Unit IV — Geometry.",
+      "reviewNote": "CBSE Class IX only; the syllabus has a board-specific emphasis and is not a universal Indian progression. Educator review remains outstanding."
+    },
+    {
+      "progressionId": "india-cbse-maths-mensuration-class-9-2026-27",
+      "systemCode": "IND",
+      "profileId": "india-cbse-secondary-mathematics-2026-27",
+      "sourceId": "india-cbse-class9-maths-2026-27",
+      "levelLabel": "Class IX (2026–27)",
+      "subjectArea": "mathematics",
+      "strand": "Mensuration — area, perimeter, surface area and volume",
+      "candidateReferences": [
+        "CBSE Mathematics Class IX 2026–27, Unit V: Mensuration"
+      ],
+      "observationSummary": "Calculate perimeters and areas of plane figures and circles; apply area relationships to composite shapes; and develop surface-area and volume reasoning for three-dimensional solids including cuboids, cylinders, spheres and cones as specified by the syllabus.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "CBSE Mathematics Class IX Syllabus 2026–27, Unit V — Mensuration.",
+      "reviewNote": "CBSE Class IX 2026–27 only. The entry is a paraphrased topic summary, not an imported textbook or complete board teaching sequence."
+    },
+    {
+      "progressionId": "india-cbse-maths-statistics-probability-class-9-2026-27",
+      "systemCode": "IND",
+      "profileId": "india-cbse-secondary-mathematics-2026-27",
+      "sourceId": "india-cbse-class9-maths-2026-27",
+      "levelLabel": "Class IX (2026–27)",
+      "subjectArea": "mathematics",
+      "strand": "Statistics and Probability — graphical data, central tendency and chance",
+      "candidateReferences": [
+        "CBSE Mathematics Class IX 2026–27, Unit VI: Statistics and Probability"
+      ],
+      "observationSummary": "Collect, organise, represent and interpret data for a statistical question; use measures of central tendency in appropriate settings; and develop introductory reasoning about probability and uncertainty.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "CBSE Mathematics Class IX Syllabus 2026–27, Unit VI — Statistics and Probability.",
+      "reviewNote": "CBSE Class IX 2026–27 only. Assessment interpretations and mapping to original Einstein Minds outcomes require educator review."
+    },
+    {
+      "progressionId": "finland-maths-number-operations-grades-3-6",
+      "systemCode": "FIN",
+      "profileId": "finland-basic-education-national-core",
+      "sourceId": "finland-national-core-mathematics-2014",
+      "levelLabel": "Grades 3–6",
+      "subjectArea": "mathematics",
+      "strand": "Numbers and Operations — place value, rational numbers, decimals and percentages",
+      "candidateReferences": [
+        "National Core Curriculum 2014, Mathematics, Grades 3–6, S2 Numbers and Operations; T8–T10"
+      ],
+      "observationSummary": "Strengthen base-ten place-value understanding and flexible calculation; extend number work to positive rational numbers and negative integers; develop fraction and decimal concepts and operations; and connect fractions, decimals and percentages in practical problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Finnish National Core Curriculum for Basic Education 2014, section 14.4.4 Mathematics, Years 3–6, printed pp. 235–236, S2.",
+      "reviewNote": "This is the national Grades 3–6 band, not an individual grade sequence. Local municipal and school curricula may specify sequencing; educator and source-rights review remain pending."
+    },
+    {
+      "progressionId": "finland-maths-patterns-algebra-grades-3-6",
+      "systemCode": "FIN",
+      "profileId": "finland-basic-education-national-core",
+      "sourceId": "finland-national-core-mathematics-2014",
+      "levelLabel": "Grades 3–6",
+      "subjectArea": "mathematics",
+      "strand": "Algebra — number patterns and unknowns",
+      "candidateReferences": [
+        "National Core Curriculum 2014, Mathematics, Grades 3–6, S3 Algebra"
+      ],
+      "observationSummary": "Investigate regularities in number sequences and continue patterns; develop the idea of an unknown; and explore simple equations and their solutions through reasoning and trial.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Finnish National Core Curriculum for Basic Education 2014, section 14.4.4 Mathematics, Years 3–6, printed p. 236, S3.",
+      "reviewNote": "Band-level original paraphrase only. Do not assign this observation to a particular year within Grades 3–6 without local curriculum evidence and educator review."
+    },
+    {
+      "progressionId": "finland-maths-geometry-measurement-grades-3-6",
+      "systemCode": "FIN",
+      "profileId": "finland-basic-education-national-core",
+      "sourceId": "finland-national-core-mathematics-2014",
+      "levelLabel": "Grades 3–6",
+      "subjectArea": "mathematics",
+      "strand": "Geometry and Measurement — figures, symmetry, coordinates and measures",
+      "candidateReferences": [
+        "National Core Curriculum 2014, Mathematics, Grades 3–6, S4 Geometry and Measurement"
+      ],
+      "observationSummary": "Construct, classify and describe solids and plane figures; investigate angles and symmetry; use coordinate-plane ideas and scale in maps; and measure or calculate perimeters, areas and volumes using suitable units and conversions.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Finnish National Core Curriculum for Basic Education 2014, section 14.4.4 Mathematics, Years 3–6, printed pp. 236–237, S4.",
+      "reviewNote": "The national curriculum groups these expectations across Years 3–6. No year-by-year or municipal-school alignment is inferred."
+    },
+    {
+      "progressionId": "finland-maths-data-probability-grades-3-6",
+      "systemCode": "FIN",
+      "profileId": "finland-basic-education-national-core",
+      "sourceId": "finland-national-core-mathematics-2014",
+      "levelLabel": "Grades 3–6",
+      "subjectArea": "mathematics",
+      "strand": "Data, Statistics and Probability — collecting and representing information",
+      "candidateReferences": [
+        "National Core Curriculum 2014, Mathematics, Grades 3–6, S5 Information Processing, Statistics and Probability"
+      ],
+      "observationSummary": "Collect and organise information about relevant questions; present data in tables and diagrams; use maximum, minimum, mean and mode to describe data; and reason about everyday events as impossible, possible or certain.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Finnish National Core Curriculum for Basic Education 2014, section 14.4.4 Mathematics, Years 3–6, printed p. 237, S5.",
+      "reviewNote": "National band-level paraphrase. The underlying national core is elaborated locally; educator review is required before any grade-specific use."
+    },
+    {
+      "progressionId": "finland-maths-number-algebra-functions-grades-7-9",
+      "systemCode": "FIN",
+      "profileId": "finland-basic-education-national-core",
+      "sourceId": "finland-national-core-mathematics-2014",
+      "levelLabel": "Grades 7–9",
+      "subjectArea": "mathematics",
+      "strand": "Numbers, Algebra and Functions — rational/real numbers, equations and graphs",
+      "candidateReferences": [
+        "National Core Curriculum 2014, Mathematics, Grades 7–9, S2 Numbers and Calculations; S3 Algebra; S4 Functions; T10–T15"
+      ],
+      "observationSummary": "Calculate with rational and real numbers, including percentages and powers; form and solve equations and inequalities; use variables and algebraic expressions; and represent relationships with functions, graphs and proportional reasoning.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Finnish National Core Curriculum for Basic Education 2014, section 15.4.4 Mathematics, Years 7–9, printed pp. 374–376, T10–T15 and S2–S4.",
+      "reviewNote": "This is the national Grades 7–9 band. Municipal and school curricula determine local distribution; no individual year mapping or local curriculum equivalence is asserted."
+    },
+    {
+      "progressionId": "finland-maths-geometry-measurement-grades-7-9",
+      "systemCode": "FIN",
+      "profileId": "finland-basic-education-national-core",
+      "sourceId": "finland-national-core-mathematics-2014",
+      "levelLabel": "Grades 7–9",
+      "subjectArea": "mathematics",
+      "strand": "Geometry and Measurement — similarity, right triangles, circles and volume",
+      "candidateReferences": [
+        "National Core Curriculum 2014, Mathematics, Grades 7–9, S5 Geometry; T16–T18"
+      ],
+      "observationSummary": "Reason about geometric relationships, similarity and congruence; apply the Pythagorean theorem and trigonometric ideas; calculate perimeters, areas and circle measures; and determine surface areas and volumes of common three-dimensional solids with appropriate unit conversions.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Finnish National Core Curriculum for Basic Education 2014, section 15.4.4 Mathematics, Years 7–9, printed p. 376, T16–T18 and S5.",
+      "reviewNote": "National band only. Local sequencing and educator validation remain necessary; the observation is not an approved alignment to Einstein Minds outcomes."
+    },
+    {
+      "progressionId": "finland-maths-statistics-probability-grades-7-9",
+      "systemCode": "FIN",
+      "profileId": "finland-basic-education-national-core",
+      "sourceId": "finland-national-core-mathematics-2014",
+      "levelLabel": "Grades 7–9",
+      "subjectArea": "mathematics",
+      "strand": "Statistics and Probability — distributions and probability calculations",
+      "candidateReferences": [
+        "National Core Curriculum 2014, Mathematics, Grades 7–9, S6 Data Processing, Statistics and Probability; T19"
+      ],
+      "observationSummary": "Collect, organise and analyse data; interpret mean, mode, frequency, relative frequency and median; explore variation and statistical diagrams; and calculate probabilities in appropriate problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Finnish National Core Curriculum for Basic Education 2014, section 15.4.4 Mathematics, Years 7–9, printed p. 376, T19 and S6.",
+      "reviewNote": "National Grades 7–9 band only. Local curricula and educator review remain outstanding."
+    },
+    {
+      "progressionId": "portugal-maths-number-operations-first-year",
+      "systemCode": "PRT",
+      "profileId": "portugal-aprendizagens-essenciais-math-basic",
+      "sourceId": "portugal-ae-mathematics-year1",
+      "levelLabel": "1.º ano",
+      "subjectArea": "mathematics",
+      "strand": "Numbers and Operations — counting, place value and calculation",
+      "candidateReferences": [
+        "Aprendizagens Essenciais, Matemática, 1.º Ano, Números Naturais; Sistema de Numeração Decimal; Operações"
+      ],
+      "observationSummary": "Count, read, represent, compare and order natural numbers through 100; compose and decompose quantities using place-value relationships; and select addition or subtraction strategies to solve familiar problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "DGE, Aprendizagens Essenciais | 1.º Ano | 1.º Ciclo | Matemática, number and calculation topics, printed pp. 22–24.",
+      "reviewNote": "This is the Portuguese 1.º ano label only. It is not asserted to be equivalent to another country's Grade 1; content rights and educator validation remain pending."
+    },
+    {
+      "progressionId": "portugal-maths-geometry-measurement-first-year",
+      "systemCode": "PRT",
+      "profileId": "portugal-aprendizagens-essenciais-math-basic",
+      "sourceId": "portugal-ae-mathematics-year1",
+      "levelLabel": "1.º ano",
+      "subjectArea": "mathematics",
+      "strand": "Geometry and Measurement — spatial orientation and solids",
+      "candidateReferences": [
+        "Aprendizagens Essenciais, Matemática, 1.º Ano, Geometria e Medida — Orientação espacial; Sólidos e superfícies"
+      ],
+      "observationSummary": "Describe the relative position of people and objects using spatial language; recognise common solids in everyday objects; and distinguish flat and curved surfaces in familiar objects and physical models.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "DGE, Aprendizagens Essenciais | 1.º Ano | 1.º Ciclo | Matemática, Geometria e Medida, printed p. 35.",
+      "reviewNote": "Only the official Portuguese first-year expectations are represented. This short paraphrase is not an approved grade crosswalk."
+    },
+    {
+      "progressionId": "portugal-maths-data-first-year",
+      "systemCode": "PRT",
+      "profileId": "portugal-aprendizagens-essenciais-math-basic",
+      "sourceId": "portugal-ae-mathematics-year1",
+      "levelLabel": "1.º ano",
+      "subjectArea": "mathematics",
+      "strand": "Data — collecting and organising information",
+      "candidateReferences": [
+        "Aprendizagens Essenciais, Matemática, 1.º Ano, Organização e Tratamento de Dados — recolha; listas; tabelas de contagem"
+      ],
+      "observationSummary": "Collect simple information through observation or inquiry; record responses with lists and tally tables; organise counts as information is gathered; and discuss what the collected data show.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "DGE, Aprendizagens Essenciais | 1.º Ano | 1.º Ciclo | Matemática, Organização e Tratamento de Dados, printed pp. 31–32.",
+      "reviewNote": "The official first-year source label is preserved. No copied textbook or workbook material is included; rights and educator review remain pending."
+    },
+    {
+      "progressionId": "turkiye-maths-numbers-grade-9-2024",
+      "systemCode": "TUR",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "sourceId": "turkiye-tymm-math-grade9-numbers",
+      "levelLabel": "Grade 9",
+      "subjectArea": "mathematics",
+      "strand": "Numbers — number sets and algebraic properties",
+      "candidateReferences": [
+        "Türkiye Yüzyılı Maarif Modeli Mathematics Grade 9, MAT.9.1.3–MAT.9.1.4"
+      ],
+      "observationSummary": "Reason about natural numbers, integers, rational numbers and real numbers, including ordering, density and operation properties; identify patterns across number sets; and express selected arithmetic properties algebraically.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Republic of Türkiye Ministry of National Education, TYMM Grade 9, Theme 1 — Sayılar, MAT.9.1.3–MAT.9.1.4 (official theme page /matematik-dersi/unite/21).",
+      "reviewNote": "The original source is Turkish. This English summary requires translation and subject-educator review; it is a candidate observation, not an approved national crosswalk."
+    },
+    {
+      "progressionId": "turkiye-maths-quantity-changes-grade-9-2024",
+      "systemCode": "TUR",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "sourceId": "turkiye-tymm-math-grade9-quantity-changes",
+      "levelLabel": "Grade 9",
+      "subjectArea": "mathematics",
+      "strand": "Quantity and Changes — functions, equations and inequalities",
+      "candidateReferences": [
+        "Türkiye Yüzyılı Maarif Modeli Mathematics Grade 9, MAT.9.2.2–MAT.9.2.3"
+      ],
+      "observationSummary": "Examine qualitative features of absolute-value functions in relation to linear functions; represent mathematical relationships algebraically and graphically; and solve contextual problems involving equations and inequalities expressed through linear functions.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Republic of Türkiye Ministry of National Education, TYMM Grade 9, Theme 2 — Nicelikler ve Değişimler, MAT.9.2.2–MAT.9.2.3 (official theme page /matematik-dersi/unite/23).",
+      "reviewNote": "Grade 9 theme-level paraphrase from the Turkish official page. Translation and educator review are required; no sequence or equivalence outside this named theme is inferred."
+    },
+    {
+      "progressionId": "turkiye-maths-statistical-research-grade-9-2024",
+      "systemCode": "TUR",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "sourceId": "turkiye-tymm-math-grade9-statistical-research",
+      "levelLabel": "Grade 9",
+      "subjectArea": "mathematics",
+      "strand": "Statistics — one-variable quantitative investigations and critical interpretation",
+      "candidateReferences": [
+        "Türkiye Yüzyılı Maarif Modeli Mathematics Grade 9, MAT.9.6.1–MAT.9.6.2"
+      ],
+      "observationSummary": "Carry out a statistical investigation with one quantitative variable: formulate a question, plan and collect data, select suitable visualisations and summary measures, interpret the distribution, and evaluate statistical conclusions or possible bias produced by others.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Republic of Türkiye Ministry of National Education, TYMM Grade 9, Theme 6 — İstatistiksel Araştırma Süreci, MAT.9.6.1–MAT.9.6.2 (official theme page /matematik-dersi/unite/91).",
+      "reviewNote": "Official page is Turkish and includes a one-variable quantitative investigation. Translation, privacy-aware educator review and local cohort applicability remain pending."
+    },
+    {
+      "progressionId": "turkiye-maths-geometry-grade-10-2024",
+      "systemCode": "TUR",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "sourceId": "turkiye-tymm-math-grade10-geometric-shapes",
+      "levelLabel": "Grade 10",
+      "subjectArea": "mathematics",
+      "strand": "Geometry — triangles, trigonometry and geometric proofs",
+      "candidateReferences": [
+        "Türkiye Yüzyılı Maarif Modeli Mathematics Grade 10, MAT.10.1.2–MAT.10.1.4"
+      ],
+      "observationSummary": "Investigate the properties of triangle angle bisectors, medians, perpendicular bisectors and altitudes; reason about how a triangle's base and corresponding height affect its area; and verify or prove the sine and cosine rules in appropriate geometric settings.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Republic of Türkiye Ministry of National Education, TYMM Grade 10, Theme 1 — Geometrik Şekiller, MAT.10.1.2–MAT.10.1.4 (official theme page /matematik-dersi/unite/260).",
+      "reviewNote": "The source is Turkish. This original English paraphrase is restricted to the listed Grade 10 theme outcomes; translation and educator review remain pending."
+    },
+    {
+      "progressionId": "spain-maths-number-sense-cycle2",
+      "systemCode": "ESP",
+      "profileId": "spain-national-minimum-maths-primary",
+      "sourceId": "spain-lomloe-math-cycle2-portal",
+      "levelLabel": "Cycle 2 (Years 3–4)",
+      "subjectArea": "mathematics",
+      "strand": "Number Sense — counting, quantity, estimation and operations",
+      "candidateReferences": [
+        "LOMLOE Primary Mathematics, Second Cycle, A. Sentido numérico, 1 Conteo; 2 Cantidad; 3 Sentido de las operaciones"
+      ],
+      "observationSummary": "Use systematic counting in everyday contexts with quantities up to 9,999; read, represent, compose and decompose natural numbers; estimate and compare quantities; and choose mental-calculation or basic-operation strategies for contextual problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Spanish Ministry of Education, Matemáticas — Segundo Ciclo, Saberes básicos, A. Sentido numérico (official criteria-evaluacion-segundo-ciclo portal page).",
+      "reviewNote": "Cycle-level national minimum only; do not separate Years 3 and 4 or infer autonomous-community implementation. The existing Cycle 2 fractions observation remains distinct; educator and rights review remain pending."
+    },
+    {
+      "progressionId": "spain-maths-proportionality-measurement-cycle3",
+      "systemCode": "ESP",
+      "profileId": "spain-national-minimum-maths-primary",
+      "sourceId": "spain-lomloe-math-cycle3-portal",
+      "levelLabel": "Cycle 3 (Years 5–6)",
+      "subjectArea": "mathematics",
+      "strand": "Proportionality, Measurement and Financial Mathematics",
+      "candidateReferences": [
+        "LOMLOE Primary Mathematics, Third Cycle, A. Sentido numérico — proportionality, percentages and scales; B. Sentido de la medida; financial education"
+      ],
+      "observationSummary": "Solve everyday problems involving proportionality, percentages and scale; select and convert suitable metric units for length, mass, capacity, volume, surface and angle; and compare practical money choices involving price, interest and discounts.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Spanish Ministry of Education, Matemáticas — Tercer Ciclo, Saberes básicos, A. Sentido numérico and B. Sentido de la medida (official criteria-evaluacion-tercer-ciclo portal page).",
+      "reviewNote": "Cycle-level national minimum only. Autonomous-community curricula and local school implementations are not represented; do not present this as a year-by-year sequence or approved crosswalk."
+    }
+  ],
+  "coverageNotes": [
+    "A national source, board syllabus, state/provincial curriculum and local school curriculum are different authority layers; never collapse them into a single country curriculum.",
+    "Grade labels such as Grade, Year, Primary and Class are jurisdiction-specific and must not be treated as equivalent across systems.",
+    "This registry remains a limited source-linked sample; it does not establish complete national curriculum coverage for any system.",
+    "Finland: Grades 3–6 and Grades 7–9 are national core curriculum bands. Municipalities and schools elaborate their own curricula; no local overlay or individual-grade sequencing is imported.",
+    "Spain: the national-minimum primary sample now includes Cycle 2 (Years 3–4) and Cycle 3 (Years 5–6) observations. Autonomous-community curriculum adaptations and school plans are not represented.",
+    "Portugal: the current tranche adds only the official 1.º ano mathematics learning expectations. The profile covers Years 1–9 at metadata level, but Years 2–9 have no progression observations in this release.",
+    "Türkiye: selected official 2024 Maarif Model themes are represented for Grade 9 (Numbers, Quantity and Changes, Statistics) and Grade 10 (Geometric Shapes). This is not a complete Grade 9–10 subject sequence.",
+    "Russia: no progression mapping is added because the federal programme registry now shows a revision dated 19 August 2026 while the accessible mathematics programme document reviewed is older; the exact current subject annex must be reconciled first.",
+    "Italy and Saudi Arabia remain metadata-only pending current subject-by-level source verification; South Korea and Kenya remain metadata-only pending full current mathematics annex/design review.",
+    "All 16 new observations remain proposed_unverified. Content rights and local educator validation remain outstanding; no approved crosswalks exist."
+  ]
+}

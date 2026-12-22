@@ -80,7 +80,7 @@ try{
   assert.equal(spainYear4.response.status,200,"Authenticated Spain Year 4 Tutor call: "+JSON.stringify(spainYear4.data));
   assert.equal(spainYear4.data?.curriculum_context?.systemCode,"ESP");
   assert.equal(spainYear4.data?.curriculum_context?.profileId,"spain-national-minimum-maths-primary");
-  assert.equal(spainYear4.data?.curriculum_context?.progressionCount,1);
+  assert.equal(spainYear4.data?.curriculum_context?.progressionCount,2);
   assert.equal(spainYear4.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
   assert.match(spainYear4.data?.reply||"",/Spain Cycle 2 source context received/);
 
@@ -88,10 +88,10 @@ try{
     "CURRICULUM-STAGING-SMOKE-ESP-YEAR5: Practise fractions for my selected year.",
     {systemCode:"ESP",subjectArea:"mathematics",gradeLevel:"Year 5",teachingLanguage:"es"}
   );
-  assert.equal(spainYear5.response.status,200,"Authenticated Spain Year 5 no-fallback Tutor call: "+JSON.stringify(spainYear5.data));
-  assert.equal(spainYear5.data?.curriculum_context?.progressionCount,0);
-  assert.equal(spainYear5.data?.curriculum_context?.gradeAlignmentStatus,"no_progression_for_selected_level");
-  assert.match(spainYear5.data?.reply||"",/no registered source progression/);
+  assert.equal(spainYear5.response.status,200,"Authenticated Spain Year 5 Cycle 3 Tutor call: "+JSON.stringify(spainYear5.data));
+  assert.equal(spainYear5.data?.curriculum_context?.progressionCount,1);
+  assert.equal(spainYear5.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(spainYear5.data?.reply||"",/Spain Cycle 3 source context received/);
 
   const franceCM1=await tutorTurn(
     "CURRICULUM-STAGING-SMOKE-FRA-CM1: Practise fractions for my French level.",
@@ -260,4 +260,4 @@ try{
   }
 }
 assert.equal(deleted,true,"Synthetic staging Auth fixture was not cleaned up.");
-console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4, Spain Cycle 2, France CM1/CM2/Sixième and Germany Jahrgangsstufe 4 and Japan 第2学年–第6学年 exact-level retrieval, lower-secondary no-fallback, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");
+console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4, Spain Cycles 2–3, France CM1/CM2/Sixième and Germany Jahrgangsstufe 4 and Japan 第2学年–第6学年 exact-level retrieval, lower-secondary no-fallback, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");
