@@ -216,9 +216,13 @@ const extension = vm.runInNewContext("(" + app.slice(extensionOpen, extensionEnd
 const addedKeys = ["notif.sound","notif.soundSub","notif.soundNeedsGlobal","notif.clearAllConfirm","ask.tabChat","ask.tabTutor","ask.tabHistory","ask.historyEmpty","ask.historyEmptySub","ask.messageCount","ask.deleteConversation","ask.deleteConfirm","ask.deleteAction","ask.deleteBusy","ask.waitForResponse","ask.workspaceLabel","tr.availabilityTitle","tr.availabilityBody","tr.providerSecurityTitle","tr.providerSecurityBody"];
 const missing = addedKeys.filter(key => !Array.isArray(extension[key]) || extension[key].length !== 14 || extension[key].some(value => typeof value !== "string" || !value.trim()));
 check(missing.length === 0 && Object.keys(extension).length === addedKeys.length, "All 20 added notification, Ask and translation labels have complete 14-locale strings");
+const personalizationKeys = ["set.personalization","upe.sub","upe.style","upe.styleSub","upe.detail","upe.detailSub","upe.examples","upe.examplesSub","upe.adaptive","upe.direct","upe.guided","upe.worked","upe.concise","upe.balanced","upe.detailed","upe.practical","upe.conceptual","upe.mixed","upe.saved","upe.notice"];
+const baseDictionary = readDict("STR");
+const missingPersonalization = personalizationKeys.filter(key => !Array.isArray(baseDictionary[key]) || baseDictionary[key].length !== 14 || baseDictionary[key].some(value => typeof value !== "string" || !value.trim()));
+check(missingPersonalization.length === 0, "All 20 UPE personalization labels have complete 14-locale strings");
 const fixedLocaleKeyCount = Object.keys(readDict("STR")).length + Object.keys(readDict("STR2")).length + Object.keys(extension).length;
 console.log("Fixed UI dictionary keys across 14 locales: " + fixedLocaleKeyCount);
-check(fixedLocaleKeyCount === 949, "The release contains exactly 949 fixed UI keys across all 14 locales");
+check(fixedLocaleKeyCount === 969, "The release contains exactly 969 fixed UI keys across all 14 locales (949 baseline plus 20 UPE labels)");
 requireText('document.documentElement.dir = loc.dir', "RTL direction support remains");
 
 for (const item of passes) console.log("PASS  " + item);
