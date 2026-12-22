@@ -47,7 +47,9 @@ Deno.serve(async (request: Request) => {
   const isLocalSupabase = ["localhost", "127.0.0.1", "kong"].includes(projectHost);
   const allowedHostnames = isLocalSupabase
     ? [projectHost, "localhost", "127.0.0.1", "kong", "supabase_edge_runtime_einsteinminds"]
-    : [projectHost];
+    : [projectHost, "edge-runtime.supabase.com"];
+  // Supabase's hosted Edge Runtime normalizes the in-function Host header to
+  // edge-runtime.supabase.com. Allow that exact platform hostname, not a wildcard.
   const hostRejection = hostHeaderValidationResponse(request, allowedHostnames);
   if (hostRejection) return hostRejection;
 
