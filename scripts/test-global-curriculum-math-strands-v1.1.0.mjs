@@ -17,7 +17,7 @@ assert.equal(new Set(progression.observations.map(x=>x.progressionId)).size,94);
 assert.equal(registry.releaseGates.mathStrandsExpansion1_1.progressionObservationsAdded,13);
 assert.equal(registry.releaseGates.mathStrandsExpansion1_1.sourceRecordsAdded,5);
 assert.equal(registry.releaseGates.mathStrandsExpansion1_1.approvedMappings,0);
-assert.match(helper, /:"1\.2\.0"/);
+assert.match(helper, /:"1\.3\.0"/);
 const profiles=new Set(registry.profiles.map(x=>x.profileId)),sources=new Set(registry.sources.map(x=>x.sourceId));
 for(const o of progression.observations){assert.ok(profiles.has(o.profileId),o.progressionId);assert.ok(sources.has(o.sourceId),o.progressionId);assert.equal(o.subjectArea,"mathematics");assert.ok(["proposed_unverified","not_assessed"].includes(o.mappingStatus));}
 const newIds=["kenya-maths-fractions-grade7-2024","kenya-maths-algebraic-expressions-grade7-2024","kenya-maths-area-grade7-2024","kenya-maths-fractions-grade8-2024","kenya-maths-decimals-grade8-2024","kenya-maths-ratios-rates-proportions-grade8-2024","kenya-maths-cubes-roots-grade9-2024","kenya-maths-compound-proportions-grade9-2024","kenya-maths-probability-grade9-2024","russia-maths-number-operations-grades5-6-2025","russia-maths-algebra-functions-grades7-9-2025","russia-maths-geometry-grades7-9-2025","russia-maths-probability-statistics-grades7-9-2025"];
