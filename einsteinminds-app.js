@@ -5909,18 +5909,25 @@ function askMisconceptionCopy(value) {
 const ASK_CURRICULUM_SYSTEM_CODES = ["US","ENG","CAN","CHN","FIN","SGP","IND","ESP","FRA","DEU","ITA","PRT","RUS","TUR","SAU","KOR","JPN","KEN"];
 const ASK_CURRICULUM_LANGUAGES = ["en","es","zh","fr","de","it","pt","ru","tr","ar","ko","ja","hi","sw"];
 const ASK_INDIA_CURRICULUM_PROFILES = new Set(["india-cbse-secondary-mathematics-2026-27","india-ncert-foundational-math-class3"]);
+const ASK_SCIENCE_PROFILE_BY_SYSTEM = {"US":"us-ngss-science-reference","ENG":"england-national-curriculum-science","CAN":"ontario-science-technology-grades-1-8","CHN":"china-compulsory-science-2022","FIN":"finland-basic-science-core","SGP":"singapore-primary-science-p3-p6","IND":"india-cbse-science-class9-2026-27","KEN":"kenya-kicd-integrated-science-grade9"};
+const ASK_MATH_PROFILE_BY_SYSTEM = {"US":"us-common-core-math-reference","ENG":"england-national-curriculum-maths","CAN":"canada-ontario-maths-grades-1-8","CHN":"china-compulsory-education-2022","FIN":"finland-basic-education-national-core","SGP":"singapore-primary-mathematics-p1-p6","ESP":"spain-national-minimum-maths-primary","FRA":"france-national-mathematics-cycle3","DEU":"germany-kmk-mathematics-primary-standards","ITA":"italy-indicazioni-nazionali-2025-first-cycle","PRT":"portugal-aprendizagens-essentielles-math-basic","RUS":"russia-federal-basic-general-education","TUR":"turkiye-maarif-model-mathematics-secondary","SAU":"saudi-moe-general-education-study-plans","KOR":"south-korea-2022-revised-national-curriculum-math","JPN":"japan-mext-mathematics-elementary-lower-secondary","KEN":"kenya-kicd-basic-education-framework"};
 function askCurriculumSelectionCopy(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const systemCode = String(value.systemCode || "").trim().toUpperCase();
   if (!ASK_CURRICULUM_SYSTEM_CODES.includes(systemCode)) return null;
+  const subjectArea = String(value.subjectArea || "mathematics").trim().toLowerCase();
+  if (!["mathematics", "science"].includes(subjectArea)) return null;
   const language = String(value.teachingLanguage || "en").trim().toLowerCase();
-  return {
-    systemCode,
-    subjectArea: "mathematics",
-    gradeLevel: askTutorText(value.gradeLevel, 64),
-    profileId: systemCode === "IND" && ASK_INDIA_CURRICULUM_PROFILES.has(String(value.profileId || "")) ? String(value.profileId) : "",
-    teachingLanguage: ASK_CURRICULUM_LANGUAGES.includes(language) ? language : "en"
-  };
+  let profileId = "";
+  if (subjectArea === "science") {
+    profileId = ASK_SCIENCE_PROFILE_BY_SYSTEM[systemCode] || "";
+    if (!profileId) return null;
+  } else if (systemCode === "IND") {
+    profileId = ASK_INDIA_CURRICULUM_PROFILES.has(String(value.profileId || "")) ? String(value.profileId) : "";
+  } else {
+    profileId = ASK_MATH_PROFILE_BY_SYSTEM[systemCode] || "";
+  }
+  return {systemCode,subjectArea,gradeLevel:askTutorText(value.gradeLevel,64),profileId,teachingLanguage:ASK_CURRICULUM_LANGUAGES.includes(language)?language:"en"};
 }
 function askTutorCopy(source) {
   const x = source && typeof source === "object" ? source : {};
@@ -6893,40 +6900,29 @@ function paintAskDiagnostic() {
   if (note) note.textContent = t("ask.diagnosticNote");
 }
 function paintAskCurriculumPicker() {
-  const system = $("#askCurriculumSystem");
-  const profileWrap = $("#askCurriculumProfileWrap");
-  const profile = $("#askCurriculumProfile");
-  const level = $("#askCurriculumLevel");
-  const status = $("#askCurriculumStatus");
-  if (!system) return;
-  const selection = askCurriculumSelectionCopy(state.tutor && state.tutor.curriculumSelection);
-  const systemCode = selection ? selection.systemCode : "";
-  if (system.value !== systemCode) system.value = systemCode;
-  if (profileWrap) profileWrap.hidden = systemCode !== "IND";
-  if (profile && profile.value !== (selection && selection.profileId || "")) profile.value = selection && selection.profileId || "";
-  if (level && level.value !== (selection && selection.gradeLevel || "")) level.value = selection && selection.gradeLevel || "";
-  if (status && systemCode === "IND" && !selection?.profileId) {
-    status.textContent = "India has separate CBSE and NCERT entries. Choose the exact profile; the NCERT entry is a Class 3 textbook sample, not a full curriculum.";
-  } else if (status && systemCode) {
-    status.textContent = "Selected " + system.options[system.selectedIndex].text + ". Only registered Mathematics preview material is sent; unverified or missing grade progressions are disclosed to Einstein.";
-  } else if (status) {
-    status.textContent = "Mathematics only in this initial preview. Curriculum profiles and source-linked mappings are not officially aligned or educator-approved; some selected levels have no progression data. This is not a complete national curriculum.";
-  }
+  const system=$("#askCurriculumSystem"),subject=$("#askCurriculumSubject"),profileWrap=$("#askCurriculumProfileWrap"),profile=$("#askCurriculumProfile"),level=$("#askCurriculumLevel"),status=$("#askCurriculumStatus");
+  if(!system||!subject)return;
+  const selection=askCurriculumSelectionCopy(state.tutor&&state.tutor.curriculumSelection);
+  const systemCode=selection?selection.systemCode:"",subjectArea=selection?selection.subjectArea:"mathematics";
+  if(system.value!==systemCode)system.value=systemCode;
+  if(subject.value!==subjectArea)subject.value=subjectArea;
+  const scienceOption=subject.querySelector('option[value="science"]');
+  if(scienceOption)scienceOption.disabled=!!systemCode&&!ASK_SCIENCE_PROFILE_BY_SYSTEM[systemCode];
+  if(profileWrap)profileWrap.hidden=systemCode!=="IND"||subjectArea==="science";
+  if(profile&&profile.value!==(selection&&selection.profileId||""))profile.value=selection&&selection.profileId||"";
+  if(level&&level.value!==(selection&&selection.gradeLevel||""))level.value=selection&&selection.gradeLevel||"";
+  if(status&&subjectArea==="science"&&systemCode==="IND")status.textContent="Science preview: CBSE Standard Science (086), Class IX, academic year 2026–27 only. This is not a complete India-wide curriculum; mappings are unverified.";
+  else if(status&&subjectArea==="science"&&systemCode==="SGP")status.textContent="Science preview: Primary 3 samples and one Primary 5 Standard-track item only. The Primary 5 item does not apply to Foundation Science; mappings remain unverified.";
+  else if(status&&subjectArea==="science"&&systemCode)status.textContent="Science preview: a small source-linked sample for the selected education system. Some registered systems have metadata only; there is no complete national curriculum or approved crosswalk.";
+  else if(status&&systemCode==="IND"&&!selection?.profileId)status.textContent="India Mathematics has separate CBSE and NCERT profiles. Choose the exact profile; NCERT is a Class 3 textbook sample, not a full curriculum.";
+  else if(status&&systemCode)status.textContent="Selected "+system.options[system.selectedIndex].text+". Only registered Mathematics preview material is sent; unverified or missing grade progressions are disclosed to Einstein.";
+  else if(status)status.textContent="Mathematics is the default preview subject. Science is a limited, source-linked starter across selected systems and levels. Neither subject is fully mapped or educator-approved.";
 }
 function saveAskCurriculumSelection() {
-  const system = $("#askCurriculumSystem");
-  const profile = $("#askCurriculumProfile");
-  const level = $("#askCurriculumLevel");
-  if (!system) return;
-  state.tutor.curriculumSelection = askCurriculumSelectionCopy({
-    systemCode: system.value,
-    profileId: profile ? profile.value : "",
-    gradeLevel: level ? level.value : "",
-    teachingLanguage: LANG_ORDER.includes(state.lang) ? state.lang : "en"
-  });
-  askSyncActiveThread();
-  save();
-  paintAskCurriculumPicker();
+  const system=$("#askCurriculumSystem"),subject=$("#askCurriculumSubject"),profile=$("#askCurriculumProfile"),level=$("#askCurriculumLevel");
+  if(!system||!subject)return;
+  state.tutor.curriculumSelection=askCurriculumSelectionCopy({systemCode:system.value,subjectArea:subject.value,profileId:profile?profile.value:"",gradeLevel:level?level.value:"",teachingLanguage:LANG_ORDER.includes(state.lang)?state.lang:"en"});
+  askSyncActiveThread();save();paintAskCurriculumPicker();
 }
 function paintTutorStatus() {
   paintAskCurriculumPicker();
@@ -13541,8 +13537,15 @@ if (askTutorMenuToggle) askTutorMenuToggle.addEventListener("click", event => {
 });
 const askCurriculumSystem = $("#askCurriculumSystem");
 if (askCurriculumSystem) askCurriculumSystem.addEventListener("change", () => {
-  const profile = $("#askCurriculumProfile");
-  if (profile && askCurriculumSystem.value !== "IND") profile.value = "";
+  const profile=$("#askCurriculumProfile"),subject=$("#askCurriculumSubject");
+  if(profile&&askCurriculumSystem.value!=="IND")profile.value="";
+  if(subject&&subject.value==="science"&&!ASK_SCIENCE_PROFILE_BY_SYSTEM[askCurriculumSystem.value])subject.value="mathematics";
+  saveAskCurriculumSelection();
+});
+const askCurriculumSubject=$("#askCurriculumSubject");
+if(askCurriculumSubject)askCurriculumSubject.addEventListener("change",()=>{
+  if(askCurriculumSubject.value==="science"&&!ASK_SCIENCE_PROFILE_BY_SYSTEM[$("#askCurriculumSystem")?.value||""]){askCurriculumSubject.value="mathematics";toast("Science preview is not yet registered for this education system.","info");}
+  const profile=$("#askCurriculumProfile");if(profile&&askCurriculumSubject.value==="science")profile.value="";
   saveAskCurriculumSelection();
 });
 const askCurriculumProfile = $("#askCurriculumProfile");
