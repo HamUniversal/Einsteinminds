@@ -638,6 +638,27 @@ const STR = {
 "set.language":["Language","Idioma","Langue","Sprache","Lingua","Idioma","Язык","Dil","اللغة","语言","言語","언어","भाषा","Lugha"],
 "set.textsize":["Text size","Tamaño del texto","Taille du texte","Textgröße","Dimensione testo","Tamanho do texto","Размер текста","Yazı boyutu","حجم النص","文字大小","文字サイズ","글자 크기","पाठ आकार","Ukubwa wa maandishi"],
 "set.data":["Data & contribution","Datos y contribución","Données et contribution","Daten & Beitrag","Dati e contributi","Dados e contribuição","Данные и вклад","Veri ve katkı","البيانات والمساهمة","数据与贡献","データと投稿","데이터와 기여","डेटा और योगदान","Data na mchango"],
+"set.personalization":["Personalization","Personalización","Personnalisation","Personalisierung","Personalizzazione","Personalização","Персонализация","Kişiselleştirme","التخصيص","个性化","パーソナライズ","개인 설정","वैयक्तिकरण","Ubinafsishaji"],
+"upe.sub":["Choose how Einstein usually teaches and explains. Your current request always takes priority.","Elige cómo suele enseñar y explicar Einstein. Tu petición actual siempre tiene prioridad.","Choisissez la manière dont Einstein enseigne et explique habituellement. Votre demande actuelle reste prioritaire.","Wählen Sie, wie Einstein normalerweise lehrt und erklärt. Ihre aktuelle Anweisung hat immer Vorrang.","Scegli come Einstein insegna e spiega di solito. La richiesta attuale ha sempre la priorità.","Escolha como Einstein costuma ensinar e explicar. Seu pedido atual sempre tem prioridade.","Выберите, как Эйнштейн обычно обучает и объясняет. Текущий запрос всегда важнее.","Einstein'ın genellikle nasıl öğreteceğini ve açıklayacağını seçin. Geçerli isteğiniz her zaman önceliklidir.","اختر الطريقة المعتادة التي يشرح ويعلّم بها أينشتاين. يظل طلبك الحالي هو الأولوية.","选择 Einstein 通常采用的教学和讲解方式。当前请求始终优先。","Einstein の通常の教え方と説明方法を選択します。現在のリクエストが常に優先されます。","Einstein의 기본 설명 및 교수 방식을 선택하세요. 현재 요청이 항상 우선합니다.","चुनें कि आइंस्टीन आमतौर पर कैसे पढ़ाए और समझाए। आपका मौजूदा अनुरोध हमेशा प्राथमिकता रखता है।","Chagua jinsi Einstein anavyofundisha na kueleza kwa kawaida. Ombi lako la sasa ndilo lenye kipaumbele."],
+"upe.style":["Teaching approach","Enfoque de enseñanza","Approche pédagogique","Lehrmethode","Approccio didattico","Abordagem de ensino","Подход к обучению","Öğretim yaklaşımı","أسلوب التعليم","教学方式","教え方","교수 방식","शिक्षण दृष्टिकोण","Mbinu ya kufundisha"],
+"upe.styleSub":["Your usual default in Einstein Tutor.","Tu opción habitual en Einstein Tutor.","Votre choix habituel dans Einstein Tutor.","Ihre Standardeinstellung in Einstein Tutor.","La tua impostazione abituale in Einstein Tutor.","Sua opção habitual no Einstein Tutor.","Ваш обычный вариант в Einstein Tutor.","Einstein Tutor'daki varsayılan tercihiniz.","اختيارك المعتاد في Einstein Tutor.","Einstein Tutor 中的默认方式。","Einstein Tutor での通常の設定です。","Einstein Tutor의 기본 설정입니다.","Einstein Tutor में आपकी सामान्य प्राथमिकता।","Chaguo lako la kawaida katika Einstein Tutor."],
+"upe.detail":["Explanation detail","Detalle de la explicación","Niveau de détail","Erklärungstiefe","Dettaglio della spiegazione","Detalhe da explicação","Подробность объяснения","Açıklama ayrıntısı","مستوى تفصيل الشرح","讲解详略","説明の詳しさ","설명 상세도","व्याख्या का विवरण","Kina cha maelezo"],
+"upe.detailSub":["How much detail you usually prefer.","Cuánto detalle prefieres normalmente.","Le niveau de détail que vous préférez habituellement.","Wie ausführlich Erklärungen normalerweise sein sollen.","Quanto dettaglio preferisci di solito.","Quanto detalhe você costuma preferir.","Какой уровень подробности вам обычно подходит.","Genellikle ne kadar ayrıntı istediğiniz.","مقدار التفصيل الذي تفضله عادةً.","您通常偏好的讲解详细程度。","通常どの程度詳しい説明を好むかを選びます。","평소 선호하는 설명의 상세 수준입니다.","आप सामान्यतः कितनी विस्तार से समझाना पसंद करते हैं।","Kiwango cha maelezo unachopendelea kwa kawaida."],
+"upe.examples":["Example preference","Preferencia de ejemplos","Préférence d’exemples","Bevorzugte Beispiele","Preferenza per gli esempi","Preferência de exemplos","Предпочтение примеров","Örnek tercihi","تفضيل الأمثلة","示例偏好","例の好み","예시 선호","उदाहरण की प्राथमिकता","Upendeleo wa mifano"],
+"upe.examplesSub":["Choose the examples that help you most.","Elige los ejemplos que más te ayudan.","Choisissez les exemples qui vous aident le plus.","Wählen Sie die Beispiele, die Ihnen am meisten helfen.","Scegli gli esempi più utili per te.","Escolha os exemplos que mais ajudam você.","Выберите наиболее полезные для вас примеры.","Size en çok yardımcı olan örnekleri seçin.","اختر الأمثلة الأكثر فائدة لك.","选择最能帮助您理解的示例。","理解に最も役立つ例を選びます。","가장 도움이 되는 예시를 선택하세요.","आपके लिए सबसे उपयोगी उदाहरण चुनें।","Chagua mifano inayokusaidia zaidi."],
+"upe.adaptive":["Adaptive","Adaptativo","Adaptatif","Adaptiv","Adattivo","Adaptativo","Адаптивный","Uyarlanabilir","متكيف","自适应","状況に応じて調整","적응형","अनुकूली","Inayobadilika"],
+"upe.direct":["Direct answers","Respuestas directas","Réponses directes","Direkte Antworten","Risposte dirette","Respostas diretas","Прямые ответы","Doğrudan yanıtlar","إجابات مباشرة","直接回答","直接的な回答","직접 답변","सीधे उत्तर","Majibu ya moja kwa moja"],
+"upe.guided":["Guided practice","Práctica guiada","Pratique guidée","Angeleitetes Üben","Pratica guidata","Prática guiada","Практика с подсказками","Rehberli alıştırma","تدريب موجّه","引导式练习","ガイド付き練習","안내형 연습","निर्देशित अभ्यास","Mazoezi yanayoongozwa"],
+"upe.worked":["Complete worked solutions","Soluciones completas paso a paso","Solutions détaillées","Vollständige Lösungswege","Soluzioni complete svolte","Soluções completas resolvidas","Полные решения с разбором","Tam çözümlü anlatım","حلول كاملة بالخطوات","完整解题过程","完全な解答例","완전한 풀이","पूरे हल सहित समाधान","Suluhisho kamili zilizoonyeshwa"],
+"upe.concise":["Concise","Conciso","Concis","Kurz","Conciso","Conciso","Кратко","Kısa","موجز","简洁","簡潔","간결","संक्षिप्त","Fupi"],
+"upe.balanced":["Balanced","Equilibrado","Équilibré","Ausgewogen","Equilibrato","Equilibrado","Сбалансированно","Dengeli","متوازن","适中","バランスよく","균형 있게","संतुलित","Wastani"],
+"upe.detailed":["Detailed","Detallado","Détaillé","Ausführlich","Dettagliato","Detalhado","Подробно","Ayrıntılı","مفصل","详细","詳しく","자세히","विस्तृत","Kwa kina"],
+"upe.practical":["Practical / real-world","Práctico / real","Pratique / concret","Praktisch / realitätsnah","Pratico / reale","Prático / do mundo real","Практические / из жизни","Pratik / gerçek yaşam","عملي / من الواقع","实用 / 真实场景","実用的・現実的","실용적 / 실제 사례","व्यावहारिक / वास्तविक जीवन","Vitendo / maisha halisi"],
+"upe.conceptual":["Conceptual / abstract","Conceptual / abstracto","Conceptuel / abstrait","Konzeptionell / abstrakt","Concettuale / astratto","Conceitual / abstrato","Концептуальные / абстрактные","Kavramsal / soyut","مفاهيمي / مجرد","概念 / 抽象","概念的・抽象的","개념적 / 추상적","वैचारिक / अमूर्त","Dhana / ya kidhahania"],
+"upe.mixed":["A mix","Una combinación","Un mélange","Eine Mischung","Un mix","Uma combinação","Сочетание","Karışık","مزيج","混合","組み合わせ","혼합","मिश्रित","Mchanganyiko"],
+"upe.saved":["Personalization preferences saved.","Preferencias de personalización guardadas.","Préférences de personnalisation enregistrées.","Personalisierungseinstellungen gespeichert.","Preferenze di personalizzazione salvate.","Preferências de personalização salvas.","Настройки персонализации сохранены.","Kişiselleştirme tercihleri kaydedildi.","تم حفظ تفضيلات التخصيص.","个性化偏好已保存。","パーソナライズ設定を保存しました。","개인 설정을 저장했습니다.","वैयक्तिकरण प्राथमिकताएँ सहेजी गईं।","Mapendeleo ya ubinafsishaji yamehifadhiwa."],
+"upe.notice":["These are preferences you choose, not labels about your ability. Change them whenever you like.","Son preferencias que eliges, no etiquetas sobre tu capacidad. Puedes cambiarlas cuando quieras.","Ce sont des préférences que vous choisissez, pas des étiquettes sur vos capacités. Vous pouvez les modifier à tout moment.","Dies sind Ihre eigenen Einstellungen und keine Aussagen über Ihre Fähigkeiten. Sie können sie jederzeit ändern.","Sono preferenze che scegli, non etichette sulle tue capacità. Puoi modificarle in qualsiasi momento.","São preferências escolhidas por você, não rótulos sobre sua capacidade. Altere quando quiser.","Это выбранные вами настройки, а не оценки ваших способностей. Их можно изменить в любой момент.","Bunlar seçtiğiniz tercihlerdir; yeteneğiniz hakkında etiketler değildir. İstediğiniz zaman değiştirebilirsiniz.","هذه تفضيلات تختارها بنفسك، وليست أحكامًا على قدراتك. يمكنك تغييرها متى شئت.","这些是您主动选择的偏好，并非对能力的标签。您可以随时更改。","これはご自身で選ぶ設定であり、能力を決めつけるものではありません。いつでも変更できます。","직접 선택한 환경설정이며 능력을 규정하는 표시가 아닙니다. 언제든 변경할 수 있습니다.","ये आपकी चुनी हुई प्राथमिकताएँ हैं, आपकी क्षमता के बारे में लेबल नहीं। आप इन्हें कभी भी बदल सकते हैं।","Haya ni mapendeleo unayochagua, si lebo kuhusu uwezo wako. Unaweza kuyabadilisha wakati wowote."],
+
 "set.import":["Bring your own index","Aporta tu propio índice","Apporter votre index","Eigenen Index mitbringen","Porta il tuo indice","Traga seu próprio índice","Добавить свой индекс","Kendi dizininizi getirin","أضف فهرسك الخاص","导入你自己的索引","自分のインデックスを持参","나만의 색인 가져오기","अपना अनुक्रमणिका लाएँ","Leto kielelezo chako"],
 "set.about":["About","Acerca de","À propos","Über","Informazioni","Sobre","О программе","Hakkında","حول","关于","について","정보","के बारे में","Kuhusu"],
 "set.theme":["Theme","Tema","Thème","Design","Tema","Tema","Тема","Tema","السمة","主题","テーマ","테마","थीम","Mandhari"],
@@ -1571,6 +1592,19 @@ const GOAL_PRESETS = [
 { id: "ip2", persona: "institution", key: "gp.ip2" }
 ];
 
+function normalizeClientPersonalization(value) {
+  const input = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const allowed = (candidate, values, fallback) => values.includes(candidate) ? candidate : fallback;
+  return {
+    version: 1,
+    responseStyle: allowed(input.responseStyle, ["adaptive", "direct_answer", "worked_solution", "guided_practice"], "adaptive"),
+    explanationDetail: allowed(input.explanationDetail, ["concise", "balanced", "detailed"], "balanced"),
+    exampleStyle: allowed(input.exampleStyle, ["mixed", "practical", "conceptual"], "mixed")
+  };
+}
+function emPersonalizationPreferences() {
+  return normalizeClientPersonalization(state && state.personalization);
+}
 const STORE_KEY = "einsteinminds.pure.v1";
 const DEFAULT_STATE = {
   sbMin: true,
@@ -1581,6 +1615,7 @@ const DEFAULT_STATE = {
   tutor: { active: false, topic: "", completedTurns: 0, startedAt: null, lastActivityAt: null, subjectArea: "unspecified", learnerLevel: "unspecified", lessonGoal: "", currentConcept: "", understanding: "unassessed", lastCheck: "not_assessed", misconception: "", nextStep: "", evidence: "" }, domains: [],
   focus: { sessions: {}, day: "" }, assess: { done: {} }, billing: "yearly",
   discoverGroup: 0, pfTab: "overview", settingsTab: "account", queue: [], audit: [],
+  personalization: { version: 1, responseStyle: "adaptive", explanationDetail: "balanced", exampleStyle: "mixed" },
   preview: { used: false, ended: false }, lastDomain: "math",
   sound: false, notificationsEnabled: true, notificationSound: false, notifications: [], accounts: {}, arcade: {}, wellbeing: {},
   session: { remember: true },
@@ -1620,6 +1655,7 @@ function load() {
   merged.preview = Object.assign({ used: false, ended: false }, (s && s.preview) || {});
   merged.tutor = askTutorCopy(Object.assign({ active: false, topic: "", completedTurns: 0, startedAt: null, lastActivityAt: null }, (s && s.tutor) || {}));
   merged.session = Object.assign({ remember: true }, (s && s.session) || {});
+  merged.personalization = normalizeClientPersonalization(merged.personalization);
   merged.arcade = Object.assign({}, (s && s.arcade) || {});
   merged.wellbeing = Object.assign({}, (s && s.wellbeing) || {});
   /* Workstreams J + L: bonus balance, mastery ledger and referral ledger */
@@ -7184,7 +7220,7 @@ async function sendAsk() {
     const requestPrompt = prompt;
     const agentFunction = tutoring ? emTutorFunctionForPath(location.pathname) : "agent";
     const { data, error } = await sb.functions.invoke(agentFunction, {
-      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, curriculum_selection: tutoring && state.tutor && state.tutor.curriculumSelection ? Object.assign({}, state.tutor.curriculumSelection, { teachingLanguage: LANG_ORDER.includes(state.lang) ? state.lang : "en" }) : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined }
+      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, curriculum_selection: tutoring && state.tutor && state.tutor.curriculumSelection ? Object.assign({}, state.tutor.curriculumSelection, { teachingLanguage: LANG_ORDER.includes(state.lang) ? state.lang : "en" }) : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined, personalization_preferences: !supervised ? emPersonalizationPreferences() : undefined }
     });
 
     if (think && think.parentNode) think.remove();
@@ -12306,6 +12342,7 @@ function renderSettings() {
     nav.appendChild(button);
   };
   SET_TABS.forEach(key => addTab(key));
+  if (isSigned() && !(state.user && state.user.accountType === "parent_managed_child")) addTab("personalization", t("set.personalization"));
   if (isAdmin()) {
     const pending = state.queue.filter(item => item.status === "pending").length;
     addTab("admin", t("set.queue") + (pending ? " · " + pending : ""));
@@ -12317,10 +12354,12 @@ function renderSettings() {
   }
   const host = $("#setBody"); host.innerHTML = "";
   const k = state.settingsTab;
+  if (k === "personalization" && (!isSigned() || (state.user && state.user.accountType === "parent_managed_child"))) { state.settingsTab = "account"; save(); }
   if ((k === "backups" || k === "legal") && !isOwner()) { state.settingsTab = "about"; save(); }
   if (k === "account") paintSettingsAccount(host);
   else if (k === "appearance") paintSettingsAppearance(host);
   else if (k === "language") paintSettingsLanguage(host);
+  else if (k === "personalization") paintSettingsPersonalization(host);
   else if (k === "notifications") paintSettingsNotifications(host);
   else if (k === "data") paintSettingsData(host);
   else if (k === "admin") paintAdminConsole(host);
@@ -12665,6 +12704,52 @@ function paintSettingsAppearance(host) {
   p2.appendChild(demo);
   host.appendChild(p2);
 }
+function paintSettingsPersonalization(host) {
+  if (!isSigned() || (state.user && state.user.accountType === "parent_managed_child")) {
+    state.settingsTab = "account";
+    save();
+    renderSettings();
+    return;
+  }
+  const preferences = normalizeClientPersonalization(state.personalization);
+  state.personalization = preferences;
+  const p = panel("set.personalization", "upe.sub");
+  const rows = [
+    { key: "responseStyle", title: "upe.style", sub: "upe.styleSub", options: [
+      ["adaptive", "upe.adaptive"], ["direct_answer", "upe.direct"], ["guided_practice", "upe.guided"], ["worked_solution", "upe.worked"]
+    ]},
+    { key: "explanationDetail", title: "upe.detail", sub: "upe.detailSub", options: [
+      ["concise", "upe.concise"], ["balanced", "upe.balanced"], ["detailed", "upe.detailed"]
+    ]},
+    { key: "exampleStyle", title: "upe.examples", sub: "upe.examplesSub", options: [
+      ["mixed", "upe.mixed"], ["practical", "upe.practical"], ["conceptual", "upe.conceptual"]
+    ]}
+  ];
+  rows.forEach(row => {
+    const control = el("select", "select");
+    control.setAttribute("aria-label", t(row.title));
+    row.options.forEach(([value, labelKey]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = t(labelKey);
+      control.appendChild(option);
+    });
+    control.value = preferences[row.key];
+    control.addEventListener("change", () => {
+      state.personalization = normalizeClientPersonalization(Object.assign({}, state.personalization, { [row.key]: control.value }));
+      save();
+      renderSettings();
+      toast(t("upe.saved"), "check");
+    });
+    p.appendChild(setRow(t(row.title), t(row.sub), control));
+  });
+  host.appendChild(p);
+  const note = el("div", "notice");
+  note.style.marginTop = ".75rem";
+  note.innerHTML = '<span>' + svgIco("info", 17) + '</span><span>' + esc(t("upe.notice")) + '</span>';
+  host.appendChild(note);
+}
+
 function paintSettingsNotifications(host) {
   const preferences = panel("notif.title");
   const notificationSegment = el("div", "seg");
