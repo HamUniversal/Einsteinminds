@@ -179,10 +179,12 @@ Deno.serve(async (req: Request) => {
     if (!validContext) return json({ error: { message: "Spain Year 4 must receive the source-linked Cycle 2 number and fractions context only." } }, 500);
     content = "Spain Cycle 2 source context received. We can practise fractions with equal parts; what would one quarter mean?";
   } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-ESP-YEAR5")) {
-    const validContext = systemContent.includes("No source progression observation is registered for this exact selected level")
-      && !systemContent.includes("proper fractions with denominators up to 12 in everyday contexts");
-    if (!validContext) return json({ error: { message: "Spain Year 5 must not inherit Cycle 2 progressions." } }, 500);
-    content = "There is no registered source progression for this selected level yet. We can still practise the general draft fraction foundations without claiming a Spain Year 5 alignment.";
+    const validContext = systemContent.includes("Cycle 3 (Years 5–6)")
+      && systemContent.includes("Solve everyday problems involving proportionality, percentages and scale")
+      && systemContent.includes("proposed_unverified")
+      && !systemContent.includes("No source progression observation is registered for this exact selected level");
+    if (!validContext) return json({ error: { message: "Spain Year 5 must receive the proposed Cycle 3 source context, without borrowing Cycle 2 content." } }, 500);
+    content = "Spain Cycle 3 source context received. We can practise a percentage and measurement problem; what does 25% mean as a fraction?";
   } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-SGP-P4")) {
     const validContext = systemContent.includes("Singapore")
       && systemContent.includes("Primary 4")
