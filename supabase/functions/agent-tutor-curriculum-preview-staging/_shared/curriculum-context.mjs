@@ -117,7 +117,7 @@ export function buildCurriculumTutorContext(catalogue,selection){
     "Source-linked progression observations for the selected profile and level: "+JSON.stringify(safeProgressions)+". "+progressionNote,
     "ALIGNMENT LIMIT: No educator-approved grade-specific crosswalk exists. Do not claim official alignment, invent standards codes, say an observation is educator-approved, or quote protected curriculum text. Do not silently substitute another profile or grade. Use the selected level only to adjust explanation complexity; teach original draft outcomes honestly. When exact official alignment is requested, state that source extraction, rights review and educator review are pending."
   ].join("\n");
-  const releaseVersion=typeof catalogue.release_version==="string"&&/^[0-9]+[.][0-9]+[.][0-9]+$/.test(catalogue.release_version)?catalogue.release_version:"0.8.0";
+  const releaseVersion=typeof catalogue.release_version==="string"&&/^[0-9]+[.][0-9]+[.][0-9]+$/.test(catalogue.release_version)?catalogue.release_version:"0.9.0";
   return {ok:true,context,metadata:{
     systemCode:selection.systemCode,systemName:clean(profile.system_name,120),profileId:clean(profile.profile_id,160),
     profileTitle:clean(profile.title,180),jurisdiction:clean(profile.jurisdiction,120),
