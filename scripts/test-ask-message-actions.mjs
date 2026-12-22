@@ -18,6 +18,7 @@ assert.ok(appTag >= 0 && reliabilityTag > appTag && voiceTag > reliabilityTag,
 for (const feature of [
   'makeAction("copy", "Copy"',
   'makeAction("volume2", "Listen"',
+  'button.addEventListener("click", () => handler(button));',
   'makeAction("refresh", "Refresh"',
   'client.functions.invoke("ask-voice"',
   'SET_TABS.push("voice")',
