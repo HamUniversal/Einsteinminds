@@ -45,8 +45,9 @@ async function request(path, options = {}) {
 function headers(token = anonKey) {
   return { apikey: anonKey, Authorization: "Bearer " + token, "Content-Type": "application/json" };
 }
+let provider429RetryUsed = false;
 async function tutorTurn(token, prompt, curriculumSelection) {
-  return request("/functions/v1/" + tutorSlug, {
+  const send = () => request("/functions/v1/" + tutorSlug, {
     method: "POST",
     headers: headers(token),
     body: JSON.stringify({
@@ -54,6 +55,18 @@ async function tutorTurn(token, prompt, curriculumSelection) {
       curriculum_selection: curriculumSelection
     })
   });
+
+  let result = await send();
+  if (!provider429RetryUsed &&
+      result.response.status === 429 &&
+      result.data?.code === "AI_PROVIDER_ERROR" &&
+      result.data?.provider_status === 429) {
+    provider429RetryUsed = true;
+    console.log("WAIT: AI provider returned HTTP 429; applying one 65-second cooldown before retry.");
+    await new Promise((resolve) => setTimeout(resolve, 65_000));
+    result = await send();
+  }
+  return result;
 }
 
 try {
