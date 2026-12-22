@@ -364,7 +364,7 @@ const r52Policy=readStringConstant("TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME");
 assert.ok(r52Policy.length<3600,"R52 adaptive-cadence runtime exceeds its compact budget.");
 for(const phrase of ["one connected idea as a coherent learning unit","complete logically connected method","DIRECT_ANSWER","WORKED_SOLUTION","GUIDED_PRACTICE","ADAPTIVE","do not make every turn an exercise","change the representation, example or reasoning route","preserve the R43 acknowledgement order"]) assert.ok(r52Policy.includes(phrase),`R52 policy is missing: ${phrase}`);
 assert.ok(source.includes('TUTOR_R42_STATE_OUTPUT_CONTRACT+"\\n\\n"+TUTOR_R50_REQUEST_STYLE_RUNTIME+"\\n\\n"+TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME+"\\n\\nCURRENT-TURN RESPONSE STYLE: "+tutorResponseStyle'),"R52 must be injected only in the Tutor-mode response contract.");
-assert.ok(source.includes('tutorResponseStyle==="worked_solution" ? 2400'),"Explicit worked solutions must receive an appropriately bounded output budget.");
+assert.ok(source.includes('(tutorResponseStyle==="worked_solution" || personalization.effectiveResponseStyle==="worked_solution") ? 2400'),"Explicit and user-selected worked solutions must receive the same appropriately bounded output budget.");
 assert.ok(source.includes('const tutorResponseStyle=mode==="teach"?resolveTutorResponseStyle(prompt):"adaptive";'),"R50 request-style detection must remain Tutor-only.");
 
 const compactTutorSystem = readStringConstant("TUTOR_SYSTEM");
