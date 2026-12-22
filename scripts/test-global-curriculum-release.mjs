@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const registry = JSON.parse(fs.readFileSync(path.join(root, "curriculum/global/initial-release-2026-12-21.json"), "utf8"));
+const registry = JSON.parse(fs.readFileSync(path.join(root, "curriculum/global/initial-release-2026-12-21.v0.9.0.json"), "utf8"));
 const schema = JSON.parse(fs.readFileSync(path.join(root, "curriculum/global/schema-v1.json"), "utf8"));
 const englishPack = JSON.parse(fs.readFileSync(path.join(root, "domain-packs/english-reading-vocabulary/0.1.0.json"), "utf8"));
 const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261221190000_global_curriculum_registry_v1.sql"), "utf8");
