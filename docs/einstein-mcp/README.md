@@ -26,7 +26,7 @@ This release is intentionally public and read-only:
 - No service-role or database-owner key is used.
 - No private learner records, account data, assessment attempts, chat history or learning evidence are exposed.
 - No write, account lifecycle, billing, school-administration or learner-management tools are registered.
-- Host and browser Origin headers are validated; browser CORS is limited to Einstein Minds domains and localhost.
+- Host validation allows only the configured project hostname plus the exact Supabase Edge Runtime hostname used inside hosted Edge Functions; browser Origin validation remains limited to Einstein Minds domains.
 - Request bodies and returned page sizes are bounded.
 - Native MCP clients do not need a browser Origin header.
 
@@ -48,7 +48,7 @@ Do not deploy this feature to the production project as part of this initial bui
 
     https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/einstein-mcp
 
-The HTTP endpoint uses Streamable HTTP. A successful connection should list the seven tools above. Test curriculum queries and resource searches, and confirm no write tools are present.
+The HTTP endpoint uses Streamable HTTP. A successful connection should list all eight tools above. Test curriculum queries and resource searches, and confirm no write tools are present.
 
 ## Example client setup
 
