@@ -152,18 +152,19 @@
     const preview = actionKind === "preview";
     const labels = preview
       ? { idle: "Preview selected voice", playing: "Pause preview", paused: "Resume preview" }
-      : { idle: "Listen", playing: "Pause", paused: "Resume" };
+      : { idle: "Read aloud", playing: "Pause reading", paused: "Resume reading" };
     const label = labels[mode] || labels.idle;
     const icon = mode === "playing"
-      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM15 5h4v14h-4z"/></svg>'
+      ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM15 5h4v14h-4z"/></svg>'
       : mode === "paused"
-      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
-      : svgIco("volume2", 14);
-    button.innerHTML = icon + "<span>" + label + "</span>";
+      ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
+      : svgIco("volume2", 18);
+    button.innerHTML = preview ? icon + "<span>" + label + "</span>" : icon;
     button.title = label;
     button.setAttribute("aria-label", label);
     button.setAttribute("aria-pressed", mode === "playing" || mode === "paused" ? "true" : "false");
     button.dataset.playbackState = mode || "idle";
+    button.classList.toggle("is-speaking", mode === "playing");
   }
 
   function saveVoice(value) {
@@ -221,13 +222,13 @@
   function toggleCurrentPlayback(button) {
     if (activeNativePlayback && activeNativePlayback.actionButton === button) {
       try {
-        if (window.speechSynthesis.paused) {
+        if (activeNativePlayback.paused) {
           window.speechSynthesis.resume();
-          activeNativePlayback.status.textContent = activeNativePlayback.playingStatus;
+          activeNativePlayback.paused = false;
           setPlaybackButton(button, "playing", activeNativePlayback.actionKind);
         } else {
           window.speechSynthesis.pause();
-          activeNativePlayback.status.textContent = "Speech paused.";
+          activeNativePlayback.paused = true;
           setPlaybackButton(button, "paused", activeNativePlayback.actionKind);
         }
       } catch (_) {}
@@ -235,7 +236,7 @@
     }
     if (activeAudio && activeAudioActionButton === button) {
       if (activeAudio.paused) {
-        activeAudio.play().catch(() => showToast("Your audio is ready. Press Play in the player to continue.", "info"));
+        activeAudio.play().catch(() => showToast("Audio could not resume. Tap the sound icon to retry.", "info"));
       } else {
         activeAudio.pause();
       }
@@ -274,8 +275,6 @@
       const playback = activeNativePlayback;
       activeNativePlayback = null;
       try { window.speechSynthesis.cancel(); } catch (_) {}
-      if (playback.status) playback.status.textContent = "Playback stopped.";
-      if (playback.stopButton) playback.stopButton.disabled = true;
       setPlaybackButton(playback.actionButton, "idle", playback.actionKind);
     }
     if (activeAudio) {
@@ -448,32 +447,14 @@
   async function attachAndPlay(blobs, mountNode, playerClass, label, actionButton = null, actionKind = "listen") {
     const tracks = Array.isArray(blobs) ? blobs.filter(blob => blob && blob.size) : [blobs];
     if (!tracks.length || !mountNode || !mountNode.isConnected) return;
+
     stopCurrentAudio();
-    const oldPlayer = mountNode.querySelector("." + playerClass);
-    if (oldPlayer) oldPlayer.remove();
-
-    const wrapper = document.createElement("div");
-    wrapper.className = playerClass;
-    wrapper.setAttribute("aria-label", label + " audio player");
-
     let currentPart = 0;
-    let partLabel = null;
-    if (tracks.length > 1) {
-      partLabel = document.createElement("span");
-      partLabel.className = "em-message-player-part";
-      partLabel.style.display = "block";
-      partLabel.style.fontSize = ".75rem";
-      partLabel.style.opacity = ".72";
-      partLabel.style.marginBottom = ".25rem";
-      wrapper.appendChild(partLabel);
-    }
-
     const player = document.createElement("audio");
-    player.controls = true;
-    player.preload = "metadata";
-    player.setAttribute("aria-label", label + " audio");
-    wrapper.appendChild(player);
-    mountNode.appendChild(wrapper);
+    player.controls = false;
+    player.preload = "auto";
+    player.setAttribute("aria-hidden", "true");
+    player.style.display = "none";
     activeAudio = player;
     activeAudioActionButton = actionButton;
     activeAudioActionKind = actionKind;
@@ -496,7 +477,6 @@
       currentPart = index;
       activeAudioUrl = URL.createObjectURL(tracks[index]);
       player.src = activeAudioUrl;
-      if (partLabel) partLabel.textContent = "Part " + (index + 1) + " of " + tracks.length;
       player.load();
     }
 
@@ -514,11 +494,10 @@
       }
       loadPart(nextPart);
       player.play().catch(() => {
-        showToast("The next audio part is ready. Press Play to continue.", "info");
+        showToast("The next audio part is ready. Tap the sound icon to continue.", "info");
         setPlaybackButton(actionButton, "paused", actionKind);
       });
     });
-
     player.addEventListener("error", () => {
       finishPlayback();
       showToast("This audio could not be decoded by the browser. Please try again.", "info");
@@ -528,10 +507,9 @@
     try {
       await player.play();
     } catch (_) {
-      showToast("Your audio is ready. Press Play in the audio player to hear it.", "info");
+      showToast("Audio is ready. Tap the sound icon to play.", "info");
       setPlaybackButton(actionButton, "paused", actionKind);
     }
-    wrapper.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   function attachAndSpeak(text, voiceId, mountNode, playerClass, label, actionButton = null, actionKind = "listen") {
@@ -545,64 +523,24 @@
 
     const profile = DEVICE_VOICE_PROFILES[voiceId === "mira" ? "mira" : "einstein"];
     const selectedDeviceVoice = chooseDeviceVoice(voiceId);
-    const selectedDeviceVoiceLabel = selectedDeviceVoice
-      ? selectedDeviceVoice.name + " (" + selectedDeviceVoice.lang + ")"
-      : profile.locale + " system voice";
-
-    const wrapper = document.createElement("div");
-    wrapper.className = playerClass + " em-device-speech";
-    wrapper.setAttribute("aria-label", label + " device speech controls");
-
-    const status = document.createElement("span");
-    status.className = "em-device-speech-status";
-    status.setAttribute("role", "status");
-    status.setAttribute("aria-live", "polite");
-    status.textContent = "Using " + selectedDeviceVoiceLabel + ".";
-    wrapper.appendChild(status);
-
-    const stopButton = document.createElement("button");
-    stopButton.type = "button";
-    stopButton.className = "btn btn-soft btn-sm";
-    stopButton.textContent = "Stop";
-    stopButton.setAttribute("aria-label", "Stop speech playback");
-    wrapper.appendChild(stopButton);
-    mountNode.appendChild(wrapper);
-
-    const playback = {
-      wrapper, status, stopButton, index: 0, actionButton, actionKind,
-      playingStatus: "Playing with " + selectedDeviceVoiceLabel + "."
-    };
+    const playback = { index: 0, actionButton, actionKind, paused: false };
     activeNativePlayback = playback;
-
-    stopButton.addEventListener("click", () => {
-      if (activeNativePlayback !== playback) return;
-      activeNativePlayback = null;
-      try { window.speechSynthesis.cancel(); } catch (_) {}
-      status.textContent = "Playback stopped.";
-      stopButton.disabled = true;
-      setPlaybackButton(actionButton, "idle", actionKind);
-    });
 
     function speakPart(index) {
       if (activeNativePlayback !== playback) return;
       if (index >= parts.length) {
-        status.textContent = "Finished using " + selectedDeviceVoiceLabel + ".";
-        stopButton.disabled = true;
         activeNativePlayback = null;
         setPlaybackButton(actionButton, "idle", actionKind);
         return;
       }
 
       playback.index = index;
+      playback.paused = false;
       const utterance = new window.SpeechSynthesisUtterance(parts[index]);
       utterance.lang = profile.locale;
       if (selectedDeviceVoice) utterance.voice = selectedDeviceVoice;
       utterance.rate = profile.rate;
       utterance.pitch = profile.pitch;
-      playback.playingStatus = "Playing with " + selectedDeviceVoiceLabel + "." +
-        (parts.length > 1 ? " Part " + (index + 1) + " of " + parts.length + "." : "");
-      status.textContent = playback.playingStatus;
-      stopButton.disabled = false;
       setPlaybackButton(actionButton, "playing", actionKind);
 
       utterance.onend = () => {
@@ -611,22 +549,19 @@
       utterance.onerror = (event) => {
         if (activeNativePlayback !== playback || event.error === "canceled" || event.error === "interrupted") return;
         activeNativePlayback = null;
-        status.textContent = "Your device could not play this voice. Try another browser or device.";
-        stopButton.disabled = true;
         setPlaybackButton(actionButton, "idle", actionKind);
+        showToast("Your device could not play this voice. Try another browser or device.", "info");
       };
       try {
         window.speechSynthesis.speak(utterance);
       } catch (_) {
         activeNativePlayback = null;
-        status.textContent = "Built-in speech is unavailable on this device.";
-        stopButton.disabled = true;
         setPlaybackButton(actionButton, "idle", actionKind);
+        showToast("Built-in speech is unavailable on this device.", "info");
       }
     }
 
     speakPart(0);
-    wrapper.scrollIntoView({ behavior: "smooth", block: "nearest" });
     return true;
   }
 
@@ -678,11 +613,14 @@
 
   function makeAction(icon, label, title, handler) {
     const button = document.createElement("button");
+    const isAudioAction = label === "Listen";
     button.type = "button";
-    button.className = "em-message-action";
-    button.title = title;
-    button.setAttribute("aria-label", title || label);
-    button.innerHTML = svgIco(icon, 14) + "<span>" + label + "</span>";
+    button.className = "em-message-action" + (isAudioAction ? " em-audio-action" : "");
+    button.title = isAudioAction ? "Read aloud" : title;
+    button.setAttribute("aria-label", isAudioAction ? "Read aloud" : (title || label));
+    button.innerHTML = svgIco(icon, isAudioAction ? 18 : 14) +
+      (isAudioAction ? "" : "<span>" + label + "</span>");
+    if (isAudioAction) button.dataset.playbackState = "idle";
     // Pass the actual control to handlers that manage busy/disabled state; do not pass the MouseEvent.
     button.addEventListener("click", () => handler(button));
     return button;
@@ -832,11 +770,8 @@
     ".em-message-action:hover:not(:disabled){color:var(--accent);background:var(--elev-2)}",
     ".em-message-action:focus-visible{outline:2px solid var(--accent);outline-offset:2px}",
     ".em-message-action:disabled{opacity:.45;cursor:wait}",
-    ".em-message-player,.em-settings-preview-player{width:min(100%,27rem);margin-top:.55rem}",
-    ".em-message-player audio,.em-settings-preview-player audio{display:block;width:100%;height:2.55rem}",
-    ".em-device-speech{display:flex;flex-direction:column;gap:.45rem;padding:.55rem .7rem;border:1px solid var(--hair-soft);border-radius:var(--r-card);background:var(--elev-1)}",
-    ".em-device-speech-status{font-size:.78rem;color:var(--ink-2)}",
-    ".em-device-speech-controls{display:flex;gap:.4rem;flex-wrap:wrap}"
+    ".em-message-action.em-audio-action{width:2rem;height:2rem;min-width:2rem;min-height:2rem;padding:0;border-radius:50%}",
+    ".em-message-action.em-audio-action svg{width:18px;height:18px}"
   ].join("");
   document.head.appendChild(styles);
   window.addEventListener("storage", event => {
