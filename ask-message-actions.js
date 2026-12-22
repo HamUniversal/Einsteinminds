@@ -20,6 +20,7 @@
   let speechRequestSerial = 0;
   let activeAudio = null;
   let activeAudioUrl = "";
+  let activeNativePlayback = null;
 
   // Keep the new Settings tab in the app's own language order.
   STR["set.voice"] = [
@@ -96,6 +97,22 @@
     "बातचीत पर लौटने से पहले छोटा नमूना सुनें। आपकी पसंद इस डिवाइस पर सेव होती है।",
     "Sikiliza sampuli fupi kabla ya kurudi kwenye mazungumzo. Chaguo lako huhifadhiwa kwenye kifaa hiki."
   ];
+  STR["set.voiceDeviceHint"] = [
+    "Playback uses your device's built-in voice at no charge. Available accents and voice styles vary by device.",
+    "La reproducción usa la voz integrada de tu dispositivo sin costo. Los acentos y estilos varían según el dispositivo.",
+    "La lecture utilise gratuitement la voix intégrée de votre appareil. Les accents et styles varient selon l'appareil.",
+    "Die Wiedergabe nutzt kostenlos die integrierte Stimme Ihres Geräts. Akzent und Stimmstil hängen vom Gerät ab.",
+    "La riproduzione usa gratuitamente la voce integrata del dispositivo. Accenti e stili variano in base al dispositivo.",
+    "A reprodução usa gratuitamente a voz integrada do dispositivo. Sotaques e estilos variam conforme o dispositivo.",
+    "Воспроизведение бесплатно использует встроенный голос устройства. Акценты и тембр зависят от устройства.",
+    "Oynatma, cihazınızın yerleşik sesini ücretsiz kullanır. Aksanlar ve ses stilleri cihaza göre değişir.",
+    "يستخدم التشغيل صوت جهازك المدمج مجانًا. تختلف اللهجات وأنماط الصوت حسب الجهاز.",
+    "播放时免费使用设备内置语音。可用口音和声音风格因设备而异。",
+    "再生には端末内蔵の音声を無料で使用します。アクセントや声の種類は端末によって異なります。",
+    "기기에 내장된 음성을 무료로 사용합니다. 억양과 음성 스타일은 기기에 따라 다릅니다.",
+    "प्लेबैक आपके डिवाइस की अंतर्निहित आवाज़ का मुफ़्त उपयोग करता है। उच्चारण और आवाज़ की शैली डिवाइस पर निर्भर करती है。",
+    "Uchezaji hutumia sauti iliyojengewa ndani ya kifaa chako bila malipo. Lafudhi na mitindo hutofautiana kulingana na kifaa."
+  ];
 
   if (Array.isArray(SET_TABS) && !SET_TABS.includes("voice")) SET_TABS.push("voice");
 
@@ -112,6 +129,37 @@
     try { localStorage.setItem(VOICE_STORAGE_KEY, safeValue); } catch (_) {}
     stopCurrentAudio();
     renderSettings();
+  }
+
+  function nativeSpeechAvailable() {
+    return typeof window.speechSynthesis !== "undefined" &&
+      typeof window.SpeechSynthesisUtterance === "function";
+  }
+
+  function chooseDeviceVoice(voiceId) {
+    if (!nativeSpeechAvailable()) return null;
+    let voices = [];
+    try { voices = window.speechSynthesis.getVoices() || []; } catch (_) {}
+    if (!voices.length) return null;
+
+    const targetLocale = voiceId === "mira" ? "en-gb" : "en-us";
+    const maleNames = /\\b(alex|daniel|fred|bruce|david|james|oliver|arthur|guy|tom|lee|aaron)\\b/i;
+    const femaleNames = /\\b(samantha|victoria|serena|moira|kate|olivia|ava|tessa|allison|susan|female)\\b/i;
+    const ranked = voices.map((voice, index) => {
+      const language = String(voice.lang || "").toLowerCase().replace("_", "-");
+      const name = String(voice.name || "");
+      let score = language === targetLocale ? 100 : language.startsWith("en-") || language === "en" ? 65 : -100;
+      if (voiceId === "einstein") {
+        if (maleNames.test(name)) score += 18;
+        if (femaleNames.test(name)) score -= 8;
+      } else {
+        if (femaleNames.test(name)) score += 18;
+        if (maleNames.test(name)) score -= 8;
+      }
+      if (voice.default) score += 2;
+      return { voice, score, index };
+    }).sort((a, b) => b.score - a.score || a.index - b.index);
+    return ranked.length && ranked[0].score >= 0 ? ranked[0].voice : null;
   }
 
   function speechText(message) {
@@ -140,6 +188,14 @@
   }
 
   function stopCurrentAudio() {
+    if (activeNativePlayback) {
+      const playback = activeNativePlayback;
+      activeNativePlayback = null;
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+      if (playback.status) playback.status.textContent = "Playback stopped.";
+      if (playback.pauseButton) playback.pauseButton.disabled = true;
+      if (playback.stopButton) playback.stopButton.disabled = true;
+    }
     if (activeAudio) {
       try {
         activeAudio.pause();
@@ -367,6 +423,121 @@
     wrapper.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
+  function attachAndSpeak(text, voiceId, mountNode, playerClass, label) {
+    if (!nativeSpeechAvailable() || !mountNode || !mountNode.isConnected) return false;
+    const parts = splitSpeechText(text);
+    if (!parts.length) return false;
+
+    stopCurrentAudio();
+    const oldPlayer = mountNode.querySelector("." + playerClass);
+    if (oldPlayer) oldPlayer.remove();
+
+    const wrapper = document.createElement("div");
+    wrapper.className = playerClass + " em-device-speech";
+    wrapper.setAttribute("aria-label", label + " device speech controls");
+
+    const status = document.createElement("span");
+    status.className = "em-device-speech-status";
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    status.textContent = "Using your device's built-in voice.";
+    wrapper.appendChild(status);
+
+    const controls = document.createElement("div");
+    controls.className = "em-device-speech-controls";
+    const pauseButton = document.createElement("button");
+    pauseButton.type = "button";
+    pauseButton.className = "btn btn-soft btn-sm";
+    pauseButton.textContent = "Pause";
+    pauseButton.setAttribute("aria-label", "Pause device speech");
+    const stopButton = document.createElement("button");
+    stopButton.type = "button";
+    stopButton.className = "btn btn-soft btn-sm";
+    stopButton.textContent = "Stop";
+    stopButton.setAttribute("aria-label", "Stop device speech");
+    controls.append(pauseButton, stopButton);
+    wrapper.appendChild(controls);
+    mountNode.appendChild(wrapper);
+
+    const playback = { wrapper, status, pauseButton, stopButton, index: 0 };
+    activeNativePlayback = playback;
+
+    pauseButton.addEventListener("click", () => {
+      if (activeNativePlayback !== playback) return;
+      try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+          pauseButton.textContent = "Pause";
+          pauseButton.setAttribute("aria-label", "Pause device speech");
+          status.textContent = "Playing with your device's built-in voice.";
+        } else {
+          window.speechSynthesis.pause();
+          pauseButton.textContent = "Resume";
+          pauseButton.setAttribute("aria-label", "Resume device speech");
+          status.textContent = "Speech paused.";
+        }
+      } catch (_) {}
+    });
+
+    stopButton.addEventListener("click", () => {
+      if (activeNativePlayback !== playback) return;
+      activeNativePlayback = null;
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+      status.textContent = "Playback stopped.";
+      pauseButton.disabled = true;
+      stopButton.disabled = true;
+    });
+
+    function speakPart(index) {
+      if (activeNativePlayback !== playback) return;
+      if (index >= parts.length) {
+        status.textContent = "Finished using your device's built-in voice.";
+        pauseButton.disabled = true;
+        stopButton.disabled = true;
+        activeNativePlayback = null;
+        return;
+      }
+
+      playback.index = index;
+      const utterance = new window.SpeechSynthesisUtterance(parts[index]);
+      const selectedDeviceVoice = chooseDeviceVoice(voiceId);
+      utterance.lang = selectedDeviceVoice && selectedDeviceVoice.lang
+        ? selectedDeviceVoice.lang
+        : (voiceId === "mira" ? "en-GB" : "en-US");
+      if (selectedDeviceVoice) utterance.voice = selectedDeviceVoice;
+      utterance.rate = 0.97;
+      utterance.pitch = voiceId === "mira" ? 1.03 : 0.91;
+      status.textContent = "Playing with your device's built-in voice · " +
+        (voiceId === "mira" ? "Mira" : "Einstein") +
+        (parts.length > 1 ? " · Part " + (index + 1) + " of " + parts.length : "");
+      pauseButton.disabled = false;
+      stopButton.disabled = false;
+
+      utterance.onend = () => {
+        if (activeNativePlayback === playback) speakPart(index + 1);
+      };
+      utterance.onerror = (event) => {
+        if (activeNativePlayback !== playback || event.error === "canceled" || event.error === "interrupted") return;
+        activeNativePlayback = null;
+        status.textContent = "Your device could not play this voice. Try another browser or device.";
+        pauseButton.disabled = true;
+        stopButton.disabled = true;
+      };
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch (_) {
+        activeNativePlayback = null;
+        status.textContent = "Built-in speech is unavailable on this device.";
+        pauseButton.disabled = true;
+        stopButton.disabled = true;
+      }
+    }
+
+    speakPart(0);
+    wrapper.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return true;
+  }
+
   async function readAloud(message, messageBubble, button) {
     const text = speechText(message);
     if (!text) {
@@ -377,7 +548,11 @@
       showToast("This response is too long to play at once. Select a shorter section.", "info");
       return;
     }
-    const blobs = await requestSpeechBlobs(text, selectedVoice(), button);
+    const voice = selectedVoice();
+    if (nativeSpeechAvailable() && attachAndSpeak(text, voice, messageBubble, "em-message-player", "Einstein response")) {
+      return;
+    }
+    const blobs = await requestSpeechBlobs(text, voice, button);
     if (!blobs || !messageBubble.isConnected) return;
     await attachAndPlay(blobs, messageBubble, "em-message-player", "Einstein response");
   }
@@ -472,7 +647,8 @@
     description.style.marginTop = ".75rem";
     description.innerHTML = '<span>' + svgIco("info", 17) + '</span><span>' +
       esc(t(selectedVoice() === "einstein" ? "set.voiceEinstein" : "set.voiceMira")) +
-      "<br>" + esc(t("set.voicePreviewHint")) + "</span>";
+      "<br>" + esc(t("set.voicePreviewHint")) +
+      "<br>" + esc(t("set.voiceDeviceHint")) + "</span>";
     preferences.appendChild(description);
 
     const previewRow = el("div", "setrow");
@@ -484,9 +660,12 @@
       const previewText = voice === "einstein"
         ? "Hello. I'm Einstein. Let's explore this together, one clear step at a time."
         : "Hello. I'm Mira. Let's make learning brighter, one curious question at a time.";
-      const blob = await requestSpeechBlob(previewText, voice, preview);
-      if (!blob) return;
-      await attachAndPlay(blob, previewRow, "em-settings-preview-player", "Voice preview");
+      if (nativeSpeechAvailable() && attachAndSpeak(previewText, voice, previewRow, "em-settings-preview-player", "Voice preview")) {
+        return;
+      }
+      const blobs = await requestSpeechBlobs(previewText, voice, preview);
+      if (!blobs) return;
+      await attachAndPlay(blobs, previewRow, "em-settings-preview-player", "Voice preview");
     });
     previewRow.appendChild(preview);
     preferences.appendChild(previewRow);
@@ -556,7 +735,10 @@
     ".em-message-action:focus-visible{outline:2px solid var(--accent);outline-offset:2px}",
     ".em-message-action:disabled{opacity:.45;cursor:wait}",
     ".em-message-player,.em-settings-preview-player{width:min(100%,27rem);margin-top:.55rem}",
-    ".em-message-player audio,.em-settings-preview-player audio{display:block;width:100%;height:2.55rem}"
+    ".em-message-player audio,.em-settings-preview-player audio{display:block;width:100%;height:2.55rem}",
+    ".em-device-speech{display:flex;flex-direction:column;gap:.45rem;padding:.55rem .7rem;border:1px solid var(--hair-soft);border-radius:var(--r-card);background:var(--elev-1)}",
+    ".em-device-speech-status{font-size:.78rem;color:var(--ink-2)}",
+    ".em-device-speech-controls{display:flex;gap:.4rem;flex-wrap:wrap}"
   ].join("");
   document.head.appendChild(styles);
   window.addEventListener("pagehide", () => {
