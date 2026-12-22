@@ -25,7 +25,7 @@ assert.ok(apache.includes("rel=\\\"alternate\\\""),"Link header exists");
 assert.ok(apache.includes('Access-Control-Allow-Origin "*"'),"MCP CORS exists");
 assert.ok(apache.includes("ForceType application/json"),"MCP JSON MIME exists");
 assert.ok(apache.includes("max-age=31536000, immutable"),"Versioned app JavaScript gets long-lived immutable caching");
-const scriptRefs=[...html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["'][^>]*>/gi)].map(m=>m[1]).filter(x=>x.startsWith("/"));
+const scriptRefs=[...html.matchAll(/<script[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(m=>m[1]).filter(x=>x.startsWith("/"));
 assert.ok(scriptRefs.length>0&&scriptRefs.every(x=>/[?&]v=[^&]+/.test(x)),"Every first-party application script has a cache-busting version token");
 assert.ok(md.startsWith("# Einsteinminds")&&md.includes("The public curriculum service is a limited preview."),"Markdown content and limitations exist");
 assert.ok(llms.includes("https://www.einsteinminds.com/legal.html")&&llms.includes("https://www.einsteinminds.com/agent-home.txt"),"llms links updated");
