@@ -11,7 +11,7 @@ new vm.Script(client, { filename: "ask-message-actions.js" });
 
 const appTag = html.indexOf('src="/einsteinminds-app.js?');
 const reliabilityTag = html.indexOf('src="/ask-send-reliability.js?');
-const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-8');
+const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-9');
 assert.ok(appTag >= 0 && reliabilityTag > appTag && voiceTag > reliabilityTag,
   "Ask voice extension must load after the main app and send reliability guard.");
 
@@ -40,12 +40,12 @@ for (const feature of [
   'window.speechSynthesis.speak(utterance)',
   'window.speechSynthesis.pause()',
   'window.speechSynthesis.resume()',
-  'status.textContent = "Using " + selectedDeviceVoiceLabel + ".";',
+  'activeNativePlayback.paused = true',
   'set.voiceDeviceHint',
   'signal: controller.signal',
   'withDeadline(',
   'new Blob([result.data], { type: "audio/mpeg" })',
-  'player.controls = true',
+  'player.controls = false',
   'MAX_CACHE_ITEMS = 8'
 ]) {
   assert.ok(client.includes(feature), "Missing message/voice feature contract: " + feature);
@@ -61,8 +61,19 @@ assert.ok(client.includes('STR["set.voicePreview"]') && client.includes('em-sett
 assert.ok(client.includes("nativeSpeechAvailable() && attachAndSpeak(") &&
   client.includes("Playback uses your device's built-in voice at no charge."),
   "Playback and voice previews must prefer the no-cost built-in device speech engine.");
-assert.ok(client.includes("Speech paused.") && client.includes("Playback stopped."),
-  "Device speech playback must expose functional pause and stop controls.");
+assert.ok(client.includes('activeNativePlayback.paused = true') &&
+  client.includes("window.speechSynthesis.pause()") &&
+  client.includes("window.speechSynthesis.resume()"),
+  "The single read-aloud icon must toggle native speech pause and resume.");
+assert.ok(client.includes("player.controls = false") &&
+  !client.includes("player.controls = true") &&
+  !client.includes("stopButton") &&
+  !client.includes('textContent = "Stop"'),
+  "Playback must not add separate Stop or native audio-player controls.");
+assert.ok(client.includes('button.className = "em-message-action" + (isAudioAction ? " em-audio-action" : "")') &&
+  client.includes('button.innerHTML = svgIco(icon, isAudioAction ? 18 : 14) +'),
+  "Each answer must show one accessible, icon-only audio action.");
+
 assert.ok(client.includes('genderPattern: /') && client.includes('excludePattern: /') &&
   client.includes('profile.genderPattern.test(identity)') &&
   client.includes('profile.excludePattern.test(identity)') &&
@@ -112,8 +123,8 @@ assert.ok(client.includes('if (message.role !== "user")'),
   "Listen and Refresh are assistant-only actions.");
 assert.ok(client.includes("function refreshAnswer(message)"),
   "Refresh must reuse the related original learner question.");
-assert.ok(client.includes("Your audio is ready. Press Play in the audio player"),
-  "The UI must explain when browser autoplay is blocked.");
+assert.ok(client.includes("Audio is ready. Tap the sound icon to play."),
+  "The single read-aloud icon must remain the only visible playback control when autoplay is blocked.");
 
 assert.ok(edge.includes('return new Response(null, { status: 204, headers: corsHeaders(origin) });'),
   "CORS preflight must return a bodyless 204 response.");
@@ -159,4 +170,4 @@ assert.ok(workflow.includes("node scripts/test-ask-message-actions.mjs"),
 assert.ok(workflow.includes("deno check --no-config supabase/functions/ask-voice/index.ts"),
   "Release CI must type-check the voice Edge Function.");
 
-console.log("Ask message actions, Settings voice preference, long-response chunking, provider 429 backoff, and MP3 decoding passed.");
+console.log("Ask message actions, single-icon read-aloud playback, Settings voice preference, long-response chunking, provider 429 backoff, and MP3 decoding passed.");
