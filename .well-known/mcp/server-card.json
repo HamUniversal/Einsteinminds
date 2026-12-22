@@ -24,5 +24,8 @@
     "com.einsteinminds/data-scope": "public-curriculum-and-published-resource-metadata-only",
     "com.einsteinminds/access-model": "public-no-authentication-required",
     "com.einsteinminds/privacy-boundary": "No learner records, private account data, assessment attempts, chat history, billing records, write operations or admin tools."
+  },
+  "capabilities": {
+    "tools": {}
   }
 }

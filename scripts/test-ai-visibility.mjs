@@ -41,6 +41,7 @@ assert.ok(!["localStorage","sessionStorage","supabase","learnerId","service_role
 assert.equal(card.$schema,"https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json","Card uses the finalized MCP Server Card schema");
 assert.match(card.name,/^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/,"Server name follows reverse-DNS namespace format");
 assert.equal(card.version,"0.1.0");
+assert.deepEqual(card.capabilities,{tools:{}},"MCP server card explicitly declares read-only tools capability");
 assert.ok(card.description.length<=100&&card.description.includes("no private learner data"),"Card description fits the current schema and data boundary");
 assert.equal(card.repository.source,"github");
 assert.equal(card.remotes[0].type,"streamable-http");
