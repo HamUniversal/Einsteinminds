@@ -84,7 +84,7 @@
     },
     "sources": {
       "type": "array",
-      "minItems": 39,
+      "minItems": 43,
       "items": {
         "type": "object",
         "required": [
