@@ -200,8 +200,7 @@
       const language = String(voice.lang || "").toLowerCase().replace(/_/g, "-");
       const identity = String(voice.name || "") + " " + String(voice.voiceURI || "");
       const exactLocale = language === targetLocale;
-      const genericEnglish = language === "en";
-      if (!exactLocale && !genericEnglish) return { voice, score: -1, index };
+      if (!exactLocale) return { voice, score: -1, index };
       if (profile.excludePattern.test(identity) || !profile.genderPattern.test(identity)) {
         return { voice, score: -1, index };
       }
