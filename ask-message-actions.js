@@ -37,7 +37,8 @@
   }
 
   function cacheKey(voice, text) {
-    return voice + "\u0000" + text;
+    const learnerId = state.user && (state.user.id || state.user.uid) || "device";
+    return String(learnerId) + "\u0000" + voice + "\u0000" + text;
   }
 
   function cacheAudio(key, blob) {
@@ -161,6 +162,7 @@
       }
     }
 
+    if (!messageBubble.isConnected) return;
     try {
       const url = URL.createObjectURL(blob);
       const playerWrap = document.createElement("div");
@@ -248,6 +250,12 @@
     return node;
   };
 
+  const originalPaintChat = paintChat;
+  paintChat = function () {
+    stopCurrentAudio();
+    return originalPaintChat.apply(this, arguments);
+  };
+
   function mountVoicePicker() {
     const composerBar = $(".composer-bar");
     if (!composerBar || composerBar.querySelector(".em-voice-control")) return;
@@ -293,6 +301,7 @@
   ].join("");
   document.head.appendChild(styles);
   mountVoicePicker();
+  window.addEventListener("pagehide", stopCurrentAudio, { once: true });
 
   window.__EM_ASK_MESSAGE_VOICES__ = true;
 })();
