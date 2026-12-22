@@ -158,7 +158,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       status: 200,
       headers: {
         ...corsHeaders(origin),
-        "Content-Type": "audio/mpeg",
+        "Content-Type": "application/octet-stream",
         "Cache-Control": "no-store, private",
         "Content-Disposition": "inline; filename=einstein-voice.mp3",
       },
