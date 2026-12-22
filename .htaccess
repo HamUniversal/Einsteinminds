@@ -83,6 +83,12 @@ Options -Indexes
   <FilesMatch "\.(css|js|svg|png|jpg|jpeg|webp|woff2)$">
     Header always set Cache-Control "public, max-age=3600, must-revalidate"
   </FilesMatch>
+  
+  # First-party application scripts are versioned with ?v= tokens.
+  # Long-lived caching is safe because a new release changes each token.
+  <FilesMatch "\\.js$">
+    Header always set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
 </IfModule>
 
 DirectoryIndex index.html
