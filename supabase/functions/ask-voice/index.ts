@@ -13,7 +13,7 @@ const VOICES: Record<string, string> = {
 
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 4;
-const MAX_TEXT_CHARS = 3000;
+const MAX_TEXT_CHARS = 2000;
 // Aura-2 synthesis for a full Tutor answer can take longer than a short Settings preview.
 // Keep below Supabase's 150s request idle limit on Free projects.
 const PROVIDER_TIMEOUT_MS = 90_000;
