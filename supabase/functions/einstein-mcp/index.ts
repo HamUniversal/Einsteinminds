@@ -44,7 +44,7 @@ Deno.serve(async (request: Request) => {
     });
   }
 
-  const isLocalSupabase = projectHost === "localhost" || projectHost === "127.0.0.1";
+  const isLocalSupabase = ["localhost", "127.0.0.1", "kong"].includes(projectHost);
   const allowedHostnames = isLocalSupabase
     ? [projectHost, "localhost", "127.0.0.1", "kong", "supabase_edge_runtime_einsteinminds"]
     : [projectHost];
