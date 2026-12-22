@@ -24,7 +24,7 @@ assert.ok(llms.includes("https://www.einsteinminds.com/legal.html")&&llms.includ
 assert.ok(map.includes("https://www.einsteinminds.com/legal.html"),"Sitemap includes legal page");
 assert.equal(count(legal,"<h1>"),1,"Legal page heading exists");
 assert.ok(legal.includes("interim information and contact point")&&legal.includes("not a completed Terms of Use, Privacy Policy"),"Legal page is transparent about publication status");
-assert.ok(agent.includes("document.modelContext")&&agent.includes("registerTool")&&agent.includes("navigator.modelContext"),"WebMCP is feature-detected with fallback");
+assert.ok(agent.includes("navigator.modelContext.registerTool(tool)")&&agent.includes("document.modelContext"),"WebMCP exposes the scanner compatibility path and modern document API fallback");
 assert.equal(count(agent,'name:"get_einsteinminds_'),3,"Three public WebMCP tools");
 assert.equal(count(agent,"readOnlyHint:true"),3,"All WebMCP tools are read-only");
 assert.ok(!["localStorage","sessionStorage","supabase","learnerId","service_role","service-role"].some(x=>agent.includes(x)),"No private data/credentials read");
