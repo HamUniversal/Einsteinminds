@@ -11,7 +11,7 @@ new vm.Script(client, { filename: "ask-message-actions.js" });
 
 const appTag = html.indexOf('src="/einsteinminds-app.js?');
 const reliabilityTag = html.indexOf('src="/ask-send-reliability.js?');
-const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-4');
+const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-5');
 assert.ok(appTag >= 0 && reliabilityTag > appTag && voiceTag > reliabilityTag,
   "Ask voice extension must load after the main app and send reliability guard.");
 
@@ -23,7 +23,7 @@ for (const feature of [
   'client.functions.invoke("ask-voice"',
   'SET_TABS.push("voice")',
   'function paintVoiceSettings(host)',
-  'requestSpeechBlob(text, selectedVoice(), button)',
+  'requestSpeechBlobs(text, selectedVoice(), button)',
   'signal: controller.signal',
   'withDeadline(',
   'new Blob([result.data], { type: "audio/mpeg" })',
@@ -76,8 +76,12 @@ assert.ok(edge.includes('encoding: "mp3"'),
   "Voice response must request MP3 output.");
 assert.ok(edge.includes('"/auth/v1/user"'),
   "Server must validate the caller's Supabase access token.");
-assert.ok(edge.includes("MAX_TEXT_CHARS = 3000") && edge.includes("RATE_LIMIT = 4"),
-  "Voice synthesis must enforce request-size and per-user rate limits.");
+assert.ok(client.includes("function splitSpeechText(value)") &&
+  client.includes("MAX_SPEECH_CHUNK_CHARS = 1800") &&
+  client.includes('player.addEventListener("ended"'),
+  "Long responses must be split safely and played in consecutive parts.");
+assert.ok(edge.includes("MAX_TEXT_CHARS = 2000") && edge.includes("RATE_LIMIT = 4"),
+  "Every provider call must stay within Aura-2's 2,000-character limit and preserve per-user rate limits.");
 assert.ok(edge.includes("const providerResult = providerPayload?.result"),
   "Server must parse the Cloudflare REST response envelope.");
 assert.ok(edge.includes('typeof providerResult.audio === "string"'),
