@@ -207,4 +207,30 @@ assert.match(sciCtx.context,/4-PS3-1/);assert.doesNotMatch(sciCtx.context,/Math 
 const sciNoMatch=resolveCurriculumSelection({systemCode:"US",subjectArea:"science",gradeLevel:"Grade 6",profileId:"us-ngss-science-reference",teachingLanguage:"en"},"teach");
 assert.equal(buildCurriculumTutorContext(scienceCatalogue,sciNoMatch.selection).metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
 
+
+const singaporeCatalogue={
+ profiles:[
+  {profile_id:"singapore-primary-mathematics-p1-p6",system_code:"SGP",system_name:"Singapore",title:"MOE Primary Mathematics",jurisdiction:"Singapore",level_scope:"Primary 1–6",subject_scopes:["mathematics"],coverage_status:"under_review",sources:[]},
+  {profile_id:"singapore-primary-science-p3-p6",system_code:"SGP",system_name:"Singapore",title:"MOE Primary Science",jurisdiction:"Singapore",level_scope:"Primary 3–6",subject_scopes:["science"],coverage_status:"under_review",sources:[]}
+ ],
+ starter_outcomes:[{title:"Math foundation",objective:"Number sense",level_assignment:"all",review_status:"draft"}],
+ progression_observations:[
+  {profile_id:"singapore-primary-mathematics-p1-p6",subject_area:"mathematics",level_label:"Primary 4",strand:"Number",candidate_references:["Fractions"],observation_summary:"Work with fractions.",mapping_status:"proposed_unverified",source_locator:"MOE Math",review_note:"candidate"},
+  {profile_id:"singapore-primary-science-p3-p6",subject_area:"science",level_label:"Primary 3",strand:"Materials",candidate_references:["Materials"],observation_summary:"Explore material properties.",mapping_status:"proposed_unverified",source_locator:"MOE Science",review_note:"candidate"}
+ ]
+};
+const sgMath=resolveCurriculumSelection({systemCode:"SGP",subjectArea:"mathematics",gradeLevel:"Primary 4",teachingLanguage:"en"},"teach");
+const sgMathContext=buildCurriculumTutorContext(singaporeCatalogue,sgMath.selection);
+assert.equal(sgMathContext.ok,true);
+assert.equal(sgMathContext.metadata.profileId,"singapore-primary-mathematics-p1-p6");
+assert.equal(sgMathContext.metadata.subjectArea,"mathematics");
+assert.equal(sgMathContext.metadata.progressionCount,1);
+const sgScience=resolveCurriculumSelection({systemCode:"SGP",subjectArea:"science",gradeLevel:"Primary 3",teachingLanguage:"en"},"teach");
+const sgScienceContext=buildCurriculumTutorContext(singaporeCatalogue,sgScience.selection);
+assert.equal(sgScienceContext.ok,true);
+assert.equal(sgScienceContext.metadata.profileId,"singapore-primary-science-p3-p6");
+assert.equal(sgScienceContext.metadata.subjectArea,"science");
+assert.equal(sgScienceContext.metadata.outcomeCount,0);
+assert.equal(sgScienceContext.metadata.progressionCount,1);
+
 console.log("Tutor curriculum context tests passed: multiple-profile disambiguation, exact-level progression filtering, language separation and alignment safeguards.");

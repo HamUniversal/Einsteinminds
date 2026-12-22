@@ -46,7 +46,7 @@ export function resolveCurriculumSelection(input,mode="teach"){
 
 export function buildCurriculumTutorContext(catalogue,selection){
   if(!catalogue||typeof catalogue!=="object"||!selection)return {ok:false,status:503,code:"CURRICULUM_CATALOGUE_EMPTY",error:"The selected curriculum catalogue is unavailable."};
-  const profiles=(Array.isArray(catalogue.profiles)?catalogue.profiles:[]).filter(x=>x&&x.system_code===selection.systemCode);
+  const profiles=(Array.isArray(catalogue.profiles)?catalogue.profiles:[]).filter(x=>x&&x.system_code===selection.systemCode&&Array.isArray(x.subject_scopes)&&x.subject_scopes.includes(selection.subjectArea));
   if(!profiles.length)return {ok:false,status:404,code:"CURRICULUM_PROFILE_NOT_FOUND",error:"The selected education-system profile is not registered."};
 
   let profile=null;
