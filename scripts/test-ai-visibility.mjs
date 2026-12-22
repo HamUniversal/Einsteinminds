@@ -8,6 +8,11 @@ const tag='<script type="application/ld+json">',start=html.indexOf(tag),end=html
 assert.ok(start>=0&&end>start,"Homepage JSON-LD exists");
 const graph=JSON.parse(html.slice(start+tag.length,end))["@graph"];
 assert.ok(graph.some(x=>x["@type"]==="Organization"&&x.sameAs?.includes("https://github.com/HamUniversal/Einsteinminds")),"Verified sameAs exists");
+const organization=graph.find(x=>x["@type"]==="Organization");
+assert.equal(organization.telephone,"+15002786643","Public organization telephone is present");
+assert.equal(organization.address?.["@type"],"PostalAddress","Organization address is machine-readable");
+assert.equal(organization.address?.streetAddress,"Royal Suites and Towers, 3rd floor","Organization street address is present");
+assert.equal(organization.contactPoint?.telephone,"+15002786643","Customer support telephone is present");
 for(const type of ["WebSite","WebPage","SoftwareApplication"])assert.ok(graph.some(x=>x["@type"]===type),type+" schema exists");
 assert.equal(count(html,"<h1 "),1,"Exactly one homepage h1");
 for(const id of ["explore.title","games.title","discover.title","assess.title","focus.title","pricing.title","settings.title"])assert.ok(html.includes('<h2 data-i18n="'+id+'"'),"Secondary heading is h2: "+id);
@@ -24,6 +29,11 @@ assert.ok(llms.includes("https://www.einsteinminds.com/legal.html")&&llms.includ
 assert.ok(map.includes("https://www.einsteinminds.com/legal.html"),"Sitemap includes legal page");
 assert.equal(count(legal,"<h1>"),1,"Legal page heading exists");
 assert.ok(legal.includes("interim information and contact point")&&legal.includes("not a completed Terms of Use, Privacy Policy"),"Legal page is transparent about publication status");
+const contactHtml=read("contact.html");
+assert.ok(contactHtml.includes('href="tel:+15002786643"')&&contactHtml.includes("+1 500 278 6643"),"Contact page displays telephone");
+assert.ok(contactHtml.includes("Royal Suites and Towers, 3rd floor"),"Contact page displays business address");
+assert.ok(llms.includes("+1 500 278 6643")&&llms.includes("Royal Suites and Towers, 3rd floor"),"llms.txt contains public contact details");
+assert.ok(md.includes("+1 500 278 6643")&&md.includes("Royal Suites and Towers, 3rd floor"),"Markdown homepage contains public contact details");
 assert.ok(agent.includes("navigator.modelContext.registerTool(tool)")&&agent.includes("document.modelContext"),"WebMCP exposes the scanner compatibility path and modern document API fallback");
 assert.equal(count(agent,'name:"get_einsteinminds_'),3,"Three public WebMCP tools");
 assert.equal(count(agent,"readOnlyHint:true"),3,"All WebMCP tools are read-only");
