@@ -17,8 +17,6 @@ for (const feature of [
   'makeAction("volume2", "Listen"',
   'makeAction("refresh", "Refresh"',
   'client.functions.invoke("ask-voice"',
-  'value: "einstein"',
-  'value: "mira"',
   'localStorage.setItem(VOICE_STORAGE_KEY',
   'player.controls = true',
   'MAX_CACHE_ITEMS = 8'
