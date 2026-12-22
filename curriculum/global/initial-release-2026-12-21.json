@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "0.9.0",
+  "releaseVersion": "1.0.0",
   "releaseStatus": "production",
   "createdOn": "2026-12-22",
   "localePolicy": {
@@ -316,16 +316,17 @@
         "arts"
       ],
       "structure": "National core curriculum elaborated by municipalities and schools.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
-        "finland-national-core-basic-education"
+        "finland-national-core-basic-education",
+        "finland-national-core-mathematics-2014"
       ],
       "localizationLanguages": [
         "fi",
         "sv",
         "en"
       ],
-      "notes": "Local curriculum variations are not included in this initial profile."
+      "notes": "National core mathematics bands Grades 3–6 and 7–9 are now represented by source-linked candidate observations. Municipalities and schools elaborate local curricula; no local overlay or individual grade mapping is asserted."
     },
     {
       "profileId": "singapore-primary-mathematics-p1-p6",
@@ -399,12 +400,14 @@
       "coverageStatus": "under_review",
       "sourceIds": [
         "spain-rd-157-2022-primary",
-        "spain-educagob-maths-primary"
+        "spain-educagob-maths-primary",
+        "spain-lomloe-math-cycle2-portal",
+        "spain-lomloe-math-cycle3-portal"
       ],
       "localizationLanguages": [
         "es"
       ],
-      "notes": "National minimum only; one source-linked Cycle 2 fractions progression is proposed_unverified. Autonomous-community curricula and local school plans are not represented; local educator review is still required."
+      "notes": "National minimum curriculum sample now includes Cycle 2 and Cycle 3 number/measurement topics plus the existing Cycle 2 fractions observation. Autonomous-community curricula and local school plans remain outside these records; all mappings require educator review."
     },
     {
       "profileId": "france-national-mathematics-cycle3",
@@ -478,15 +481,16 @@
         "mathematics"
       ],
       "structure": "National essential-learning reference by subject and school year, supporting planning, teaching and assessment.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
         "portugal-dge-mathematics",
-        "portugal-dge-ae-basic"
+        "portugal-dge-ae-basic",
+        "portugal-ae-mathematics-year1"
       ],
       "localizationLanguages": [
         "pt"
       ],
-      "notes": "Basic education Years 1–9 only. Mathematics is a national reference; secondary and vocational pathways require separate profiles. No outcome text has been copied."
+      "notes": "Only the official 1.º ano mathematics learning expectations have source-linked candidate observations in this release. Years 2–9 remain unassessed here; secondary, vocational and school-level enrichment are outside scope."
     },
     {
       "profileId": "russia-federal-basic-general-education",
@@ -518,14 +522,18 @@
         "mathematics"
       ],
       "structure": "National subject programme with grade-specific course components and learning themes.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
-        "turkiye-tymm-math-secondary"
+        "turkiye-tymm-math-secondary",
+        "turkiye-tymm-math-grade9-numbers",
+        "turkiye-tymm-math-grade9-quantity-changes",
+        "turkiye-tymm-math-grade9-statistical-research",
+        "turkiye-tymm-math-grade10-geometric-shapes"
       ],
       "localizationLanguages": [
         "tr"
       ],
-      "notes": "Secondary mathematics only. The portal's current grade selection does not imply complete nationwide cohort adoption; rollout and school applicability require local verification."
+      "notes": "Selected official TYMM theme observations are registered for Grade 9 (Numbers, Quantity and Changes, Statistics) and Grade 10 (Geometric Shapes). This is not a complete Grade 9–10 sequence; Grades 11–12 and preparatory content are not mapped in this release. Turkish-source translation and educator review remain pending."
     },
     {
       "profileId": "saudi-moe-general-education-study-plans",
@@ -1213,6 +1221,118 @@
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
       "notes": "Official Grade 6 measurement expectations page covering metric measurement, conversion, area reasoning and spatial links. Only metadata and original short paraphrases are stored; educator validation remains open."
+    },
+    {
+      "sourceId": "finland-national-core-mathematics-2014",
+      "profileId": "finland-basic-education-national-core",
+      "title": "Perusopetuksen opetussuunnitelman perusteet 2014 — Mathematics sections",
+      "authority": "Finnish National Agency for Education",
+      "sourceType": "official_national_curriculum_subject_section_pdf",
+      "sourceUrl": "https://www.oph.fi/sites/default/files/documents/perusopetuksen_opetussuunnitelman_perusteet_2014.pdf",
+      "versionLabel": "National Core Curriculum for Basic Education 2014, mathematics sections for Grades 3–6 and 7–9",
+      "publishedOrUpdated": "Official 2014 national core; current agency portal rechecked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Finnish mathematics subject sections. The national core is elaborated through municipal and school curricula; observations retain the exact 3–6 and 7–9 bands and do not claim local school alignment."
+    },
+    {
+      "sourceId": "portugal-ae-mathematics-year1",
+      "profileId": "portugal-aprendizagens-essenciais-math-basic",
+      "title": "Aprendizagens Essenciais — Matemática, 1.º Ano",
+      "authority": "Direção-Geral da Educação, Ministry of Education, Portugal",
+      "sourceType": "official_grade_level_subject_learning_expectations_pdf",
+      "sourceUrl": "https://www.dge.mec.pt/sites/default/files/Curriculo/Aprendizagens_Essenciais/1_ciclo/ae_mat_1.o_ano.pdf",
+      "versionLabel": "Aprendizagens Essenciais, 1.º Ano, 1.º Ciclo",
+      "publishedOrUpdated": "Current DGE official learning-expectations PDF; portal checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Portuguese Grade 1 mathematics learning expectations. This release samples 1.º ano only; Years 2–9 remain registered but unmapped here. Only short original paraphrases and source locators are stored."
+    },
+    {
+      "sourceId": "spain-lomloe-math-cycle2-portal",
+      "profileId": "spain-national-minimum-maths-primary",
+      "title": "Matemáticas — Saberes básicos y criterios de evaluación, Segundo Ciclo",
+      "authority": "Spanish Ministry of Education, Vocational Training and Sports",
+      "sourceType": "official_national_minimum_curriculum_cycle_page",
+      "sourceUrl": "https://educagob.educacionfpydeportes.gob.es/curriculo/curriculo-lomloe/menu-curriculos-basicos/ed-primaria/areas/matematicas/criterios-evaluacion-segundo-ciclo.html",
+      "versionLabel": "LOMLOE Primary Mathematics, Second Cycle",
+      "publishedOrUpdated": "Current official ministry portal page, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official national-minimum Cycle 2 page (Years 3–4). Autonomous-community and school-level curriculum adaptations remain outside this source."
+    },
+    {
+      "sourceId": "spain-lomloe-math-cycle3-portal",
+      "profileId": "spain-national-minimum-maths-primary",
+      "title": "Matemáticas — Saberes básicos y criterios de evaluación, Tercer Ciclo",
+      "authority": "Spanish Ministry of Education, Vocational Training and Sports",
+      "sourceType": "official_national_minimum_curriculum_cycle_page",
+      "sourceUrl": "https://educagob.educacionfpydeportes.gob.es/gl/curriculo/curriculo-lomloe/menu-curriculos-basicos/ed-primaria/areas/matematicas/criterios-evaluacion-tercer-ciclo.html",
+      "versionLabel": "LOMLOE Primary Mathematics, Third Cycle",
+      "publishedOrUpdated": "Current official ministry portal page, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official national-minimum Cycle 3 page (Years 5–6). The government portal page is served through a Galician-language path; this does not change the national curriculum scope. Autonomous-community and school adaptations remain outside this source."
+    },
+    {
+      "sourceId": "turkiye-tymm-math-grade9-numbers",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "title": "Matematik Dersi 9. Sınıf — 1. Tema: Sayılar",
+      "authority": "Republic of Türkiye Ministry of National Education",
+      "sourceType": "official_grade_level_mathematics_theme_page",
+      "sourceUrl": "https://tymm.meb.gov.tr/matematik-dersi/unite/21",
+      "versionLabel": "Türkiye Yüzyılı Maarif Modeli, 2024 Mathematics, Grade 9, Theme 1",
+      "publishedOrUpdated": "Official TYMM theme page, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 9 numbers theme. Source is Turkish; the stored English-language observation is an original paraphrase and requires subject educator and translation review."
+    },
+    {
+      "sourceId": "turkiye-tymm-math-grade9-quantity-changes",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "title": "Matematik Dersi 9. Sınıf — 2. Tema: Nicelikler ve Değişimler",
+      "authority": "Republic of Türkiye Ministry of National Education",
+      "sourceType": "official_grade_level_mathematics_theme_page",
+      "sourceUrl": "https://tymm.meb.gov.tr/matematik-dersi/unite/23",
+      "versionLabel": "Türkiye Yüzyılı Maarif Modeli, 2024 Mathematics, Grade 9, Theme 2",
+      "publishedOrUpdated": "Official TYMM theme page, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 9 quantities and changes theme. Turkish-source interpretation and educator validation remain required; no official English translation is assumed."
+    },
+    {
+      "sourceId": "turkiye-tymm-math-grade9-statistical-research",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "title": "Matematik Dersi 9. Sınıf — 6. Tema: İstatistiksel Araştırma Süreci",
+      "authority": "Republic of Türkiye Ministry of National Education",
+      "sourceType": "official_grade_level_mathematics_theme_page",
+      "sourceUrl": "https://tymm.meb.gov.tr/matematik-dersi/unite/91",
+      "versionLabel": "Türkiye Yüzyılı Maarif Modeli, 2024 Mathematics, Grade 9, Theme 6",
+      "publishedOrUpdated": "Official theme page indicates update 6 August 2026; checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 9 one-variable quantitative statistical investigation theme. Turkish-source interpretation, translation and educator validation remain required."
+    },
+    {
+      "sourceId": "turkiye-tymm-math-grade10-geometric-shapes",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "title": "Matematik Dersi 10. Sınıf — 1. Tema: Geometrik Şekiller",
+      "authority": "Republic of Türkiye Ministry of National Education",
+      "sourceType": "official_grade_level_mathematics_theme_page",
+      "sourceUrl": "https://tymm.meb.gov.tr/matematik-dersi/unite/260",
+      "versionLabel": "Türkiye Yüzyılı Maarif Modeli, 2024 Mathematics, Grade 10, Theme 1",
+      "publishedOrUpdated": "Official TYMM theme page, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 10 geometric-shapes theme. Turkish-source interpretation and educator validation remain required; no complete Grade 10 mathematics sequence is claimed."
     }
   ],
   "starterPathway": {
@@ -1398,9 +1518,9 @@
     }
   ],
   "releaseGates": {
-    "stagingOnly": true,
+    "stagingOnly": false,
     "productionDeployment": true,
-    "tutorRuntimeIntegration": false,
+    "tutorRuntimeIntegration": true,
     "learnerDataCollection": false,
     "requiredBeforePilot": [
       "source and edition verification",
@@ -1461,7 +1581,7 @@
       "educatorReviewRequired": true,
       "sourceContentCopied": false
     },
-    "progressionUpdate": "65 source-linked Mathematics progression observations across 18 registered systems; candidate mappings remain proposed_unverified or not_assessed, with zero approved.",
+    "progressionUpdate": "81 source-linked Mathematics progression observations across 18 registered systems; all candidate mappings remain proposed_unverified or not_assessed, with zero approved.",
     "franceCycle3Fractions": {
       "profileId": "france-national-mathematics-cycle3",
       "levelLabels": [
@@ -1581,10 +1701,202 @@
         "India entries apply only to CBSE Class IX in academic year 2026–27."
       ]
     },
-    "releaseScope": "Production-limited Mathematics preview; source-linked short original paraphrases only. No official crosswalk or educator approval is asserted."
+    "releaseScope": "Production-limited Mathematics preview; source-linked short original paraphrases only. No official crosswalk or educator approval is asserted.",
+    "mathStrandsExpansion1_0": {
+      "version": "1.0.0",
+      "progressionObservationsAdded": 16,
+      "sourceRecordsAdded": 8,
+      "systems": [
+        "FIN",
+        "ESP",
+        "PRT",
+        "TUR"
+      ],
+      "observationsBySystem": {
+        "FIN": 7,
+        "ESP": 2,
+        "PRT": 3,
+        "TUR": 4
+      },
+      "approvedMappings": 0,
+      "allNewMappingsStatus": "proposed_unverified",
+      "boundaries": [
+        "Finland additions use national core curriculum bands Grades 3–6 and Grades 7–9; municipal and school curricula remain local overlays.",
+        "Spain additions use national-minimum primary curriculum Cycle 2 (Years 3–4) and Cycle 3 (Years 5–6); autonomous-community implementation is not inferred.",
+        "Portugal additions cover 1.º ano only; Years 2–9 remain unassessed in this release.",
+        "Türkiye additions are selected 2024 Maarif Model themes: Grade 9 Numbers, Quantity and Changes, Statistical Research; Grade 10 Geometric Shapes. They do not make a complete grade-level sequence."
+      ],
+      "exclusions": [
+        "Italy and Saudi Arabia remain metadata-only because current source-by-subject-by-level detail has not been validated in this tranche.",
+        "Russia remains unmapped because the current federal programme registry revision dated 19 August 2026 does not yet match the accessible Mathematics working-programme document reviewed.",
+        "South Korea and Kenya remain metadata-only until the full current Mathematics annex/design is reviewed in accessible form."
+      ],
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorValidation": "required",
+      "mappingStatus": "proposed_unverified"
+    },
+    "currentProgressionTotal": 81,
+    "currentSourceMetadataTotal": 51,
+    "currentApprovedCrosswalks": 0
   },
-  "releaseNotes": "Global Curriculum Mathematics 0.9.0 adds 32 source-linked observations across number operations and decimals, algebra, measurement, geometry, and data for the United States (Common Core reference), England Year 6, Ontario Grade 6, China Stages 3–4, Singapore Primary 5–6 Standard Mathematics, and CBSE Class IX 2026–27. All new mappings remain proposed_unverified. This is a limited preview, not complete K–12 or official cross-country equivalence.",
-  "progressionFile": "curriculum/global/mathematics-progression-0.9.0.json",
-  "progressionCount": 65,
-  "profileCoverageNotes": "Seven education systems are represented by eight specific profiles. Country-level coverage is not implied by a single board/provincial/textbook sample."
+  "releaseNotes": "Global Curriculum Mathematics 1.0.0 adds 16 source-linked original paraphrase observations across Finland (national Grades 3–6 and 7–9 bands), Spain (primary Cycles 2–3), Portugal (1.º ano only) and Türkiye (selected Grade 9–10 themes). The production catalogue now contains 18 systems, 19 profiles, 51 metadata-only sources and 81 mathematics progression observations. All new mappings remain proposed_unverified; no approved crosswalks or complete national K–12 claims are made.",
+  "progressionFile": "curriculum/global/mathematics-progression-1.0.0.json",
+  "progressionCount": 81,
+  "profileCoverageNotes": [
+    "S",
+    "e",
+    "v",
+    "e",
+    "n",
+    " ",
+    "e",
+    "d",
+    "u",
+    "c",
+    "a",
+    "t",
+    "i",
+    "o",
+    "n",
+    " ",
+    "s",
+    "y",
+    "s",
+    "t",
+    "e",
+    "m",
+    "s",
+    " ",
+    "a",
+    "r",
+    "e",
+    " ",
+    "r",
+    "e",
+    "p",
+    "r",
+    "e",
+    "s",
+    "e",
+    "n",
+    "t",
+    "e",
+    "d",
+    " ",
+    "b",
+    "y",
+    " ",
+    "e",
+    "i",
+    "g",
+    "h",
+    "t",
+    " ",
+    "s",
+    "p",
+    "e",
+    "c",
+    "i",
+    "f",
+    "i",
+    "c",
+    " ",
+    "p",
+    "r",
+    "o",
+    "f",
+    "i",
+    "l",
+    "e",
+    "s",
+    ".",
+    " ",
+    "C",
+    "o",
+    "u",
+    "n",
+    "t",
+    "r",
+    "y",
+    "-",
+    "l",
+    "e",
+    "v",
+    "e",
+    "l",
+    " ",
+    "c",
+    "o",
+    "v",
+    "e",
+    "r",
+    "a",
+    "g",
+    "e",
+    " ",
+    "i",
+    "s",
+    " ",
+    "n",
+    "o",
+    "t",
+    " ",
+    "i",
+    "m",
+    "p",
+    "l",
+    "i",
+    "e",
+    "d",
+    " ",
+    "b",
+    "y",
+    " ",
+    "a",
+    " ",
+    "s",
+    "i",
+    "n",
+    "g",
+    "l",
+    "e",
+    " ",
+    "b",
+    "o",
+    "a",
+    "r",
+    "d",
+    "/",
+    "p",
+    "r",
+    "o",
+    "v",
+    "i",
+    "n",
+    "c",
+    "i",
+    "a",
+    "l",
+    "/",
+    "t",
+    "e",
+    "x",
+    "t",
+    "b",
+    "o",
+    "o",
+    "k",
+    " ",
+    "s",
+    "a",
+    "m",
+    "p",
+    "l",
+    "e",
+    ".",
+    "Finland: national mathematics bands Grades 3–6 and 7–9 are candidate observations; local municipal/school curricula remain necessary.",
+    "Portugal: only 1.º ano has source-linked mathematics observations in v1.0.0; Years 2–9 remain unassessed.",
+    "Türkiye: selected Grade 9 and Grade 10 themes only; no complete grade-level sequence is claimed.",
+    "Spain: national-minimum Cycle 2 and Cycle 3 samples; autonomous-community curricula remain outside scope."
+  ]
 }
