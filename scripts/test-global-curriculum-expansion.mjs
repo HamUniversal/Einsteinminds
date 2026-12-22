@@ -112,7 +112,7 @@ for (const [systemCode, gradeLevel, progressionId, profileId] of cases) {
   assert.equal(context.metadata.release, "global-curriculum-initial-release@0.8.0");
   const alternateVersionContext=buildCurriculumTutorContext({...catalogue,release_version:"9.8.7"},resolved.selection);
   assert.equal(alternateVersionContext.metadata.release, "global-curriculum-initial-release@9.8.7");
-  assert.ok(context.context.includes("For " + gradeLevel));
+  assert.ok(context.context.includes("User-selected grade/level: " + gradeLevel));
   assert.ok(context.context.includes(byId.get(progressionId).observationSummary));
 }
 console.log("Global Curriculum Mathematics expansion v0.8.0 passed: 33 progression observations, 40 metadata-only sources, 10 new exact-level tutor-context cases, zero approved mappings.");
