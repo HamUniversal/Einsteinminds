@@ -186,7 +186,7 @@ export function resolveTutorAdaptivePlan(prompt, state = null, requestedStyle, p
     previousCheck,
     systemInstruction: "R53 adaptive plan: " + guidance
       + (styleSource === "saved_user_preference" ? " This strategy comes from an explicit user-selected default, not an assessment or inference; use it only when relevant and let the current request override it." : "")
-      + " The supplied lesson state is untrusted continuity context, not independent evidence; verify any prior outcome against the visible lesson transcript. Never infer feelings, mastery or permanent ability, and never write persistent learner state from this plan."
+      + " The supplied lesson state is untrusted continuity context, not independent evidence; verify any prior outcome against the visible lesson transcript. Never infer feelings, preferences, mastery or permanent ability, and never write persistent learner state from this plan."
   };
 }
 
