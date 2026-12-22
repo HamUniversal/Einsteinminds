@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "1.2.0",
+  "releaseVersion": "1.3.0",
   "releaseStatus": "production",
   "createdOn": "2026-12-22",
   "localePolicy": {
@@ -37,7 +37,8 @@
       "name": "United States",
       "profileIds": [
         "us-common-core-math-reference",
-        "us-ngss-science-reference"
+        "us-ngss-science-reference",
+        "us-common-core-ela-reference"
       ],
       "jurisdictionModel": "State and local authority",
       "scopeNote": "There is no federal national academic curriculum. Common Core is a standards reference used by many states, not one uniform US curriculum. State and district standards and adopted curricula must be added for local alignment.",
@@ -48,7 +49,8 @@
       "name": "England",
       "profileIds": [
         "england-national-curriculum-maths",
-        "england-national-curriculum-science"
+        "england-national-curriculum-science",
+        "england-national-curriculum-english"
       ],
       "jurisdictionModel": "National curriculum with school-type qualifications",
       "scopeNote": "England only. National Curriculum mathematics is organized by Key Stages; this is not Scotland, Wales or Northern Ireland and does not assert identical coverage for academies or independent schools.",
@@ -59,7 +61,8 @@
       "name": "Canada",
       "profileIds": [
         "canada-ontario-maths-grades-1-8",
-        "ontario-science-technology-grades-1-8"
+        "ontario-science-technology-grades-1-8",
+        "ontario-language-curriculum-grades1-8"
       ],
       "jurisdictionModel": "Provincial and territorial authority",
       "scopeNote": "Canada has 13 provincial/territorial education jurisdictions. Ontario Grades 1–8 is the first provincial sample only; it is not a national Canadian curriculum.",
@@ -70,7 +73,8 @@
       "name": "China",
       "profileIds": [
         "china-compulsory-education-2022",
-        "china-compulsory-science-2022"
+        "china-compulsory-science-2022",
+        "china-compulsory-english-2022"
       ],
       "jurisdictionModel": "National standards for compulsory education",
       "scopeNote": "Initial profile registers the Ministry of Education's 2022 compulsory-education curriculum plan and subject standards. Fractions/rational-number observations are registered for Stages 2, 3 and 4; exact grade distribution within each multi-grade stage and translation need expert review.",
@@ -81,7 +85,8 @@
       "name": "Finland",
       "profileIds": [
         "finland-basic-education-national-core",
-        "finland-basic-science-core"
+        "finland-basic-science-core",
+        "finland-english-a1-basic-education"
       ],
       "jurisdictionModel": "National core plus municipal and school curricula",
       "scopeNote": "National core curriculum for basic education forms the foundation for local municipal and school curricula. Local overlays remain necessary for specific school alignment.",
@@ -92,7 +97,8 @@
       "name": "Singapore",
       "profileIds": [
         "singapore-primary-mathematics-p1-p6",
-        "singapore-primary-science-p3-p6"
+        "singapore-primary-science-p3-p6",
+        "singapore-primary-english-2020"
       ],
       "jurisdictionModel": "Ministry of Education subject syllabuses",
       "scopeNote": "Initial subject profile covers the MOE Primary Mathematics syllabus 2021, updated October 2025, P1–P6 from 2026. Other subjects and secondary levels are outside this starter profile.",
@@ -104,7 +110,8 @@
       "profileIds": [
         "india-cbse-secondary-mathematics-2026-27",
         "india-ncert-foundational-math-class3",
-        "india-cbse-science-class9-2026-27"
+        "india-cbse-science-class9-2026-27",
+        "india-cbse-english-class9-2026-27"
       ],
       "jurisdictionModel": "National framework plus board and state curricula",
       "scopeNote": "NCF-SE 2023 framework, NCERT Class 3 Maths Mela textbook sample and CBSE Class IX 2026–27 board sample are registered. NCERT and CBSE examples are distinct; neither makes one nationwide curriculum.",
@@ -215,7 +222,8 @@
       "name": "Kenya",
       "profileIds": [
         "kenya-kicd-basic-education-framework",
-        "kenya-kicd-integrated-science-grade9"
+        "kenya-kicd-integrated-science-grade9",
+        "kenya-kicd-english-grade7"
       ],
       "jurisdictionModel": "National competency-based education framework with KICD curriculum designs",
       "scopeNote": "Kenya Institute of Curriculum Development Basic Education Curriculum Framework (2019), which includes Mathematics as a basic education learning area; separate curriculum designs provide more detailed subject and level implementation.",
@@ -694,31 +702,31 @@
       "systemCode": "CHN",
       "title": "Compulsory Education Science Curriculum Standard (2022)",
       "jurisdiction": "People's Republic of China",
-      "levelScope": "Compulsory education; 2022 Science standard, detailed grade outcomes not extracted",
+      "levelScope": "Compulsory education Science; Grades 3–4, 5–6 and 7–9 stage bands with selected candidates",
       "subjectScopes": [
         "science"
       ],
       "structure": "National subject standard under the 2022 compulsory-education curriculum plan.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
         "china-moe-2022-compulsory-science-standards"
       ],
       "localizationLanguages": [
         "zh"
       ],
-      "notes": "Metadata only; detailed outcomes, authoritative translation and local implementation are not mapped."
+      "notes": "MOE 2022 Science stage outcomes; paraphrases remain candidates and require Chinese-language educator review."
     },
     {
       "profileId": "finland-basic-science-core",
       "systemCode": "FIN",
       "title": "Finnish National Core Curriculum — Science Subjects",
       "jurisdiction": "Finland",
-      "levelScope": "Basic education Grades 1–9; national core only",
+      "levelScope": "Grades 1–9; Environmental Studies Grades 1–2 and 3–6, Physics Grades 7–9",
       "subjectScopes": [
         "science"
       ],
       "structure": "National core across environmental studies, biology, geography, physics and chemistry, elaborated by local curricula.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
         "finland-oph-basic-education-core-2014"
       ],
@@ -727,7 +735,7 @@
         "sv",
         "en"
       ],
-      "notes": "Metadata only. No grade-specific Science outcomes or local overlays are included."
+      "notes": "National core only; municipal and school curricula elaborate implementation; not a grade-by-grade national sequence."
     },
     {
       "profileId": "singapore-primary-science-p3-p6",
@@ -773,12 +781,12 @@
       "systemCode": "KEN",
       "title": "KICD Junior School Integrated Science — Grade 9",
       "jurisdiction": "Kenya — Junior School CBC",
-      "levelScope": "Grade 9 Integrated Science only",
+      "levelScope": "Junior School Grades 7–9; Grade 7 candidates only, Grade 9 source metadata retained",
       "subjectScopes": [
         "science"
       ],
       "structure": "Integrated science design within the Competency-Based Curriculum; inquiry and practical investigation.",
-      "coverageStatus": "registered_metadata_only",
+      "coverageStatus": "under_review",
       "sourceIds": [
         "kenya-kicd-integrated-science-grade9-2024"
       ],
@@ -786,7 +794,164 @@
         "en",
         "sw"
       ],
-      "notes": "Metadata only; no Grade 9 progressions or lower/upper grade transfer."
+      "notes": "Grade 7 investigation, safety and materials candidates; Grade 8 and 9 content is not inferred."
+    },
+    {
+      "profileId": "us-common-core-ela-reference",
+      "systemCode": "US",
+      "title": "Common Core English Language Arts — K–12 reference",
+      "jurisdiction": "United States / multi-state reference",
+      "levelScope": "K–12; Grade 2 Language and Grade 5 Writing samples only",
+      "subjectScopes": [
+        "english"
+      ],
+      "structure": "Grade-level ELA standards covering reading, writing, speaking/listening and language.",
+      "coverageStatus": "reference_only",
+      "sourceIds": [
+        "us-common-core-ela-standards"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "Multi-state reference only; not federal or uniform US curriculum."
+    },
+    {
+      "profileId": "england-national-curriculum-english",
+      "systemCode": "ENG",
+      "title": "National Curriculum in England — English",
+      "jurisdiction": "England",
+      "levelScope": "Key Stages 1–4; Year 1 and Years 3–4 samples only",
+      "subjectScopes": [
+        "english"
+      ],
+      "structure": "Statutory English programmes for spoken language, reading and writing.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "england-dfe-english-programme-2014"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "England only; selected samples do not complete a key stage."
+    },
+    {
+      "profileId": "ontario-language-curriculum-grades1-8",
+      "systemCode": "CAN",
+      "title": "Ontario Language Curriculum — Grades 1–8",
+      "jurisdiction": "Ontario, Canada",
+      "levelScope": "Grades 1–8; metadata-only",
+      "subjectScopes": [
+        "english"
+      ],
+      "structure": "Provincial Language curriculum for Ontario English-language schools.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "ontario-language-curriculum-2023"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "Ontario only; detailed grade expectations not extracted."
+    },
+    {
+      "profileId": "china-compulsory-english-2022",
+      "systemCode": "CHN",
+      "title": "Compulsory Education English Curriculum Standard (2022)",
+      "jurisdiction": "People's Republic of China",
+      "levelScope": "Grades 3–4, 5–6 and 7–9 stage bands",
+      "subjectScopes": [
+        "english"
+      ],
+      "structure": "National English subject standard with three stage levels.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "china-moe-2022-english-standard"
+      ],
+      "localizationLanguages": [
+        "zh",
+        "en"
+      ],
+      "notes": "Stage bands retained; translation review required."
+    },
+    {
+      "profileId": "finland-english-a1-basic-education",
+      "systemCode": "FIN",
+      "title": "Finnish National Core Curriculum — English A1",
+      "jurisdiction": "Finland",
+      "levelScope": "English A1; Grades 3–6 and 7–9",
+      "subjectScopes": [
+        "english"
+      ],
+      "structure": "National core objectives elaborated through local curricula and learner pathways.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "finland-oph-english-a1-grades3-6-2014",
+        "finland-oph-english-a1-grades7-9-2014"
+      ],
+      "localizationLanguages": [
+        "fi",
+        "sv",
+        "en"
+      ],
+      "notes": "English A1 only; learner pathways vary."
+    },
+    {
+      "profileId": "singapore-primary-english-2020",
+      "systemCode": "SGP",
+      "title": "MOE English Language Syllabus 2020 — Primary",
+      "jurisdiction": "Singapore",
+      "levelScope": "Primary 1–6; samples Primary 3–4 and 5–6",
+      "subjectScopes": [
+        "english"
+      ],
+      "structure": "Primary syllabus organised in lower, middle and upper stages.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "singapore-moe-english-syllabus-2020"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "Primary only; secondary English not mapped."
+    },
+    {
+      "profileId": "india-cbse-english-class9-2026-27",
+      "systemCode": "IND",
+      "title": "CBSE English — Class IX, 2026–27",
+      "jurisdiction": "India — CBSE board",
+      "levelScope": "Class IX scheme only; no outcome mapping",
+      "subjectScopes": [
+        "english"
+      ],
+      "structure": "CBSE language scheme allows English as R1 or R2 for 2026–27.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "india-cbse-english-language-notification-2026"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "CBSE only; scheme notice is not a detailed outcomes syllabus."
+    },
+    {
+      "profileId": "kenya-kicd-english-grade7",
+      "systemCode": "KEN",
+      "title": "KICD Junior School English — Grade 7",
+      "jurisdiction": "Kenya — Junior School CBC",
+      "levelScope": "Grade 7 only",
+      "subjectScopes": [
+        "english"
+      ],
+      "structure": "Competency-Based Curriculum Junior School English design.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "kenya-kicd-english-grade7-design-2024"
+      ],
+      "localizationLanguages": [
+        "en",
+        "sw"
+      ],
+      "notes": "Grade 7 only; no adjacent-grade inference."
     }
   ],
   "sources": [
@@ -1685,6 +1850,188 @@
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
       "notes": "Kenya CBC Junior School Grade 9 Integrated Science design. Metadata only; no Science progression summaries are mapped."
+    },
+    {
+      "sourceId": "china-moe-2022-science-standard-detail",
+      "profileId": "china-compulsory-science-2022",
+      "title": "Compulsory Education Science Curriculum Standard (2022 Edition)",
+      "authority": "Ministry of Education of the People's Republic of China",
+      "sourceType": "official_subject_curriculum_standard_pdf",
+      "sourceUrl": "https://hudong.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582355009892.pdf#page=13",
+      "versionLabel": "义务教育 科学课程标准（2022年版）",
+      "publishedOrUpdated": "2022 Science standard; stage bands 1–2, 3–4, 5–6 and 7–9.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Chinese-language standard; paraphrases only; translation review required."
+    },
+    {
+      "sourceId": "finland-oph-environmental-studies-grades1-2-2014",
+      "profileId": "finland-basic-science-core",
+      "title": "National Core Curriculum 2014 — Environmental Studies, Grades 1–2",
+      "authority": "Finnish National Agency for Education",
+      "sourceType": "official_national_core_curriculum_pdf_section",
+      "sourceUrl": "https://www.oph.fi/sites/default/files/documents/perusopetuksen_opetussuunnitelman_perusteet_2014.pdf#page=131",
+      "versionLabel": "Environmental Studies Grades 1–2",
+      "publishedOrUpdated": "2014 national core; local curricula elaborate.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Integrated Environmental Studies; no school-level overlay."
+    },
+    {
+      "sourceId": "finland-oph-environmental-studies-grades3-6-2014",
+      "profileId": "finland-basic-science-core",
+      "title": "National Core Curriculum 2014 — Environmental Studies, Grades 3–6",
+      "authority": "Finnish National Agency for Education",
+      "sourceType": "official_national_core_curriculum_pdf_section",
+      "sourceUrl": "https://www.oph.fi/sites/default/files/documents/perusopetuksen_opetussuunnitelman_perusteet_2014.pdf#page=240",
+      "versionLabel": "Environmental Studies Grades 3–6",
+      "publishedOrUpdated": "2014 national core; local curricula elaborate.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Integrated Environmental Studies; no school-level overlay."
+    },
+    {
+      "sourceId": "kenya-kicd-integrated-science-grade7-2024",
+      "profileId": "kenya-kicd-integrated-science-grade9",
+      "title": "Junior School Curriculum Design — Integrated Science Grade 7",
+      "authority": "Kenya Institute of Curriculum Development",
+      "sourceType": "official_national_curriculum_design_pdf",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2024/06/Integrated-Science-Grade-7-Design-Formatted-April-2024.pdf#page=11",
+      "versionLabel": "Integrated Science Grade 7 Design, revised April 2024",
+      "publishedOrUpdated": "Grade 7 Junior School design only.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Grade 7 only; original paraphrases; no Grade 8/9 inference."
+    },
+    {
+      "sourceId": "us-common-core-ela-standards",
+      "profileId": "us-common-core-ela-reference",
+      "title": "English Language Arts Standards",
+      "authority": "Common Core State Standards Initiative",
+      "sourceType": "official_standards_portal",
+      "sourceUrl": "https://corestandards.org/english-language-arts-standards/",
+      "versionLabel": "Common Core ELA; current portal",
+      "publishedOrUpdated": "State/district adoption varies.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "US multi-state reference, not federal curriculum."
+    },
+    {
+      "sourceId": "england-dfe-english-programme-2014",
+      "profileId": "england-national-curriculum-english",
+      "title": "National Curriculum in England — English programmes of study",
+      "authority": "UK Department for Education",
+      "sourceType": "official_national_curriculum_programme",
+      "sourceUrl": "https://www.gov.uk/government/publications/national-curriculum-in-england-english-programmes-of-study/national-curriculum-in-england-english-programmes-of-study",
+      "versionLabel": "English programmes of study published 2014",
+      "publishedOrUpdated": "Current England programme of study.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "England only; key-stage sequencing flexibility."
+    },
+    {
+      "sourceId": "ontario-language-curriculum-2023",
+      "profileId": "ontario-language-curriculum-grades1-8",
+      "title": "The Ontario Curriculum, Grades 1–8: Language",
+      "authority": "Ontario Ministry of Education",
+      "sourceType": "official_provincial_curriculum_portal",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/curriculum/elementary-language",
+      "versionLabel": "Ontario Language Curriculum Grades 1–8 (2023)",
+      "publishedOrUpdated": "2023 provincial curriculum.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Metadata only pending accessible grade-level extraction; Ontario only."
+    },
+    {
+      "sourceId": "china-moe-2022-english-standard",
+      "profileId": "china-compulsory-english-2022",
+      "title": "Compulsory Education English Curriculum Standard (2022 Edition)",
+      "authority": "Ministry of Education of the People's Republic of China",
+      "sourceType": "official_subject_curriculum_standard_pdf",
+      "sourceUrl": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582349487953.pdf#page=13",
+      "versionLabel": "义务教育 英语课程标准（2022年版）",
+      "publishedOrUpdated": "2022 English standard; stage bands Grades 3–4, 5–6 and 7–9.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Chinese-language source; English paraphrases need bilingual review."
+    },
+    {
+      "sourceId": "finland-oph-english-a1-grades3-6-2014",
+      "profileId": "finland-english-a1-basic-education",
+      "title": "National Core Curriculum 2014 — English A1, Grades 3–6",
+      "authority": "Finnish National Agency for Education",
+      "sourceType": "official_national_core_curriculum_pdf_section",
+      "sourceUrl": "https://www.oph.fi/sites/default/files/documents/perusopetuksen_opetussuunnitelman_perusteet_2014.pdf#page=221",
+      "versionLabel": "English A1, Grades 3–6",
+      "publishedOrUpdated": "2014 national core; local curricula elaborate pathways.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "A1 pathway only."
+    },
+    {
+      "sourceId": "finland-oph-english-a1-grades7-9-2014",
+      "profileId": "finland-english-a1-basic-education",
+      "title": "National Core Curriculum 2014 — English A1, Grades 7–9",
+      "authority": "Finnish National Agency for Education",
+      "sourceType": "official_national_core_curriculum_pdf_section",
+      "sourceUrl": "https://www.oph.fi/sites/default/files/documents/perusopetuksen_opetussuunnitelman_perusteet_2014.pdf#page=349",
+      "versionLabel": "English A1, Grades 7–9",
+      "publishedOrUpdated": "2014 national core; local curricula elaborate pathways.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "A1 pathway only."
+    },
+    {
+      "sourceId": "singapore-moe-english-syllabus-2020",
+      "profileId": "singapore-primary-english-2020",
+      "title": "English Language Syllabus 2020 — Primary",
+      "authority": "Singapore Ministry of Education",
+      "sourceType": "official_subject_syllabus_pdf",
+      "sourceUrl": "https://www.moe.gov.sg/-/media/files/primary/2020-english-language-primary.pdf#page=26",
+      "versionLabel": "English Language Syllabus 2020; Primary",
+      "publishedOrUpdated": "Primary lower/middle/upper stages.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Primary only; secondary not mapped."
+    },
+    {
+      "sourceId": "india-cbse-english-language-notification-2026",
+      "profileId": "india-cbse-english-class9-2026-27",
+      "title": "Response to Queries on Languages at Class IX–X, Session 2026–27",
+      "authority": "Central Board of Secondary Education",
+      "sourceType": "official_board_language_scheme_notification",
+      "sourceUrl": "https://cbseacademic.nic.in/web_material/Notifications/2026/40_Notification_2026.pdf#page=1",
+      "versionLabel": "CBSE notification, 9 April 2026",
+      "publishedOrUpdated": "Class IX 2026–27 language-choice scheme.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Metadata only; no detailed learning outcomes."
+    },
+    {
+      "sourceId": "kenya-kicd-english-grade7-design-2024",
+      "profileId": "kenya-kicd-english-grade7",
+      "title": "Junior School Curriculum Design — English Grade 7",
+      "authority": "Kenya Institute of Curriculum Development",
+      "sourceType": "official_national_curriculum_design_pdf",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2024/06/English-Grade-7-Design-Formatted-April-2024.pdf#page=3",
+      "versionLabel": "English Grade 7 Design, revised April 2024",
+      "publishedOrUpdated": "Grade 7 Junior School design only.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Grade 7 paraphrases only; no adjacent grade inference."
     }
   ],
   "starterPathway": {
@@ -2087,8 +2434,8 @@
       "educatorValidation": "required",
       "mappingStatus": "proposed_unverified"
     },
-    "currentProgressionTotal": 105,
-    "currentSourceMetadataTotal": 64,
+    "currentProgressionTotal": 127,
+    "currentSourceMetadataTotal": 77,
     "currentApprovedCrosswalks": 0,
     "mathStrandsExpansion1_1": {
       "version": "1.1.0",
@@ -2144,12 +2491,52 @@
         "Singapore P5 reproduction is Standard track only.",
         "India is CBSE Science Standard, Class IX, 2026–27 only."
       ]
+    },
+    "scienceExpansion1_3": {
+      "version": "1.3.0",
+      "profilesChanged": 3,
+      "newSources": 4,
+      "newProgressionObservations": 9,
+      "totalScienceObservations": 20,
+      "bySystem": {
+        "CHN": 3,
+        "FIN": 3,
+        "KEN": 3
+      },
+      "approvedMappings": 0,
+      "mappingStatus": "proposed_unverified",
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorValidation": "required"
+    },
+    "englishStarter1_3": {
+      "version": "1.3.0",
+      "profilesAdded": 8,
+      "sourcesAdded": 9,
+      "progressionObservationsAdded": 13,
+      "bySystem": {
+        "US": 2,
+        "ENG": 2,
+        "CHN": 3,
+        "FIN": 2,
+        "SGP": 2,
+        "KEN": 2
+      },
+      "metadataOnly": [
+        "CAN",
+        "IND"
+      ],
+      "approvedMappings": 0,
+      "mappingStatus": "proposed_unverified",
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorValidation": "required"
     }
   },
-  "releaseNotes": "Global Curriculum 1.2.0 adds a bounded International Science starter: 8 scoped Science profiles and 11 original, source-linked candidate observations across the US NGSS reference, England, Ontario, Singapore and CBSE India. China, Finland and Kenya are source-metadata-only with no grade-specific Science mappings. Mathematics 1.1.0 remains archived unchanged. All Science candidates are proposed_unverified; source rights, local educator validation and full-system coverage remain outstanding.",
+  "releaseNotes": "Global Curriculum 1.3.0 expands Science with nine selected candidates for China, Finland and Kenya, and registers an international English starter with eight profiles, thirteen source records and thirteen English observations. Ontario and CBSE India English remain metadata-only. All new mappings are proposed_unverified; rights and educator review pending.",
   "progressionFile": "curriculum/global/mathematics-progression-1.1.0.json",
-  "progressionCount": 105,
-  "profileCoverageNotes": "Eighteen education systems are registered across nineteen scoped profiles. Entries may represent national-minimum frameworks, boards or bounded local samples; they do not imply complete national coverage. Finland uses national Grades 3–6 and 7–9 bands; Spain samples national-minimum primary Cycles 2–3; Portugal covers 1.º ano; Türkiye includes selected Grade 9–10 themes; Kenya now has selected KICD Grades 7–9 sub-strands; and Russia has selected federal Mathematics course bands. Italy's final curriculum is cohort-phased; Korea's mathematics appendix and Saudi Arabia's approved grade-level mathematics standards remain unmapped. Science 1.2.0 adds eight subject-specific profiles across the US, England, Ontario, China, Finland, Singapore, CBSE India and Kenya. Only specified level samples are mapped; China, Finland and Kenya remain metadata-only.",
-  "scienceProgressionFile": "curriculum/global/science-progression-1.2.0.json",
-  "scienceProgressionCount": 11
+  "progressionCount": 127,
+  "profileCoverageNotes": "Eighteen education systems are registered across nineteen scoped profiles. Entries may represent national-minimum frameworks, boards or bounded local samples; they do not imply complete national coverage. Finland uses national Grades 3–6 and 7–9 bands; Spain samples national-minimum primary Cycles 2–3; Portugal covers 1.º ano; Türkiye includes selected Grade 9–10 themes; Kenya now has selected KICD Grades 7–9 sub-strands; and Russia has selected federal Mathematics course bands. Italy's final curriculum is cohort-phased; Korea's mathematics appendix and Saudi Arabia's approved grade-level mathematics standards remain unmapped. Science 1.2.0 adds eight subject-specific profiles across the US, England, Ontario, China, Finland, Singapore, CBSE India and Kenya. Only specified level samples are mapped; China, Finland and Kenya remain metadata-only. Science 1.3.0 adds China stage-band observations, Finland Environmental Studies/Physics bands and Kenya CBC Grade 7 only. English 1.3.0 registers eight profiles across the US, England, Ontario, China, Finland, Singapore, CBSE India and Kenya; Ontario and India are metadata-only.",
+  "scienceProgressionFile": "curriculum/global/science-progression-1.3.0.json",
+  "scienceProgressionCount": 20,
+  "englishProgressionFile": "curriculum/global/english-progression-1.3.0.json",
+  "englishProgressionCount": 13
 }
