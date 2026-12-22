@@ -5906,6 +5906,22 @@ function askMisconceptionCopy(value) {
     }];
   });
 }
+const ASK_CURRICULUM_SYSTEM_CODES = ["US","ENG","CAN","CHN","FIN","SGP","IND","ESP","FRA","DEU","ITA","PRT","RUS","TUR","SAU","KOR","JPN","KEN"];
+const ASK_CURRICULUM_LANGUAGES = ["en","es","zh","fr","de","it","pt","ru","tr","ar","ko","ja","hi","sw"];
+const ASK_INDIA_CURRICULUM_PROFILES = new Set(["india-cbse-secondary-mathematics-2026-27","india-ncert-foundational-math-class3"]);
+function askCurriculumSelectionCopy(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const systemCode = String(value.systemCode || "").trim().toUpperCase();
+  if (!ASK_CURRICULUM_SYSTEM_CODES.includes(systemCode)) return null;
+  const language = String(value.teachingLanguage || "en").trim().toLowerCase();
+  return {
+    systemCode,
+    subjectArea: "mathematics",
+    gradeLevel: askTutorText(value.gradeLevel, 64),
+    profileId: systemCode === "IND" && ASK_INDIA_CURRICULUM_PROFILES.has(String(value.profileId || "")) ? String(value.profileId) : "",
+    teachingLanguage: ASK_CURRICULUM_LANGUAGES.includes(language) ? language : "en"
+  };
+}
 function askTutorCopy(source) {
   const x = source && typeof source === "object" ? source : {};
   return {
@@ -5933,7 +5949,8 @@ function askTutorCopy(source) {
     lastCheck: askTutorEnum(x.lastCheck, ["not_assessed", "correct", "partial", "incorrect", "retry"], "not_assessed"),
     misconception: askTutorText(x.misconception, 180),
     nextStep: askTutorText(x.nextStep, 160),
-    evidence: askTutorText(x.evidence, 160)
+    evidence: askTutorText(x.evidence, 160),
+    curriculumSelection: askCurriculumSelectionCopy(x.curriculumSelection)
   };
 }
 function askThreadTitleFrom(messages, fallback) {
@@ -6875,7 +6892,44 @@ function paintAskDiagnostic() {
   }
   if (note) note.textContent = t("ask.diagnosticNote");
 }
+function paintAskCurriculumPicker() {
+  const system = $("#askCurriculumSystem");
+  const profileWrap = $("#askCurriculumProfileWrap");
+  const profile = $("#askCurriculumProfile");
+  const level = $("#askCurriculumLevel");
+  const status = $("#askCurriculumStatus");
+  if (!system) return;
+  const selection = askCurriculumSelectionCopy(state.tutor && state.tutor.curriculumSelection);
+  const systemCode = selection ? selection.systemCode : "";
+  if (system.value !== systemCode) system.value = systemCode;
+  if (profileWrap) profileWrap.hidden = systemCode !== "IND";
+  if (profile && profile.value !== (selection && selection.profileId || "")) profile.value = selection && selection.profileId || "";
+  if (level && level.value !== (selection && selection.gradeLevel || "")) level.value = selection && selection.gradeLevel || "";
+  if (status && systemCode === "IND" && !selection?.profileId) {
+    status.textContent = "India has separate CBSE and NCERT entries. Choose the exact profile; the NCERT entry is a Class 3 textbook sample, not a full curriculum.";
+  } else if (status && systemCode) {
+    status.textContent = "Selected " + system.options[system.selectedIndex].text + ". Only registered Mathematics preview material is sent; unverified or missing grade progressions are disclosed to Einstein.";
+  } else if (status) {
+    status.textContent = "Mathematics only in this initial preview. Curriculum profiles and source-linked mappings are not officially aligned or educator-approved; some selected levels have no progression data. This is not a complete national curriculum.";
+  }
+}
+function saveAskCurriculumSelection() {
+  const system = $("#askCurriculumSystem");
+  const profile = $("#askCurriculumProfile");
+  const level = $("#askCurriculumLevel");
+  if (!system) return;
+  state.tutor.curriculumSelection = askCurriculumSelectionCopy({
+    systemCode: system.value,
+    profileId: profile ? profile.value : "",
+    gradeLevel: level ? level.value : "",
+    teachingLanguage: LANG_ORDER.includes(state.lang) ? state.lang : "en"
+  });
+  askSyncActiveThread();
+  save();
+  paintAskCurriculumPicker();
+}
 function paintTutorStatus() {
+  paintAskCurriculumPicker();
   paintAskMastery();
   paintAskPathway();
   paintAskDiagnostic();
@@ -7126,7 +7180,7 @@ async function sendAsk() {
     const requestPrompt = prompt;
     const agentFunction = tutoring ? emTutorFunctionForPath(location.pathname) : "agent";
     const { data, error } = await sb.functions.invoke(agentFunction, {
-      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined }
+      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, curriculum_selection: tutoring && state.tutor && state.tutor.curriculumSelection ? Object.assign({}, state.tutor.curriculumSelection, { teachingLanguage: LANG_ORDER.includes(state.lang) ? state.lang : "en" }) : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined }
     });
 
     if (think && think.parentNode) think.remove();
@@ -13485,6 +13539,16 @@ if (askTutorMenuToggle) askTutorMenuToggle.addEventListener("click", event => {
   popover.hidden = !open;
   askTutorMenuToggle.setAttribute("aria-expanded", open ? "true" : "false");
 });
+const askCurriculumSystem = $("#askCurriculumSystem");
+if (askCurriculumSystem) askCurriculumSystem.addEventListener("change", () => {
+  const profile = $("#askCurriculumProfile");
+  if (profile && askCurriculumSystem.value !== "IND") profile.value = "";
+  saveAskCurriculumSelection();
+});
+const askCurriculumProfile = $("#askCurriculumProfile");
+if (askCurriculumProfile) askCurriculumProfile.addEventListener("change", saveAskCurriculumSelection);
+const askCurriculumLevel = $("#askCurriculumLevel");
+if (askCurriculumLevel) askCurriculumLevel.addEventListener("change", saveAskCurriculumSelection);
 const askTutorMenuClose = $("#askTutorMenuClose");
 if (askTutorMenuClose) askTutorMenuClose.addEventListener("click", () => askCloseTutorPopover(true));
 document.addEventListener("click", event => {

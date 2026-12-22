@@ -1,0 +1,311 @@
+{
+  "schemaVersion": "1.0.0",
+  "progressionId": "global-fractions-progression",
+  "version": "0.3.0",
+  "lifecycle": "draft",
+  "subjectArea": "mathematics",
+  "topic": "fractions",
+  "purpose": "A source-traceable working progression register for Tutor staging preview. Observations are short original paraphrases or explicit not-assessed gaps; this is not an official cross-country equivalence table.",
+  "sourcePolicy": {
+    "storedContent": "Only source IDs, stable references, level labels and short original paraphrases are stored. No standards paragraphs, textbook pages, worksheets or assessment items are copied.",
+    "rights": "Every source remains metadata-only and pending rights review. NCERT and Singapore documents include copyright/reproduction restrictions.",
+    "approval": "All candidate mappings remain proposed_unverified or not_assessed. No official alignment claim, grade equivalence or educator approval is asserted."
+  },
+  "observations": [
+    {
+      "progressionId": "us-math-fractions-grade-3",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 3",
+      "subjectArea": "mathematics",
+      "strand": "Number and Operations—Fractions",
+      "candidateReferences": [
+        "3.NF.A.1",
+        "3.NF.A.2",
+        "3.NF.A.3"
+      ],
+      "observationSummary": "Build the meaning of unit and non-unit fractions as equal parts of a whole; locate fractions on number lines; explain simple equivalence and compare fraction sizes.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 3, 3.NF (PDF printed page 24)",
+      "reviewNote": "Source identifiers located. Einstein Minds outcome equivalence, local state adoption and grade placement need educator review."
+    },
+    {
+      "progressionId": "us-math-fractions-grade-4",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 4",
+      "subjectArea": "mathematics",
+      "strand": "Number and Operations—Fractions",
+      "candidateReferences": [
+        "4.NF.A.1",
+        "4.NF.A.2",
+        "4.NF.B.3",
+        "4.NF.B.4"
+      ],
+      "observationSummary": "Extend equivalence and ordering, compare different numerators and denominators while holding the whole constant, build fractions from unit fractions, add/subtract like denominators and multiply a fraction by a whole number.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 4, 4.NF (PDF printed page 30)",
+      "reviewNote": "Candidate references are source-derived; adoption varies by state and official alignment has not been reviewed."
+    },
+    {
+      "progressionId": "us-math-fractions-grade-5",
+      "systemCode": "US",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "levelLabel": "Grade 5",
+      "subjectArea": "mathematics",
+      "strand": "Number and Operations—Fractions",
+      "candidateReferences": [
+        "5.NF.A.1",
+        "5.NF.A.2",
+        "5.NF.B.3",
+        "5.NF.B.4"
+      ],
+      "observationSummary": "Use equivalent fractions to add and subtract unlike denominators; interpret a fraction as division; extend multiplication to fraction products and contextual problems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core State Standards for Mathematics, Grade 5, 5.NF (PDF printed page 36)",
+      "reviewNote": "Candidate references are source-derived; adoption varies by state and official alignment has not been reviewed."
+    },
+    {
+      "progressionId": "england-maths-fractions-year-3",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 3",
+      "subjectArea": "mathematics",
+      "strand": "Number—fractions",
+      "candidateReferences": [
+        "Year 3 programme of study — Number, fractions"
+      ],
+      "observationSummary": "Count in tenths; recognise unit/non-unit fractions of sets and quantities; use fractions as numbers; recognise small-denominator equivalence; add/subtract same-denominator fractions within one whole; compare and order unit fractions and same-denominator fractions.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 3, Number—fractions",
+      "reviewNote": "Paraphrased from the official England programme. Map to Einstein Minds outcomes and local school context before any alignment claim."
+    },
+    {
+      "progressionId": "england-maths-fractions-year-4",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 4",
+      "subjectArea": "mathematics",
+      "strand": "Number—fractions (including decimals)",
+      "candidateReferences": [
+        "Year 4 programme of study — Number, fractions"
+      ],
+      "observationSummary": "Recognise common equivalent-fraction families; calculate fractions of quantities; add/subtract same-denominator fractions; connect fractions with decimals and extend number-line reasoning.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 4, Number—fractions",
+      "reviewNote": "Paraphrased from the official England programme; source statements are not reproduced."
+    },
+    {
+      "progressionId": "england-maths-fractions-year-5",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "levelLabel": "Year 5",
+      "subjectArea": "mathematics",
+      "strand": "Number—fractions (including decimals and percentages)",
+      "candidateReferences": [
+        "Year 5 programme of study — Number, fractions"
+      ],
+      "observationSummary": "Compare/order fractions with denominators that are multiples of a common number; write equivalent fractions; work with mixed and improper forms; add/subtract same or related denominators; multiply proper and mixed fractions by whole numbers.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "National curriculum in England: mathematics programmes of study, Year 5, Number—fractions",
+      "reviewNote": "Paraphrased from the official England programme; source-to-outcome equivalence remains unreviewed."
+    },
+    {
+      "progressionId": "canada-ontario-maths-grade-4-fractions",
+      "systemCode": "CAN",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "sourceId": "canada-ontario-g4-math-b1",
+      "levelLabel": "Grade 4",
+      "subjectArea": "mathematics",
+      "strand": "B1 Number Sense",
+      "candidateReferences": [
+        "B1.4",
+        "B1.5",
+        "B1.6"
+      ],
+      "observationSummary": "Represent halves through tenths with models and standard notation; explain numerator and denominator; compare/order equal-share fractions and count by unit fractions.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Ontario DCP curriculum portal, Grade 4 Mathematics, Strand B1, specific expectations B1.4–B1.6",
+      "reviewNote": "Current official DCP portal checked. Mapping to Einstein Minds outcomes and any local implementation are not approved."
+    },
+    {
+      "progressionId": "china-maths-fractions-stage-2",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "levelLabel": "Stage 2 (Grades 3–4)",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — Numbers and Operations",
+      "candidateReferences": [
+        "2022 Mathematics Curriculum Standard — Stage 2 (Grades 3–4)"
+      ],
+      "observationSummary": "The stage outcome introduces decimals and fractions in contexts and expects simple addition/subtraction with decimals and fractions, alongside integer operations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Compulsory Education Mathematics Curriculum Standards (2022), Stage 2 (Grades 3–4)",
+      "reviewNote": "Paraphrased from the official Chinese-language standard. Translation, exact content requirements, school implementation and outcome equivalence need expert review."
+    },
+    {
+      "progressionId": "china-maths-fractions-stage-3",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "levelLabel": "Stage 3 (Grades 5–6)",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — Numbers and Operations",
+      "candidateReferences": [
+        "2022 Mathematics Curriculum Standard — Stage 3 (Grades 5–6)"
+      ],
+      "observationSummary": "The stage outcome deepens understanding of decimals and fractions and expects the four operations with them, with explicit attention to consistent units and operation reasoning.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Compulsory Education Mathematics Curriculum Standards (2022), Stage 3 (Grades 5–6)",
+      "reviewNote": "Paraphrased from the official Chinese-language standard. Translation, exact content requirements, school implementation and outcome equivalence need expert review."
+    },
+    {
+      "progressionId": "finland-maths-fractions-local-curriculum-gap",
+      "systemCode": "FIN",
+      "profileId": "finland-basic-education-national-core",
+      "sourceId": "finland-national-core-basic-education",
+      "levelLabel": "Grades 1–9 — national core and local curriculum overlay",
+      "subjectArea": "mathematics",
+      "strand": "Mathematics",
+      "candidateReferences": [],
+      "observationSummary": "The national core curriculum is the national framework and local municipalities/schools elaborate it. A grade-specific fractions progression has not yet been verified in the sources registered for this release.",
+      "mappingStatus": "not_assessed",
+      "sourceLocator": "Finnish National Agency for Education, National Core Curriculum for Basic Education portal",
+      "reviewNote": "Do not infer specific fraction grade placement from the broad national-core page. Retrieve the relevant subject and local curriculum documents before mapping."
+    },
+    {
+      "progressionId": "singapore-maths-fractions-primary-3",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "levelLabel": "Primary 3",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — Fractions",
+      "candidateReferences": [
+        "Primary Three — Equivalent fractions",
+        "Primary Three — Addition and Subtraction"
+      ],
+      "observationSummary": "Work with equivalent fractions and simplest forms; compare/order unlike fractions with denominators up to 12; add/subtract related fractions within one whole with denominators up to 12.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Singapore MOE 2021 Primary Mathematics Syllabus, updated October 2025, Primary Three (printed page 35)",
+      "reviewNote": "Official syllabus is copyright-protected. Only source IDs and original short paraphrase are stored; exact mapping and rights review remain open."
+    },
+    {
+      "progressionId": "singapore-maths-fractions-primary-4",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "levelLabel": "Primary 4",
+      "subjectArea": "mathematics",
+      "strand": "Number and Algebra — Fractions",
+      "candidateReferences": [
+        "Primary Four — Mixed Numbers and Improper Fractions",
+        "Primary Four — Fraction of a Set",
+        "Primary Four — Addition and Subtraction"
+      ],
+      "observationSummary": "Work with mixed/improper fractions and fractions of a set; add/subtract fractions with denominators up to 12, with no more than two different denominators; link fraction and decimal representations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Singapore MOE 2021 Primary Mathematics Syllabus, updated October 2025, Primary Four (printed pages 37–38)",
+      "reviewNote": "Official syllabus is copyright-protected. Only source IDs and original short paraphrase are stored; exact mapping and rights review remain open."
+    },
+    {
+      "progressionId": "india-ncert-maths-fractions-class-3",
+      "systemCode": "IND",
+      "profileId": "india-ncert-foundational-math-class3",
+      "sourceId": "india-ncert-maths-mela-class3-2026-27",
+      "levelLabel": "Class 3",
+      "subjectArea": "mathematics",
+      "strand": "Whole numbers and operations; Introduction to fractions",
+      "candidateReferences": [
+        "Maths Mela Class 3 — About the Book: introduction to fractions"
+      ],
+      "observationSummary": "The NCERT Class 3 textbook's About the Book section lists an introduction to fractions among its chapter topics; chapter-level outcomes have not yet been extracted or educator-reviewed.",
+      "mappingStatus": "not_assessed",
+      "sourceLocator": "NCERT Maths Mela, Textbook of Mathematics for Class 3, About the Book; PDF states Reprint 2026–27",
+      "reviewNote": "NCERT textbook has all-rights-reserved reproduction terms. Store metadata only; do not copy questions, chapter text or artwork."
+    },
+    {
+      "progressionId": "spain-maths-fractions-cycle2",
+      "systemCode": "ESP",
+      "profileId": "spain-national-minimum-maths-primary",
+      "sourceId": "spain-rd-157-2022-primary",
+      "levelLabel": "Cycle 2 (Years 3–4)",
+      "subjectArea": "mathematics",
+      "strand": "Number sense — quantity, operations and relationships",
+      "candidateReferences": [
+        "Royal Decree 157/2022, Annex II — Mathematics — Second Cycle — A. Number Sense — 2. Quantity",
+        "Royal Decree 157/2022, Annex II — Mathematics — Second Cycle — A. Number Sense — 4. Relationships"
+      ],
+      "observationSummary": "Use proper fractions with denominators up to 12 in everyday contexts; develop mental-calculation strategies involving natural numbers and fractions; compare and order natural numbers and fractions in everyday situations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Royal Decree 157/2022, Annex II, Mathematics, Second Cycle, Basic Knowledge, A. Number Sense, 2. Quantity and 4. Relationships; consolidated BOE HTML, accessed 21 December 2026.",
+      "reviewNote": "Primary education has three cycles of two academic years each; Cycle 2 covers Years 3–4. This is a national-minimum proposal only, not an autonomous-community, school-level or per-year curriculum alignment. Local educator review remains outstanding."
+    },
+    {
+      "progressionId": "france-maths-fractions-cm1",
+      "systemCode": "FRA",
+      "profileId": "france-national-mathematics-cycle3",
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "levelLabel": "CM1",
+      "subjectArea": "mathematics",
+      "strand": "Nombres, calcul et résolution de problèmes — fractions",
+      "candidateReferences": [
+        "Bulletin officiel n°16 du 17 avril 2025, programme de mathématiques cycle 3, CM1 — Les fractions, objectifs d’apprentissage",
+        "CM1 fraction denominator scope: 20 maximum, except decimal fractions up to denominator 100"
+      ],
+      "observationSummary": "For CM1, extend fraction study beyond 1. Interpret fractions as equal parts of a whole, measures and numbers on a number line; use unit fractions as multiplicative operators on quantities. Read, represent and write fractions, decompose fractions greater than 1 into an integer plus a proper fraction, bound and locate fractions, compare them, add and subtract them, and determine a fraction of a quantity. Ordinary denominators are at most 20, except decimal fractions which may use denominator 100.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Bulletin officiel n°16, mathematics programme Cycle 3, CM1 section, Les fractions; printed PDF page 367, Annex — learning objectives table.",
+      "reviewNote": "Exact CM1 programme subsection. The denominator bound excludes decimal fractions as stated in the source. This is a source-linked candidate, not a local teacher-reviewed lesson sequence or approved alignment."
+    },
+    {
+      "progressionId": "france-maths-fractions-cm2",
+      "systemCode": "FRA",
+      "profileId": "france-national-mathematics-cycle3",
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "levelLabel": "CM2",
+      "subjectArea": "mathematics",
+      "strand": "Nombres, calcul et résolution de problèmes — fractions",
+      "candidateReferences": [
+        "Bulletin officiel n°16 du 17 avril 2025, programme de mathématiques cycle 3, CM2 — Les fractions, objectifs d’apprentissage",
+        "CM2 fraction denominator scope: 60 maximum; decimal fractions may use denominators 100 or 1,000"
+      ],
+      "observationSummary": "For CM2, consolidate the previous year's meanings of fractions as equal parts, measures and numbers on a number line. Extend their multiplicative-operator role to finding fractions of quantities or measures. Read, represent and write fractions, decompose fractions greater than 1, bound and place them on a number line, compare, add and subtract fractions, calculate an integer times a fraction, and determine a fraction of a quantity. Ordinary denominators are at most 60; decimal fractions may use denominators 100 or 1,000.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Bulletin officiel n°16, mathematics programme Cycle 3, CM2 section, Les fractions; printed PDF page 372, Annex — learning objectives table.",
+      "reviewNote": "Exact CM2 programme subsection. The denominator bound distinguishes ordinary fractions from decimal fractions. Do not infer a national school sequence beyond the official CM2 outcomes; educator review remains open."
+    },
+    {
+      "progressionId": "france-maths-fractions-sixieme",
+      "systemCode": "FRA",
+      "profileId": "france-national-mathematics-cycle3",
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "levelLabel": "Sixième",
+      "subjectArea": "mathematics",
+      "strand": "Nombres, calcul et résolution de problèmes — fractions",
+      "candidateReferences": [
+        "Bulletin officiel n°16 du 17 avril 2025, programme de mathématiques cycle 3, Sixième — Les fractions",
+        "Sixième fractions: quotient meaning, problem solving, multiplication by an integer, comparison/equality, percentage operator"
+      ],
+      "observationSummary": "For Sixième, develop the quotient meaning of a fraction and connect it explicitly with division through equal-sharing representations and problem solving. Maintain earlier part-whole and measurement meanings, use fractions multiplicatively on numbers including percentage contexts, multiply a fraction by an integer, and compare fractions including equality. No general denominator ceiling is asserted by this observation.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Bulletin officiel n°16, mathematics programme Cycle 3, Sixième section, Les fractions; printed PDF page 376, Annex — quotient meaning and fraction objectives.",
+      "reviewNote": "Exact Sixième subsection. The focus is the quotient interpretation and its connection to division; no denominator limit is inferred. This remains a source-linked candidate pending educator review."
+    }
+  ],
+  "coverageNotes": [
+    "A national source, board syllabus, state/provincial curriculum and local school curriculum are different authority layers; never collapse them into a single country curriculum.",
+    "Grade labels such as Grade, Year, Primary and Class are jurisdiction-specific and must not be treated as equivalent across systems.",
+    "This register is a bounded fractions sample. It does not establish complete national curriculum coverage for any system.",
+    "Finland remains not_assessed at grade-level fractions progression until the relevant subject and local curriculum documents are checked.",
+    "Spain: the single added fractions observation refers to the national-minimum Cycle 2 (Years 3–4) source band only; autonomous-community curricula and per-year expectations remain outside this record.",
+    "France: three separate source-linked Cycle 3 fractions observations are registered for CM1, CM2 and Sixième. The official 2025 programme was phased into CM1 and Sixième in 2025–26 and CM2 in 2026–27; the current official implementation portal confirms all three levels are covered from 2026–27. Each mapping remains proposed_unverified."
+  ]
+}

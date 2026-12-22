@@ -10,6 +10,7 @@ on:
       - fix/ask-einstein-gpu-pilot-command-match-20261210
       - fix/ask-einstein-edge-apikey-header-20261210
       - fix/ask-einstein-root-gpu-provider-acceptance-20261210
+      - curriculum/**
       - main
   workflow_dispatch:
 
@@ -115,6 +116,10 @@ jobs:
         run: deno check --no-config supabase/functions/agent/index.ts
       - name: Type-check Ask Einstein preview Agent Edge Function
         run: deno check --no-config supabase/functions/agent-tutor-preview/index.ts
+      - name: Type-check staging curriculum catalogue preview Edge Function
+        run: deno check --no-config supabase/functions/curriculum-catalogue-preview-staging/index.ts
+      - name: Type-check staging Tutor curriculum preview Edge Function
+        run: deno check --no-config supabase/functions/agent-tutor-curriculum-preview-staging/source/index.ts
       - name: Type-check CI-only mock OpenAI-compatible provider
         run: deno check --no-config supabase/functions/mock-openai/index.ts
       - name: Test Ask Tutor math renderer
@@ -123,6 +128,12 @@ jobs:
         run: node scripts/test-universal-learning-contracts.mjs
       - name: Validate English reading and vocabulary domain pack
         run: node scripts/test-english-domain-pack.mjs
+      - name: Validate global curriculum initial release manifest and coverage gates
+        run: node scripts/test-global-curriculum-release.mjs
+      - name: Test Tutor curriculum context selection and provenance boundaries
+        run: node scripts/test-curriculum-tutor-context.mjs
+      - name: Validate production Global Curriculum preview integration
+        run: node scripts/test-global-curriculum-production-integration.mjs
       - name: Test Hostinger production web-root privacy policy
         run: node scripts/test-production-webroot-privacy.mjs
       - name: Validate production release files and JavaScript
@@ -154,12 +165,18 @@ jobs:
           set -euo pipefail
           CI=true supabase init
           supabase config convert --to toml
-          # Use an isolated host port for Supabase's local database. The runner
-          # exposes a separate PostgreSQL 17 service on 5432; 54322 can also be
-          # occupied by runner/container infrastructure.
+          # Give every push/PR workflow run its own host port. This avoids
+          # collisions when both events validate the same curriculum branch.
+          SUPABASE_DB_PORT="$((61000 + GITHUB_RUN_ID % 4000))"
+          export SUPABASE_DB_PORT
+          echo "SUPABASE_DB_PORT=${SUPABASE_DB_PORT}" >> "$GITHUB_ENV"
           python3 - <<'PY'
+          import os
           from pathlib import Path
           path = Path("supabase/config.toml")
+          port = os.environ["SUPABASE_DB_PORT"]
+          if not port.isdigit() or not 61000 <= int(port) <= 64999:
+              raise SystemExit("Supabase database port is outside the isolated CI range")
           lines = path.read_text().splitlines(keepends=True)
           section_start = next((i for i, line in enumerate(lines) if line.strip() == "[db]"), -1)
           if section_start < 0:
@@ -172,12 +189,13 @@ jobs:
               section_end += 1
           for index in range(section_start + 1, section_end):
               if lines[index].strip() == "port = 54322":
-                  lines[index] = lines[index].replace("54322", "55432")
+                  indent = lines[index][:len(lines[index]) - len(lines[index].lstrip())]
+                  lines[index] = f"{indent}port = {port}\n"
                   break
           else:
               raise SystemExit("Could not isolate the default Supabase database port")
           path.write_text("".join(lines))
-          print("Configured isolated Supabase database port 55432")
+          print(f"Configured per-run Supabase database port {port}")
           PY
           supabase migration new r42_learning_record_preview
 
@@ -249,7 +267,7 @@ jobs:
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
         run: |
           set -euo pipefail
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
@@ -258,7 +276,7 @@ jobs:
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
           # so the mock provider can receive the CI-only provider bearer token without a Supabase JWT.
           nohup supabase functions serve --no-verify-jwt --env-file supabase/functions/.env > /tmp/r42-edge-functions.log 2>&1 &
-          for slug in learning-record-consent agent agent-tutor-preview; do
+          for slug in learning-record-consent agent agent-tutor-preview agent-tutor-curriculum-preview-staging; do
             ready=false
             for attempt in $(seq 1 90); do
               code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
@@ -277,6 +295,10 @@ jobs:
           done
           sleep 2
           node scripts/test-learning-record-supabase-local.mjs || {
+            cat /tmp/r42-edge-functions.log
+            exit 1
+          }
+          node scripts/test-tutor-curriculum-http-local.mjs || {
             cat /tmp/r42-edge-functions.log
             exit 1
           }
