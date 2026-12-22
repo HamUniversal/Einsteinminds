@@ -213,6 +213,14 @@ Deno.serve(async (req: Request) => {
       && !systemContent.includes("The whole and equal parts");
     if (!validContext) return json({ error: { message: "Science context must include the selected US Grade 4 observation without Mathematics outcome leakage." } }, 500);
     content = "United States Grade 4 Science source context received. Moving objects can have energy. What evidence could you collect to compare a slow-moving toy car with a faster one?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-ENGLISH-US-G2")) {
+    const validContext = systemContent.includes("Subject: english")
+      && systemContent.includes("L.2.4")
+      && systemContent.includes("No Einstein Minds English foundation outcomes are included")
+      && !systemContent.includes("Math-only foundation objective")
+      && !systemContent.includes("SCIENCE_LEAK_DECOY");
+    if (!validContext) return json({ error: { message: "English context must include the selected US Grade 2 observation without Mathematics or Science leakage." } }, 500);
+    content = "United States Grade 2 English source context received. Use the surrounding sentence to help work out an unfamiliar word. What clues do you notice?";
   } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-INDIA-NCERT-CLASS3")) {
     const validContext = systemContent.includes("NCERT Maths Mela")
       && systemContent.includes("Class 3")

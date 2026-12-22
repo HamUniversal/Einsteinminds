@@ -80,7 +80,7 @@ for(const level of ["CM1","CM2","Sixième"]){
  assert.ok(context.context.includes("For "+level));
  const otherLevels=["CM1","CM2","Sixième"].filter(x=>x!==level);
  assert.ok(otherLevels.every(x=>!context.context.includes("For "+x)));
- assert.equal(context.metadata.release,"global-curriculum-initial-release@1.2.0");
+ assert.equal(context.metadata.release,"global-curriculum-initial-release@1.3.0");
 }
 const frenchFifth=resolveCurriculumSelection({systemCode:"FRA",subjectArea:"mathematics",gradeLevel:"5e",teachingLanguage:"fr"},"teach");
 const frenchFifthContext=buildCurriculumTutorContext(frenchCatalogue,frenchFifth.selection);
@@ -103,7 +103,7 @@ assert.equal(germanGrade4Context.metadata.gradeAlignmentStatus,"candidate_only_u
 assert.match(germanGrade4Context.context,/one-half metre/);
 assert.match(germanGrade4Context.context,/three-quarters of an hour/);
 assert.match(germanGrade4Context.context,/one-quarter litre/);
-assert.equal(germanGrade4Context.metadata.release,"global-curriculum-initial-release@1.2.0");
+assert.equal(germanGrade4Context.metadata.release,"global-curriculum-initial-release@1.3.0");
 
 const germanGrade5=resolveCurriculumSelection({systemCode:"DEU",subjectArea:"mathematics",gradeLevel:"Jahrgangsstufe 5",teachingLanguage:"de"},"teach");
 const germanGrade5Context=buildCurriculumTutorContext(germanCatalogue,germanGrade5.selection);
@@ -136,7 +136,7 @@ for(const level of ["第2学年","第3学年","第4学年","第5学年","第6学
  for(const other of ["第2学年","第3学年","第4学年","第5学年","第6学年"].filter(x=>x!==level)){
    assert.ok(!japanLevelContext.context.includes("For "+other),"Japan "+level+" context excludes "+other);
  }
- assert.equal(japanLevelContext.metadata.release,"global-curriculum-initial-release@1.2.0");
+ assert.equal(japanLevelContext.metadata.release,"global-curriculum-initial-release@1.3.0");
 }
 for(const level of ["第1学年","中学1年"]){
  const selection=resolveCurriculumSelection({systemCode:"JPN",subjectArea:"mathematics",gradeLevel:level,teachingLanguage:"ja"},"teach");
@@ -232,5 +232,29 @@ assert.equal(sgScienceContext.metadata.profileId,"singapore-primary-science-p3-p
 assert.equal(sgScienceContext.metadata.subjectArea,"science");
 assert.equal(sgScienceContext.metadata.outcomeCount,0);
 assert.equal(sgScienceContext.metadata.progressionCount,1);
+
+
+const englishCatalogue={
+ profiles:[{profile_id:"us-common-core-ela-reference",system_code:"US",system_name:"United States",title:"Common Core ELA",jurisdiction:"US multi-state reference",level_scope:"K–12; selected grade samples",subject_scopes:["english"],coverage_status:"reference_only",sources:[]}],
+ starter_outcomes:[{title:"Math decoy",objective:"Math-only foundation objective",level_assignment:"all",review_status:"draft"}],
+ progression_observations:[
+  {profile_id:"us-common-core-ela-reference",subject_area:"english",level_label:"Grade 2",strand:"Language",candidate_references:["L.2.4"],observation_summary:"Use context to clarify unfamiliar words.",mapping_status:"proposed_unverified",source_locator:"L.2.4",review_note:"candidate"},
+  {profile_id:"us-common-core-ela-reference",subject_area:"mathematics",level_label:"Grade 2",strand:"Number",candidate_references:["M"],observation_summary:"MATH_LEAK_DECOY",mapping_status:"proposed_unverified",source_locator:"M",review_note:"decoy"},
+  {profile_id:"us-common-core-ela-reference",subject_area:"science",level_label:"Grade 2",strand:"Science",candidate_references:["S"],observation_summary:"SCIENCE_LEAK_DECOY",mapping_status:"proposed_unverified",source_locator:"S",review_note:"decoy"}
+ ]};
+const englishPick=resolveCurriculumSelection({systemCode:"US",subjectArea:"english",gradeLevel:"Grade 2",profileId:"us-common-core-ela-reference",teachingLanguage:"en"},"teach");
+assert.equal(englishPick.ok,true);
+const englishContext=buildCurriculumTutorContext(englishCatalogue,englishPick.selection);
+assert.equal(englishContext.ok,true);
+assert.equal(englishContext.metadata.subjectArea,"english");
+assert.equal(englishContext.metadata.profileId,"us-common-core-ela-reference");
+assert.equal(englishContext.metadata.outcomeCount,0);
+assert.equal(englishContext.metadata.progressionCount,1);
+assert.equal(englishContext.metadata.gradeAlignmentStatus,"candidate_only_unverified");
+assert.match(englishContext.context,/L.2.4/);
+assert.match(englishContext.context,/do not borrow Mathematics or Science outcomes/);
+assert.doesNotMatch(englishContext.context,/MATH_LEAK_DECOY|SCIENCE_LEAK_DECOY|Math-only foundation objective/);
+const englishGap=resolveCurriculumSelection({systemCode:"US",subjectArea:"english",gradeLevel:"Grade 6",profileId:"us-common-core-ela-reference",teachingLanguage:"en"},"teach");
+assert.equal(buildCurriculumTutorContext(englishCatalogue,englishGap.selection).metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
 
 console.log("Tutor curriculum context tests passed: multiple-profile disambiguation, exact-level progression filtering, language separation and alignment safeguards.");

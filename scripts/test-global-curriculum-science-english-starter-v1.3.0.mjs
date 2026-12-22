@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {buildCurriculumTutorContext,resolveCurriculumSelection} from "../supabase/functions/_shared/curriculum-context.mjs";
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+const reg=JSON.parse(fs.readFileSync(path.join(root,"curriculum/global/initial-release-2026-12-21.json"),"utf8"));
+const v12=JSON.parse(fs.readFileSync(path.join(root,"curriculum/global/initial-release-2026-12-21.v1.2.0.json"),"utf8"));
+const science=JSON.parse(fs.readFileSync(path.join(root,reg.scienceProgressionFile),"utf8"));
+const english=JSON.parse(fs.readFileSync(path.join(root,reg.englishProgressionFile),"utf8"));
+const migration=fs.readFileSync(path.join(root,"supabase/migrations/20261222180000_global_curriculum_science_english_v1_3_0.sql"),"utf8");
+const helper=fs.readFileSync(path.join(root,"supabase/functions/_shared/curriculum-context.mjs"),"utf8");
+const staging=fs.readFileSync(path.join(root,"supabase/functions/agent-tutor-curriculum-preview-staging/_shared/curriculum-context.mjs"),"utf8");
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8"),app=fs.readFileSync(path.join(root,"einsteinminds-app.js"),"utf8");
+assert.equal(reg.releaseVersion,"1.3.0");assert.equal(reg.systems.length,18);assert.equal(reg.profiles.length,35);assert.equal(reg.sources.length,77);assert.equal(reg.progressionCount,127);
+assert.equal(v12.releaseVersion,"1.2.0");assert.equal(v12.profiles.length,27);assert.equal(v12.sources.length,64);assert.equal(v12.progressionCount,105);
+assert.equal(science.version,"1.3.0");assert.equal(science.observations.length,20);assert.equal(english.version,"1.3.0");assert.equal(english.observations.length,13);
+const englishIds=["us-common-core-ela-reference","england-national-curriculum-english","ontario-language-curriculum-grades1-8","china-compulsory-english-2022","finland-english-a1-basic-education","singapore-primary-english-2020","india-cbse-english-class9-2026-27","kenya-kicd-english-grade7"];
+const pmap=new Map(reg.profiles.map(x=>[x.profileId,x])),smap=new Map(reg.sources.map(x=>[x.sourceId,x]));
+for(const id of englishIds){assert.ok(pmap.has(id));assert.ok(pmap.get(id).subjectScopes.includes("english"));}
+for(const o of english.observations){assert.equal(o.subjectArea,"english");assert.equal(o.mappingStatus,"proposed_unverified");assert.ok(pmap.has(o.profileId));assert.ok(smap.has(o.sourceId));}
+assert.equal(english.observations.filter(x=>["CAN","IND"].includes(x.systemCode)).length,0);
+assert.equal(science.observations.filter(x=>x.subjectArea==="science").length,20);
+assert.equal(science.observations.filter(x=>["CHN","FIN","KEN"].includes(x.systemCode)).length,9);
+assert.equal(science.observations.filter(x=>x.systemCode==="KEN"&&x.levelLabel!=="Grade 7").length,0);
+assert.equal(reg.releaseGates.currentProgressionTotal,127);assert.equal(reg.releaseGates.currentSourceMetadataTotal,77);
+assert.equal(new Set(reg.sources.map(x=>x.sourceUrl)).size,reg.sources.length);
+assert.match(migration,/'release_version','1.3.0'/);assert.match(migration,/security invoker/i);
+assert.match(helper,/\["mathematics","science","english"\]/);assert.match(staging,/\["mathematics","science","english"\]/);
+assert.match(helper,/do not borrow Mathematics or Science outcomes/);assert.match(html,/value="english">English/);assert.match(app,/ASK_ENGLISH_PROFILE_BY_SYSTEM/);
+const englishPick=resolveCurriculumSelection({systemCode:"US",subjectArea:"english",gradeLevel:"Grade 2",profileId:"us-common-core-ela-reference",teachingLanguage:"en"},"teach");assert.equal(englishPick.ok,true);
+const catalogue={release_version:"1.3.0",profiles:[{profile_id:"us-common-core-ela-reference",system_code:"US",system_name:"United States",title:"Common Core ELA",jurisdiction:"US multi-state reference",level_scope:"selected samples",subject_scopes:["english"],coverage_status:"reference_only",sources:[]}],starter_outcomes:[{objective:"MATH_LEAK",title:"math",level_assignment:"all",review_status:"draft"}],progression_observations:[{profile_id:"us-common-core-ela-reference",subject_area:"english",level_label:"Grade 2",strand:"Language",candidate_references:["L.2.4"],observation_summary:"Use context to clarify words.",mapping_status:"proposed_unverified",source_locator:"L.2.4"},{profile_id:"us-common-core-ela-reference",subject_area:"mathematics",level_label:"Grade 2",strand:"Math",candidate_references:["M"],observation_summary:"MATH_LEAK_DECOY",mapping_status:"proposed_unverified",source_locator:"M"},{profile_id:"us-common-core-ela-reference",subject_area:"science",level_label:"Grade 2",strand:"Science",candidate_references:["S"],observation_summary:"SCIENCE_LEAK_DECOY",mapping_status:"proposed_unverified",source_locator:"S"}]};
+const built=buildCurriculumTutorContext(catalogue,englishPick.selection);assert.equal(built.ok,true);assert.equal(built.metadata.subjectArea,"english");assert.equal(built.metadata.outcomeCount,0);assert.equal(built.metadata.progressionCount,1);assert.match(built.context,/L.2.4/);assert.doesNotMatch(built.context,/MATH_LEAK|SCIENCE_LEAK/);assert.match(built.context,/do not borrow Mathematics or Science outcomes/);
+assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"biology",gradeLevel:"Grade 2"},"teach").code,"CURRICULUM_SUBJECT_NOT_READY");
+console.log("PASS: Science 1.3.0 expansion, English 1.3.0 source/progression data, exact subject/level retrieval, cross-subject isolation and metadata-only boundaries.");

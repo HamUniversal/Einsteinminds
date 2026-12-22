@@ -1,0 +1,2155 @@
+{
+  "schemaVersion": "1.0.0",
+  "releaseId": "global-curriculum-initial-release",
+  "releaseVersion": "1.2.0",
+  "releaseStatus": "production",
+  "createdOn": "2026-12-22",
+  "localePolicy": {
+    "supportedInterfaceLocales": [
+      "en",
+      "es",
+      "zh",
+      "fr",
+      "de",
+      "it",
+      "pt",
+      "ru",
+      "tr",
+      "ar",
+      "ko",
+      "ja",
+      "hi",
+      "sw"
+    ],
+    "selectionRule": "Interface or teaching language and education-system/jurisdiction are separate learner choices. Never infer education system from language, nationality, location or name.",
+    "translationStatus": "These are the current application selector locales; this does not assert that every source, outcome or tutor response is fully translated."
+  },
+  "sourcePolicy": {
+    "preferredSources": "Official ministry, standards authority, curriculum authority or officially maintained portals.",
+    "ingestionMode": "Register source metadata and URL first. Extract only permitted content. Do not reproduce copyrighted standards prose, textbooks, worksheets or assessment items without verified permission.",
+    "rightsState": "metadata_only_pending_rights_review",
+    "mappingPolicy": "AI-generated alignments are proposals only. No profile/crosswalk may be promoted to approved or used to claim grade equivalence before source-level educator review.",
+    "freshness": "Record source edition, publisher, update note and access date; recheck official URLs before content import."
+  },
+  "systems": [
+    {
+      "systemCode": "US",
+      "name": "United States",
+      "profileIds": [
+        "us-common-core-math-reference",
+        "us-ngss-science-reference"
+      ],
+      "jurisdictionModel": "State and local authority",
+      "scopeNote": "There is no federal national academic curriculum. Common Core is a standards reference used by many states, not one uniform US curriculum. State and district standards and adopted curricula must be added for local alignment.",
+      "notIncluded": "No state- or district-specific implementation is claimed."
+    },
+    {
+      "systemCode": "ENG",
+      "name": "England",
+      "profileIds": [
+        "england-national-curriculum-maths",
+        "england-national-curriculum-science"
+      ],
+      "jurisdictionModel": "National curriculum with school-type qualifications",
+      "scopeNote": "England only. National Curriculum mathematics is organized by Key Stages; this is not Scotland, Wales or Northern Ireland and does not assert identical coverage for academies or independent schools.",
+      "notIncluded": "Other UK nations and school-specific curricula."
+    },
+    {
+      "systemCode": "CAN",
+      "name": "Canada",
+      "profileIds": [
+        "canada-ontario-maths-grades-1-8",
+        "ontario-science-technology-grades-1-8"
+      ],
+      "jurisdictionModel": "Provincial and territorial authority",
+      "scopeNote": "Canada has 13 provincial/territorial education jurisdictions. Ontario Grades 1–8 is the first provincial sample only; it is not a national Canadian curriculum.",
+      "notIncluded": "The other 12 provincial/territorial curricula."
+    },
+    {
+      "systemCode": "CHN",
+      "name": "China",
+      "profileIds": [
+        "china-compulsory-education-2022",
+        "china-compulsory-science-2022"
+      ],
+      "jurisdictionModel": "National standards for compulsory education",
+      "scopeNote": "Initial profile registers the Ministry of Education's 2022 compulsory-education curriculum plan and subject standards. Fractions/rational-number observations are registered for Stages 2, 3 and 4; exact grade distribution within each multi-grade stage and translation need expert review.",
+      "notIncluded": "Upper-secondary pathways, regional/local implementation and unverified translations."
+    },
+    {
+      "systemCode": "FIN",
+      "name": "Finland",
+      "profileIds": [
+        "finland-basic-education-national-core",
+        "finland-basic-science-core"
+      ],
+      "jurisdictionModel": "National core plus municipal and school curricula",
+      "scopeNote": "National core curriculum for basic education forms the foundation for local municipal and school curricula. Local overlays remain necessary for specific school alignment.",
+      "notIncluded": "Municipality- and school-level curriculum overlays."
+    },
+    {
+      "systemCode": "SGP",
+      "name": "Singapore",
+      "profileIds": [
+        "singapore-primary-mathematics-p1-p6",
+        "singapore-primary-science-p3-p6"
+      ],
+      "jurisdictionModel": "Ministry of Education subject syllabuses",
+      "scopeNote": "Initial subject profile covers the MOE Primary Mathematics syllabus 2021, updated October 2025, P1–P6 from 2026. Other subjects and secondary levels are outside this starter profile.",
+      "notIncluded": "Secondary curricula and other subjects."
+    },
+    {
+      "systemCode": "IND",
+      "name": "India",
+      "profileIds": [
+        "india-cbse-secondary-mathematics-2026-27",
+        "india-ncert-foundational-math-class3",
+        "india-cbse-science-class9-2026-27"
+      ],
+      "jurisdictionModel": "National framework plus board and state curricula",
+      "scopeNote": "NCF-SE 2023 framework, NCERT Class 3 Maths Mela textbook sample and CBSE Class IX 2026–27 board sample are registered. NCERT and CBSE examples are distinct; neither makes one nationwide curriculum.",
+      "notIncluded": "Other boards, state curricula, NCERT adoption variations and grades not explicitly registered."
+    },
+    {
+      "systemCode": "ESP",
+      "name": "Spain",
+      "profileIds": [
+        "spain-national-minimum-maths-primary"
+      ],
+      "jurisdictionModel": "National minimum curriculum with autonomous-community elaboration",
+      "scopeNote": "Royal Decree 157/2022 establishes minimum teaching requirements for primary education; autonomous communities develop territorial curricula and schools implement within those frameworks.",
+      "notIncluded": "Autonomous-community adaptations, co-official language curricula, secondary education and school-level plans."
+    },
+    {
+      "systemCode": "FRA",
+      "name": "France",
+      "profileIds": [
+        "france-national-mathematics-cycle3"
+      ],
+      "jurisdictionModel": "National curriculum with national cycle-based programmes",
+      "scopeNote": "Mathematics programme for Cycle 3 (CM1, CM2 and Sixième) under the 2025 national programme decree. The decree phases application across school years 2025–26 and 2026–27.",
+      "notIncluded": "Other cycles, overseas/local adaptations, lycée pathways and grade-specific extraction beyond the registered official programme."
+    },
+    {
+      "systemCode": "DEU",
+      "name": "Germany",
+      "profileIds": [
+        "germany-kmk-mathematics-primary-standards"
+      ],
+      "jurisdictionModel": "Federal Länder authority with KMK national educational standards",
+      "scopeNote": "KMK Mathematics Educational Standards for the primary level (2022) as a national reference; each Land maintains its own curricula and school regulations.",
+      "notIncluded": "No single Germany-wide school curriculum is claimed; all 16 Länder curricula and school-level overlays are not imported in this profile."
+    },
+    {
+      "systemCode": "ITA",
+      "name": "Italy",
+      "profileIds": [
+        "italy-indicazioni-nazionali-2025-first-cycle"
+      ],
+      "jurisdictionModel": "National curriculum indications with a phased transition",
+      "scopeNote": "Indicazioni Nazionali 2025 for the first education cycle. Adoption begins in school year 2026–27 for first-year primary and first-year lower-secondary classes; earlier cohorts continue under the 2012 indications until completion.",
+      "notIncluded": "Second-cycle upper-secondary pathways, regional language adaptations and cohort-by-cohort implementation details beyond the decree."
+    },
+    {
+      "systemCode": "PRT",
+      "name": "Portugal",
+      "profileIds": [
+        "portugal-aprendizagens-essenciais-math-basic"
+      ],
+      "jurisdictionModel": "National essential-learning documents with grade-specific subject references",
+      "scopeNote": "Aprendizagens Essenciais de Matemática for the 1st–3rd cycles of basic education (Years 1–9). Secondary-level changes are outside this profile.",
+      "notIncluded": "Secondary education (Years 10–12), vocational pathways and school-level enrichment beyond the common reference."
+    },
+    {
+      "systemCode": "RUS",
+      "name": "Russian Federation",
+      "profileIds": [
+        "russia-federal-basic-general-education"
+      ],
+      "jurisdictionModel": "Federal education standards and federal educational programmes",
+      "scopeNote": "Federal Educational Programme for Basic General Education (Grades 5–9) and the related Federal State Educational Standard. The registry indicates amendments effective 1 September 2026.",
+      "notIncluded": "Primary general and upper-secondary education, regional additions, school work programmes and unverified translations."
+    },
+    {
+      "systemCode": "TUR",
+      "name": "Türkiye",
+      "profileIds": [
+        "turkiye-maarif-model-mathematics-secondary"
+      ],
+      "jurisdictionModel": "National curriculum model with staged subject and grade implementation",
+      "scopeNote": "Türkiye Yüzyılı Maarif Modeli Mathematics course portal currently exposes preparatory class and Grades 9–12. This profile is limited to the secondary mathematics curriculum portal.",
+      "notIncluded": "Primary and lower-secondary classes, earlier curriculum cohorts, school-specific plans and other subjects."
+    },
+    {
+      "systemCode": "SAU",
+      "name": "Saudi Arabia",
+      "profileIds": [
+        "saudi-moe-general-education-study-plans"
+      ],
+      "jurisdictionModel": "National curriculum and study plans with pathway-specific provisions",
+      "scopeNote": "Ministry of Education general-education curriculum and study-plan references, including national curriculum guide edition five (October 2025) and current Ministry curriculum services.",
+      "notIncluded": "Detailed subject-by-grade outcomes, separate secondary tracks, international-school curricula and copyrighted textbook content."
+    },
+    {
+      "systemCode": "KOR",
+      "name": "South Korea",
+      "profileIds": [
+        "south-korea-2022-revised-national-curriculum-math"
+      ],
+      "jurisdictionModel": "National curriculum promulgated by the Ministry of Education",
+      "scopeNote": "2022 Revised National Curriculum announced by Ministry of Education Notice No. 2022-33, including the separate mathematics curriculum appendix. The profile records the national framework, not school-level implementation.",
+      "notIncluded": "Detailed grade-by-grade outcomes, textbooks, local school curricula and rollout schedule by cohort."
+    },
+    {
+      "systemCode": "JPN",
+      "name": "Japan",
+      "profileIds": [
+        "japan-mext-mathematics-elementary-lower-secondary"
+      ],
+      "jurisdictionModel": "National Courses of Study set by MEXT",
+      "scopeNote": "MEXT Courses of Study for elementary and lower-secondary schools (2017 notifications), with separate mathematics/算数 subject documents.",
+      "notIncluded": "Upper-secondary courses, special-needs curriculum variants and next-revision changes not verified in this source set."
+    },
+    {
+      "systemCode": "KEN",
+      "name": "Kenya",
+      "profileIds": [
+        "kenya-kicd-basic-education-framework",
+        "kenya-kicd-integrated-science-grade9"
+      ],
+      "jurisdictionModel": "National competency-based education framework with KICD curriculum designs",
+      "scopeNote": "Kenya Institute of Curriculum Development Basic Education Curriculum Framework (2019), which includes Mathematics as a basic education learning area; separate curriculum designs provide more detailed subject and level implementation.",
+      "notIncluded": "Detailed current curriculum designs by grade, current subject-specific updates and school implementation evidence."
+    }
+  ],
+  "profiles": [
+    {
+      "profileId": "us-common-core-math-reference",
+      "systemCode": "US",
+      "title": "Common Core Mathematics — standards reference",
+      "jurisdiction": "United States / multi-state reference",
+      "levelScope": "K–12 standards reference; starter outcome slice is ungraded",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "Standards reference; states/local districts determine adopted standards and curricula.",
+      "coverageStatus": "reference_only",
+      "sourceIds": [
+        "us-common-core-math"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "Do not label this a federal or universal US curriculum."
+    },
+    {
+      "profileId": "england-national-curriculum-maths",
+      "systemCode": "ENG",
+      "title": "National Curriculum in England — Mathematics",
+      "jurisdiction": "England",
+      "levelScope": "Key Stages 1–4; starter outcome slice ungraded",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National subject programmes of study organized by Key Stage and year.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "england-national-curriculum-maths"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "England is not a proxy for the whole United Kingdom."
+    },
+    {
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "systemCode": "CAN",
+      "title": "Ontario Mathematics Curriculum, Grades 1–8",
+      "jurisdiction": "Ontario, Canada",
+      "levelScope": "Grades 1–8",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "Provincial curriculum with grade-level learning expectations.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "canada-cmec-education-overview",
+        "canada-ontario-math-gr1-8",
+        "canada-ontario-g6-math-b1",
+        "canada-ontario-g6-math-strands-overview",
+        "canada-ontario-g6-math-c2",
+        "canada-ontario-g6-math-e2"
+      ],
+      "localizationLanguages": [
+        "en",
+        "fr"
+      ],
+      "notes": "Ontario is a first provincial sample, not Canadian national coverage."
+    },
+    {
+      "profileId": "china-compulsory-education-2022",
+      "systemCode": "CHN",
+      "title": "Compulsory Education Curriculum Plan and Subject Standards (2022)",
+      "jurisdiction": "Mainland China — compulsory education",
+      "levelScope": "Compulsory education; proposed mathematics observations for Stages 2–4 (Grades 3–9), with exact grade distribution and translation review outstanding",
+      "subjectScopes": [
+        "mathematics",
+        "chinese-language",
+        "science",
+        "other compulsory subjects"
+      ],
+      "structure": "National curriculum plan and subject-specific standards.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "china-moe-2022-curriculum-release",
+        "china-moe-2022-curriculum-standard-pdf"
+      ],
+      "localizationLanguages": [
+        "zh",
+        "en"
+      ],
+      "notes": "English release is contextual metadata; authoritative Chinese standards require language and edition review."
+    },
+    {
+      "profileId": "finland-basic-education-national-core",
+      "systemCode": "FIN",
+      "title": "National Core Curriculum for Basic Education",
+      "jurisdiction": "Finland",
+      "levelScope": "Basic education, Grades 1–9",
+      "subjectScopes": [
+        "mathematics",
+        "languages",
+        "science",
+        "humanities",
+        "arts"
+      ],
+      "structure": "National core curriculum elaborated by municipalities and schools.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "finland-national-core-basic-education",
+        "finland-national-core-mathematics-2014"
+      ],
+      "localizationLanguages": [
+        "fi",
+        "sv",
+        "en"
+      ],
+      "notes": "National core mathematics bands Grades 3–6 and 7–9 are now represented by source-linked candidate observations. Municipalities and schools elaborate local curricula; no local overlay or individual grade mapping is asserted."
+    },
+    {
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "systemCode": "SGP",
+      "title": "MOE Primary Mathematics Syllabus 2021 (October 2025 edition)",
+      "jurisdiction": "Singapore",
+      "levelScope": "Primary 1–6; 2021 syllabus applies to Primary 6 from 2026",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "MOE syllabus organized by content strands and level.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "singapore-primary-maths-oct-2025"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "The official PDF states the October 2025 update and P1–P6 applicability from 2026."
+    },
+    {
+      "profileId": "india-cbse-secondary-mathematics-2026-27",
+      "systemCode": "IND",
+      "title": "CBSE Secondary Mathematics — Class IX, 2026–27",
+      "jurisdiction": "India — CBSE board, Class IX",
+      "levelScope": "Class IX, academic year 2026–27",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "Board-specific annual curriculum within the wider national and state framework landscape.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "india-ncf-school-education-2023",
+        "india-cbse-2026-27-curriculum",
+        "india-cbse-class9-maths-2026-27"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "CBSE is one board; NCF-SE 2023 does not erase state/board differences."
+    },
+    {
+      "profileId": "india-ncert-foundational-math-class3",
+      "systemCode": "IND",
+      "title": "NCERT Maths Mela — Class 3 Mathematics textbook sample",
+      "jurisdiction": "India — NCERT textbook sample",
+      "levelScope": "Class 3; textbook reference only",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "NCERT textbook developed with reference to NEP 2020 and NCF-SE 2023; it is a national textbook sample and does not establish adoption by every board or state.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "india-ncert-maths-mela-class3-2026-27"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "The About the Book page lists an introduction to fractions. The PDF is metadata-only; copyright prohibits storage/reproduction without prior permission."
+    },
+    {
+      "profileId": "spain-national-minimum-maths-primary",
+      "systemCode": "ESP",
+      "title": "LOMLOE National Minimum Curriculum — Primary Mathematics",
+      "jurisdiction": "Spain — national minimum primary curriculum",
+      "levelScope": "Primary education (Years 1–6); national minimum framework",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National minimum curriculum under Royal Decree 157/2022; autonomous communities elaborate territorial curricula.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "spain-rd-157-2022-primary",
+        "spain-educagob-maths-primary",
+        "spain-lomloe-math-cycle2-portal",
+        "spain-lomloe-math-cycle3-portal"
+      ],
+      "localizationLanguages": [
+        "es"
+      ],
+      "notes": "National minimum curriculum sample now includes Cycle 2 and Cycle 3 number/measurement topics plus the existing Cycle 2 fractions observation. Autonomous-community curricula and local school plans remain outside these records; all mappings require educator review."
+    },
+    {
+      "profileId": "france-national-mathematics-cycle3",
+      "systemCode": "FRA",
+      "title": "National Mathematics Programme — Cycle 3 (2025)",
+      "jurisdiction": "France — national Cycle 3 programme",
+      "levelScope": "Cycle 3: CM1, CM2 and Sixième",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National programme organised by cycles across the primary-to-lower-secondary transition.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "france-cycle3-maths-decree-2025",
+        "france-elementary-programmes-portal-2026",
+        "france-cycle3-maths-programme-pdf-2025",
+        "france-eduscol-cycle3-implementation-2026"
+      ],
+      "localizationLanguages": [
+        "fr"
+      ],
+      "notes": "Cycle 3 only: CM1, CM2 and Sixième. The April 2025 mathematics programme is fully in application across all three levels from school year 2026–27. Three source-linked fractions observations are registered separately by exact level and remain proposed_unverified. This national programme profile does not assert educator approval or complete local adaptation coverage."
+    },
+    {
+      "profileId": "germany-kmk-mathematics-primary-standards",
+      "systemCode": "DEU",
+      "title": "KMK Mathematics Educational Standards — Primary Level (2022)",
+      "jurisdiction": "Germany — KMK national standards reference; Länder implementation",
+      "levelScope": "KMK primary-level standards with the stated target at end of Jahrgangsstufe 4; each Land controls local curriculum and implementation",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "Nationally coordinated educational standards with curricula and implementation controlled by the Länder.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "germany-kmk-maths-primary-2022",
+        "germany-laender-curriculum-index"
+      ],
+      "localizationLanguages": [
+        "de"
+      ],
+      "notes": "One source-linked, proposed_unverified observation covers only common simple fractions in measurement contexts at the end of Jahrgangsstufe 4. The KMK standard is a national reference point; it is not a uniform grade-by-grade curriculum, and all 16 Länder curricula remain separate and unregistered."
+    },
+    {
+      "profileId": "italy-indicazioni-nazionali-2025-first-cycle",
+      "systemCode": "ITA",
+      "title": "Indicazioni Nazionali 2025 — First Education Cycle",
+      "jurisdiction": "Italy — national first-cycle curriculum",
+      "levelScope": "Pre-primary and first education cycle; first-year primary and lower-secondary rollout begins 2026–27",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National curriculum indications with phased introduction by entering cohort.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "italy-indicazioni-decree-2025",
+        "italy-indicazioni-national-2025-pdf",
+        "italy-indicazioni-decree-221-2025-final"
+      ],
+      "localizationLanguages": [
+        "it"
+      ],
+      "notes": "Final Decree No. 221 of 9 December 2025 was published 27 January 2026 and took effect 11 February 2026. New Indicazioni adoption begins in 2026–27 only with first-year primary and first-year lower-secondary cohorts; intermediate cohorts already in progress continue under the 2012 indications until completion. This tranche verifies the final phase-in rule but does not infer new grade-level mathematics outcomes for intermediate cohorts."
+    },
+    {
+      "profileId": "portugal-aprendizagens-essenciais-math-basic",
+      "systemCode": "PRT",
+      "title": "Aprendizagens Essenciais — Mathematics, Basic Education",
+      "jurisdiction": "Portugal — national basic education",
+      "levelScope": "1.º–9.º years of schooling (three cycles of basic education)",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National essential-learning reference by subject and school year, supporting planning, teaching and assessment.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "portugal-dge-mathematics",
+        "portugal-dge-ae-basic",
+        "portugal-ae-mathematics-year1"
+      ],
+      "localizationLanguages": [
+        "pt"
+      ],
+      "notes": "Only the official 1.º ano mathematics learning expectations have source-linked candidate observations in this release. Years 2–9 remain unassessed here; secondary, vocational and school-level enrichment are outside scope."
+    },
+    {
+      "profileId": "russia-federal-basic-general-education",
+      "systemCode": "RUS",
+      "title": "Federal Educational Programme — Basic General Education",
+      "jurisdiction": "Russian Federation — federal basic general education",
+      "levelScope": "Basic general education (Grades 5–9)",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "Federal educational programme aligned to federal state educational standards; local school programmes may add implementation detail.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "russia-fop-basic-general-current",
+        "russia-fses-basic-general-2025",
+        "russia-edsoo-mathematics-5-9-frp-2025"
+      ],
+      "localizationLanguages": [
+        "ru"
+      ],
+      "notes": "Current 2026/27 EDSOO mathematics guidance points teachers to the federal working programmes; the current portal lists the Mathematics 5–9 basic-level programme. Candidate paraphrases cover Grades 5–6 number work and Grades 7–9 Algebra, Geometry and Probability/Statistics bands. The source is in Russian; translation and educator verification remain pending."
+    },
+    {
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "systemCode": "TUR",
+      "title": "Türkiye Yüzyılı Maarif Modeli — Secondary Mathematics",
+      "jurisdiction": "Türkiye — national secondary mathematics programme",
+      "levelScope": "Preparatory class and Grades 9–12",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National subject programme with grade-specific course components and learning themes.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "turkiye-tymm-math-secondary",
+        "turkiye-tymm-math-grade9-numbers",
+        "turkiye-tymm-math-grade9-quantity-changes",
+        "turkiye-tymm-math-grade9-statistical-research",
+        "turkiye-tymm-math-grade10-geometric-shapes"
+      ],
+      "localizationLanguages": [
+        "tr"
+      ],
+      "notes": "Selected official TYMM theme observations are registered for Grade 9 (Numbers, Quantity and Changes, Statistics) and Grade 10 (Geometric Shapes). This is not a complete Grade 9–10 sequence; Grades 11–12 and preparatory content are not mapped in this release. Turkish-source translation and educator review remain pending."
+    },
+    {
+      "profileId": "saudi-moe-general-education-study-plans",
+      "systemCode": "SAU",
+      "title": "Ministry of Education — General Education Study Plans and Curriculum Guide",
+      "jurisdiction": "Kingdom of Saudi Arabia — Ministry of Education general education",
+      "levelScope": "General education from kindergarten through secondary; subject and pathway details remain unextracted",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National study plans and curriculum guide with stage, course and pathway-specific provisions.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "saudi-curriculum-guide-fifth-edition-2025",
+        "saudi-curriculum-services-current"
+      ],
+      "localizationLanguages": [
+        "ar"
+      ],
+      "notes": "The current registered sources are study-plan/curriculum-governance references only. The accessible copy of the ETEC framework is marked draft and is not used as an approved subject-level authority. Keep mathematics unmapped until the approved national framework and grade-level subject standards are obtained."
+    },
+    {
+      "profileId": "south-korea-2022-revised-national-curriculum-math",
+      "systemCode": "KOR",
+      "title": "2022 Revised National Curriculum — Mathematics",
+      "jurisdiction": "Republic of Korea — national primary, middle and high school curriculum",
+      "levelScope": "National curriculum across elementary, middle and high school; exact math progression not extracted",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National subject curriculum promulgated through Ministry of Education notice and subject-specific appendices.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "korea-moe-notice-2022-33"
+      ],
+      "localizationLanguages": [
+        "ko"
+      ],
+      "notes": "The official MOE Notice No. 2022-33 confirms a separate mathematics curriculum appendix (Appendix 8). The ministry's 15.1 MB subject-appendix ZIP is not readable in this review, so no subject-level outcomes are inferred; obtain and validate the appendix before mapping."
+    },
+    {
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "systemCode": "JPN",
+      "title": "MEXT Courses of Study — Elementary Mathematics and Lower-Secondary Mathematics",
+      "jurisdiction": "Japan — national elementary and lower-secondary education",
+      "levelScope": "Elementary mathematics fractions proposals for MEXT 第2学年 through 第6学年 under the 2017 notification; lower-secondary mathematics remains registered metadata-only and unmapped. Next Course of Study revision remains a draft as of 21 December 2026.",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National Courses of Study with separate elementary mathematics (算数) and lower-secondary mathematics (数学) curricula.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "japan-mext-elementary-course-2017",
+        "japan-mext-junior-high-course-2017",
+        "japan-mext-elementary-maths-commentary-2017",
+        "japan-mext-next-guidelines-answer-draft-2026",
+        "japan-mext-next-guidelines-council-agenda-dec2026",
+        "japan-mext-next-guidelines-public-comment-results-2026"
+      ],
+      "localizationLanguages": [
+        "ja"
+      ],
+      "notes": "Five level-specific, proposed_unverified fractions observations are registered for elementary 第2学年 through 第6学年 from the 2017 MEXT Course of Study and official commentary. Lower-secondary (中学1–3年) remains metadata-only and has no grade-level progression in this tranche. MEXT's next Course of Study answer was still a draft on 21 December 2026; formally recheck after publication."
+    },
+    {
+      "profileId": "kenya-kicd-basic-education-framework",
+      "systemCode": "KEN",
+      "title": "KICD Basic Education Curriculum Framework — Mathematics Reference",
+      "jurisdiction": "Kenya — national basic education framework",
+      "levelScope": "Basic education framework; detailed grade-by-grade maths designs not yet registered",
+      "subjectScopes": [
+        "mathematics"
+      ],
+      "structure": "National competency-based curriculum framework with subject-specific curriculum designs and implementation materials.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "kenya-kicd-framework-portal-2019",
+        "kenya-kicd-framework-pdf-2019",
+        "kenya-kicd-mathematics-grade7-design-2024",
+        "kenya-kicd-mathematics-grade8-design-2024",
+        "kenya-kicd-mathematics-grade9-design-2024"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "KICD's current Junior School Designs portal lists official Grade 7, Grade 8 and Grade 9 curriculum designs. This release adds three candidate mathematics observations per grade from selected number, algebra, measurement and probability sub-strands. It is not the complete Kenyan CBC Mathematics sequence; all mappings require local educator review and rights review."
+    },
+    {
+      "profileId": "us-ngss-science-reference",
+      "systemCode": "US",
+      "title": "Next Generation Science Standards — K–12 Science Reference",
+      "jurisdiction": "United States / multi-state reference",
+      "levelScope": "K–12 NGSS reference; observations Grade 4, Grade 5 and Grades 6–8 only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "Three-dimensional performance expectations by grade band; state/local adoption remains separate.",
+      "coverageStatus": "reference_only",
+      "sourceIds": [
+        "us-ngss-science-standards"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "No federal or uniform US curriculum is claimed; only three selected NGSS expectations."
+    },
+    {
+      "profileId": "england-national-curriculum-science",
+      "systemCode": "ENG",
+      "title": "National Curriculum in England — Science",
+      "jurisdiction": "England",
+      "levelScope": "Key Stages 1–4; sample observations Year 1 and Years 3–4 only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "Biology, chemistry, physics and working scientifically; KS1/2 content may be sequenced flexibly within key stages.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "england-dfe-science-programme-2015"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "England only; two selected observations do not constitute a complete year or key-stage curriculum."
+    },
+    {
+      "profileId": "ontario-science-technology-grades-1-8",
+      "systemCode": "CAN",
+      "title": "Ontario Science and Technology — Grades 1–8",
+      "jurisdiction": "Ontario, Canada",
+      "levelScope": "Grades 1–8; Grade 5 sample only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "Provincial curriculum with STEM Skills and Connections, Life Systems, Matter and Energy, Structures and Mechanisms, Earth and Space Systems.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "ontario-science-long-range-plans-grade5-2022"
+      ],
+      "localizationLanguages": [
+        "en",
+        "fr"
+      ],
+      "notes": "Ontario only; not Canada-wide. Grade 5 body-systems sample only."
+    },
+    {
+      "profileId": "china-compulsory-science-2022",
+      "systemCode": "CHN",
+      "title": "Compulsory Education Science Curriculum Standard (2022)",
+      "jurisdiction": "People's Republic of China",
+      "levelScope": "Compulsory education; 2022 Science standard, detailed grade outcomes not extracted",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "National subject standard under the 2022 compulsory-education curriculum plan.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "china-moe-2022-compulsory-science-standards"
+      ],
+      "localizationLanguages": [
+        "zh"
+      ],
+      "notes": "Metadata only; detailed outcomes, authoritative translation and local implementation are not mapped."
+    },
+    {
+      "profileId": "finland-basic-science-core",
+      "systemCode": "FIN",
+      "title": "Finnish National Core Curriculum — Science Subjects",
+      "jurisdiction": "Finland",
+      "levelScope": "Basic education Grades 1–9; national core only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "National core across environmental studies, biology, geography, physics and chemistry, elaborated by local curricula.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "finland-oph-basic-education-core-2014"
+      ],
+      "localizationLanguages": [
+        "fi",
+        "sv",
+        "en"
+      ],
+      "notes": "Metadata only. No grade-specific Science outcomes or local overlays are included."
+    },
+    {
+      "profileId": "singapore-primary-science-p3-p6",
+      "systemCode": "SGP",
+      "title": "MOE Primary Science Teaching & Learning Syllabus",
+      "jurisdiction": "Singapore",
+      "levelScope": "Primary 3–6; selected P3 themes and P5 Standard Science only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "Primary syllabus organised by topics and levels; Foundation-track exclusions respected.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "singapore-moe-primary-science-syllabus-2023"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "Not secondary Science. P5 reproduction candidate is Standard track only."
+    },
+    {
+      "profileId": "india-cbse-science-class9-2026-27",
+      "systemCode": "IND",
+      "title": "CBSE Science Standard (086) — Class IX",
+      "jurisdiction": "India — CBSE board, academic year 2026–27",
+      "levelScope": "Class IX (2026–27); Science Standard (086) only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "CBSE board-specific subject syllabus; not a unified national or state-wide curriculum.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "india-cbse-science-class9-2026-27"
+      ],
+      "localizationLanguages": [
+        "en",
+        "hi"
+      ],
+      "notes": "One board and one class only. Science Advanced and other boards/states remain outside scope."
+    },
+    {
+      "profileId": "kenya-kicd-integrated-science-grade9",
+      "systemCode": "KEN",
+      "title": "KICD Junior School Integrated Science — Grade 9",
+      "jurisdiction": "Kenya — Junior School CBC",
+      "levelScope": "Grade 9 Integrated Science only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "Integrated science design within the Competency-Based Curriculum; inquiry and practical investigation.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "kenya-kicd-integrated-science-grade9-2024"
+      ],
+      "localizationLanguages": [
+        "en",
+        "sw"
+      ],
+      "notes": "Metadata only; no Grade 9 progressions or lower/upper grade transfer."
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "us-common-core-math",
+      "profileId": "us-common-core-math-reference",
+      "title": "Mathematics Standards — Common Core State Standards Initiative",
+      "authority": "Common Core State Standards Initiative",
+      "sourceType": "official_standards_portal",
+      "sourceUrl": "https://corestandards.org/mathematics-standards/",
+      "versionLabel": "Current web edition; verify state adoption and local additions",
+      "publishedOrUpdated": "Web portal; source edition must be checked before mapping",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "US Department of Education states there are no federal national academic standards; state/local responsibility."
+    },
+    {
+      "sourceId": "england-national-curriculum-maths",
+      "profileId": "england-national-curriculum-maths",
+      "title": "National curriculum in England: mathematics programmes of study",
+      "authority": "UK Department for Education",
+      "sourceType": "official_curriculum",
+      "sourceUrl": "https://www.gov.uk/government/publications/national-curriculum-in-england-mathematics-programmes-of-study/national-curriculum-in-england-mathematics-programmes-of-study",
+      "versionLabel": "National Curriculum for England",
+      "publishedOrUpdated": "Page updated 28 September 2021; verify current statutory status",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Applicable to England; school-type exceptions and implementation need recording."
+    },
+    {
+      "sourceId": "canada-cmec-education-overview",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Education in Canada — Overview",
+      "authority": "Council of Ministers of Education, Canada",
+      "sourceType": "official_jurisdiction_overview",
+      "sourceUrl": "https://cmec.ca/680/Overview.html",
+      "versionLabel": "Current web overview",
+      "publishedOrUpdated": "Verify latest jurisdiction descriptions",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Confirms 13 provincial/territorial education jurisdictions."
+    },
+    {
+      "sourceId": "canada-ontario-math-gr1-8",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Math curriculum for Grades 1–8",
+      "authority": "Ontario Ministry of Education",
+      "sourceType": "official_curriculum_portal",
+      "sourceUrl": "https://www.ontario.ca/page/math-curriculum-grades-1-8",
+      "versionLabel": "Ontario Mathematics Curriculum 2020",
+      "publishedOrUpdated": "Verify portal amendments",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Ontario-only first provincial sample."
+    },
+    {
+      "sourceId": "china-moe-2022-curriculum-release",
+      "profileId": "china-compulsory-education-2022",
+      "title": "MOE releases compulsory education curriculum program and standards",
+      "authority": "Ministry of Education of the People's Republic of China",
+      "sourceType": "official_ministry_release",
+      "sourceUrl": "https://en.moe.gov.cn/news/press_releases/202205/t20220507_625532.html",
+      "versionLabel": "2022 revised programme and standards",
+      "publishedOrUpdated": "MOE release dated 22 April 2022",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "English-language announcement; authoritative Chinese standards require subject-level review."
+    },
+    {
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "profileId": "china-compulsory-education-2022",
+      "title": "Compulsory Education Mathematics Curriculum Standards (2022)",
+      "authority": "Ministry of Education of the People's Republic of China",
+      "sourceType": "official_standard_pdf",
+      "sourceUrl": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220510531636118932.pdf",
+      "versionLabel": "2022",
+      "publishedOrUpdated": "Confirm edition when ingested",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official 2022 compulsory-education mathematics curriculum standard. Stage 2 covers Grades 3–4 and Stage 3 covers Grades 5–6; grade-band observations are paraphrased separately."
+    },
+    {
+      "sourceId": "finland-national-core-basic-education",
+      "profileId": "finland-basic-education-national-core",
+      "title": "National core curriculum for primary and lower secondary (basic) education",
+      "authority": "Finnish National Agency for Education",
+      "sourceType": "official_national_core_curriculum_portal",
+      "sourceUrl": "https://www.oph.fi/en/education-and-qualifications/national-core-curriculum-primary-and-lower-secondary-basic-education",
+      "versionLabel": "National Core Curriculum for Basic Education 2014",
+      "publishedOrUpdated": "Portal describes 2014 national core and local curricula",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Local curricula are needed for institution-level precision."
+    },
+    {
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "title": "2021 Primary Mathematics Syllabus P1–P6 (updated October 2025)",
+      "authority": "Singapore Ministry of Education",
+      "sourceType": "official_syllabus_pdf",
+      "sourceUrl": "https://www.moe.gov.sg/-/media/files/primary/2021-primary-mathematics-syllabus-p1-to-p6-updated-october-2025.pdf",
+      "versionLabel": "2021 syllabus; updated October 2025",
+      "publishedOrUpdated": "P6 applicability from 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "P5–P6 Standard/Foundation pathways are noted in the official syllabus."
+    },
+    {
+      "sourceId": "india-ncf-school-education-2023",
+      "profileId": "india-cbse-secondary-mathematics-2026-27",
+      "title": "National Curriculum Framework for School Education 2023",
+      "authority": "National Council of Educational Research and Training",
+      "sourceType": "official_framework_portal",
+      "sourceUrl": "https://ncf.ncert.gov.in/ncf-se-2023",
+      "versionLabel": "NCF-SE 2023",
+      "publishedOrUpdated": "Published 23 August 2023; portal last updated 11 August 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Framework reference, not one uniform board curriculum."
+    },
+    {
+      "sourceId": "india-cbse-2026-27-curriculum",
+      "profileId": "india-cbse-secondary-mathematics-2026-27",
+      "title": "CBSE Academic Curriculum 2026–27",
+      "authority": "Central Board of Secondary Education",
+      "sourceType": "official_board_curriculum_portal",
+      "sourceUrl": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "versionLabel": "Academic year 2026–27",
+      "publishedOrUpdated": "2026–27 curriculum portal",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Board-specific; other boards and states require separate profiles."
+    },
+    {
+      "sourceId": "india-cbse-class9-maths-2026-27",
+      "profileId": "india-cbse-secondary-mathematics-2026-27",
+      "title": "CBSE Mathematics Class IX Syllabus 2026–27",
+      "authority": "Central Board of Secondary Education",
+      "sourceType": "official_board_syllabus_pdf",
+      "sourceUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1IX_2026-27.pdf",
+      "versionLabel": "Class IX, 2026–27",
+      "publishedOrUpdated": "Academic year 2026–27",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "The syllabus describes alignment to NEP 2020 and NCF-SE 2023."
+    },
+    {
+      "sourceId": "canada-ontario-g4-math-b1",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Ontario Mathematics Curriculum — Grade 4, Strand B1 Number Sense",
+      "authority": "Ontario Ministry of Education / DCP curriculum portal",
+      "sourceType": "official_curriculum_expectations_page",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/curriculum/elementary-mathematics/grades/g4-math/strand-b/b1",
+      "versionLabel": "Ontario Mathematics Curriculum, Grade 4 (2020 curriculum portal)",
+      "publishedOrUpdated": "Current DCP online curriculum page; access date recorded",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Current official portal identifies Grade 4 expectations B1.4–B1.6 on representing, comparing and counting fractions. Only metadata and short paraphrases are stored."
+    },
+    {
+      "sourceId": "india-ncert-maths-mela-class3-2026-27",
+      "profileId": "india-ncert-foundational-math-class3",
+      "title": "Maths Mela — Textbook of Mathematics for Class 3",
+      "authority": "National Council of Educational Research and Training (NCERT)",
+      "sourceType": "official_textbook_metadata",
+      "sourceUrl": "https://www.ncert.nic.in/textbook/pdf/cemm1ps.pdf",
+      "versionLabel": "First edition April 2024; Reprint 2026–27",
+      "publishedOrUpdated": "First edition April 2024; current PDF states Reprint 2026–27",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "The About the Book page lists an introduction to fractions. Copyright © NCERT 2024, all rights reserved; no textbook pages or exercises are copied or stored."
+    },
+    {
+      "sourceId": "spain-rd-157-2022-primary",
+      "profileId": "spain-national-minimum-maths-primary",
+      "title": "Royal Decree 157/2022 — Primary Education organisation and minimum teaching",
+      "authority": "Government of Spain — Boletín Oficial del Estado",
+      "sourceType": "official_minimum_curriculum_decree",
+      "sourceUrl": "https://www.boe.es/eli/es/rd/2022/03/01/157/con",
+      "versionLabel": "Royal Decree 157/2022, 1 March 2022",
+      "publishedOrUpdated": "Official legal text; subsequent amendments must be checked before extraction",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "National minimum requirements; regional autonomous-community curriculum development remains part of the governance model."
+    },
+    {
+      "sourceId": "spain-educagob-maths-primary",
+      "profileId": "spain-national-minimum-maths-primary",
+      "title": "LOMLOE Basic Curriculum — Mathematics, Primary Education",
+      "authority": "Spanish Ministry of Education, Vocational Training and Sports",
+      "sourceType": "official_curriculum_portal",
+      "sourceUrl": "https://educagob.educacionfpydeportes.gob.es/curriculo/curriculo-lomloe/menu-curriculos-basicos/ed-primaria/areas/matematicas.html",
+      "versionLabel": "LOMLOE national basic curriculum portal",
+      "publishedOrUpdated": "Current portal checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Portal provides subject competencies and basic knowledge; no text has been copied into Einstein Minds."
+    },
+    {
+      "sourceId": "france-cycle3-maths-decree-2025",
+      "profileId": "france-national-mathematics-cycle3",
+      "title": "Programmes d’enseignement de français et de mathématiques du cycle de consolidation (cycle 3)",
+      "authority": "French Ministry of National Education — Bulletin officiel",
+      "sourceType": "official_programme_decree",
+      "sourceUrl": "https://www.education.gouv.fr/bo/2025/Hebdo16/MENE2504620A",
+      "versionLabel": "Order of 10 April 2025; Bulletin officiel No. 16, 17 April 2025",
+      "publishedOrUpdated": "Phased in for CM1 and Sixième from 2025–26 and CM2 from 2026–27; all Cycle 3 levels in application in 2026–27 per current éduscol guidance.",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Arrêté of 10 April 2025, Bulletin officiel No. 16 of 17 April 2025. Article 3 defines the phased start dates; the official éduscol Cycle 3 page states the programme is in application at all levels from rentrée 2026–27."
+    },
+    {
+      "sourceId": "france-elementary-programmes-portal-2026",
+      "profileId": "france-national-mathematics-cycle3",
+      "title": "Programmes et horaires à l'école élémentaire",
+      "authority": "French Ministry of National Education",
+      "sourceType": "official_curriculum_portal",
+      "sourceUrl": "https://www.education.gouv.fr/programmes-et-horaires-l-ecole-elementaire-9011",
+      "versionLabel": "Official elementary programmes portal",
+      "publishedOrUpdated": "Portal checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Used as a current navigation and status reference; do not assume it is a standalone grade-by-grade dataset."
+    },
+    {
+      "sourceId": "germany-kmk-maths-primary-2022",
+      "profileId": "germany-kmk-mathematics-primary-standards",
+      "title": "Bildungsstandards für das Fach Mathematik — Primarbereich",
+      "authority": "Standing Conference of the Ministers of Education and Cultural Affairs (KMK)",
+      "sourceType": "national_education_standards_pdf",
+      "sourceUrl": "https://www.kmk.org/fileadmin/Dateien/veroeffentlichungen_beschluesse/2022/2022_06_23-Bista-Primarbereich-Mathe.pdf",
+      "versionLabel": "KMK resolution 15 October 2004, revised edition adopted 23 June 2022",
+      "publishedOrUpdated": "Revised primary mathematics standards adopted 23 June 2022; defines target competences at end of Jahrgangsstufe 4",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Primary-level KMK educational standards; fractions are referenced in the end-of-Jahrgangsstufe-4 measurement strand as common simple fractions used with measures. This is a national reference; each Land controls local curricula. Only a short original paraphrase and exact locator are registered."
+    },
+    {
+      "sourceId": "germany-laender-curriculum-index",
+      "profileId": "germany-kmk-mathematics-primary-standards",
+      "title": "Lehrpläne der einzelnen Bundesländer",
+      "authority": "German Education Server (Deutscher Bildungsserver)",
+      "sourceType": "official_länder_curricula_index",
+      "sourceUrl": "https://www.bildungsserver.de/schule/lehrplaene-400-de.html",
+      "versionLabel": "Länder curriculum directory",
+      "publishedOrUpdated": "Directory checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Index points to individual Länder portals; no Land is selected by this profile."
+    },
+    {
+      "sourceId": "italy-indicazioni-decree-2025",
+      "profileId": "italy-indicazioni-nazionali-2025-first-cycle",
+      "title": "Decree approving the new Indicazioni Nazionali for the first education cycle",
+      "authority": "Italian Ministry of Education and Merit",
+      "sourceType": "official_ministry_decree",
+      "sourceUrl": "https://www.mim.gov.it/documents/20182/8782792/m_pi.AOODGOSV.REGISTRO%2BUFFICIALE%28E%29.0028754.30-06-2025.pdf/6e3d92b7-bf67-f396-1910-485aee1fbc24?t=1751275912422",
+      "versionLabel": "Decree dated 30 June 2025",
+      "publishedOrUpdated": "New indications adopted from school year 2026–27 for entry classes; transition cohort rules apply",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "This decree replaces the 2012 first-cycle indications subject to phased cohort introduction."
+    },
+    {
+      "sourceId": "italy-indicazioni-national-2025-pdf",
+      "profileId": "italy-indicazioni-nazionali-2025-first-cycle",
+      "title": "Indicazioni Nazionali per il curricolo — 2025",
+      "authority": "Italian Ministry of Education and Merit",
+      "sourceType": "official_national_curriculum_pdf",
+      "sourceUrl": "https://www.mim.gov.it/documents/20182/8952594/Indicazioni%2Bnazionali%2B2025.pdf/593dfc49-bcdc-ffbb-747a-5c368b4bac01?t=1749622399405&version=1.0",
+      "versionLabel": "Indicazioni Nazionali 2025",
+      "publishedOrUpdated": "Official 2025 curriculum edition; phased implementation begins 2026–27",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Mathematics source metadata only; no extracted or aligned outcomes stored."
+    },
+    {
+      "sourceId": "portugal-dge-mathematics",
+      "profileId": "portugal-aprendizagens-essenciais-math-basic",
+      "title": "Matemática — curriculum reference documents",
+      "authority": "Direção-Geral da Educação, Ministry of Education, Portugal",
+      "sourceType": "official_subject_curriculum_portal",
+      "sourceUrl": "https://www.dge.mec.pt/matematica",
+      "versionLabel": "Aprendizagens Essenciais — Mathematics, 1st–3rd cycles",
+      "publishedOrUpdated": "Portal states the 2021 mathematics essential-learning documents replaced earlier programmes; current portal checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Portal distinguishes active essential-learning documents from revoked earlier programmes."
+    },
+    {
+      "sourceId": "portugal-dge-ae-basic",
+      "profileId": "portugal-aprendizagens-essenciais-math-basic",
+      "title": "Aprendizagens Essenciais — Ensino Básico",
+      "authority": "Direção-Geral da Educação, Ministry of Education, Portugal",
+      "sourceType": "official_basic_curriculum_portal",
+      "sourceUrl": "https://www.dge.mec.pt/aprendizagens-essenciais-ensino-basico",
+      "versionLabel": "Basic Education essential-learning reference",
+      "publishedOrUpdated": "National reference homologated by Dispatch 6944-A/2018; subsequent reference alignment includes Dispatch 6605-A/2021",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "The portal lists Portuguese and Mathematics by school year; grade-level extraction is not yet done."
+    },
+    {
+      "sourceId": "russia-fop-basic-general-current",
+      "profileId": "russia-federal-basic-general-education",
+      "title": "Federal Educational Programme for Basic General Education — current registry edition",
+      "authority": "Russian Ministry of Education; Federal State Educational Standards Registry",
+      "sourceType": "official_federal_curriculum_registry",
+      "sourceUrl": "https://fgosreestr.edsoo.ru/educational-program/33",
+      "versionLabel": "Federal Educational Programme, revision shown 8 October 2025; Order No. 370 as amended 10 November 2025",
+      "publishedOrUpdated": "Registry lists amendments entering into force 1 September 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Current edition must be downloaded and rechecked before outcome extraction; do not rely on archived 2023 text."
+    },
+    {
+      "sourceId": "russia-fses-basic-general-2025",
+      "profileId": "russia-federal-basic-general-education",
+      "title": "Federal State Educational Standard — Basic General Education",
+      "authority": "Russian Ministry of Education; Federal State Educational Standards Registry",
+      "sourceType": "official_federal_education_standard",
+      "sourceUrl": "https://fgosreestr.edsoo.ru/federal-standard/30",
+      "versionLabel": "Basic General Education FSES, current revision shown 18 June 2025",
+      "publishedOrUpdated": "Registry marks this revision as active",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Federal standards metadata only; no standards paragraphs or grade equivalences have been imported."
+    },
+    {
+      "sourceId": "turkiye-tymm-math-secondary",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "title": "Matematik Dersi — Türkiye Yüzyılı Maarif Modeli",
+      "authority": "Republic of Türkiye Ministry of National Education",
+      "sourceType": "official_national_subject_programme_portal",
+      "sourceUrl": "https://tymm.meb.gov.tr/ogretim-programlari/ders/matematik-dersi",
+      "versionLabel": "Türkiye Yüzyılı Maarif Modeli Mathematics programme",
+      "publishedOrUpdated": "Portal exposes preparatory class and Grades 9–12; checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Secondary-level portal only; textbook and support materials are not ingested."
+    },
+    {
+      "sourceId": "saudi-curriculum-guide-fifth-edition-2025",
+      "profileId": "saudi-moe-general-education-study-plans",
+      "title": "Curriculum Guide — Fifth Edition (13 October 2025)",
+      "authority": "Saudi Ministry of Education — National Curriculum Center",
+      "sourceType": "official_curriculum_guide_pdf",
+      "sourceUrl": "https://www.moe.gov.sa/ar/education/generaleducation/StudyPlans/Documents/Curriculum_Guide_Fifth_Edition_13oct2025.pdf",
+      "versionLabel": "Fifth Edition, 13 October 2025",
+      "publishedOrUpdated": "Ministry page lists the fifth-edition study-plan guide as the current edition",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Study-plan and curriculum-governance evidence; no textbook pages or lesson content are copied."
+    },
+    {
+      "sourceId": "saudi-curriculum-services-current",
+      "profileId": "saudi-moe-general-education-study-plans",
+      "title": "Curriculum Services — current Ministry study-plan portal",
+      "authority": "Saudi Ministry of Education",
+      "sourceType": "official_ministry_curriculum_service",
+      "sourceUrl": "https://www.moe.gov.sa/ar/education/general-education/study-plans",
+      "versionLabel": "Current study plans and fifth-edition guide portal",
+      "publishedOrUpdated": "Portal last updated 21 April 1447 AH as displayed at access",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Portal provides current study-plan documents; track-specific subject details require separate review."
+    },
+    {
+      "sourceId": "korea-moe-notice-2022-33",
+      "profileId": "south-korea-2022-revised-national-curriculum-math",
+      "title": "Ministry of Education Notice No. 2022-33 — 2022 Revised National Curriculum",
+      "authority": "Republic of Korea Ministry of Education",
+      "sourceType": "official_national_curriculum_notice",
+      "sourceUrl": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=141&boardSeq=93458&lev=0&m=040401&opType=N&s=moe",
+      "versionLabel": "MOE Notice No. 2022-33, dated 22 December 2022",
+      "publishedOrUpdated": "Notice includes separate mathematics curriculum appendix (Appendix 8)",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Source is in Korean; translation, edition and implementation review required before outcome extraction."
+    },
+    {
+      "sourceId": "japan-mext-elementary-course-2017",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "Elementary School Courses of Study (2017 Notification)",
+      "authority": "Japan Ministry of Education, Culture, Sports, Science and Technology (MEXT)",
+      "sourceType": "official_national_course_of_study_pdf",
+      "sourceUrl": "https://www.mext.go.jp/content/1413522_001.pdf",
+      "versionLabel": "2017 Courses of Study (Heisei 29 Notification); current published elementary standard checked 21 December 2026",
+      "publishedOrUpdated": "Notification issued 31 March 2017; remains the latest promulgated elementary Course of Study identified in MEXT records as checked 21 December 2026. Next revision remains in answer-draft deliberation.",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official elementary national curriculum. Grade-specific mathematics/算数 fraction outcomes for 第2学年 through 第6学年 are recorded as short original paraphrases in this release. MEXT published a next-Courses-of-Study answer draft on 18 December 2026; this is not a promulgated replacement. Recheck against the formal notice before pilot use."
+    },
+    {
+      "sourceId": "japan-mext-junior-high-course-2017",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "Lower-Secondary School Courses of Study (2017 Notification)",
+      "authority": "Japan Ministry of Education, Culture, Sports, Science and Technology (MEXT)",
+      "sourceType": "official_national_course_of_study_pdf",
+      "sourceUrl": "https://www.mext.go.jp/content/1413522_002.pdf",
+      "versionLabel": "2017 Courses of Study — Lower-Secondary School; mathematics/数学 section",
+      "publishedOrUpdated": "2017 notification; later revisions require recheck",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Source is in Japanese; do not treat historical edition metadata as approval for current grade mapping."
+    },
+    {
+      "sourceId": "kenya-kicd-framework-portal-2019",
+      "profileId": "kenya-kicd-basic-education-framework",
+      "title": "Basic Education Curriculum Framework",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_national_curriculum_framework_portal",
+      "sourceUrl": "https://kicd.ac.ke/curriculum-reform/basic-education-curriculum-framework/",
+      "versionLabel": "Basic Education Curriculum Framework 2019",
+      "publishedOrUpdated": "KICD portal checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Framework records Mathematics as a learning area; use detailed current curriculum designs before grade-level mapping."
+    },
+    {
+      "sourceId": "kenya-kicd-framework-pdf-2019",
+      "profileId": "kenya-kicd-basic-education-framework",
+      "title": "Basic Education Curriculum Framework — Nurturing Every Learner’s Potential",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_national_curriculum_framework_pdf",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2019/08/BASIC-EDUCATION-CURRICULUM-FRAMEWORK-2019.pdf",
+      "versionLabel": "2019 framework",
+      "publishedOrUpdated": "Published 2019; verify subsequent KICD updates before extraction",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "PDF is copyrighted/rights status pending; store metadata only, not framework text."
+    },
+    {
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "profileId": "france-national-mathematics-cycle3",
+      "title": "Programme de mathématiques pour le cycle 3",
+      "authority": "French Ministry of National Education — Bulletin officiel",
+      "sourceType": "official_mathematics_programme_pdf",
+      "sourceUrl": "https://www.education.gouv.fr/sites/default/files/Bulletin_officiel_MENJS_2025_04_17_BO16-1744875208.pdf",
+      "versionLabel": "Bulletin officiel n° 16 du 17 avril 2025; arrêté du 10 avril 2025, NOR MENE2504620A",
+      "publishedOrUpdated": "Official programme for CM1, CM2 and Sixième; current PDF checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official programme PDF, Annex on Mathematics Cycle 3. Fractions references are in the CM1, CM2 and Sixième subsections (printed pages 367, 372 and 376). Only short original paraphrases and locators are registered; no source text or exercises are copied."
+    },
+    {
+      "sourceId": "france-eduscol-cycle3-implementation-2026",
+      "profileId": "france-national-mathematics-cycle3",
+      "title": "Ressources d’accompagnement du programme de mathématiques au cycle 3",
+      "authority": "French Ministry of National Education — éduscol / DGESCO",
+      "sourceType": "official_curriculum_implementation_portal",
+      "sourceUrl": "https://eduscol.education.gouv.fr/5712/ressources-d-accompagnement-du-programme-de-mathematiques-au-cycle-3",
+      "versionLabel": "Official Cycle 3 programme implementation guidance; December 2026 portal",
+      "publishedOrUpdated": "Official portal states the April 2025 programme is in application at all Cycle 3 levels from school year 2026–2027",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Used to verify current rollout status, not as a substitute for the official programme PDF. The 2025 order phased in CM1 and Sixième in 2025–26 and CM2 in 2026–27; éduscol now states all Cycle 3 levels are covered from rentrée 2026–27."
+    },
+    {
+      "sourceId": "japan-mext-elementary-maths-commentary-2017",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "小学校学習指導要領（平成29年告示）解説 算数編",
+      "authority": "Japan Ministry of Education, Culture, Sports, Science and Technology (MEXT)",
+      "sourceType": "official_curriculum_commentary_pdf",
+      "sourceUrl": "https://www.mext.go.jp/content/20211102-mxt_kyoiku02-100002607_04.pdf",
+      "versionLabel": "MEXT commentary for the 2017 Elementary School Courses of Study — Mathematics/算数",
+      "publishedOrUpdated": "Commentary dated July 2017; official explanatory edition accessed 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "MEXT's official explanatory commentary provides grade-by-grade notes on fractions, including the Grade 2 simple-fraction foundation and subsequent meaning/representation progression. Only source locators and original paraphrases are stored."
+    },
+    {
+      "sourceId": "japan-mext-next-guidelines-answer-draft-2026",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "次期学習指導要領等の在り方及びその実現を支える方策等について（答申案）",
+      "authority": "Central Council for Education / MEXT",
+      "sourceType": "official_curriculum_revision_answer_draft_pdf",
+      "sourceUrl": "https://www.mext.go.jp/content/20261218-mxt_syoto02-000054068_2.pdf",
+      "versionLabel": "Answer draft dated 18 December 2026; not a final or promulgated Course of Study",
+      "publishedOrUpdated": "Draft distributed at the 156th Subdivision on 18 December 2026; status checked 21 December 2026",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "This is a draft answer on the next Course of Study, not a formal replacement curriculum. Do not change the current 2017 grade-level progression from this draft without a later formal notice and subject-specific verification."
+    },
+    {
+      "sourceId": "japan-mext-next-guidelines-council-agenda-dec2026",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "中央教育審議会（第146回）の開催について",
+      "authority": "MEXT — Central Council for Education",
+      "sourceType": "official_curriculum_revision_council_agenda",
+      "sourceUrl": "https://www.mext.go.jp/b_menu/shingi/chukyo/chukyo0/kaisai/1415012_00037.html",
+      "versionLabel": "146th Central Council meeting scheduled 24 December 2026",
+      "publishedOrUpdated": "Meeting notice published 16 December 2026; agenda includes the next Course of Study answer draft",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "The announced 24 December 2026 meeting is later than this registry's 21 December 2026 source check. Its agenda lists the next Course of Study answer draft; meeting outcomes must not be anticipated or treated as completed."
+    },
+    {
+      "sourceId": "japan-mext-next-guidelines-public-comment-results-2026",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "title": "「次期学習指導要領等に向けた審議まとめ」に関するパブリック・コメント結果",
+      "authority": "MEXT",
+      "sourceType": "official_public_comment_results",
+      "sourceUrl": "https://www.mext.go.jp/b_menu/houdou/mext_01705.html",
+      "versionLabel": "Public-comment results published 25 November 2026",
+      "publishedOrUpdated": "Results published 25 November 2026; 17,757 submissions reported",
+      "accessedOn": "2026-12-21",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Records the consultation stage for the next Courses of Study. The consultation response does not itself promulgate the new curriculum."
+    },
+    {
+      "sourceId": "canada-ontario-g6-math-b1",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Ontario Mathematics Curriculum — Grade 6, Strand B1 Number Sense",
+      "authority": "Ontario Ministry of Education / DCP curriculum portal",
+      "sourceType": "official_curriculum_expectations_page",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/curriculum/elementary-mathematics/grades/g6-math/strand-b/b1",
+      "versionLabel": "Ontario Mathematics Curriculum, Grade 6 (2020 curriculum portal)",
+      "publishedOrUpdated": "Ontario Mathematics Curriculum 2020; current DCP portal page",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "The official DCP Grade 6 B1 page identifies Number Sense and the Rational Numbers sub-strand. Only metadata and a short original paraphrase are stored; detailed expectation and local educator review remain outstanding."
+    },
+    {
+      "sourceId": "canada-ontario-g6-math-strands-overview",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Ontario Mathematics Curriculum — Grade 6 strand overview",
+      "authority": "Ontario Ministry of Education / Digital Curriculum Platform",
+      "sourceType": "official_curriculum_strand_overview",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/curriculum/elementary-mathematics/grades/g6-math/strands",
+      "versionLabel": "Ontario Mathematics Curriculum 2020; Grade 6 DCP",
+      "publishedOrUpdated": "Current DCP Grade 6 curriculum portal page",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 6 strand overview covering Number, Algebra, Data, Spatial Sense and Financial Literacy. Only source metadata and original short paraphrases are stored; Ontario-only and local educator review limits remain."
+    },
+    {
+      "sourceId": "canada-ontario-g6-math-c2",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Ontario Mathematics Curriculum — Grade 6 C2 Equations and Inequalities",
+      "authority": "Ontario Ministry of Education / Digital Curriculum Platform",
+      "sourceType": "official_curriculum_expectations_page",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/curriculum/elementary-mathematics/grades/g6-math/strand-c/c2",
+      "versionLabel": "Ontario Mathematics Curriculum 2020; Grade 6 C2",
+      "publishedOrUpdated": "Current DCP Grade 6 curriculum portal page",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 6 algebra expectations page for variables, expressions, equalities and inequalities. Only metadata and original short paraphrases are stored; educator validation remains open."
+    },
+    {
+      "sourceId": "canada-ontario-g6-math-e2",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Ontario Mathematics Curriculum — Grade 6 E2 Measurement",
+      "authority": "Ontario Ministry of Education / Digital Curriculum Platform",
+      "sourceType": "official_curriculum_expectations_page",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/curriculum/elementary-mathematics/grades/g6-math/strand-e/e2",
+      "versionLabel": "Ontario Mathematics Curriculum 2020; Grade 6 E2",
+      "publishedOrUpdated": "Current DCP Grade 6 curriculum portal page",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 6 measurement expectations page covering metric measurement, conversion, area reasoning and spatial links. Only metadata and original short paraphrases are stored; educator validation remains open."
+    },
+    {
+      "sourceId": "finland-national-core-mathematics-2014",
+      "profileId": "finland-basic-education-national-core",
+      "title": "Perusopetuksen opetussuunnitelman perusteet 2014 — Mathematics sections",
+      "authority": "Finnish National Agency for Education",
+      "sourceType": "official_national_curriculum_subject_section_pdf",
+      "sourceUrl": "https://www.oph.fi/sites/default/files/documents/perusopetuksen_opetussuunnitelman_perusteet_2014.pdf",
+      "versionLabel": "National Core Curriculum for Basic Education 2014, mathematics sections for Grades 3–6 and 7–9",
+      "publishedOrUpdated": "Official 2014 national core; current agency portal rechecked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Finnish mathematics subject sections. The national core is elaborated through municipal and school curricula; observations retain the exact 3–6 and 7–9 bands and do not claim local school alignment."
+    },
+    {
+      "sourceId": "portugal-ae-mathematics-year1",
+      "profileId": "portugal-aprendizagens-essenciais-math-basic",
+      "title": "Aprendizagens Essenciais — Matemática, 1.º Ano",
+      "authority": "Direção-Geral da Educação, Ministry of Education, Portugal",
+      "sourceType": "official_grade_level_subject_learning_expectations_pdf",
+      "sourceUrl": "https://www.dge.mec.pt/sites/default/files/Curriculo/Aprendizagens_Essenciais/1_ciclo/ae_mat_1.o_ano.pdf",
+      "versionLabel": "Aprendizagens Essenciais, 1.º Ano, 1.º Ciclo",
+      "publishedOrUpdated": "Current DGE official learning-expectations PDF; portal checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Portuguese Grade 1 mathematics learning expectations. This release samples 1.º ano only; Years 2–9 remain registered but unmapped here. Only short original paraphrases and source locators are stored."
+    },
+    {
+      "sourceId": "spain-lomloe-math-cycle2-portal",
+      "profileId": "spain-national-minimum-maths-primary",
+      "title": "Matemáticas — Saberes básicos y criterios de evaluación, Segundo Ciclo",
+      "authority": "Spanish Ministry of Education, Vocational Training and Sports",
+      "sourceType": "official_national_minimum_curriculum_cycle_page",
+      "sourceUrl": "https://educagob.educacionfpydeportes.gob.es/curriculo/curriculo-lomloe/menu-curriculos-basicos/ed-primaria/areas/matematicas/criterios-evaluacion-segundo-ciclo.html",
+      "versionLabel": "LOMLOE Primary Mathematics, Second Cycle",
+      "publishedOrUpdated": "Current official ministry portal page, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official national-minimum Cycle 2 page (Years 3–4). Autonomous-community and school-level curriculum adaptations remain outside this source."
+    },
+    {
+      "sourceId": "spain-lomloe-math-cycle3-portal",
+      "profileId": "spain-national-minimum-maths-primary",
+      "title": "Matemáticas — Saberes básicos y criterios de evaluación, Tercer Ciclo",
+      "authority": "Spanish Ministry of Education, Vocational Training and Sports",
+      "sourceType": "official_national_minimum_curriculum_cycle_page",
+      "sourceUrl": "https://educagob.educacionfpydeportes.gob.es/gl/curriculo/curriculo-lomloe/menu-curriculos-basicos/ed-primaria/areas/matematicas/criterios-evaluacion-tercer-ciclo.html",
+      "versionLabel": "LOMLOE Primary Mathematics, Third Cycle",
+      "publishedOrUpdated": "Current official ministry portal page, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official national-minimum Cycle 3 page (Years 5–6). The government portal page is served through a Galician-language path; this does not change the national curriculum scope. Autonomous-community and school adaptations remain outside this source."
+    },
+    {
+      "sourceId": "turkiye-tymm-math-grade9-numbers",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "title": "Matematik Dersi 9. Sınıf — 1. Tema: Sayılar",
+      "authority": "Republic of Türkiye Ministry of National Education",
+      "sourceType": "official_grade_level_mathematics_theme_page",
+      "sourceUrl": "https://tymm.meb.gov.tr/matematik-dersi/unite/21",
+      "versionLabel": "Türkiye Yüzyılı Maarif Modeli, 2024 Mathematics, Grade 9, Theme 1",
+      "publishedOrUpdated": "Official TYMM theme page, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 9 numbers theme. Source is Turkish; the stored English-language observation is an original paraphrase and requires subject educator and translation review."
+    },
+    {
+      "sourceId": "turkiye-tymm-math-grade9-quantity-changes",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "title": "Matematik Dersi 9. Sınıf — 2. Tema: Nicelikler ve Değişimler",
+      "authority": "Republic of Türkiye Ministry of National Education",
+      "sourceType": "official_grade_level_mathematics_theme_page",
+      "sourceUrl": "https://tymm.meb.gov.tr/matematik-dersi/unite/23",
+      "versionLabel": "Türkiye Yüzyılı Maarif Modeli, 2024 Mathematics, Grade 9, Theme 2",
+      "publishedOrUpdated": "Official TYMM theme page, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 9 quantities and changes theme. Turkish-source interpretation and educator validation remain required; no official English translation is assumed."
+    },
+    {
+      "sourceId": "turkiye-tymm-math-grade9-statistical-research",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "title": "Matematik Dersi 9. Sınıf — 6. Tema: İstatistiksel Araştırma Süreci",
+      "authority": "Republic of Türkiye Ministry of National Education",
+      "sourceType": "official_grade_level_mathematics_theme_page",
+      "sourceUrl": "https://tymm.meb.gov.tr/matematik-dersi/unite/91",
+      "versionLabel": "Türkiye Yüzyılı Maarif Modeli, 2024 Mathematics, Grade 9, Theme 6",
+      "publishedOrUpdated": "Official theme page indicates update 6 August 2026; checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 9 one-variable quantitative statistical investigation theme. Turkish-source interpretation, translation and educator validation remain required."
+    },
+    {
+      "sourceId": "turkiye-tymm-math-grade10-geometric-shapes",
+      "profileId": "turkiye-maarif-model-mathematics-secondary",
+      "title": "Matematik Dersi 10. Sınıf — 1. Tema: Geometrik Şekiller",
+      "authority": "Republic of Türkiye Ministry of National Education",
+      "sourceType": "official_grade_level_mathematics_theme_page",
+      "sourceUrl": "https://tymm.meb.gov.tr/matematik-dersi/unite/260",
+      "versionLabel": "Türkiye Yüzyılı Maarif Modeli, 2024 Mathematics, Grade 10, Theme 1",
+      "publishedOrUpdated": "Official TYMM theme page, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 10 geometric-shapes theme. Turkish-source interpretation and educator validation remain required; no complete Grade 10 mathematics sequence is claimed."
+    },
+    {
+      "sourceId": "italy-indicazioni-decree-221-2025-final",
+      "profileId": "italy-indicazioni-nazionali-2025-first-cycle",
+      "title": "Decreto 9 dicembre 2025, n. 221 — final National Indications and cohort transition",
+      "authority": "Italian Ministry of Education and Merit; Gazzetta Ufficiale della Repubblica Italiana",
+      "sourceType": "official_final_national_curriculum_regulation",
+      "sourceUrl": "https://www.gazzettaufficiale.it/eli/id/2026/01/27/26G00021/SG",
+      "versionLabel": "Decree No. 221 of 9 December 2025, published 27 January 2026; effective 11 February 2026",
+      "publishedOrUpdated": "Official final regulation; entry into force 11 February 2026; rollout from school year 2026–27",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Final regulation adopts the 2025 first-cycle Indicazioni. New indications start with first-year primary and first-year lower-secondary cohorts in 2026–27; intermediate cohorts already running in 2025–26 continue under the 2012 indications until completion. Italy therefore remains without new numeric grade-level progressions in this tranche; do not apply the new framework to intermediate cohorts."
+    },
+    {
+      "sourceId": "russia-edsoo-mathematics-5-9-frp-2025",
+      "profileId": "russia-federal-basic-general-education",
+      "title": "Federal Working Programme — Mathematics, Grades 5–9 (Basic Level)",
+      "authority": "Russian Ministry of Education; Institute for Education Content and Methods (EDSOO)",
+      "sourceType": "official_federal_subject_work_program_pdf",
+      "sourceUrl": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_matematika-5-9_baza.pdf",
+      "versionLabel": "Federal Working Programme Mathematics 5–9, basic level, July 2025 edition",
+      "publishedOrUpdated": "Current EDSOO programme listing; referenced in the official 22 September 2026 mathematics guidance for the 2026/27 school year",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Current EDSOO 2026/27 teaching guidance links teachers to the Federal Working Programmes; this 5–9 basic-level Mathematics programme appears in the current official listing. Original summaries are limited to its official grade bands and outcomes. Russian-language interpretation and educator validation remain pending."
+    },
+    {
+      "sourceId": "kenya-kicd-mathematics-grade7-design-2024",
+      "profileId": "kenya-kicd-basic-education-framework",
+      "title": "Junior School Curriculum Design — Mathematics, Grade 7",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_grade_level_mathematics_curriculum_design",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2024/01/GRADE.7.MATHEMATICS.pdf",
+      "versionLabel": "KICD Junior School Mathematics Grade 7 curriculum design, 2024",
+      "publishedOrUpdated": "Official KICD curriculum design published 2024; current Junior School Designs portal lists Grade 7–9 learning areas, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 7 mathematics design. Source-linked entries are restricted to the displayed Grade 7 strands and sub-strands; they are short original paraphrases, not copied curriculum outcomes. Rights and educator review remain pending."
+    },
+    {
+      "sourceId": "kenya-kicd-mathematics-grade8-design-2024",
+      "profileId": "kenya-kicd-basic-education-framework",
+      "title": "Junior School Curriculum Design — Mathematics, Grade 8",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_grade_level_mathematics_curriculum_design",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2024/06/Mathematics-Grade-8-Design-Formatted-April-2024.pdf",
+      "versionLabel": "KICD Junior School Mathematics Grade 8 curriculum design, April 2024",
+      "publishedOrUpdated": "Official KICD design dated April 2024; current Junior School Designs portal lists Grade 7–9 learning areas, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 8 mathematics design. Only the referenced official sub-strands are represented; this does not imply a complete Grade 8 course or school-specific sequencing. Rights and educator review remain pending."
+    },
+    {
+      "sourceId": "kenya-kicd-mathematics-grade9-design-2024",
+      "profileId": "kenya-kicd-basic-education-framework",
+      "title": "Junior School Curriculum Design — Mathematics, Grade 9",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_grade_level_mathematics_curriculum_design",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2024/06/Mathematics-Grade-9-Design-Formatted-April-2024.pdf",
+      "versionLabel": "KICD Junior School Mathematics Grade 9 curriculum design, April 2024",
+      "publishedOrUpdated": "Official KICD design dated April 2024; current Junior School Designs portal lists Grade 7–9 learning areas, checked 22 December 2026",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 9 mathematics design. Only the referenced official sub-strands are represented; school implementation and the full curriculum remain outside this tranche. Rights and educator review remain pending."
+    },
+    {
+      "sourceId": "us-ngss-science-standards",
+      "profileId": "us-ngss-science-reference",
+      "title": "Next Generation Science Standards — K–12 Science Reference",
+      "authority": "NGSS Lead States / Next Generation Science Standards",
+      "sourceType": "official_ngss_standard_portal",
+      "sourceUrl": "https://www.nextgenscience.org/standards",
+      "versionLabel": "Next Generation Science Standards (2013); current official portal",
+      "publishedOrUpdated": "State adoption varies; NGSS is a multi-state reference, not a federal curriculum.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "The United States has no federal national academic curriculum. NGSS is a multi-state reference only; state and district adoption/implementation are separate."
+    },
+    {
+      "sourceId": "england-dfe-science-programme-2015",
+      "profileId": "england-national-curriculum-science",
+      "title": "National Curriculum in England — Science programmes of study",
+      "authority": "UK Department for Education",
+      "sourceType": "official_national_curriculum_programme",
+      "sourceUrl": "https://www.gov.uk/government/publications/national-curriculum-in-england-science-programmes-of-study/national-curriculum-in-england-science-programmes-of-study",
+      "versionLabel": "Science programmes of study published 2015",
+      "publishedOrUpdated": "Current GOV.UK programme of study; England only; KS1/2 listed year-by-year and sequenced flexibly within key stages.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Science includes biology, chemistry, physics and working scientifically. Sample only Year 1 and Years 3–4; working scientifically is embedded with substantive content."
+    },
+    {
+      "sourceId": "ontario-science-long-range-plans-grade5-2022",
+      "profileId": "ontario-science-technology-grades-1-8",
+      "title": "Ontario Science and Technology Curriculum — Grade 5 Long-Range Plans",
+      "authority": "Ontario Ministry of Education",
+      "sourceType": "official_provincial_curriculum_long_range_plan",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/long-range-plans-science-technology/g5",
+      "versionLabel": "Ontario Science and Technology Curriculum, Grades 1–8 (2022); Grade 5 sample",
+      "publishedOrUpdated": "2022 curriculum; Grade 5 long-range plans page",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Ontario only, not Canada-wide. Grade 5 sample includes human body systems and health."
+    },
+    {
+      "sourceId": "china-moe-2022-compulsory-science-standards",
+      "profileId": "china-compulsory-science-2022",
+      "title": "Notice on Compulsory Education Curriculum Plan and Curriculum Standards (2022 Edition)",
+      "authority": "Ministry of Education of the People's Republic of China",
+      "sourceType": "official_moe_curriculum_standards_notice",
+      "sourceUrl": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html",
+      "versionLabel": "2022 compulsory education curriculum plan and subject standards",
+      "publishedOrUpdated": "Issued March 25, 2022; effective from autumn semester 2022",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Notice includes the Science curriculum standard among 16 subject standards. Detailed Science grade/phase outcomes and authoritative translation are not mapped."
+    },
+    {
+      "sourceId": "finland-oph-basic-education-core-2014",
+      "profileId": "finland-basic-science-core",
+      "title": "National Core Curriculum for Primary and Lower Secondary (Basic) Education",
+      "authority": "Finnish National Agency for Education (OPH)",
+      "sourceType": "official_national_core_curriculum_pdf",
+      "sourceUrl": "https://www.oph.fi/sites/default/files/documents/perusopetuksen_opetussuunnitelman_perusteet_2014.pdf#page=390",
+      "versionLabel": "National Core Curriculum for Basic Education 2014 (Finnish-language official PDF)",
+      "publishedOrUpdated": "Finnish National Agency for Education official national core curriculum for basic education, 2014; local curricula elaborate the national core.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official OPH National Core Curriculum for Basic Education 2014, Finnish-language PDF, cited to the science and physics section; local curricula elaborate the national core. Metadata only in this tranche; no grade-specific Science outcomes are extracted."
+    },
+    {
+      "sourceId": "singapore-moe-primary-science-syllabus-2023",
+      "profileId": "singapore-primary-science-p3-p6",
+      "title": "Science Teaching & Learning Syllabus — Primary 3 to Primary 6",
+      "authority": "Singapore Ministry of Education",
+      "sourceType": "official_moe_subject_syllabus_pdf",
+      "sourceUrl": "https://www.moe.gov.sg/-/media/files/primary/syllabus/primary-science-syllabus-2023_may24.pdf",
+      "versionLabel": "Primary Science Teaching & Learning Syllabus 2023 (May 2024 PDF)",
+      "publishedOrUpdated": "Primary 3–6; syllabus topic tables identify Foundation-track exclusions",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "P3 materials and life-cycle candidates; P5 reproduction item is Standard Science only. Excluded Foundation-track topics are not mapped."
+    },
+    {
+      "sourceId": "india-cbse-science-class9-2026-27",
+      "profileId": "india-cbse-science-class9-2026-27",
+      "title": "CBSE Secondary Curriculum 2026–27 — Science Standard (086), Class IX",
+      "authority": "Central Board of Secondary Education (CBSE)",
+      "sourceType": "official_board_curriculum_pdf",
+      "sourceUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/ScienceSt_SecP1_2026-27.pdf",
+      "versionLabel": "CBSE Secondary Curriculum 2026–27, Science Standard (086)",
+      "publishedOrUpdated": "Academic year 2026–27; Class IX only",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "CBSE Standard Science Class IX only. Does not represent all Indian boards/states or Science Advanced."
+    },
+    {
+      "sourceId": "kenya-kicd-integrated-science-grade9-2024",
+      "profileId": "kenya-kicd-integrated-science-grade9",
+      "title": "Junior School Curriculum Design — Integrated Science Grade 9",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_national_curriculum_design_pdf",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2024/06/Integrated-Science-Grade-9-Design-Formatted-April-2024.pdf",
+      "versionLabel": "Integrated Science Grade 9 Design, April 2024",
+      "publishedOrUpdated": "Junior School curriculum design; Grade 9 only",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Kenya CBC Junior School Grade 9 Integrated Science design. Metadata only; no Science progression summaries are mapped."
+    }
+  ],
+  "starterPathway": {
+    "pathwayId": "math-fractions-foundations",
+    "version": "0.1.0",
+    "lifecycle": "draft",
+    "subject": "mathematics",
+    "levelAssignment": "ungraded_global_foundation",
+    "title": "Fractions Foundations — International Starter Pathway",
+    "description": "Five original, jurisdiction-neutral learning outcomes for tutor preview. Not assigned to a school grade or age; does not replace official outcomes.",
+    "competencies": [
+      {
+        "outcomeId": "math-fractions-whole-equal-parts",
+        "title": "The whole and equal parts",
+        "objective": "Represent a fraction as a quantity made from equal-sized parts of a defined whole using objects, area models and number lines.",
+        "prerequisiteIds": []
+      },
+      {
+        "outcomeId": "math-fractions-numerator-denominator",
+        "title": "Numerator and denominator",
+        "objective": "Explain what the numerator counts and what the denominator specifies in a fraction, connecting symbols to equal-part representations.",
+        "prerequisiteIds": [
+          "math-fractions-whole-equal-parts"
+        ]
+      },
+      {
+        "outcomeId": "math-fractions-number-line",
+        "title": "Fractions as numbers",
+        "objective": "Locate and interpret simple fractions on a number line and explain their relationship to zero, one and equal intervals.",
+        "prerequisiteIds": [
+          "math-fractions-whole-equal-parts"
+        ]
+      },
+      {
+        "outcomeId": "math-fractions-equivalence",
+        "title": "Equivalent fractions",
+        "objective": "Generate and justify equivalent fractions using visual models and multiplicative relationships.",
+        "prerequisiteIds": [
+          "math-fractions-numerator-denominator",
+          "math-fractions-number-line"
+        ]
+      },
+      {
+        "outcomeId": "math-fractions-compare-order",
+        "title": "Compare and order fractions",
+        "objective": "Compare and order fractions using visual models, number lines, common units or equivalent forms, and explain the reasoning.",
+        "prerequisiteIds": [
+          "math-fractions-equivalence"
+        ]
+      }
+    ],
+    "sourceAlignment": "not_yet_assessed",
+    "rightsState": "original_einstein_minds_wording_pending_owner_review",
+    "safetyState": "not_reviewed",
+    "assessmentState": "candidate_methods_only_not_validated"
+  },
+  "crosswalkCandidates": [
+    {
+      "crosswalkId": "xw-us-fractions-equal-parts",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "us-common-core-math-reference",
+      "sourceId": "us-common-core-math",
+      "candidateReference": "CCSS.MATH.CONTENT.3.NF.A.1",
+      "mappingStatus": "proposed_unverified",
+      "note": "Candidate identifier only; verify text, state adoption, grade placement and equivalence."
+    },
+    {
+      "crosswalkId": "xw-eng-fractions-year3",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "england-national-curriculum-maths",
+      "sourceId": "england-national-curriculum-maths",
+      "candidateReference": "Year 3 — fractions as numbers; unit and non-unit fractions",
+      "mappingStatus": "proposed_unverified",
+      "note": "Candidate topic only; verify exact programme statement and level equivalence."
+    },
+    {
+      "crosswalkId": "xw-can-ontario-fractions",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "sourceId": "canada-ontario-math-gr1-8",
+      "candidateReference": "Ontario Grades 1–8 — Number strand, fractions",
+      "mappingStatus": "proposed_unverified",
+      "note": "Candidate strand only; obtain exact grade expectation before any alignment claim."
+    },
+    {
+      "crosswalkId": "xw-china-fractions-compulsory",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "china-compulsory-education-2022",
+      "sourceId": "china-moe-2022-curriculum-standard-pdf",
+      "candidateReference": null,
+      "mappingStatus": "not_assessed",
+      "note": "Extract and review the official Chinese mathematics standard before proposing a grade/reference."
+    },
+    {
+      "crosswalkId": "xw-finland-fractions-basic",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "finland-basic-education-national-core",
+      "sourceId": "finland-national-core-basic-education",
+      "candidateReference": null,
+      "mappingStatus": "not_assessed",
+      "note": "Subject-level outcomes and local variations have not yet been checked."
+    },
+    {
+      "crosswalkId": "xw-singapore-fractions-primary",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "singapore-primary-mathematics-p1-p6",
+      "sourceId": "singapore-primary-maths-oct-2025",
+      "candidateReference": "Primary Mathematics — Fractions strand; level allocation to be verified",
+      "mappingStatus": "proposed_unverified",
+      "note": "Candidate strand only; do not infer cross-country grade equivalence."
+    },
+    {
+      "crosswalkId": "xw-india-cbse-fractions-secondary",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "india-cbse-secondary-mathematics-2026-27",
+      "sourceId": "india-cbse-class9-maths-2026-27",
+      "candidateReference": null,
+      "mappingStatus": "not_assessed",
+      "note": "Class IX is not a substitute for foundational grade mapping; obtain earlier-stage/state/board sources."
+    },
+    {
+      "crosswalkId": "xw-india-ncert-class3-fractions-intro",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "india-ncert-foundational-math-class3",
+      "sourceId": "india-ncert-maths-mela-class3-2026-27",
+      "candidateReference": "Class 3 Maths Mela — Introduction to Fractions chapter",
+      "mappingStatus": "proposed_unverified",
+      "note": "NCERT's About the Book page confirms an introduction-to-fractions chapter, but exact chapter objectives and alignment to this original outcome have not been educator-reviewed; textbook content remains rights restricted."
+    },
+    {
+      "crosswalkId": "xw-spain-maths-fractions-cycle2",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "spain-national-minimum-maths-primary",
+      "sourceId": "spain-rd-157-2022-primary",
+      "candidateReference": "Royal Decree 157/2022, Annex II — Mathematics — Second Cycle — A. Number Sense — 2. Quantity; 4. Relationships",
+      "mappingStatus": "proposed_unverified",
+      "note": "Candidate connection to Spain's national-minimum Cycle 2 fractions content. This is a two-year-cycle reference only, not a per-year or autonomous-community alignment; educator review required."
+    },
+    {
+      "crosswalkId": "xw-france-maths-fractions-cycle3",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "france-national-mathematics-cycle3",
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "candidateReference": "2025 Cycle 3 mathematics programme — CM1, CM2 and Sixième fractions subsections; see the three level-specific source-located progression observations.",
+      "mappingStatus": "proposed_unverified",
+      "note": "Single profile-level crosswalk candidate for the Cycle 3 fractions pathway. Detailed CM1, CM2 and Sixième observations stay separate; no claim of teacher-approved sequence or equivalence with another jurisdiction."
+    },
+    {
+      "crosswalkId": "xw-germany-maths-simple-fractions-measures-grade4",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "germany-kmk-mathematics-primary-standards",
+      "sourceId": "germany-kmk-maths-primary-2022",
+      "candidateReference": "KMK 2022 primary mathematics standards, end of Jahrgangsstufe 4, measurement strand — common simple fractions used with measures.",
+      "mappingStatus": "proposed_unverified",
+      "note": "A narrow candidate relationship to everyday measurement fractions at the end of Jahrgangsstufe 4 only. No national per-grade sequence, Land curriculum alignment or approval is claimed."
+    },
+    {
+      "crosswalkId": "xw-japan-maths-elementary-fractions-2017",
+      "outcomeId": "math-fractions-whole-equal-parts",
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "sourceId": "japan-mext-elementary-course-2017",
+      "candidateReference": "MEXT 2017 Elementary School Courses of Study, Mathematics/算数, 第2学年–第6学年: staged fraction meaning, equivalent fractions and operations; five level-specific observations in the registry.",
+      "mappingStatus": "proposed_unverified",
+      "note": "One profile-level candidate for the elementary fractions pathway only. The five grade observations remain separate. Lower-secondary is not included; the 2026 next-Course draft is not treated as an adopted curriculum."
+    }
+  ],
+  "existingDomainAssets": [
+    {
+      "assetId": "english-reading-vocabulary",
+      "path": "domain-packs/english-reading-vocabulary/0.1.0.json",
+      "packVersion": "0.1.0",
+      "competencyCount": 60,
+      "lifecycle": "draft",
+      "notes": "Merged into main; Common Core ELA/WIDA/CEFR mappings remain unreviewed and rights, safety, evaluation and governance approvals remain open."
+    },
+    {
+      "assetId": "math-fractions-technical-benchmark",
+      "path": "domain-packs/math-fractions-technical-benchmark/0.1.0.json",
+      "packVersion": "0.1.0",
+      "competencyCount": 9,
+      "lifecycle": "draft",
+      "notes": "Separate draft PR #103; technical benchmark only, not a complete curriculum or runtime dependency of this registry."
+    }
+  ],
+  "releaseGates": {
+    "stagingOnly": false,
+    "productionDeployment": true,
+    "tutorRuntimeIntegration": true,
+    "learnerDataCollection": false,
+    "requiredBeforePilot": [
+      "source and edition verification",
+      "content-rights review",
+      "educator validation of outcomes and crosswalks",
+      "age/safety review",
+      "assessment item validation",
+      "authenticated preview and regression tests"
+    ],
+    "24HourMvpAcceptance": [
+      "18 education systems and 19 scoped profiles registered with explicit authority and coverage boundaries.",
+      "39 official-source metadata records with provenance.",
+      "14 UI locales remain independent of education-system selection.",
+      "5 original mathematics foundation outcomes remain ungraded Einstein Minds drafts.",
+      "12 unapproved crosswalk candidates and 23 source-linked progression observations, including Spain Cycle 2, France CM1/CM2/Sixième, Germany Jahrgangsstufe 4 and Japan elementary 第2学年–第6学年.",
+      "Staging and authenticated Tutor preview API enforce exact profile/level retrieval with no neighbouring-grade or jurisdiction fallback.",
+      "Automated registry, Deno type-check, Tutor-context, local Auth/JWT and Edge Function regression checks.",
+      "No production deployment or learner-data mutation."
+    ],
+    "stagingTutorPreviewIntegration": true,
+    "productionTutorIntegration": true,
+    "localeExpansionSystemsAdded": [
+      "ESP",
+      "FRA",
+      "DEU",
+      "ITA",
+      "PRT",
+      "RUS",
+      "TUR",
+      "SAU",
+      "KOR",
+      "JPN",
+      "KEN"
+    ],
+    "localeExpansionSystemsTotal": 18,
+    "localeExpansionProfilesTotal": 19,
+    "localeExpansionSourcesTotal": 43,
+    "localeExpansionProgressionsAdded": 10,
+    "localeExpansionPolicy": "New jurisdictions are source-metadata-only until official content is reviewed, rights are verified and educators validate progression. Interface locale and jurisdiction selection remain independent.",
+    "localeExpansionAcceptance": [
+      "18 registered education systems across the 14 interface locales; jurisdiction is explicitly selected independently of teaching language.",
+      "19 scoped profiles. Spain, France, Germany and Japan now have source-linked mathematics fractions proposals; each relevant profile remains under review.",
+      "43 official-source metadata records with provenance; all newly added sources remain metadata-only pending rights review.",
+      "Ten source-linked fractions proposals are added across Spain (Cycle 2), France (CM1, CM2, Sixième), Germany (end-of-Jahrgangsstufe-4 measures) and Japan (第2学年–第6学年); all remain proposed_unverified.",
+      "Japan's five elementary observations use the exact MEXT level labels 第2学年 through 第6学年. Lower-secondary 中学1–3年 remains metadata-only and unmapped.",
+      "MEXT's 2017 elementary Course of Study is used as the current published baseline as checked on 21 December 2026. The next revision's December 18 answer is still draft; no draft content is treated as adopted.",
+      "Seven of the 11 additional locale-expansion profiles remain metadata-only with no progression observations or crosswalks.",
+      "All 12 crosswalk candidates remain proposed_unverified or not_assessed; zero are approved.",
+      "No learner-data mutation or copyrighted curriculum text ingestion; production deployment is a metadata-only limited preview."
+    ],
+    "spainCycle2Fractions": {
+      "profileId": "spain-national-minimum-maths-primary",
+      "progressionId": "spain-maths-fractions-cycle2",
+      "levelLabel": "Cycle 2 (Years 3–4)",
+      "mappingStatus": "proposed_unverified",
+      "sourceId": "spain-rd-157-2022-primary",
+      "gradeEquivalenceClaim": false,
+      "educatorReviewRequired": true,
+      "sourceContentCopied": false
+    },
+    "progressionUpdate": "94 source-linked Mathematics progression observations across 18 registered systems; candidate mappings remain proposed_unverified or not_assessed, with zero approved.",
+    "franceCycle3Fractions": {
+      "profileId": "france-national-mathematics-cycle3",
+      "levelLabels": [
+        "CM1",
+        "CM2",
+        "Sixième"
+      ],
+      "progressionIds": [
+        "france-maths-fractions-cm1",
+        "france-maths-fractions-cm2",
+        "france-maths-fractions-sixieme"
+      ],
+      "mappingStatus": "proposed_unverified",
+      "sourceId": "france-cycle3-maths-programme-pdf-2025",
+      "currentImplementationStatus": "All Cycle 3 levels in application from school year 2026–2027 per official éduscol guidance.",
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorReviewRequired": true,
+      "sourceContentCopied": false
+    },
+    "germanyGrade4Fractions": {
+      "profileId": "germany-kmk-mathematics-primary-standards",
+      "progressionId": "germany-maths-simple-fractions-measures-grade4",
+      "levelLabel": "Jahrgangsstufe 4",
+      "mappingStatus": "proposed_unverified",
+      "sourceId": "germany-kmk-maths-primary-2022",
+      "coverageBoundary": "Common simple fractions in measurement contexts at the end of Grade 4 only.",
+      "nationalReferenceNotUniformCurriculum": true,
+      "sixteenLänderCurriculaImported": false,
+      "educatorReviewRequired": true,
+      "sourceContentCopied": false
+    },
+    "japanElementaryFractions": {
+      "profileId": "japan-mext-mathematics-elementary-lower-secondary",
+      "levelLabels": [
+        "第2学年",
+        "第3学年",
+        "第4学年",
+        "第5学年",
+        "第6学年"
+      ],
+      "progressionIds": [
+        "japan-maths-fractions-grade2-foundations",
+        "japan-maths-fractions-grade3-meaning-unit-fractions",
+        "japan-maths-fractions-grade4-equivalence-same-denominator",
+        "japan-maths-fractions-grade5-equivalence-unlike-denominators",
+        "japan-maths-fractions-grade6-multiplication-division"
+      ],
+      "sourceId": "japan-mext-elementary-course-2017",
+      "commentarySourceId": "japan-mext-elementary-maths-commentary-2017",
+      "mappingStatus": "proposed_unverified",
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorReviewRequired": true,
+      "lowerSecondaryIncluded": false,
+      "gradeEquivalenceClaim": false,
+      "sourceContentCopied": false
+    },
+    "japanNextCoursesOfStudyStatus": {
+      "asOf": "2026-12-21",
+      "currentPublishedElementaryEdition": "MEXT 2017 Notification (Heisei 29)",
+      "nextRevisionStatus": "answer_draft_not_promulgated",
+      "answerDraftDated": "2026-12-18",
+      "upcomingCouncilMeeting": "2026-12-24",
+      "upcomingMeetingOutcomeKnown": false,
+      "updateAction": "Do not replace the 2017 source-aligned progression until a formal revised Course of Study is promulgated and its mathematics fractions content is checked."
+    },
+    "mathematicsExpansion": {
+      "version": "0.8.0",
+      "progressionObservationsAdded": 10,
+      "sourcesAdded": 1,
+      "systems": [
+        "US",
+        "ENG",
+        "CAN",
+        "CHN",
+        "SGP",
+        "IND"
+      ],
+      "mappingStatus": "proposed_unverified",
+      "approvedMappings": 0,
+      "notes": [
+        "England adds Years 2 and 6; year-by-year programme statements are not a fixed classroom pacing mandate.",
+        "Ontario coverage is one provincial sample and is not Canada-wide.",
+        "China Stage 4 is a Grades 7–9 stage band, not grade-specific.",
+        "Singapore Primary 5 and Primary 6 entries apply only to the Standard Mathematics track; Foundation track is not mapped here.",
+        "India addition is CBSE Class IX 2026–27 only.",
+        "Finland remains not_assessed until a local curriculum is selected."
+      ]
+    },
+    "mathStrandsExpansion": {
+      "version": "0.9.0",
+      "progressionObservationsAdded": 32,
+      "sourceRecordsAdded": 3,
+      "systems": [
+        "US",
+        "ENG",
+        "CAN",
+        "CHN",
+        "SGP",
+        "IND"
+      ],
+      "strandAreas": [
+        "number operations and decimals",
+        "percentages, ratios and rates",
+        "algebra",
+        "measurement",
+        "geometry",
+        "statistics and data"
+      ],
+      "approvedMappings": 0,
+      "allNewMappingsStatus": "proposed_unverified",
+      "boundaries": [
+        "United States entries use Common Core as a multi-state reference; no federal or uniform state curriculum is claimed.",
+        "England entries use Year 6 within Key Stage 2; schools retain flexibility to sequence content within the key stage.",
+        "Canada entries are Ontario Grade 6 only, not all provincial or territorial curricula.",
+        "China entries retain national Stage 3 (Grades 5–6) and Stage 4 (Grades 7–9) bands; no individual grade distribution is inferred.",
+        "Singapore entries specify the Standard Mathematics pathway for Primary 5 and Primary 6; Foundation Mathematics is not mapped in this tranche.",
+        "India entries apply only to CBSE Class IX in academic year 2026–27."
+      ]
+    },
+    "releaseScope": "Production-limited Mathematics preview; source-linked short original paraphrases only. No official crosswalk or educator approval is asserted.",
+    "mathStrandsExpansion1_0": {
+      "version": "1.0.0",
+      "progressionObservationsAdded": 16,
+      "sourceRecordsAdded": 8,
+      "systems": [
+        "FIN",
+        "ESP",
+        "PRT",
+        "TUR"
+      ],
+      "observationsBySystem": {
+        "FIN": 7,
+        "ESP": 2,
+        "PRT": 3,
+        "TUR": 4
+      },
+      "approvedMappings": 0,
+      "allNewMappingsStatus": "proposed_unverified",
+      "boundaries": [
+        "Finland additions use national core curriculum bands Grades 3–6 and Grades 7–9; municipal and school curricula remain local overlays.",
+        "Spain additions use national-minimum primary curriculum Cycle 2 (Years 3–4) and Cycle 3 (Years 5–6); autonomous-community implementation is not inferred.",
+        "Portugal additions cover 1.º ano only; Years 2–9 remain unassessed in this release.",
+        "Türkiye additions are selected 2024 Maarif Model themes: Grade 9 Numbers, Quantity and Changes, Statistical Research; Grade 10 Geometric Shapes. They do not make a complete grade-level sequence."
+      ],
+      "exclusions": [
+        "Italy and Saudi Arabia remain metadata-only because current source-by-subject-by-level detail has not been validated in this tranche.",
+        "Russia remains unmapped because the current federal programme registry revision dated 19 August 2026 does not yet match the accessible Mathematics working-programme document reviewed.",
+        "South Korea and Kenya remain metadata-only until the full current Mathematics annex/design is reviewed in accessible form."
+      ],
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorValidation": "required",
+      "mappingStatus": "proposed_unverified"
+    },
+    "currentProgressionTotal": 105,
+    "currentSourceMetadataTotal": 64,
+    "currentApprovedCrosswalks": 0,
+    "mathStrandsExpansion1_1": {
+      "version": "1.1.0",
+      "progressionObservationsAdded": 13,
+      "sourceRecordsAdded": 5,
+      "systems": [
+        "KEN",
+        "RUS"
+      ],
+      "observationsBySystem": {
+        "KEN": 9,
+        "RUS": 4
+      },
+      "approvedMappings": 0,
+      "allNewMappingsStatus": "proposed_unverified",
+      "scopeBoundaries": [
+        "Kenya adds three selected candidate observations per KICD Junior School Mathematics grade for Grades 7, 8 and 9; the release is not a complete CBC subject map.",
+        "Russia adds a Grades 5–6 number band and selected Grades 7–9 Algebra, Geometry and Probability/Statistics bands from the current EDSOO federal working programme listing.",
+        "Italy's final 2025 National Indications and transition rule are verified, but no outcomes are mapped for intermediate cohorts still under the 2012 curriculum.",
+        "South Korea's official Mathematics Appendix 8 remains unexamined because the MOE subject ZIP cannot be read in this session.",
+        "Saudi Arabia remains unmapped because the accessible ETEC framework copy is marked draft and the current Ministry study plans do not provide grade-specific subject outcomes."
+      ],
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorValidation": "required",
+      "mappingStatus": "proposed_unverified"
+    },
+    "scienceStarter1_2": {
+      "version": "1.2.0",
+      "profilesAdded": 8,
+      "sourcesAdded": 8,
+      "progressionObservationsAdded": 11,
+      "progressionsBySystem": {
+        "US": 3,
+        "ENG": 2,
+        "CAN": 1,
+        "SGP": 3,
+        "IND": 2
+      },
+      "metadataOnlySystems": [
+        "CHN",
+        "FIN",
+        "KEN"
+      ],
+      "approvedMappings": 0,
+      "allNewMappingsStatus": "proposed_unverified",
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorValidation": "required",
+      "scopeBoundaries": [
+        "US is NGSS multi-state reference only.",
+        "England samples Year 1 and Years 3–4 only.",
+        "Canada is Ontario Grade 5 only.",
+        "China, Finland and Kenya have metadata only, no grade-specific Science progressions.",
+        "Singapore P5 reproduction is Standard track only.",
+        "India is CBSE Science Standard, Class IX, 2026–27 only."
+      ]
+    }
+  },
+  "releaseNotes": "Global Curriculum 1.2.0 adds a bounded International Science starter: 8 scoped Science profiles and 11 original, source-linked candidate observations across the US NGSS reference, England, Ontario, Singapore and CBSE India. China, Finland and Kenya are source-metadata-only with no grade-specific Science mappings. Mathematics 1.1.0 remains archived unchanged. All Science candidates are proposed_unverified; source rights, local educator validation and full-system coverage remain outstanding.",
+  "progressionFile": "curriculum/global/mathematics-progression-1.1.0.json",
+  "progressionCount": 105,
+  "profileCoverageNotes": "Eighteen education systems are registered across nineteen scoped profiles. Entries may represent national-minimum frameworks, boards or bounded local samples; they do not imply complete national coverage. Finland uses national Grades 3–6 and 7–9 bands; Spain samples national-minimum primary Cycles 2–3; Portugal covers 1.º ano; Türkiye includes selected Grade 9–10 themes; Kenya now has selected KICD Grades 7–9 sub-strands; and Russia has selected federal Mathematics course bands. Italy's final curriculum is cohort-phased; Korea's mathematics appendix and Saudi Arabia's approved grade-level mathematics standards remain unmapped. Science 1.2.0 adds eight subject-specific profiles across the US, England, Ontario, China, Finland, Singapore, CBSE India and Kenya. Only specified level samples are mapped; China, Finland and Kenya remain metadata-only.",
+  "scienceProgressionFile": "curriculum/global/science-progression-1.2.0.json",
+  "scienceProgressionCount": 11
+}

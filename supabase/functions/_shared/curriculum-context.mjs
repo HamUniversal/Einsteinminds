@@ -37,7 +37,7 @@ export function resolveCurriculumSelection(input,mode="teach"){
   const profileId=clean(input.profileId,160);
   const teachingLanguage=clean(input.teachingLanguage,8).toLowerCase()||"en";
   if(!SYSTEM_CODES.has(systemCode))return {ok:false,status:400,code:"UNSUPPORTED_CURRICULUM_SYSTEM",error:"Choose one of the registered education-system profiles."};
-  if(!["mathematics","science"].includes(subjectArea))return {ok:false,status:422,code:"CURRICULUM_SUBJECT_NOT_READY",error:"This release currently supports Mathematics and Science curriculum contexts only."};
+  if(!["mathematics","science","english"].includes(subjectArea))return {ok:false,status:422,code:"CURRICULUM_SUBJECT_NOT_READY",error:"This release currently supports Mathematics, Science and English curriculum contexts only."};
   if(input.gradeLevel!==undefined&&typeof input.gradeLevel!=="string")return {ok:false,status:400,code:"INVALID_CURRICULUM_LEVEL",error:"The selected grade or level must be text."};
   if(input.profileId!==undefined&&typeof input.profileId!=="string")return {ok:false,status:400,code:"INVALID_CURRICULUM_PROFILE",error:"The selected curriculum profile must be text."};
   if(!LANGUAGES.has(teachingLanguage))return {ok:false,status:400,code:"UNSUPPORTED_CURRICULUM_LANGUAGE",error:"Choose one of the supported interface languages."};
@@ -113,11 +113,11 @@ export function buildCurriculumTutorContext(catalogue,selection){
     "Selected system: "+clean(profile.system_name,120)+" ("+selection.systemCode+"). Profile: "+clean(profile.title,180)+". Profile ID: "+clean(profile.profile_id,160)+". Jurisdiction: "+clean(profile.jurisdiction,120)+". Profile scope: "+clean(profile.level_scope,180)+".",
     "User-selected grade/level: "+(selection.gradeLevel||"not specified")+". This is a selection for presentation and retrieval, not verified curriculum placement. Subject: "+selection.subjectArea+". Teaching language: "+selection.teachingLanguage+".",
     "Profile coverage: "+clean(profile.coverage_status,48)+". Registered source metadata (not source-text evidence; rights not yet cleared): "+JSON.stringify(sources)+".",
-    (selection.subjectArea==="mathematics"?"Available original Einstein Minds foundation outcomes (ungraded, not copied from official standards): "+JSON.stringify(objectives)+".":"No Einstein Minds Science foundation outcomes are included in this tranche. Use the selected profile Science observations only; do not borrow Mathematics outcomes."),
+    (selection.subjectArea==="mathematics"?"Available original Einstein Minds foundation outcomes (ungraded, not copied from official standards): "+JSON.stringify(objectives)+".":selection.subjectArea==="science"?"No Einstein Minds Science foundation outcomes are included in this tranche. Use the selected profile Science observations only; do not borrow Mathematics outcomes.":"No Einstein Minds English foundation outcomes are included in this tranche. Use the selected profile English observations only; do not borrow Mathematics or Science outcomes."),
     "Source-linked progression observations for the selected profile and level: "+JSON.stringify(safeProgressions)+". "+progressionNote,
     "ALIGNMENT LIMIT: No educator-approved grade-specific crosswalk exists. Do not claim official alignment, invent standards codes, say an observation is educator-approved, or quote protected curriculum text. Do not silently substitute another profile or grade. Use the selected level only to adjust explanation complexity; teach original draft outcomes honestly. When exact official alignment is requested, state that source extraction, rights review and educator review are pending."
   ].join("\n");
-  const releaseVersion=typeof catalogue.release_version==="string"&&/^[0-9]+[.][0-9]+[.][0-9]+$/.test(catalogue.release_version)?catalogue.release_version:"1.2.0";
+  const releaseVersion=typeof catalogue.release_version==="string"&&/^[0-9]+[.][0-9]+[.][0-9]+$/.test(catalogue.release_version)?catalogue.release_version:"1.3.0";
   return {ok:true,context,metadata:{
     systemCode:selection.systemCode,systemName:clean(profile.system_name,120),profileId:clean(profile.profile_id,160),
     profileTitle:clean(profile.title,180),jurisdiction:clean(profile.jurisdiction,120),
