@@ -9,9 +9,6 @@ import { searchPublishedResources } from "./resources.ts";
 const allowedOriginHostnames = [
   "einsteinminds.com",
   "www.einsteinminds.com",
-  "localhost",
-  "127.0.0.1",
-  "kong",
 ];
 
 const corsHeaders = (origin: string | null) => {
@@ -47,7 +44,11 @@ Deno.serve(async (request: Request) => {
     });
   }
 
-  const hostRejection = hostHeaderValidationResponse(request, [projectHost, "localhost", "127.0.0.1", "kong"]);
+  const isLocalSupabase = projectHost === "localhost" || projectHost === "127.0.0.1";
+  const allowedHostnames = isLocalSupabase
+    ? [projectHost, "localhost", "127.0.0.1", "kong", "supabase_edge_runtime_einsteinminds"]
+    : [projectHost];
+  const hostRejection = hostHeaderValidationResponse(request, allowedHostnames);
   if (hostRejection) return hostRejection;
 
   if (origin) {
