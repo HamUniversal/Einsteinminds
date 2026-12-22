@@ -94,8 +94,8 @@ const catalogue={
  }))
 };
 const cases=[
- ["FIN","Grade 4","",4,["Grades 3–6"]],
- ["FIN","Grade 8","",3,["Grades 7–9"]],
+ ["FIN","Grade 4","",5,["Grades 3–6"]],
+ ["FIN","Grade 8","",4,["Grades 7–9"]],
  ["PRT","1.º ano","",3,["1.º ano"]],
  ["TUR","Grade 9","",3,["Grade 9"]],
  ["TUR","Grade 10","",1,["Grade 10"]],
