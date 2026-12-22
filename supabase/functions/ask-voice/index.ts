@@ -150,10 +150,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
     );
 
     if (!upstream.ok) {
-      const providerDetail = (await upstream.text()).slice(0, 400);
       console.warn("Ask voice provider rejected synthesis.", {
         http_status: upstream.status,
-        detail: providerDetail,
       });
       return jsonResponse({ error: "Speech generation is temporarily unavailable. Please try again." }, 502, origin);
     }
