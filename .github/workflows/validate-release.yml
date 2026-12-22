@@ -132,6 +132,8 @@ jobs:
         run: node scripts/test-global-curriculum-release.mjs
       - name: Validate Global Curriculum Mathematics expansion v0.8.0
         run: node scripts/test-global-curriculum-expansion.mjs
+      - name: Validate Global Curriculum Mathematics strands v0.9.0
+        run: node scripts/test-global-curriculum-math-expansion-v0.9.0.mjs
       - name: Test Tutor curriculum context selection and provenance boundaries
         run: node scripts/test-curriculum-tutor-context.mjs
       - name: Validate production Global Curriculum preview integration
