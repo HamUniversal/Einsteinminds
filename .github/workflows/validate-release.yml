@@ -132,6 +132,8 @@ jobs:
         run: node scripts/test-global-curriculum-release.mjs
       - name: Test Tutor curriculum context selection and provenance boundaries
         run: node scripts/test-curriculum-tutor-context.mjs
+      - name: Validate production Global Curriculum preview integration
+        run: node scripts/test-global-curriculum-production-integration.mjs
       - name: Test Hostinger production web-root privacy policy
         run: node scripts/test-production-webroot-privacy.mjs
       - name: Validate production release files and JavaScript

@@ -37,7 +37,7 @@ export function resolveCurriculumSelection(input,mode="teach"){
   const profileId=clean(input.profileId,160);
   const teachingLanguage=clean(input.teachingLanguage,8).toLowerCase()||"en";
   if(!SYSTEM_CODES.has(systemCode))return {ok:false,status:400,code:"UNSUPPORTED_CURRICULUM_SYSTEM",error:"Choose one of the registered education-system profiles."};
-  if(subjectArea!=="mathematics")return {ok:false,status:422,code:"CURRICULUM_SUBJECT_NOT_READY",error:"This staging release currently contains original mathematics outcomes only."};
+  if(subjectArea!=="mathematics")return {ok:false,status:422,code:"CURRICULUM_SUBJECT_NOT_READY",error:"This limited production preview currently contains original mathematics outcomes only."};
   if(input.gradeLevel!==undefined&&typeof input.gradeLevel!=="string")return {ok:false,status:400,code:"INVALID_CURRICULUM_LEVEL",error:"The selected grade or level must be text."};
   if(input.profileId!==undefined&&typeof input.profileId!=="string")return {ok:false,status:400,code:"INVALID_CURRICULUM_PROFILE",error:"The selected curriculum profile must be text."};
   if(!LANGUAGES.has(teachingLanguage))return {ok:false,status:400,code:"UNSUPPORTED_CURRICULUM_LANGUAGE",error:"Choose one of the supported interface languages."};
@@ -109,7 +109,7 @@ export function buildCurriculumTutorContext(catalogue,selection){
     :"These are short source-linked paraphrases only. Candidate mappings are unverified; not_assessed means no grade-specific mapping is available.";
 
   const context=[
-    "CURRICULUM RETRIEVAL CONTEXT — STAGING PREVIEW; REGISTERED METADATA, ORIGINAL DRAFT OUTCOMES AND SHORT SOURCE-LINKED PARAPHRASES ONLY.",
+    "CURRICULUM RETRIEVAL CONTEXT — PRODUCTION LIMITED PREVIEW; REGISTERED METADATA, ORIGINAL DRAFT OUTCOMES AND SHORT SOURCE-LINKED PARAPHRASES ONLY.",
     "Selected system: "+clean(profile.system_name,120)+" ("+selection.systemCode+"). Profile: "+clean(profile.title,180)+". Profile ID: "+clean(profile.profile_id,160)+". Jurisdiction: "+clean(profile.jurisdiction,120)+". Profile scope: "+clean(profile.level_scope,180)+".",
     "User-selected grade/level: "+(selection.gradeLevel||"not specified")+". This is a selection for presentation and retrieval, not verified curriculum placement. Subject: mathematics. Teaching language: "+selection.teachingLanguage+".",
     "Profile coverage: "+clean(profile.coverage_status,48)+". Registered source metadata (not source-text evidence; rights not yet cleared): "+JSON.stringify(sources)+".",

@@ -1309,6 +1309,15 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
   .ask-tutor-popover{width:min(320px,calc(100vw - 1rem));max-height:65vh}
 }
 
+
+/* Initial Global Curriculum limited preview — scoped to the Tutor popover. */
+.ask-curriculum-picker{display:flex;flex-direction:column;gap:.34rem;margin:0 0 .7rem;padding:.15rem 0 .75rem;border-bottom:1px solid var(--hair)}
+.ask-curriculum-title{display:flex;align-items:center;gap:.45rem;font-size:.8rem;font-weight:650;color:var(--ink)}
+.ask-curriculum-title span{font-size:.65rem;font-weight:500;color:var(--ink-3)}
+.ask-curriculum-picker label{font-size:.68rem;font-weight:600;color:var(--ink-2);margin-top:.1rem}
+.ask-curriculum-picker select,.ask-curriculum-picker input{width:100%;min-width:0;max-width:100%;font-size:.76rem}
+.ask-curriculum-note{display:block;font-size:.65rem;line-height:1.45;color:var(--ink-3)}
+#askCurriculumProfileWrap[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -1461,7 +1470,45 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
           </div>
           <button class="btn btn-soft btn-sm" id="askTutorEnd" type="button" data-i18n="ask.tutorEnd"></button>
         </div>
-        <div class="ask-tools-panel" id="askToolsPanel" hidden>
+        
+        <section class="ask-curriculum-picker" id="askCurriculumPicker" aria-label="Curriculum selection">
+          <div class="ask-curriculum-title">Curriculum preview <span>Optional</span></div>
+          <p class="ask-curriculum-note">Select an education system to give Einstein additional Mathematics context. Teaching language follows your app language.</p>
+          <label for="askCurriculumSystem">Education system</label>
+          <select class="input" id="askCurriculumSystem">
+            <option value="">No curriculum selected — standard Tutor</option>
+            <option value="US">United States — Common Core reference</option>
+            <option value="ENG">England</option>
+            <option value="CAN">Canada — Ontario profile only</option>
+            <option value="CHN">China — 2022 framework reference</option>
+            <option value="FIN">Finland</option>
+            <option value="SGP">Singapore</option>
+            <option value="IND">India — select profile below</option>
+            <option value="ESP">Spain</option>
+            <option value="FRA">France</option>
+            <option value="DEU">Germany</option>
+            <option value="ITA">Italy</option>
+            <option value="PRT">Portugal</option>
+            <option value="RUS">Russia</option>
+            <option value="TUR">Türkiye</option>
+            <option value="SAU">Saudi Arabia</option>
+            <option value="KOR">South Korea</option>
+            <option value="JPN">Japan</option>
+            <option value="KEN">Kenya</option>
+          </select>
+          <div id="askCurriculumProfileWrap" hidden>
+            <label for="askCurriculumProfile">India curriculum profile</label>
+            <select class="input" id="askCurriculumProfile">
+              <option value="">Choose CBSE or NCERT profile</option>
+              <option value="india-cbse-secondary-mathematics-2026-27">CBSE — Class IX (2026–27)</option>
+              <option value="india-ncert-foundational-math-class3">NCERT — Class 3 textbook sample only</option>
+            </select>
+          </div>
+          <label for="askCurriculumLevel">Grade / year / class (optional)</label>
+          <input class="input" id="askCurriculumLevel" type="text" maxlength="64" placeholder="e.g. Grade 4, Year 5, Class 3, 第4学年">
+          <small class="ask-curriculum-note" id="askCurriculumStatus">Mathematics only in this initial preview. Curriculum profiles and source-linked mappings are not officially aligned or educator-approved; some selected levels have no progression data. This is not a complete national curriculum.</small>
+        </section>
+\n        <div class="ask-tools-panel" id="askToolsPanel" hidden>
           <div class="ask-tools-heading"><span id="askToolsLabel">Learning tools</span><span class="ask-tools-caption" id="askToolsCaption">Insights · Pathway · Readiness</span></div>
           <div class="ask-tools-grid">
         <details class="ask-mastery-panel" id="askMasteryPanel" hidden>
