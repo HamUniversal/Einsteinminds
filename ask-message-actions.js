@@ -203,7 +203,7 @@
     const maxChars = MAX_SPEECH_CHUNK_CHARS;
     let remaining = String(value || "").trim();
     const chunks = [];
-    const sentenceBoundary = /[.!?。！？][)"'’”\\]]*(?:\\s+|$)|\\n{1,2}/g;
+    const sentenceBoundary = /[.!?。！？]["'’”)]*(?:\s+|$)|\n{1,2}/g;
 
     while (remaining.length > maxChars) {
       let cut = 0;
