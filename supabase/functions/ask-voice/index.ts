@@ -17,6 +17,10 @@ const MAX_TEXT_CHARS = 2000;
 // Aura-2 synthesis for a full Tutor answer can take longer than a short Settings preview.
 // Keep below Supabase's 150s request idle limit on Free projects.
 const PROVIDER_TIMEOUT_MS = 90_000;
+const PROVIDER_MAX_ATTEMPTS = 4;
+const PROVIDER_RETRY_BASE_MS = 1_000;
+const PROVIDER_RETRY_MAX_WAIT_MS = 15_000;
+let providerQueue: Promise<void> = Promise.resolve();
 const rateBuckets = new Map<string, number[]>();
 
 function corsHeaders(origin: string | null): HeadersInit {
@@ -35,10 +39,87 @@ function jsonResponse(
   body: Record<string, unknown>,
   status: number,
   origin: string | null,
+  extraHeaders: Record<string, string> = {},
 ): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders(origin), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+    headers: {
+      ...corsHeaders(origin),
+      ...extraHeaders,
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+function readRetryAfterMs(response: Response): number | null {
+  const value = response.headers.get("Retry-After");
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds * 1_000);
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : null;
+}
+
+function delayWithSignal(signal: AbortSignal, delayMs: number): Promise<void> {
+  if (signal.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, delayMs);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+// Keep calls from one warm isolate serialized; bounded backoff also covers
+// rate limits shared across independently scaled isolates.
+async function withProviderSlot<T>(work: () => Promise<T>): Promise<T> {
+  const previous = providerQueue;
+  let release!: () => void;
+  providerQueue = new Promise<void>((resolve) => { release = resolve; });
+  await previous;
+  try {
+    return await work();
+  } finally {
+    release();
+  }
+}
+
+async function fetchProviderWithRetry(
+  url: string,
+  init: RequestInit,
+  controller: AbortController,
+): Promise<Response> {
+  return await withProviderSlot(async () => {
+    for (let attempt = 0; attempt < PROVIDER_MAX_ATTEMPTS; attempt++) {
+      const response = await fetch(url, { ...init, signal: controller.signal });
+      if (response.status !== 429 && response.status !== 503) return response;
+      if (attempt === PROVIDER_MAX_ATTEMPTS - 1) return response;
+
+      const providerDelayMs = readRetryAfterMs(response);
+      if (providerDelayMs !== null && providerDelayMs > PROVIDER_RETRY_MAX_WAIT_MS) return response;
+
+      const exponentialDelayMs = Math.min(
+        PROVIDER_RETRY_BASE_MS * (2 ** attempt),
+        8_000,
+      );
+      const delayMs = Math.max(providerDelayMs ?? 0, exponentialDelayMs) +
+        Math.floor(Math.random() * 250);
+
+      console.warn("Ask voice provider is busy; retrying with backoff.", {
+        http_status: response.status,
+        attempt: attempt + 1,
+        retry_delay_ms: delayMs,
+      });
+      try { await response.body?.cancel(); } catch (_) {}
+      await delayWithSignal(controller.signal, delayMs);
+    }
+    throw new Error("Speech provider retry loop ended unexpectedly.");
   });
 }
 
@@ -140,23 +221,57 @@ Deno.serve(async (request: Request): Promise<Response> => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
   try {
-    const upstream = await fetch(
+    const providerUrl =
       "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) +
-        "/ai/run/@cf/deepgram/aura-2-en",
+      "/ai/run/@cf/deepgram/aura-2-en";
+    const upstream = await fetchProviderWithRetry(
+      providerUrl,
       {
         method: "POST",
         headers: { Authorization: "Bearer " + apiToken, "Content-Type": "application/json" },
         body: JSON.stringify({ text, speaker, encoding: "mp3" }),
-        signal: controller.signal,
         redirect: "error",
       },
+      controller,
     );
 
     if (!upstream.ok) {
-      console.warn("Ask voice provider rejected synthesis.", {
+      let providerPayload: any = null;
+      try { providerPayload = await upstream.clone().json(); } catch (_) {}
+      const providerCode = typeof providerPayload?.err_code === "string"
+        ? providerPayload.err_code
+        : Array.isArray(providerPayload?.errors) && providerPayload.errors[0]?.code !== undefined
+        ? String(providerPayload.errors[0].code)
+        : "";
+      const providerRequestId = typeof providerPayload?.request_id === "string"
+        ? providerPayload.request_id
+        : "";
+      const retryAfterMs = readRetryAfterMs(upstream);
+      const retryAfterSeconds = retryAfterMs === null
+        ? 8
+        : Math.max(1, Math.ceil(retryAfterMs / 1_000));
+
+      console.warn("Ask voice provider rejected synthesis after automatic retries.", {
         http_status: upstream.status,
+        provider_code: providerCode || undefined,
+        provider_request_id: providerRequestId || undefined,
+        retry_after_seconds: upstream.status === 429 ? retryAfterSeconds : undefined,
       });
-      return jsonResponse({ error: "Speech generation is temporarily unavailable. Please try again." }, 502, origin);
+
+      if (upstream.status === 429) {
+        return jsonResponse({
+          error: "The voice service is busy. It retried automatically; please try again in about " +
+            retryAfterSeconds + " seconds.",
+        }, 429, origin, { "Retry-After": String(retryAfterSeconds) });
+      }
+      if (upstream.status === 503) {
+        return jsonResponse({
+          error: "The voice service is temporarily at capacity. Please retry shortly.",
+        }, 503, origin, retryAfterMs === null ? {} : {
+          "Retry-After": String(Math.max(1, Math.ceil(retryAfterMs / 1_000))),
+        });
+      }
+      return jsonResponse({ error: "Speech generation could not be completed. Please try again." }, 502, origin);
     }
 
     // Cloudflare's REST API returns TTS as JSON containing base64 MP3 data

@@ -11,7 +11,7 @@ new vm.Script(client, { filename: "ask-message-actions.js" });
 
 const appTag = html.indexOf('src="/einsteinminds-app.js?');
 const reliabilityTag = html.indexOf('src="/ask-send-reliability.js?');
-const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-5');
+const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-6');
 assert.ok(appTag >= 0 && reliabilityTag > appTag && voiceTag > reliabilityTag,
   "Ask voice extension must load after the main app and send reliability guard.");
 
@@ -51,6 +51,20 @@ assert.ok(client.includes("const SPEECH_REQUEST_TIMEOUT_MS = 100_000;") && clien
 assert.ok(edge.includes("const PROVIDER_TIMEOUT_MS = 90_000;") &&
   edge.includes("setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS)"),
   "The provider timeout must allow full responses and remain below the Supabase request ceiling.");
+
+assert.ok(edge.includes("const PROVIDER_MAX_ATTEMPTS = 4;") &&
+  edge.includes("async function fetchProviderWithRetry(") &&
+  edge.includes("response.status !== 429 && response.status !== 503"),
+  "Transient provider 429/503 responses must receive bounded automatic retries.");
+assert.ok(edge.includes('response.headers.get("Retry-After")') &&
+  edge.includes("await delayWithSignal(controller.signal, delayMs)"),
+  "Provider retries must respect Retry-After and stop promptly when cancelled.");
+assert.ok(edge.includes("async function withProviderSlot") &&
+  edge.includes("Ask voice provider is busy; retrying with backoff."),
+  "Requests from a warm Edge Function isolate must be serialized and backed off.");
+assert.ok(edge.includes("It retried automatically; please try again in about ") &&
+  edge.includes('origin, { "Retry-After": String(retryAfterSeconds) }'),
+  "A persistent rate limit must return an actionable 429 with Retry-After.");
 assert.ok(client.includes("Voice generation timed out"),
   "Speech requests must surface a clear timeout instead of remaining busy.");
 assert.ok(client.includes('if (message.role !== "user")'),
@@ -104,4 +118,4 @@ assert.ok(workflow.includes("node scripts/test-ask-message-actions.mjs"),
 assert.ok(workflow.includes("deno check --no-config supabase/functions/ask-voice/index.ts"),
   "Release CI must type-check the voice Edge Function.");
 
-console.log("Ask message actions, Settings voice preference, timeout recovery, and MP3 decoding passed.");
+console.log("Ask message actions, Settings voice preference, long-response chunking, provider 429 backoff, and MP3 decoding passed.");
