@@ -23,7 +23,7 @@ for (const feature of [
   'client.functions.invoke("ask-voice"',
   'SET_TABS.push("voice")',
   'function paintVoiceSettings(host)',
-  'requestSpeechBlobs(text, selectedVoice(), button)',
+  'requestSpeechBlobs(text, voice, button)',
   'function nativeSpeechAvailable()',
   'function chooseDeviceVoice(voiceId)',
   'function attachAndSpeak(text, voiceId, mountNode, playerClass, label)',
