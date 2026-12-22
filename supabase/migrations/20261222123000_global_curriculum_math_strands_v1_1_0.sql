@@ -45,7 +45,7 @@ where profile_id in (
  'kenya-kicd-basic-education-framework'
 );
 
-eate or replace function public.curriculum_catalogue_v1(p_system_code text default null)
+create or replace function public.curriculum_catalogue_v1(p_system_code text default null)
 returns jsonb
 language sql
 stable
