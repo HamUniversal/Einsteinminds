@@ -153,9 +153,13 @@
     const labels = preview
       ? { idle: "Preview selected voice", playing: "Pause preview", paused: "Resume preview" }
       : { idle: "Listen", playing: "Pause", paused: "Resume" };
-    const icons = { idle: "volume2", playing: "pause", paused: "play" };
     const label = labels[mode] || labels.idle;
-    button.innerHTML = svgIco(icons[mode] || icons.idle, 14) + "<span>" + label + "</span>";
+    const icon = mode === "playing"
+      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM15 5h4v14h-4z"/></svg>'
+      : mode === "paused"
+      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
+      : svgIco("volume2", 14);
+    button.innerHTML = icon + "<span>" + label + "</span>";
     button.title = label;
     button.setAttribute("aria-label", label);
     button.setAttribute("aria-pressed", mode === "playing" || mode === "paused" ? "true" : "false");
