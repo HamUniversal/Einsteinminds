@@ -30,7 +30,7 @@ for (const feature of [
   'locale: "en-US"',
   'locale: "en-GB"',
   'preferredPattern:',
-  'premium|enhanced|natural|neural|siri',
+  'natural|neural|premium|enhanced|siri',
   'function toggleCurrentPlayback(button)',
   'function attachAndSpeak(text, voiceId, mountNode, playerClass, label, actionButton',
   'function attachAndPlay(blobs, mountNode, playerClass, label, actionButton',
@@ -66,8 +66,10 @@ assert.ok(client.includes("Speech paused.") && client.includes("Playback stopped
   "Device speech playback must expose functional pause and stop controls.");
 assert.ok(client.includes('genderPattern: /') && client.includes('excludePattern: /') &&
   client.includes('profile.genderPattern.test(identity)') &&
-  client.includes('profile.excludePattern.test(identity)'),
-  "The selected device voices must match the requested speaker identity as well as locale.");
+  client.includes('profile.excludePattern.test(identity)') &&
+  client.includes('const exactLocale = language === targetLocale;') &&
+  client.includes('if (!exactLocale) return { voice, score: -1, index };'),
+  "The selected device voices must match the requested speaker identity and exact regional locale.");
 assert.ok(client.includes('if (toggleCurrentPlayback(button)) return;') &&
   client.includes('setPlaybackButton(button, "playing", activeNativePlayback.actionKind)') &&
   client.includes('setPlaybackButton(button, "paused", activeNativePlayback.actionKind)'),
