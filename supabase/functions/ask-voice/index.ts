@@ -149,15 +149,75 @@ Deno.serve(async (request: Request): Promise<Response> => {
       },
     );
 
-    if (!upstream.ok || !upstream.body) {
-      console.warn("Ask voice provider returned HTTP " + upstream.status + ".");
+    if (!upstream.ok) {
+      console.warn("Ask voice provider rejected synthesis.", {
+        http_status: upstream.status,
+      });
       return jsonResponse({ error: "Speech generation is temporarily unavailable. Please try again." }, 502, origin);
     }
 
-    return new Response(upstream.body, {
+    // Cloudflare's REST API returns TTS as JSON containing base64 MP3 data
+    // (result.audio or, for some model responses, result itself).
+    // A raw audio response is also accepted for forward compatibility.
+    const providerType = (upstream.headers.get("Content-Type") || "").toLowerCase();
+    let audioBytes: Uint8Array;
+    if (providerType.startsWith("audio/")) {
+      audioBytes = new Uint8Array(await upstream.arrayBuffer());
+    } else {
+      let providerPayload: any;
+      try {
+        providerPayload = await upstream.json();
+      } catch {
+        console.warn("Ask voice provider returned an unreadable response format.", { providerType });
+        return jsonResponse({ error: "Speech generation returned an unreadable audio response." }, 502, origin);
+      }
+
+      const providerResult = providerPayload?.result;
+      const encodedAudio = typeof providerResult === "string"
+        ? providerResult
+        : providerResult && typeof providerResult.audio === "string"
+        ? providerResult.audio
+        : typeof providerPayload?.audio === "string"
+        ? providerPayload.audio
+        : "";
+
+      if (!encodedAudio || providerPayload?.success === false) {
+        const providerErrors = Array.isArray(providerPayload?.errors)
+          ? providerPayload.errors.slice(0, 3)
+          : [];
+        console.warn("Ask voice provider response did not include audio.", {
+          providerErrors,
+        });
+        return jsonResponse({ error: "Speech generation did not return audio. Please try again." }, 502, origin);
+      }
+
+      try {
+        const base64 = encodedAudio
+          .replace(/^data:audio\/[^;]+;base64,/i, "")
+          .replace(/\s+/g, "");
+        const binary = atob(base64);
+        audioBytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index++) {
+          audioBytes[index] = binary.charCodeAt(index);
+        }
+      } catch {
+        console.warn("Ask voice provider returned malformed base64 audio.");
+        return jsonResponse({ error: "Speech generation returned invalid audio data." }, 502, origin);
+      }
+    }
+
+    if (!audioBytes.length) {
+      console.warn("Ask voice provider returned an empty audio payload.");
+      return jsonResponse({ error: "Speech generation returned an empty audio file." }, 502, origin);
+    }
+
+    const audioBuffer = new ArrayBuffer(audioBytes.byteLength);
+    new Uint8Array(audioBuffer).set(audioBytes);
+    return new Response(audioBuffer, {
       status: 200,
       headers: {
         ...corsHeaders(origin),
+        // Supabase FunctionsClient reads octet-stream as a Blob; the browser retags it as MP3.
         "Content-Type": "application/octet-stream",
         "Cache-Control": "no-store, private",
         "Content-Disposition": "inline; filename=einstein-voice.mp3",
@@ -165,6 +225,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
     });
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "AbortError";
+    console.warn("Ask voice synthesis failed.", {
+      timed_out: timedOut,
+      reason: timedOut ? "provider_timeout" : "provider_request_failed",
+    });
     return jsonResponse({
       error: timedOut
         ? "Speech generation took too long. Please try again."
