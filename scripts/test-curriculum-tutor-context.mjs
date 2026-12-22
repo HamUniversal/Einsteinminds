@@ -6,7 +6,8 @@ const sgp=resolveCurriculumSelection({systemCode:"sgp",subjectArea:"mathematics"
 assert.equal(sgp.ok,true);
 assert.deepEqual(sgp.selection,{systemCode:"SGP",subjectArea:"mathematics",gradeLevel:"Primary 4",profileId:"",teachingLanguage:"en"});
 assert.equal(resolveCurriculumSelection({systemCode:"XX",subjectArea:"mathematics"}).code,"UNSUPPORTED_CURRICULUM_SYSTEM");
-assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"science"}).code,"CURRICULUM_SUBJECT_NOT_READY");
+assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"science"},"teach").ok,true);
+assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"biology"}).code,"CURRICULUM_SUBJECT_NOT_READY");
 assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"mathematics"},"general").code,"CURRICULUM_REQUIRES_TUTOR_MODE");
 assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"mathematics",teachingLanguage:"xx"}).code,"UNSUPPORTED_CURRICULUM_LANGUAGE");
 assert.equal(resolveCurriculumSelection({systemCode:"IND",subjectArea:"mathematics",profileId:9}).code,"INVALID_CURRICULUM_PROFILE");
@@ -186,5 +187,24 @@ const projectRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),".."
 const tutorSource=fs.readFileSync(path.join(projectRoot,"supabase/functions/agent-tutor-curriculum-preview-staging/source/index.ts"),"utf8");
 assert.ok(tutorSource.includes("Boolean(curriculumSelection)"));
 assert.ok(tutorSource.includes("curriculumTutorContext"));
+
+
+const scienceCatalogue={
+ release_version:"1.2.0",
+ profiles:[{profile_id:"us-ngss-science-reference",system_code:"US",system_name:"United States",title:"NGSS Science",jurisdiction:"US multi-state reference",level_scope:"Grade 4 and Grade 5",subject_scopes:["science"],coverage_status:"reference_only",sources:[{title:"NGSS",authority:"NGSS Lead States",version_label:"2013",source_url:"https://www.nextgenscience.org/standards",rights_state:"metadata_only_pending_rights_review",extraction_state:"metadata_only"}]}],
+ starter_outcomes:[{title:"Math decoy",objective:"The whole and equal parts",level_assignment:"all",review_status:"draft"}],
+ progression_observations:[
+ {profile_id:"us-ngss-science-reference",subject_area:"science",level_label:"Grade 4",strand:"Energy",candidate_references:["4-PS3-1"],observation_summary:"Use evidence about speed and energy.",mapping_status:"proposed_unverified",source_locator:"4-PS3-1",review_note:"candidate"},
+ {profile_id:"us-ngss-science-reference",subject_area:"science",level_label:"Grade 5",strand:"Earth systems",candidate_references:["5-ESS2-1"],observation_summary:"Model interactions among Earth's major systems.",mapping_status:"proposed_unverified",source_locator:"5-ESS2-1",review_note:"candidate"},
+ {profile_id:"us-ngss-science-reference",subject_area:"mathematics",level_label:"Grade 4",strand:"Math decoy",candidate_references:["M"],observation_summary:"LEAK_DETECTION_MATH_DECOY",mapping_status:"proposed_unverified",source_locator:"math",review_note:"test"}
+ ]};
+const sciPick=resolveCurriculumSelection({systemCode:"US",subjectArea:"science",gradeLevel:"Grade 4",profileId:"us-ngss-science-reference",teachingLanguage:"en"},"teach");
+assert.equal(sciPick.ok,true);
+const sciCtx=buildCurriculumTutorContext(scienceCatalogue,sciPick.selection);
+assert.equal(sciCtx.ok,true);assert.equal(sciCtx.metadata.subjectArea,"science");assert.equal(sciCtx.metadata.outcomeCount,0);
+assert.equal(sciCtx.metadata.progressionCount,1);assert.equal(sciCtx.metadata.gradeAlignmentStatus,"candidate_only_unverified");
+assert.match(sciCtx.context,/4-PS3-1/);assert.doesNotMatch(sciCtx.context,/Math decoy|The whole and equal parts|LEAK_DETECTION_MATH_DECOY/);
+const sciNoMatch=resolveCurriculumSelection({systemCode:"US",subjectArea:"science",gradeLevel:"Grade 6",profileId:"us-ngss-science-reference",teachingLanguage:"en"},"teach");
+assert.equal(buildCurriculumTutorContext(scienceCatalogue,sciNoMatch.selection).metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
 
 console.log("Tutor curriculum context tests passed: multiple-profile disambiguation, exact-level progression filtering, language separation and alignment safeguards.");
