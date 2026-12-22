@@ -8,8 +8,8 @@
 
   const VOICE_STORAGE_KEY = "emAskVoicePreference.v1";
   const VOICES = {
-    einstein: { label: "Einstein · deep American male", shortLabel: "Einstein" },
-    mira: { label: "Mira · gentle British female", shortLabel: "Mira" }
+    einstein: { label: "Einstein · adult male, deep American English", shortLabel: "Einstein" },
+    mira: { label: "Mira · adult female, gentle British English", shortLabel: "Mira" }
   };
   const MAX_CACHE_ITEMS = 8;
   const speechCache = new Map();
@@ -144,7 +144,8 @@
           throw new Error(messageText);
         }
         if (result.data instanceof Blob) {
-          blob = result.data;
+          // Supabase FunctionsClient parses application/octet-stream as Blob; retag it for HTMLAudioElement.
+          blob = new Blob([result.data], { type: "audio/mpeg" });
         } else if (result.data instanceof ArrayBuffer || ArrayBuffer.isView(result.data)) {
           blob = new Blob([result.data], { type: "audio/mpeg" });
         } else {
@@ -242,9 +243,14 @@
       actions.appendChild(makeAction("volume2", "Listen", "Listen to this Einstein response", button => {
         void readAloud(message, bubble, button);
       }));
-      actions.appendChild(makeAction("refresh", "Refresh", "Generate another answer to the same question", () => {
-        refreshAnswer(message);
-      }));
+      const messageIndex = Array.isArray(state.chat) ? state.chat.indexOf(message) : -1;
+      const hasEarlierQuestion = messageIndex > 0 && state.chat.slice(0, messageIndex)
+        .some(item => item && item.role === "user" && String(item.text || "").trim());
+      if (hasEarlierQuestion) {
+        actions.appendChild(makeAction("refresh", "Refresh", "Generate another answer to the same question", () => {
+          refreshAnswer(message);
+        }));
+      }
     }
     bubble.appendChild(actions);
     return node;
