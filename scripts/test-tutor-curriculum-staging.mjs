@@ -65,8 +65,10 @@ try {
     body: JSON.stringify({ prompt: "staging auth guard", mode: "teach" })
   });
   assert.equal(unauth.response.status, 401, "Unauthenticated Tutor request must return 401.");
-  assert.equal(unauth.data?.code, "AUTH_REQUIRED");
-  console.log("PASS: missing learner JWT rejected (401 AUTH_REQUIRED).");
+  // With verify_jwt=true, Supabase may reject the absent Authorization header at the gateway before this function runs.
+  assert.ok(["AUTH_REQUIRED", "UNAUTHORIZED_NO_AUTH_HEADER"].includes(unauth.data?.code),
+    "Unauthenticated Tutor request must return a recognized 401 auth rejection.");
+  console.log("PASS: missing learner JWT rejected (401 " + unauth.data.code + ").");
 
   const nonce = randomUUID();
   const email = "staging-tutor-smoke-" + nonce + "@example.test";
