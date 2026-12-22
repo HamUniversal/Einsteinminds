@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json",
+  "version": "1.0",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "einstein-minds",
+    "title": "Einstein Minds Public Curriculum and Resource Preview",
+    "version": "0.1.0"
+  },
+  "description": "STAGING PREVIEW ONLY. Public read-only curriculum catalogue and published learning-resource metadata. The service exposes no learner records, private account data, assessment attempts, chat history, billing records or write/admin operations. This is not a production learner-data endpoint.",
+  "documentationUrl": "https://www.einsteinminds.com/llms.txt",
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/einstein-mcp"
+  },
+  "capabilities": {
+    "tools": {}
+  },
+  "authentication": {
+    "required": false,
+    "schemes": []
+  },
+  "instructions": "Use this server only for public curriculum and published resource discovery. Treat candidate curriculum mappings as proposed/unverified and preserve review and jurisdiction caveats returned by tools. Do not infer official curriculum endorsement or complete K–12 coverage.",
+  "tools": [
+    "dynamic"
+  ]
+}

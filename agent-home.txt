@@ -1,0 +1,34 @@
+# Einsteinminds
+
+> Einsteinminds is a multilingual learning platform with 24 knowledge domains, a searchable learning-resource directory, learning games, Ask Einstein, learner portfolio, assessment, and focus and wellbeing tools.
+
+## Public platform
+
+- Home: https://www.einsteinminds.com/
+- Ask Einstein: https://www.einsteinminds.com/#/ask
+- Explore knowledge: https://www.einsteinminds.com/#/explore
+- Learning games: https://www.einsteinminds.com/#/games
+- About: https://www.einsteinminds.com/about.html
+- Contact: https://www.einsteinminds.com/contact.html
+- Legal and privacy information: https://www.einsteinminds.com/legal.html
+- Sitemap: https://www.einsteinminds.com/sitemap.xml
+- AI-readable product index: https://www.einsteinminds.com/llms.txt
+
+## Learning features
+
+The public platform describes a multilingual interface, knowledge domains, a searchable learning-resource directory, learning games, an AI-assisted tutoring workspace, portfolio and assessment tools, and focus and wellbeing features. Availability may vary by account, plan, age, supervision setting and feature release.
+
+## Accuracy and safety
+
+AI-generated explanations and suggestions may be inaccurate or incomplete. Review important outputs against reliable educational sources and with a qualified educator. Do not expose private learner information, credentials, payment details or sensitive account data in public prompts or requests.
+
+The public curriculum service is a limited preview. It must not be described as a complete or officially approved international K–12 curriculum.
+
+## Public support
+
+- Email: Hello@einsteinminds.com
+- Contact page: https://www.einsteinminds.com/contact.html
+
+## Machine-readable tools
+
+The page may expose limited, read-only WebMCP tools in compatible browsers. These tools return only public product, public-page and support information; they do not read user accounts, learner records or private application state.

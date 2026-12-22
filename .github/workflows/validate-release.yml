@@ -156,6 +156,8 @@ jobs:
         run: node scripts/test-global-curriculum-production-integration.mjs
       - name: Test Hostinger production web-root privacy policy
         run: node scripts/test-production-webroot-privacy.mjs
+      - name: Validate AI crawler, Markdown, WebMCP and MCP discovery
+        run: node scripts/test-ai-visibility.mjs
       - name: Validate production release files and JavaScript
         run: node scripts/validate-release.mjs
       - name: Validate Home, Ask, Settings, Focus and 14-language product upgrade

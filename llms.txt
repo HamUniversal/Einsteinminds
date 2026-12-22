@@ -14,9 +14,15 @@
 
 ## Information and support
 
-- [About Einsteinminds](https://www.einsteinminds.com/#/settings/about)
-- [Legal and privacy information](https://www.einsteinminds.com/#/settings/legal)
-- [Contact support](mailto:Hello@einsteinminds.com)
+- [About Einsteinminds](https://www.einsteinminds.com/about.html)
+- [Legal and privacy information](https://www.einsteinminds.com/legal.html)
+- [Contact support](https://www.einsteinminds.com/contact.html) (email: Hello@einsteinminds.com)
 
 - [About Einsteinminds](https://www.einsteinminds.com/about.html): Platform overview and feature summary.
 - [Contact support](https://www.einsteinminds.com/contact.html): Public customer-support contact page.
+
+
+## Machine-readable discovery
+
+- [Markdown homepage](https://www.einsteinminds.com/agent-home.txt): Concise text representation for compatible AI clients.
+- [MCP server card](https://www.einsteinminds.com/.well-known/mcp/server-card.json): Public discovery metadata for the read-only curriculum preview. The advertised MCP transport is a staging preview, not the production learner service.

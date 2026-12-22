@@ -40,20 +40,12 @@
 <meta name="einsteinminds-legacy-tutor-display-sanitizer" content="enabled">
 <link rel="canonical" href="https://www.einsteinminds.com/">
 <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  "name": "Einsteinminds",
-  "url": "https://www.einsteinminds.com/",
-  "description": "A multilingual learning platform with 24 knowledge domains, a searchable learning-resource directory, learning games, Ask Einstein, learner portfolio, assessment, and focus and wellbeing tools.",
-  "email": "Hello@einsteinminds.com",
-  "contactPoint": {
-    "@type": "ContactPoint",
-    "contactType": "customer support",
-    "email": "Hello@einsteinminds.com"
-  }
-}
-</script>
+{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://www.einsteinminds.com/#organization","name":"Einsteinminds","url":"https://www.einsteinminds.com/","description":"A multilingual learning platform with 24 knowledge domains, a searchable learning-resource directory, learning games, Ask Einstein, learner portfolio, assessment, and focus and wellbeing tools.","email":"Hello@einsteinminds.com","sameAs":["https://github.com/HamUniversal/Einsteinminds"],"contactPoint":{"@type":"ContactPoint","contactType":"customer support","email":"Hello@einsteinminds.com"}},
+{"@type":"WebSite","@id":"https://www.einsteinminds.com/#website","url":"https://www.einsteinminds.com/","name":"Einsteinminds","publisher":{"@id":"https://www.einsteinminds.com/#organization"},"inLanguage":["en","es","zh-Hans","fr","de","it","pt","ru","tr","ar","ja","ko","hi","sw"]},
+{"@type":"WebPage","@id":"https://www.einsteinminds.com/#webpage","url":"https://www.einsteinminds.com/","name":"Einsteinminds · Reinventing Education for the Future","isPartOf":{"@id":"https://www.einsteinminds.com/#website"},"about":{"@id":"https://www.einsteinminds.com/#organization"},"mainEntity":{"@id":"https://www.einsteinminds.com/#software"}},
+{"@type":"SoftwareApplication","@id":"https://www.einsteinminds.com/#software","name":"Einsteinminds","url":"https://www.einsteinminds.com/","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","description":"A multilingual learning platform providing knowledge discovery, published learning resources, learning games, AI-assisted tutoring, learner portfolio, assessment, and focus and wellbeing tools.","featureList":["Multilingual learning interface","Knowledge domains and published resource directory","AI-assisted Ask Einstein learning workspace","Learning games and activities","Learner portfolio and assessment tools","Focus and wellbeing tools"],"publisher":{"@id":"https://www.einsteinminds.com/#organization"}}
+]}</script>
 <meta property="og:site_name" content="Einsteinminds">
 <meta property="og:title" content="Einsteinminds · Reinventing Education for the Future">
 <meta property="og:description" content="One calm place for every curious mind. 24 knowledge domains, a live index of listed tools, courses, libraries and datasets, and a thousand learning games.">
@@ -261,7 +253,7 @@ html[dir="rtl"] .searchfield{padding:0 2.2rem 0 4.6rem}
 .page.on{display:block;animation:fade 220ms var(--ease)}
 @keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
 .page-head{margin-bottom:1.6rem;max-width:52rem}
-.page-head h1{margin-bottom:.4rem}
+.page-head h1,.page-head h2{margin-bottom:.4rem}
 .page-head p{color:var(--ink-2);font-size:1.02rem;max-width:44rem}
 .eyebrow{margin-bottom:.65rem}
 .section-title{display:flex;align-items:baseline;gap:.7rem;margin:2.3rem 0 .95rem}
@@ -1318,6 +1310,10 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
 .ask-curriculum-picker select,.ask-curriculum-picker input{width:100%;min-width:0;max-width:100%;font-size:.76rem}
 .ask-curriculum-note{display:block;font-size:.65rem;line-height:1.45;color:var(--ink-3)}
 #askCurriculumProfileWrap[hidden]{display:none!important}
+
+.ai-visibility-links{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.55rem 1.1rem;padding:1.15rem 1rem 1.4rem;margin:1.5rem auto .5rem;border-top:1px solid var(--hair);font-size:.78rem;color:var(--ink-2)}
+.ai-visibility-links a{color:inherit;text-decoration:none;text-underline-offset:3px}
+.ai-visibility-links a:hover,.ai-visibility-links a:focus-visible{text-decoration:underline;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1400,7 +1396,7 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
     <section class="page" id="page-explore" data-page="explore">
       <div class="page-head">
         <div class="micro eyebrow" data-i18n="explore.eyebrow"></div>
-        <h1 data-i18n="explore.title"></h1>
+        <h2 data-i18n="explore.title"></h1>
         <p data-i18n="explore.sub"></p>
       </div>
       <div id="syncPanel" style="margin-bottom:1.3rem"></div>
@@ -1434,7 +1430,7 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
     <section class="page" id="page-games" data-page="games">
       <div class="page-head">
         <div class="micro eyebrow" data-i18n="games.eyebrow"></div>
-        <h1 data-i18n="games.title"></h1>
+        <h2 data-i18n="games.title"></h1>
         <p data-i18n="games.sub"></p>
       </div>
       <div id="arcadeBox"></div>
@@ -1587,7 +1583,7 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
     <section class="page" id="page-discover" data-page="discover">
       <div class="page-head">
         <div class="micro eyebrow" data-i18n="discover.eyebrow"></div>
-        <h1 data-i18n="discover.title"></h1>
+        <h2 data-i18n="discover.title"></h1>
         <p data-i18n="discover.sub"></p>
       </div>
       <div class="group-tabs" id="discoverGroups"></div>
@@ -1598,7 +1594,7 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
     <section class="page" id="page-assessment" data-page="assessment">
       <div class="page-head">
         <div class="micro eyebrow" data-i18n="assess.eyebrow"></div>
-        <h1 data-i18n="assess.title"></h1>
+        <h2 data-i18n="assess.title"></h1>
         <p data-i18n="assess.sub"></p>
       </div>
       <div id="assessBody"></div>
@@ -1609,7 +1605,7 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
     <section class="page" id="page-focus" data-page="focus">
       <div class="page-head">
         <div class="micro eyebrow" data-i18n="focus.eyebrow"></div>
-        <h1 data-i18n="focus.title"></h1>
+        <h2 data-i18n="focus.title"></h1>
         <p data-i18n="focus.sub"></p>
       </div>
       <div id="focusBody"></div>
@@ -1620,7 +1616,7 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
     <section class="page" id="page-pricing" data-page="pricing">
       <div class="page-head">
         <div class="micro eyebrow" data-i18n="pricing.eyebrow"></div>
-        <h1 data-i18n="pricing.title"></h1>
+        <h2 data-i18n="pricing.title"></h1>
         <p data-i18n="pricing.sub"></p>
       </div>
       <div class="savebar" id="saveBar"></div>
@@ -1637,13 +1633,19 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
     <section class="page" id="page-settings" data-page="settings">
       <div class="page-head">
         <div class="micro eyebrow" data-i18n="settings.eyebrow"></div>
-        <h1 data-i18n="settings.title"></h1>
+        <h2 data-i18n="settings.title"></h1>
       </div>
       <div class="set-layout">
         <nav class="set-nav" id="setNav"></nav>
         <div id="setBody"></div>
       </div>
     </section>
+
+    <nav class="ai-visibility-links" aria-label="About, support and legal information">
+      <a href="/about.html">About Einsteinminds</a>
+      <a href="/contact.html">Contact support</a>
+      <a href="/legal.html">Legal &amp; privacy information</a>
+    </nav>
 
   </main>
 </div>
@@ -1729,5 +1731,7 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
 <script src="/ask-math-renderer.js?v=20261213-1"></script>
 <script src="/einsteinminds-app.js?v=20261215-ask-send-flow-guard-2"></script>
 <script src="/ask-send-reliability.js?v=20261212-ask-send-timeout-1"></script>
+
+<script src="/agent-visibility.js?v=20261222-1" defer></script>
 </body>
 </html>

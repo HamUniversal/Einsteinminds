@@ -3,6 +3,10 @@ Options -Indexes
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Serve Markdown when an AI client explicitly requests text/markdown.
+  RewriteCond %{HTTP:Accept} text/markdown [NC]
+  RewriteRule ^$ agent-home.txt [END]
+
   # Protect repository metadata and local development artifacts everywhere below public_html.
   RewriteRule (^|/)\.git(?:/|$) - [F,L,NC]
   RewriteRule (^|/)\.github(?:/|$) - [F,L,NC]
@@ -50,6 +54,20 @@ Options -Indexes
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
+  Header always set Link "<https://www.einsteinminds.com/llms.txt>; rel=\"alternate\"; type=\"text/plain\", <https://www.einsteinminds.com/agent-home.txt>; rel=\"alternate\"; type=\"text/markdown\""
+
+  <Files "agent-home.txt">
+    ForceType text/markdown
+    Header always set Cache-Control "public, max-age=3600"
+  </Files>
+
+  <Files "server-card.json">
+    ForceType application/json
+    Header always set Access-Control-Allow-Origin "*"
+    Header always set Access-Control-Allow-Methods "GET"
+    Header always set Access-Control-Allow-Headers "Content-Type"
+    Header always set Cache-Control "public, max-age=3600"
+  </Files>
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "DENY"
   Header always set Permissions-Policy "camera=(), geolocation=(), microphone=()"
