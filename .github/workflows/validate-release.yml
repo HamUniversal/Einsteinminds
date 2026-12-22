@@ -11,6 +11,7 @@ on:
       - fix/ask-einstein-edge-apikey-header-20261210
       - fix/ask-einstein-root-gpu-provider-acceptance-20261210
       - curriculum/**
+      - feature/ask-einstein-message-voices
       - feature/ai-readiness-improvements
       - main
   workflow_dispatch:
