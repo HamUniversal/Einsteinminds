@@ -47,6 +47,8 @@ jobs:
         run: node scripts/test-ask-send-reliability.cjs
       - name: Test Ask send-flow failure containment
         run: node scripts/test-ask-send-flow-guard.mjs
+      - name: Syntax-check Ask message actions browser script
+        run: node --check ask-message-actions.js
       - name: Test Ask message actions and speech voice integration
         run: node scripts/test-ask-message-actions.mjs
       - name: Test cloud workspace sync concurrency and owner isolation
