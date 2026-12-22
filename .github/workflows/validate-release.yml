@@ -355,17 +355,26 @@ jobs:
           done
           # MCP is intentionally public/read-only, so probe it with JSON-RPC initialize rather than expecting 401.
           mcp_ready=false
-          for attempt in $(seq 1 90); do
-            code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+          mcp_response_file=/tmp/einstein-mcp-initialize-response.txt
+          mcp_http_code=""
+          for attempt in $(seq 1 5); do
+            mcp_http_code="$(curl --silent --show-error --output "$mcp_response_file" --write-out '%{http_code}' \
+              --max-time 10 \
               -X POST "$SUPABASE_LOCAL_URL/functions/v1/einstein-mcp" \
               -H "apikey: $SUPABASE_LOCAL_ANON_KEY" \
               -H 'Content-Type: application/json' \
               -H 'Accept: application/json, text/event-stream' \
               --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"ci-readiness","version":"1.0.0"}}}' || true)"
-            if [ "$code" = "200" ]; then mcp_ready=true; break; fi
+            if [ "$mcp_http_code" = "200" ]; then mcp_ready=true; break; fi
             sleep 2
           done
           if [ "$mcp_ready" != true ]; then
+            echo "Local Einstein MCP initialize returned HTTP ${mcp_http_code}."
+            if [ -f "$mcp_response_file" ]; then
+              echo "MCP initialize response (first 2 KB):"
+              head -c 2048 "$mcp_response_file"
+              echo
+            fi
             cat /tmp/r42-edge-functions.log
             echo "Local Einstein MCP function did not complete protocol initialization."
             exit 1
