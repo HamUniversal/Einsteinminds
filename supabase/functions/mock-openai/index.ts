@@ -188,7 +188,7 @@ Deno.serve(async (req: Request) => {
   } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-KEN-G8")) {
     const validContext = systemContent.includes("Kenya")
       && systemContent.includes("Grade 8")
-      && systemContent.includes("percentage change")
+      && systemContent.includes("percentage increase and decrease")
       && systemContent.includes("proposed_unverified");
     if (!validContext) return json({ error: { message: "Kenya Grade 8 must receive its selected KICD number and ratio context only." } }, 500);
     content = "Kenya Grade 8 source context received. We can explore ratios and percentage change; what is 20% of 50?";
