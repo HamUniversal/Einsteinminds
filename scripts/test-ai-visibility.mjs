@@ -19,7 +19,7 @@ assert.ok(apache.includes("ForceType text/markdown"),"Markdown MIME exists");
 assert.ok(apache.includes("rel=\\\"alternate\\\""),"Link header exists");
 assert.ok(apache.includes('Access-Control-Allow-Origin "*"'),"MCP CORS exists");
 assert.ok(apache.includes("ForceType application/json"),"MCP JSON MIME exists");
-assert.ok(md.startsWith("# Einsteinminds")&&md.includes("not a complete or officially approved"),"Markdown content and limitations exist");
+assert.ok(md.startsWith("# Einsteinminds")&&md.includes("The public curriculum service is a limited preview."),"Markdown content and limitations exist");
 assert.ok(llms.includes("https://www.einsteinminds.com/legal.html")&&llms.includes("https://www.einsteinminds.com/agent-home.txt"),"llms links updated");
 assert.ok(map.includes("https://www.einsteinminds.com/legal.html"),"Sitemap includes legal page");
 assert.equal(count(legal,"<h1>"),1,"Legal page heading exists");
