@@ -1017,8 +1017,8 @@ Deno.serve(async(req:Request)=>{
     const timer=setTimeout(()=>controller.abort(),35000);
     let response:Response|null=null;
     const deepTutorTask=mode==="teach" && (needsAdvancedTutorReasoning(prompt) || rolePlayTask || r41SelfRegulatedLearningTask);
-    const structuredTutorTask=mode==="teach" && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask || complexProblemTask || r41SelfRegulatedLearningTask || Boolean(curriculumSelection));
-    const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600 : curriculumAssessmentTask ? 2600 : (pathRequest || diagnosticRequest) ? 2200 : scenarioTask ? 2600 : complexProblemTask ? 2800 : r41SelfRegulatedLearningTask ? 1500 : curriculumSelection ? 1100 : tutorResponseStyle==="worked_solution" ? 2400 : deepTutorTask ? 1550 : repairRequest ? 1250 : 700;
+    const structuredTutorTask=mode==="teach" && (pathRequest || diagnosticRequest || curriculumAssessmentTask || scenarioTask || complexProblemTask || r41SelfRegulatedLearningTask);
+    const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600 : curriculumAssessmentTask ? 2600 : (pathRequest || diagnosticRequest) ? 2200 : scenarioTask ? 2600 : complexProblemTask ? 2800 : r41SelfRegulatedLearningTask ? 1500 : tutorResponseStyle==="worked_solution" ? 2400 : deepTutorTask ? 1550 : repairRequest ? 1250 : 700;
     const gpuConfig=resolveEinsteinGpuConfig({
       enabled:Deno.env.get("EINSTEIN_GPU_ENABLED"),
       freePlanConfirmed:Deno.env.get("EINSTEIN_GPU_FREE_PLAN_CONFIRMED"),
