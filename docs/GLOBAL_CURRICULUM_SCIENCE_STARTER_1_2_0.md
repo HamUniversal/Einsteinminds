@@ -14,7 +14,7 @@ Official sources:
 - Ontario: https://www.dcp.edu.gov.on.ca/en/long-range-plans-science-technology/g5
 - China MOE: https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html
 - Finland OPH curriculum overview: https://www.oph.fi/en/education-and-qualifications/national-core-curriculum-primary-and-lower-secondary-basic-education
-- Finland OPH official 2014 curriculum PDF (Finnish): https://www.oph.fi/sites/default/files/documents/perusopetuksen_opetussuunnitelman_perusteet_2014.pdf
+- Finland OPH official 2014 curriculum PDF, Science section (Finnish, page 390): https://www.oph.fi/sites/default/files/documents/perusopetuksen_opetussuunnitelman_perusteet_2014.pdf#page=390
 - Singapore MOE: https://www.moe.gov.sg/-/media/files/primary/syllabus/primary-science-syllabus-2023_may24.pdf
 - CBSE: https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/ScienceSt_SecP1_2026-27.pdf
 - Kenya KICD: https://kicd.ac.ke/wp-content/uploads/2024/06/Integrated-Science-Grade-9-Design-Formatted-April-2024.pdf
