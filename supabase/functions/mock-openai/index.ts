@@ -185,6 +185,20 @@ Deno.serve(async (req: Request) => {
       && !systemContent.includes("No source progression observation is registered for this exact selected level");
     if (!validContext) return json({ error: { message: "Spain Year 5 must receive the proposed Cycle 3 source context, without borrowing Cycle 2 content." } }, 500);
     content = "Spain Cycle 3 source context received. We can practise a percentage and measurement problem; what does 25% mean as a fraction?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-KEN-G8")) {
+    const validContext = systemContent.includes("Kenya")
+      && systemContent.includes("Grade 8")
+      && systemContent.includes("percentage increase and decrease")
+      && systemContent.includes("proposed_unverified");
+    if (!validContext) return json({ error: { message: "Kenya Grade 8 must receive its selected KICD number and ratio context only." } }, 500);
+    content = "Kenya Grade 8 source context received. We can explore ratios and percentage change; what is 20% of 50?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-RUS-G9")) {
+    const validContext = systemContent.includes("Russian Federation")
+      && systemContent.includes("Grades 7–9")
+      && systemContent.includes("linear and quadratic equations")
+      && systemContent.includes("proposed_unverified");
+    if (!validContext) return json({ error: { message: "Russia Grade 9 must receive its federal Grades 7–9 mathematics context only." } }, 500);
+    content = "Russia Grade 9 source context received. We can connect equations and functions; what does a graph show about a relationship?";
   } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-SGP-P4")) {
     const validContext = systemContent.includes("Singapore")
       && systemContent.includes("Primary 4")
