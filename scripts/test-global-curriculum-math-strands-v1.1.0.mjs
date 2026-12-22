@@ -4,7 +4,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {buildCurriculumTutorContext,resolveCurriculumSelection} from "../supabase/functions/_shared/curriculum-context.mjs";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
-const registry=JSON.parse(fs.readFileSync(path.join(root,"curriculum/global/initial-release-2026-12-21.json"),"utf8"));
+const registry=JSON.parse(fs.readFileSync(path.join(root,"curriculum/global/initial-release-2026-12-21.v1.1.0.json"),"utf8"));
 const progression=JSON.parse(fs.readFileSync(path.join(root,registry.progressionFile),"utf8"));
 const migration=fs.readFileSync(path.join(root,"supabase/migrations/20261222123000_global_curriculum_math_strands_v1_1_0.sql"),"utf8");
 const helper=fs.readFileSync(path.join(root,"supabase/functions/_shared/curriculum-context.mjs"),"utf8");
@@ -17,7 +17,7 @@ assert.equal(new Set(progression.observations.map(x=>x.progressionId)).size,94);
 assert.equal(registry.releaseGates.mathStrandsExpansion1_1.progressionObservationsAdded,13);
 assert.equal(registry.releaseGates.mathStrandsExpansion1_1.sourceRecordsAdded,5);
 assert.equal(registry.releaseGates.mathStrandsExpansion1_1.approvedMappings,0);
-assert.match(helper,/:"1\.1\.0"/);
+assert.match(helper, /:"1\.2\.0"/);
 const profiles=new Set(registry.profiles.map(x=>x.profileId)),sources=new Set(registry.sources.map(x=>x.sourceId));
 for(const o of progression.observations){assert.ok(profiles.has(o.profileId),o.progressionId);assert.ok(sources.has(o.sourceId),o.progressionId);assert.equal(o.subjectArea,"mathematics");assert.ok(["proposed_unverified","not_assessed"].includes(o.mappingStatus));}
 const newIds=["kenya-maths-fractions-grade7-2024","kenya-maths-algebraic-expressions-grade7-2024","kenya-maths-area-grade7-2024","kenya-maths-fractions-grade8-2024","kenya-maths-decimals-grade8-2024","kenya-maths-ratios-rates-proportions-grade8-2024","kenya-maths-cubes-roots-grade9-2024","kenya-maths-compound-proportions-grade9-2024","kenya-maths-probability-grade9-2024","russia-maths-number-operations-grades5-6-2025","russia-maths-algebra-functions-grades7-9-2025","russia-maths-geometry-grades7-9-2025","russia-maths-probability-statistics-grades7-9-2025"];

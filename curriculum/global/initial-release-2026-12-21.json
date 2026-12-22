@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "1.1.0",
+  "releaseVersion": "1.2.0",
   "releaseStatus": "production",
   "createdOn": "2026-12-22",
   "localePolicy": {
@@ -36,7 +36,8 @@
       "systemCode": "US",
       "name": "United States",
       "profileIds": [
-        "us-common-core-math-reference"
+        "us-common-core-math-reference",
+        "us-ngss-science-reference"
       ],
       "jurisdictionModel": "State and local authority",
       "scopeNote": "There is no federal national academic curriculum. Common Core is a standards reference used by many states, not one uniform US curriculum. State and district standards and adopted curricula must be added for local alignment.",
@@ -46,7 +47,8 @@
       "systemCode": "ENG",
       "name": "England",
       "profileIds": [
-        "england-national-curriculum-maths"
+        "england-national-curriculum-maths",
+        "england-national-curriculum-science"
       ],
       "jurisdictionModel": "National curriculum with school-type qualifications",
       "scopeNote": "England only. National Curriculum mathematics is organized by Key Stages; this is not Scotland, Wales or Northern Ireland and does not assert identical coverage for academies or independent schools.",
@@ -56,7 +58,8 @@
       "systemCode": "CAN",
       "name": "Canada",
       "profileIds": [
-        "canada-ontario-maths-grades-1-8"
+        "canada-ontario-maths-grades-1-8",
+        "ontario-science-technology-grades-1-8"
       ],
       "jurisdictionModel": "Provincial and territorial authority",
       "scopeNote": "Canada has 13 provincial/territorial education jurisdictions. Ontario Grades 1–8 is the first provincial sample only; it is not a national Canadian curriculum.",
@@ -66,7 +69,8 @@
       "systemCode": "CHN",
       "name": "China",
       "profileIds": [
-        "china-compulsory-education-2022"
+        "china-compulsory-education-2022",
+        "china-compulsory-science-2022"
       ],
       "jurisdictionModel": "National standards for compulsory education",
       "scopeNote": "Initial profile registers the Ministry of Education's 2022 compulsory-education curriculum plan and subject standards. Fractions/rational-number observations are registered for Stages 2, 3 and 4; exact grade distribution within each multi-grade stage and translation need expert review.",
@@ -76,7 +80,8 @@
       "systemCode": "FIN",
       "name": "Finland",
       "profileIds": [
-        "finland-basic-education-national-core"
+        "finland-basic-education-national-core",
+        "finland-basic-science-core"
       ],
       "jurisdictionModel": "National core plus municipal and school curricula",
       "scopeNote": "National core curriculum for basic education forms the foundation for local municipal and school curricula. Local overlays remain necessary for specific school alignment.",
@@ -86,7 +91,8 @@
       "systemCode": "SGP",
       "name": "Singapore",
       "profileIds": [
-        "singapore-primary-mathematics-p1-p6"
+        "singapore-primary-mathematics-p1-p6",
+        "singapore-primary-science-p3-p6"
       ],
       "jurisdictionModel": "Ministry of Education subject syllabuses",
       "scopeNote": "Initial subject profile covers the MOE Primary Mathematics syllabus 2021, updated October 2025, P1–P6 from 2026. Other subjects and secondary levels are outside this starter profile.",
@@ -97,7 +103,8 @@
       "name": "India",
       "profileIds": [
         "india-cbse-secondary-mathematics-2026-27",
-        "india-ncert-foundational-math-class3"
+        "india-ncert-foundational-math-class3",
+        "india-cbse-science-class9-2026-27"
       ],
       "jurisdictionModel": "National framework plus board and state curricula",
       "scopeNote": "NCF-SE 2023 framework, NCERT Class 3 Maths Mela textbook sample and CBSE Class IX 2026–27 board sample are registered. NCERT and CBSE examples are distinct; neither makes one nationwide curriculum.",
@@ -207,7 +214,8 @@
       "systemCode": "KEN",
       "name": "Kenya",
       "profileIds": [
-        "kenya-kicd-basic-education-framework"
+        "kenya-kicd-basic-education-framework",
+        "kenya-kicd-integrated-science-grade9"
       ],
       "jurisdictionModel": "National competency-based education framework with KICD curriculum designs",
       "scopeNote": "Kenya Institute of Curriculum Development Basic Education Curriculum Framework (2019), which includes Mathematics as a basic education learning area; separate curriculum designs provide more detailed subject and level implementation.",
@@ -622,6 +630,163 @@
         "en"
       ],
       "notes": "KICD's current Junior School Designs portal lists official Grade 7, Grade 8 and Grade 9 curriculum designs. This release adds three candidate mathematics observations per grade from selected number, algebra, measurement and probability sub-strands. It is not the complete Kenyan CBC Mathematics sequence; all mappings require local educator review and rights review."
+    },
+    {
+      "profileId": "us-ngss-science-reference",
+      "systemCode": "US",
+      "title": "Next Generation Science Standards — K–12 Science Reference",
+      "jurisdiction": "United States / multi-state reference",
+      "levelScope": "K–12 NGSS reference; observations Grade 4, Grade 5 and Grades 6–8 only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "Three-dimensional performance expectations by grade band; state/local adoption remains separate.",
+      "coverageStatus": "reference_only",
+      "sourceIds": [
+        "us-ngss-science-standards"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "No federal or uniform US curriculum is claimed; only three selected NGSS expectations."
+    },
+    {
+      "profileId": "england-national-curriculum-science",
+      "systemCode": "ENG",
+      "title": "National Curriculum in England — Science",
+      "jurisdiction": "England",
+      "levelScope": "Key Stages 1–4; sample observations Year 1 and Years 3–4 only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "Biology, chemistry, physics and working scientifically; KS1/2 content may be sequenced flexibly within key stages.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "england-dfe-science-programme-2015"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "England only; two selected observations do not constitute a complete year or key-stage curriculum."
+    },
+    {
+      "profileId": "ontario-science-technology-grades-1-8",
+      "systemCode": "CAN",
+      "title": "Ontario Science and Technology — Grades 1–8",
+      "jurisdiction": "Ontario, Canada",
+      "levelScope": "Grades 1–8; Grade 5 sample only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "Provincial curriculum with STEM Skills and Connections, Life Systems, Matter and Energy, Structures and Mechanisms, Earth and Space Systems.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "ontario-science-long-range-plans-grade5-2022"
+      ],
+      "localizationLanguages": [
+        "en",
+        "fr"
+      ],
+      "notes": "Ontario only; not Canada-wide. Grade 5 body-systems sample only."
+    },
+    {
+      "profileId": "china-compulsory-science-2022",
+      "systemCode": "CHN",
+      "title": "Compulsory Education Science Curriculum Standard (2022)",
+      "jurisdiction": "People's Republic of China",
+      "levelScope": "Compulsory education; 2022 Science standard, detailed grade outcomes not extracted",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "National subject standard under the 2022 compulsory-education curriculum plan.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "china-moe-2022-compulsory-science-standards"
+      ],
+      "localizationLanguages": [
+        "zh"
+      ],
+      "notes": "Metadata only; detailed outcomes, authoritative translation and local implementation are not mapped."
+    },
+    {
+      "profileId": "finland-basic-science-core",
+      "systemCode": "FIN",
+      "title": "Finnish National Core Curriculum — Science Subjects",
+      "jurisdiction": "Finland",
+      "levelScope": "Basic education Grades 1–9; national core only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "National core across environmental studies, biology, geography, physics and chemistry, elaborated by local curricula.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "finland-oph-basic-education-core-2014"
+      ],
+      "localizationLanguages": [
+        "fi",
+        "sv",
+        "en"
+      ],
+      "notes": "Metadata only. No grade-specific Science outcomes or local overlays are included."
+    },
+    {
+      "profileId": "singapore-primary-science-p3-p6",
+      "systemCode": "SGP",
+      "title": "MOE Primary Science Teaching & Learning Syllabus",
+      "jurisdiction": "Singapore",
+      "levelScope": "Primary 3–6; selected P3 themes and P5 Standard Science only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "Primary syllabus organised by topics and levels; Foundation-track exclusions respected.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "singapore-moe-primary-science-syllabus-2023"
+      ],
+      "localizationLanguages": [
+        "en"
+      ],
+      "notes": "Not secondary Science. P5 reproduction candidate is Standard track only."
+    },
+    {
+      "profileId": "india-cbse-science-class9-2026-27",
+      "systemCode": "IND",
+      "title": "CBSE Science Standard (086) — Class IX",
+      "jurisdiction": "India — CBSE board, academic year 2026–27",
+      "levelScope": "Class IX (2026–27); Science Standard (086) only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "CBSE board-specific subject syllabus; not a unified national or state-wide curriculum.",
+      "coverageStatus": "under_review",
+      "sourceIds": [
+        "india-cbse-science-class9-2026-27"
+      ],
+      "localizationLanguages": [
+        "en",
+        "hi"
+      ],
+      "notes": "One board and one class only. Science Advanced and other boards/states remain outside scope."
+    },
+    {
+      "profileId": "kenya-kicd-integrated-science-grade9",
+      "systemCode": "KEN",
+      "title": "KICD Junior School Integrated Science — Grade 9",
+      "jurisdiction": "Kenya — Junior School CBC",
+      "levelScope": "Grade 9 Integrated Science only",
+      "subjectScopes": [
+        "science"
+      ],
+      "structure": "Integrated science design within the Competency-Based Curriculum; inquiry and practical investigation.",
+      "coverageStatus": "registered_metadata_only",
+      "sourceIds": [
+        "kenya-kicd-integrated-science-grade9-2024"
+      ],
+      "localizationLanguages": [
+        "en",
+        "sw"
+      ],
+      "notes": "Metadata only; no Grade 9 progressions or lower/upper grade transfer."
     }
   ],
   "sources": [
@@ -1408,6 +1573,118 @@
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
       "notes": "Official Grade 9 mathematics design. Only the referenced official sub-strands are represented; school implementation and the full curriculum remain outside this tranche. Rights and educator review remain pending."
+    },
+    {
+      "sourceId": "us-ngss-science-standards",
+      "profileId": "us-ngss-science-reference",
+      "title": "Next Generation Science Standards — K–12 Science Reference",
+      "authority": "NGSS Lead States / Next Generation Science Standards",
+      "sourceType": "official_ngss_standard_portal",
+      "sourceUrl": "https://www.nextgenscience.org/standards",
+      "versionLabel": "Next Generation Science Standards (2013); current official portal",
+      "publishedOrUpdated": "State adoption varies; NGSS is a multi-state reference, not a federal curriculum.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "The United States has no federal national academic curriculum. NGSS is a multi-state reference only; state and district adoption/implementation are separate."
+    },
+    {
+      "sourceId": "england-dfe-science-programme-2015",
+      "profileId": "england-national-curriculum-science",
+      "title": "National Curriculum in England — Science programmes of study",
+      "authority": "UK Department for Education",
+      "sourceType": "official_national_curriculum_programme",
+      "sourceUrl": "https://www.gov.uk/government/publications/national-curriculum-in-england-science-programmes-of-study/national-curriculum-in-england-science-programmes-of-study",
+      "versionLabel": "Science programmes of study published 2015",
+      "publishedOrUpdated": "Current GOV.UK programme of study; England only; KS1/2 listed year-by-year and sequenced flexibly within key stages.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Science includes biology, chemistry, physics and working scientifically. Sample only Year 1 and Years 3–4; working scientifically is embedded with substantive content."
+    },
+    {
+      "sourceId": "ontario-science-long-range-plans-grade5-2022",
+      "profileId": "ontario-science-technology-grades-1-8",
+      "title": "Ontario Science and Technology Curriculum — Grade 5 Long-Range Plans",
+      "authority": "Ontario Ministry of Education",
+      "sourceType": "official_provincial_curriculum_long_range_plan",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/long-range-plans-science-technology/g5",
+      "versionLabel": "Ontario Science and Technology Curriculum, Grades 1–8 (2022); Grade 5 sample",
+      "publishedOrUpdated": "2022 curriculum; Grade 5 long-range plans page",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Ontario only, not Canada-wide. Grade 5 sample includes human body systems and health."
+    },
+    {
+      "sourceId": "china-moe-2022-compulsory-science-standards",
+      "profileId": "china-compulsory-science-2022",
+      "title": "Notice on Compulsory Education Curriculum Plan and Curriculum Standards (2022 Edition)",
+      "authority": "Ministry of Education of the People's Republic of China",
+      "sourceType": "official_moe_curriculum_standards_notice",
+      "sourceUrl": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html",
+      "versionLabel": "2022 compulsory education curriculum plan and subject standards",
+      "publishedOrUpdated": "Issued March 25, 2022; effective from autumn semester 2022",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Notice includes the Science curriculum standard among 16 subject standards. Detailed Science grade/phase outcomes and authoritative translation are not mapped."
+    },
+    {
+      "sourceId": "finland-oph-basic-education-core-2014",
+      "profileId": "finland-basic-science-core",
+      "title": "National Core Curriculum for Primary and Lower Secondary (Basic) Education",
+      "authority": "Finnish National Agency for Education (OPH)",
+      "sourceType": "official_national_core_curriculum_pdf",
+      "sourceUrl": "https://www.oph.fi/sites/default/files/documents/perusopetuksen_opetussuunnitelman_perusteet_2014.pdf#page=390",
+      "versionLabel": "National Core Curriculum for Basic Education 2014 (Finnish-language official PDF)",
+      "publishedOrUpdated": "Finnish National Agency for Education official national core curriculum for basic education, 2014; local curricula elaborate the national core.",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official OPH National Core Curriculum for Basic Education 2014, Finnish-language PDF, cited to the science and physics section; local curricula elaborate the national core. Metadata only in this tranche; no grade-specific Science outcomes are extracted."
+    },
+    {
+      "sourceId": "singapore-moe-primary-science-syllabus-2023",
+      "profileId": "singapore-primary-science-p3-p6",
+      "title": "Science Teaching & Learning Syllabus — Primary 3 to Primary 6",
+      "authority": "Singapore Ministry of Education",
+      "sourceType": "official_moe_subject_syllabus_pdf",
+      "sourceUrl": "https://www.moe.gov.sg/-/media/files/primary/syllabus/primary-science-syllabus-2023_may24.pdf",
+      "versionLabel": "Primary Science Teaching & Learning Syllabus 2023 (May 2024 PDF)",
+      "publishedOrUpdated": "Primary 3–6; syllabus topic tables identify Foundation-track exclusions",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "P3 materials and life-cycle candidates; P5 reproduction item is Standard Science only. Excluded Foundation-track topics are not mapped."
+    },
+    {
+      "sourceId": "india-cbse-science-class9-2026-27",
+      "profileId": "india-cbse-science-class9-2026-27",
+      "title": "CBSE Secondary Curriculum 2026–27 — Science Standard (086), Class IX",
+      "authority": "Central Board of Secondary Education (CBSE)",
+      "sourceType": "official_board_curriculum_pdf",
+      "sourceUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/ScienceSt_SecP1_2026-27.pdf",
+      "versionLabel": "CBSE Secondary Curriculum 2026–27, Science Standard (086)",
+      "publishedOrUpdated": "Academic year 2026–27; Class IX only",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "CBSE Standard Science Class IX only. Does not represent all Indian boards/states or Science Advanced."
+    },
+    {
+      "sourceId": "kenya-kicd-integrated-science-grade9-2024",
+      "profileId": "kenya-kicd-integrated-science-grade9",
+      "title": "Junior School Curriculum Design — Integrated Science Grade 9",
+      "authority": "Kenya Institute of Curriculum Development (KICD)",
+      "sourceType": "official_national_curriculum_design_pdf",
+      "sourceUrl": "https://kicd.ac.ke/wp-content/uploads/2024/06/Integrated-Science-Grade-9-Design-Formatted-April-2024.pdf",
+      "versionLabel": "Integrated Science Grade 9 Design, April 2024",
+      "publishedOrUpdated": "Junior School curriculum design; Grade 9 only",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Kenya CBC Junior School Grade 9 Integrated Science design. Metadata only; no Science progression summaries are mapped."
     }
   ],
   "starterPathway": {
@@ -1810,8 +2087,8 @@
       "educatorValidation": "required",
       "mappingStatus": "proposed_unverified"
     },
-    "currentProgressionTotal": 94,
-    "currentSourceMetadataTotal": 56,
+    "currentProgressionTotal": 105,
+    "currentSourceMetadataTotal": 64,
     "currentApprovedCrosswalks": 0,
     "mathStrandsExpansion1_1": {
       "version": "1.1.0",
@@ -1837,10 +2114,42 @@
       "rightsState": "metadata_only_pending_rights_review",
       "educatorValidation": "required",
       "mappingStatus": "proposed_unverified"
+    },
+    "scienceStarter1_2": {
+      "version": "1.2.0",
+      "profilesAdded": 8,
+      "sourcesAdded": 8,
+      "progressionObservationsAdded": 11,
+      "progressionsBySystem": {
+        "US": 3,
+        "ENG": 2,
+        "CAN": 1,
+        "SGP": 3,
+        "IND": 2
+      },
+      "metadataOnlySystems": [
+        "CHN",
+        "FIN",
+        "KEN"
+      ],
+      "approvedMappings": 0,
+      "allNewMappingsStatus": "proposed_unverified",
+      "rightsState": "metadata_only_pending_rights_review",
+      "educatorValidation": "required",
+      "scopeBoundaries": [
+        "US is NGSS multi-state reference only.",
+        "England samples Year 1 and Years 3–4 only.",
+        "Canada is Ontario Grade 5 only.",
+        "China, Finland and Kenya have metadata only, no grade-specific Science progressions.",
+        "Singapore P5 reproduction is Standard track only.",
+        "India is CBSE Science Standard, Class IX, 2026–27 only."
+      ]
     }
   },
-  "releaseNotes": "Global Curriculum Mathematics 1.1.0 adds 13 source-linked original paraphrase observations: nine across Kenya KICD Grades 7–9 and four across Russian Federation basic general education bands (Grades 5–6 and selected Grades 7–9 courses). It also registers Italy's final Decree No. 221 and the cohort phase-in rule without implying new outcomes for intermediate classes. The catalogue now contains 18 systems, 19 profiles, 56 metadata-only source records and 94 Mathematics progression observations. Korea and Saudi Arabia remain unmapped pending usable approved subject sources; all new mappings remain proposed_unverified and zero crosswalks are approved.",
+  "releaseNotes": "Global Curriculum 1.2.0 adds a bounded International Science starter: 8 scoped Science profiles and 11 original, source-linked candidate observations across the US NGSS reference, England, Ontario, Singapore and CBSE India. China, Finland and Kenya are source-metadata-only with no grade-specific Science mappings. Mathematics 1.1.0 remains archived unchanged. All Science candidates are proposed_unverified; source rights, local educator validation and full-system coverage remain outstanding.",
   "progressionFile": "curriculum/global/mathematics-progression-1.1.0.json",
-  "progressionCount": 94,
-  "profileCoverageNotes": "Eighteen education systems are registered across nineteen scoped profiles. Entries may represent national-minimum frameworks, boards or bounded local samples; they do not imply complete national coverage. Finland uses national Grades 3–6 and 7–9 bands; Spain samples national-minimum primary Cycles 2–3; Portugal covers 1.º ano; Türkiye includes selected Grade 9–10 themes; Kenya now has selected KICD Grades 7–9 sub-strands; and Russia has selected federal Mathematics course bands. Italy's final curriculum is cohort-phased; Korea's mathematics appendix and Saudi Arabia's approved grade-level mathematics standards remain unmapped."
+  "progressionCount": 105,
+  "profileCoverageNotes": "Eighteen education systems are registered across nineteen scoped profiles. Entries may represent national-minimum frameworks, boards or bounded local samples; they do not imply complete national coverage. Finland uses national Grades 3–6 and 7–9 bands; Spain samples national-minimum primary Cycles 2–3; Portugal covers 1.º ano; Türkiye includes selected Grade 9–10 themes; Kenya now has selected KICD Grades 7–9 sub-strands; and Russia has selected federal Mathematics course bands. Italy's final curriculum is cohort-phased; Korea's mathematics appendix and Saudi Arabia's approved grade-level mathematics standards remain unmapped. Science 1.2.0 adds eight subject-specific profiles across the US, England, Ontario, China, Finland, Singapore, CBSE India and Kenya. Only specified level samples are mapped; China, Finland and Kenya remain metadata-only.",
+  "scienceProgressionFile": "curriculum/global/science-progression-1.2.0.json",
+  "scienceProgressionCount": 11
 }

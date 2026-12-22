@@ -6,7 +6,8 @@ const sgp=resolveCurriculumSelection({systemCode:"sgp",subjectArea:"mathematics"
 assert.equal(sgp.ok,true);
 assert.deepEqual(sgp.selection,{systemCode:"SGP",subjectArea:"mathematics",gradeLevel:"Primary 4",profileId:"",teachingLanguage:"en"});
 assert.equal(resolveCurriculumSelection({systemCode:"XX",subjectArea:"mathematics"}).code,"UNSUPPORTED_CURRICULUM_SYSTEM");
-assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"science"}).code,"CURRICULUM_SUBJECT_NOT_READY");
+assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"science"},"teach").ok,true);
+assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"biology"}).code,"CURRICULUM_SUBJECT_NOT_READY");
 assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"mathematics"},"general").code,"CURRICULUM_REQUIRES_TUTOR_MODE");
 assert.equal(resolveCurriculumSelection({systemCode:"US",subjectArea:"mathematics",teachingLanguage:"xx"}).code,"UNSUPPORTED_CURRICULUM_LANGUAGE");
 assert.equal(resolveCurriculumSelection({systemCode:"IND",subjectArea:"mathematics",profileId:9}).code,"INVALID_CURRICULUM_PROFILE");
@@ -79,7 +80,7 @@ for(const level of ["CM1","CM2","Sixième"]){
  assert.ok(context.context.includes("For "+level));
  const otherLevels=["CM1","CM2","Sixième"].filter(x=>x!==level);
  assert.ok(otherLevels.every(x=>!context.context.includes("For "+x)));
- assert.equal(context.metadata.release,"global-curriculum-initial-release@1.1.0");
+ assert.equal(context.metadata.release,"global-curriculum-initial-release@1.2.0");
 }
 const frenchFifth=resolveCurriculumSelection({systemCode:"FRA",subjectArea:"mathematics",gradeLevel:"5e",teachingLanguage:"fr"},"teach");
 const frenchFifthContext=buildCurriculumTutorContext(frenchCatalogue,frenchFifth.selection);
@@ -102,7 +103,7 @@ assert.equal(germanGrade4Context.metadata.gradeAlignmentStatus,"candidate_only_u
 assert.match(germanGrade4Context.context,/one-half metre/);
 assert.match(germanGrade4Context.context,/three-quarters of an hour/);
 assert.match(germanGrade4Context.context,/one-quarter litre/);
-assert.equal(germanGrade4Context.metadata.release,"global-curriculum-initial-release@1.1.0");
+assert.equal(germanGrade4Context.metadata.release,"global-curriculum-initial-release@1.2.0");
 
 const germanGrade5=resolveCurriculumSelection({systemCode:"DEU",subjectArea:"mathematics",gradeLevel:"Jahrgangsstufe 5",teachingLanguage:"de"},"teach");
 const germanGrade5Context=buildCurriculumTutorContext(germanCatalogue,germanGrade5.selection);
@@ -135,7 +136,7 @@ for(const level of ["第2学年","第3学年","第4学年","第5学年","第6学
  for(const other of ["第2学年","第3学年","第4学年","第5学年","第6学年"].filter(x=>x!==level)){
    assert.ok(!japanLevelContext.context.includes("For "+other),"Japan "+level+" context excludes "+other);
  }
- assert.equal(japanLevelContext.metadata.release,"global-curriculum-initial-release@1.1.0");
+ assert.equal(japanLevelContext.metadata.release,"global-curriculum-initial-release@1.2.0");
 }
 for(const level of ["第1学年","中学1年"]){
  const selection=resolveCurriculumSelection({systemCode:"JPN",subjectArea:"mathematics",gradeLevel:level,teachingLanguage:"ja"},"teach");
@@ -186,5 +187,50 @@ const projectRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),".."
 const tutorSource=fs.readFileSync(path.join(projectRoot,"supabase/functions/agent-tutor-curriculum-preview-staging/source/index.ts"),"utf8");
 assert.ok(tutorSource.includes("Boolean(curriculumSelection)"));
 assert.ok(tutorSource.includes("curriculumTutorContext"));
+
+
+const scienceCatalogue={
+ release_version:"1.2.0",
+ profiles:[{profile_id:"us-ngss-science-reference",system_code:"US",system_name:"United States",title:"NGSS Science",jurisdiction:"US multi-state reference",level_scope:"Grade 4 and Grade 5",subject_scopes:["science"],coverage_status:"reference_only",sources:[{title:"NGSS",authority:"NGSS Lead States",version_label:"2013",source_url:"https://www.nextgenscience.org/standards",rights_state:"metadata_only_pending_rights_review",extraction_state:"metadata_only"}]}],
+ starter_outcomes:[{title:"Math decoy",objective:"The whole and equal parts",level_assignment:"all",review_status:"draft"}],
+ progression_observations:[
+ {profile_id:"us-ngss-science-reference",subject_area:"science",level_label:"Grade 4",strand:"Energy",candidate_references:["4-PS3-1"],observation_summary:"Use evidence about speed and energy.",mapping_status:"proposed_unverified",source_locator:"4-PS3-1",review_note:"candidate"},
+ {profile_id:"us-ngss-science-reference",subject_area:"science",level_label:"Grade 5",strand:"Earth systems",candidate_references:["5-ESS2-1"],observation_summary:"Model interactions among Earth's major systems.",mapping_status:"proposed_unverified",source_locator:"5-ESS2-1",review_note:"candidate"},
+ {profile_id:"us-ngss-science-reference",subject_area:"mathematics",level_label:"Grade 4",strand:"Math decoy",candidate_references:["M"],observation_summary:"LEAK_DETECTION_MATH_DECOY",mapping_status:"proposed_unverified",source_locator:"math",review_note:"test"}
+ ]};
+const sciPick=resolveCurriculumSelection({systemCode:"US",subjectArea:"science",gradeLevel:"Grade 4",profileId:"us-ngss-science-reference",teachingLanguage:"en"},"teach");
+assert.equal(sciPick.ok,true);
+const sciCtx=buildCurriculumTutorContext(scienceCatalogue,sciPick.selection);
+assert.equal(sciCtx.ok,true);assert.equal(sciCtx.metadata.subjectArea,"science");assert.equal(sciCtx.metadata.outcomeCount,0);
+assert.equal(sciCtx.metadata.progressionCount,1);assert.equal(sciCtx.metadata.gradeAlignmentStatus,"candidate_only_unverified");
+assert.match(sciCtx.context,/4-PS3-1/);assert.doesNotMatch(sciCtx.context,/Math decoy|The whole and equal parts|LEAK_DETECTION_MATH_DECOY/);
+const sciNoMatch=resolveCurriculumSelection({systemCode:"US",subjectArea:"science",gradeLevel:"Grade 6",profileId:"us-ngss-science-reference",teachingLanguage:"en"},"teach");
+assert.equal(buildCurriculumTutorContext(scienceCatalogue,sciNoMatch.selection).metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
+
+
+const singaporeCatalogue={
+ profiles:[
+  {profile_id:"singapore-primary-mathematics-p1-p6",system_code:"SGP",system_name:"Singapore",title:"MOE Primary Mathematics",jurisdiction:"Singapore",level_scope:"Primary 1–6",subject_scopes:["mathematics"],coverage_status:"under_review",sources:[]},
+  {profile_id:"singapore-primary-science-p3-p6",system_code:"SGP",system_name:"Singapore",title:"MOE Primary Science",jurisdiction:"Singapore",level_scope:"Primary 3–6",subject_scopes:["science"],coverage_status:"under_review",sources:[]}
+ ],
+ starter_outcomes:[{title:"Math foundation",objective:"Number sense",level_assignment:"all",review_status:"draft"}],
+ progression_observations:[
+  {profile_id:"singapore-primary-mathematics-p1-p6",subject_area:"mathematics",level_label:"Primary 4",strand:"Number",candidate_references:["Fractions"],observation_summary:"Work with fractions.",mapping_status:"proposed_unverified",source_locator:"MOE Math",review_note:"candidate"},
+  {profile_id:"singapore-primary-science-p3-p6",subject_area:"science",level_label:"Primary 3",strand:"Materials",candidate_references:["Materials"],observation_summary:"Explore material properties.",mapping_status:"proposed_unverified",source_locator:"MOE Science",review_note:"candidate"}
+ ]
+};
+const sgMath=resolveCurriculumSelection({systemCode:"SGP",subjectArea:"mathematics",gradeLevel:"Primary 4",teachingLanguage:"en"},"teach");
+const sgMathContext=buildCurriculumTutorContext(singaporeCatalogue,sgMath.selection);
+assert.equal(sgMathContext.ok,true);
+assert.equal(sgMathContext.metadata.profileId,"singapore-primary-mathematics-p1-p6");
+assert.equal(sgMathContext.metadata.subjectArea,"mathematics");
+assert.equal(sgMathContext.metadata.progressionCount,1);
+const sgScience=resolveCurriculumSelection({systemCode:"SGP",subjectArea:"science",gradeLevel:"Primary 3",teachingLanguage:"en"},"teach");
+const sgScienceContext=buildCurriculumTutorContext(singaporeCatalogue,sgScience.selection);
+assert.equal(sgScienceContext.ok,true);
+assert.equal(sgScienceContext.metadata.profileId,"singapore-primary-science-p3-p6");
+assert.equal(sgScienceContext.metadata.subjectArea,"science");
+assert.equal(sgScienceContext.metadata.outcomeCount,0);
+assert.equal(sgScienceContext.metadata.progressionCount,1);
 
 console.log("Tutor curriculum context tests passed: multiple-profile disambiguation, exact-level progression filtering, language separation and alignment safeguards.");

@@ -247,11 +247,24 @@ try{
   assert.equal(ncert.data?.curriculum_context?.gradeAlignmentStatus,"not_assessed");
   assert.match(ncert.data?.reply||"",/NCERT Class 3 topic metadata received/);
 
-  const unsupported=await tutorTurn(
-    "CURRICULUM-STAGING-SMOKE-UNSUPPORTED-SUBJECT: Teach science.",
-    {systemCode:"US",subjectArea:"science",gradeLevel:"Grade 3",teachingLanguage:"en"}
+  const science=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-SCIENCE-US-G4: Explain energy and moving objects.",
+    {systemCode:"US",subjectArea:"science",gradeLevel:"Grade 4",profileId:"us-ngss-science-reference",teachingLanguage:"en"}
   );
-  assert.equal(unsupported.response.status,422,"Unsupported subject must fail closed.");
+  assert.equal(science.response.status,200,"Authenticated US Grade 4 Science Tutor call: "+JSON.stringify(science.data));
+  assert.equal(science.data?.curriculum_context?.systemCode,"US");
+  assert.equal(science.data?.curriculum_context?.profileId,"us-ngss-science-reference");
+  assert.equal(science.data?.curriculum_context?.subjectArea,"science");
+  assert.equal(science.data?.curriculum_context?.selectedGradeLevel,"Grade 4");
+  assert.equal(science.data?.curriculum_context?.progressionCount,1);
+  assert.equal(science.data?.curriculum_context?.outcomeCount,0);
+  assert.equal(science.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(science.data?.reply||"",/United States Grade 4 Science source context received/);
+  const unsupported=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-UNSUPPORTED-SUBJECT: Teach biology.",
+    {systemCode:"US",subjectArea:"biology",gradeLevel:"Grade 4",teachingLanguage:"en"}
+  );
+  assert.equal(unsupported.response.status,422,"Unsupported subjects must fail closed.");
   assert.equal(unsupported.data?.code,"CURRICULUM_SUBJECT_NOT_READY");
 
   const notTutorMode=await request("/functions/v1/"+slug,{
@@ -280,4 +293,4 @@ try{
   }
 }
 assert.equal(deleted,true,"Synthetic staging Auth fixture was not cleaned up.");
-console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4, Spain Cycles 2–3, France CM1/CM2/Sixième and Germany Jahrgangsstufe 4 and Japan 第2学年–第6学年 exact-level retrieval, lower-secondary no-fallback, India multi-profile disambiguation and NCERT Class 3 retrieval, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");
+console.log("Authenticated Tutor curriculum HTTP smoke passed: JWT-required access, Singapore Primary 4, Spain Cycles 2–3, France CM1/CM2/Sixième and Germany Jahrgangsstufe 4 and Japan 第2学年–第6学年 exact-level retrieval, lower-secondary no-fallback, India multi-profile disambiguation and NCERT Class 3 retrieval, US Science Grade 4 retrieval without Mathematics outcome leakage, unsupported-subject rejection, Tutor-mode guard, and synthetic Auth cleanup.");

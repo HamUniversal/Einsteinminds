@@ -206,6 +206,13 @@ Deno.serve(async (req: Request) => {
       && !systemContent.includes("compare/order unlike fractions with denominators up to 12");
     if (!validContext) return json({ error: { message: "Singapore Primary 4 curriculum context was not correctly isolated." } }, 500);
     content = "Singapore Primary 4 context received. Let's practise one small fraction idea. What does one half mean?";
+  } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-SCIENCE-US-G4")) {
+    const validContext = systemContent.includes("Subject: science")
+      && systemContent.includes("4-PS3-1")
+      && systemContent.includes("No Einstein Minds Science foundation outcomes are included")
+      && !systemContent.includes("The whole and equal parts");
+    if (!validContext) return json({ error: { message: "Science context must include the selected US Grade 4 observation without Mathematics outcome leakage." } }, 500);
+    content = "United States Grade 4 Science source context received. Moving objects can have energy. What evidence could you collect to compare a slow-moving toy car with a faster one?";
   } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-INDIA-NCERT-CLASS3")) {
     const validContext = systemContent.includes("NCERT Maths Mela")
       && systemContent.includes("Class 3")

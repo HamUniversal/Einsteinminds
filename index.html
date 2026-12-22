@@ -1473,7 +1473,7 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
         
         <section class="ask-curriculum-picker" id="askCurriculumPicker" aria-label="Curriculum selection">
           <div class="ask-curriculum-title">Curriculum preview <span>Optional</span></div>
-          <p class="ask-curriculum-note">Select an education system to give Einstein additional Mathematics context. Teaching language follows your app language.</p>
+          <p class="ask-curriculum-note">Select an education system and subject to give Einstein limited, source-linked curriculum context. Teaching language follows your app language.</p>
           <label for="askCurriculumSystem">Education system</label>
           <select class="input" id="askCurriculumSystem">
             <option value="">No curriculum selected — standard Tutor</option>
@@ -1496,6 +1496,11 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
             <option value="JPN">Japan</option>
             <option value="KEN">Kenya</option>
           </select>
+          <label for="askCurriculumSubject">Subject</label>
+          <select class="input" id="askCurriculumSubject">
+            <option value="mathematics" selected>Mathematics</option>
+            <option value="science">Science</option>
+          </select>
           <div id="askCurriculumProfileWrap" hidden>
             <label for="askCurriculumProfile">India curriculum profile</label>
             <select class="input" id="askCurriculumProfile">
@@ -1506,7 +1511,7 @@ html,body{overscroll-behavior-x:none;overscroll-behavior-y:none}
           </div>
           <label for="askCurriculumLevel">Grade / year / class (optional)</label>
           <input class="input" id="askCurriculumLevel" type="text" maxlength="64" placeholder="e.g. Grade 4, Year 5, Class 3, 第4学年">
-          <small class="ask-curriculum-note" id="askCurriculumStatus">Mathematics only in this initial preview. Curriculum profiles and source-linked mappings are not officially aligned or educator-approved; some selected levels have no progression data. This is not a complete national curriculum.</small>
+          <small class="ask-curriculum-note" id="askCurriculumStatus">Mathematics is the default preview subject. Science is a limited, source-linked starter across selected systems and levels. Curriculum profiles and source-linked mappings are not officially aligned or educator-approved; this is not a complete national curriculum.</small>
         </section>
 \n        <div class="ask-tools-panel" id="askToolsPanel" hidden>
           <div class="ask-tools-heading"><span id="askToolsLabel">Learning tools</span><span class="ask-tools-caption" id="askToolsCaption">Insights · Pathway · Readiness</span></div>
