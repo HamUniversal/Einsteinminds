@@ -9,10 +9,10 @@ const registry = JSON.parse(fs.readFileSync(path.join(root, "curriculum/global/i
 const progression = JSON.parse(fs.readFileSync(path.join(root, "curriculum/global/fractions-progression-0.8.0.json"), "utf8"));
 const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261222100000_global_curriculum_math_expansion_v0_8_0.sql"), "utf8");
 
-assert.equal(registry.releaseVersion, "0.8.0");
+assert.equal(registry.releaseVersion, "0.9.0");
 assert.equal(registry.releaseStatus, "production");
-assert.equal(registry.progressionCount, 33);
-assert.equal(registry.sources.length, 40);
+assert.equal(registry.progressionCount, 65);
+assert.equal(registry.sources.length, 43);
 assert.equal(progression.version, "0.8.0");
 assert.equal(progression.observations.length, 33);
 assert.equal(new Set(progression.observations.map(x => x.progressionId)).size, 33);
@@ -109,7 +109,7 @@ for (const [systemCode, gradeLevel, progressionId, profileId] of cases) {
   assert.equal(context.metadata.progressionCount, 1, systemCode + " " + gradeLevel + " exact progression only");
   assert.equal(context.metadata.selectedGradeLevel, gradeLevel);
   assert.equal(context.metadata.gradeAlignmentStatus, "candidate_only_unverified");
-  assert.equal(context.metadata.release, "global-curriculum-initial-release@0.8.0");
+  assert.equal(context.metadata.release, "global-curriculum-initial-release@0.9.0");
   const alternateVersionContext=buildCurriculumTutorContext({...catalogue,release_version:"9.8.7"},resolved.selection);
   assert.equal(alternateVersionContext.metadata.release, "global-curriculum-initial-release@9.8.7");
   assert.ok(context.context.includes("User-selected grade/level: " + gradeLevel));
