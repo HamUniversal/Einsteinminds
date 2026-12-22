@@ -1,0 +1,194 @@
+{
+  "releaseId": "global-curriculum-initial-release",
+  "version": "1.2.0",
+  "subjectArea": "science",
+  "description": "Source-linked Science starter observations; all proposed_unverified, rights and educator review pending, no full national coverage or cross-country grade equivalence claimed.",
+  "observations": [
+    {
+      "progressionId": "us-science-energy-grade4",
+      "systemCode": "US",
+      "profileId": "us-ngss-science-reference",
+      "sourceId": "us-ngss-science-standards",
+      "levelLabel": "Grade 4",
+      "subjectArea": "science",
+      "strand": "Physical Science — Energy",
+      "candidateReferences": [
+        "4-PS3-1"
+      ],
+      "observationSummary": "Use observed or measured evidence to explain how an object's speed relates to its energy.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "NGSS 4-PS3-1, Grade 4, within Grades 3–5 band.",
+      "reviewNote": "US multi-state reference only; not federal or state-specific."
+    },
+    {
+      "progressionId": "us-science-earth-systems-grade5",
+      "systemCode": "US",
+      "profileId": "us-ngss-science-reference",
+      "sourceId": "us-ngss-science-standards",
+      "levelLabel": "Grade 5",
+      "subjectArea": "science",
+      "strand": "Earth and Space Science — Earth Systems",
+      "candidateReferences": [
+        "5-ESS2-1"
+      ],
+      "observationSummary": "Model interactions among Earth's major systems, including the geosphere, hydrosphere, atmosphere and biosphere.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "NGSS 5-ESS2-1, Grade 5, Earth Systems.",
+      "reviewNote": "Multi-state reference; original paraphrase, review pending."
+    },
+    {
+      "progressionId": "us-science-earth-materials-ms68",
+      "systemCode": "US",
+      "profileId": "us-ngss-science-reference",
+      "sourceId": "us-ngss-science-standards",
+      "levelLabel": "Grades 6–8",
+      "subjectArea": "science",
+      "strand": "Earth and Space Science — Earth's Materials and Systems",
+      "candidateReferences": [
+        "MS-ESS2-1"
+      ],
+      "observationSummary": "Use a model to explain how melting, crystallisation, weathering, deformation and sedimentation transform Earth's materials.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "NGSS MS-ESS2-1, Middle School Earth Systems.",
+      "reviewNote": "Middle School band only; no exact grade or state adoption is inferred."
+    },
+    {
+      "progressionId": "eng-science-plants-year1",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-science",
+      "sourceId": "england-dfe-science-programme-2015",
+      "levelLabel": "Year 1",
+      "subjectArea": "science",
+      "strand": "Biology — Plants",
+      "candidateReferences": [
+        "Year 1 programme of study: Plants"
+      ],
+      "observationSummary": "Identify familiar wild and garden plants, including trees, and describe basic structures of common flowering plants.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "DfE Year 1 programme of study, Plants section.",
+      "reviewNote": "England Year 1 only; original paraphrase."
+    },
+    {
+      "progressionId": "eng-science-working-scientifically-years3-4",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-science",
+      "sourceId": "england-dfe-science-programme-2015",
+      "levelLabel": "Years 3–4",
+      "subjectArea": "science",
+      "strand": "Working Scientifically — Observation, Measurement and Fair Tests",
+      "candidateReferences": [
+        "Lower Key Stage 2: Working scientifically"
+      ],
+      "observationSummary": "Ask questions, choose enquiries, carry out comparative and fair tests, observe and measure carefully, and record findings.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "DfE Lower Key Stage 2, Years 3 and 4, Working scientifically.",
+      "reviewNote": "Two-year band only; embedded with Science content, not a separate subject strand."
+    },
+    {
+      "progressionId": "can-science-body-systems-grade5",
+      "systemCode": "CAN",
+      "profileId": "ontario-science-technology-grades-1-8",
+      "sourceId": "ontario-science-long-range-plans-grade5-2022",
+      "levelLabel": "Grade 5",
+      "subjectArea": "science",
+      "strand": "Life Systems — Human Body Systems",
+      "candidateReferences": [
+        "B1.1",
+        "B1.2",
+        "B2.1",
+        "B2.2",
+        "B2.3",
+        "B2.4",
+        "A1.1",
+        "A2.1",
+        "A2.2",
+        "A3.1",
+        "A3.2"
+      ],
+      "observationSummary": "Explore major body systems and vital organs, how systems work together, and how social and environmental factors affect health.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Ontario Grade 5 Long-Range Plans, body-systems topic; focus strands A and B.",
+      "reviewNote": "Ontario Grade 5 only; not Canada-wide."
+    },
+    {
+      "progressionId": "sgp-science-materials-primary3",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-science-p3-p6",
+      "sourceId": "singapore-moe-primary-science-syllabus-2023",
+      "levelLabel": "Primary 3",
+      "subjectArea": "science",
+      "strand": "Materials — Diversity of Materials",
+      "candidateReferences": [
+        "Diversity of Materials (P3)"
+      ],
+      "observationSummary": "Relate common materials' uses to properties such as strength, flexibility, floating, waterproofing and transparency.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "MOE Primary Science Syllabus 2023, printed p.39, Diversity of Materials.",
+      "reviewNote": "Primary 3 topic only; rights review pending."
+    },
+    {
+      "progressionId": "sgp-science-life-cycles-primary3",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-science-p3-p6",
+      "sourceId": "singapore-moe-primary-science-syllabus-2023",
+      "levelLabel": "Primary 3",
+      "subjectArea": "science",
+      "strand": "Life Cycles — Plants and Animals",
+      "candidateReferences": [
+        "Cycles in Plants and Animals (Life Cycles) (P3)"
+      ],
+      "observationSummary": "Observe and compare stages in the life cycles of seed-grown plants and selected animals over time.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "MOE Primary Science Syllabus 2023, printed p.42, Life Cycles (P3).",
+      "reviewNote": "Primary 3 topic only; rights review pending."
+    },
+    {
+      "progressionId": "sgp-science-reproduction-primary5-standard",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-science-p3-p6",
+      "sourceId": "singapore-moe-primary-science-syllabus-2023",
+      "levelLabel": "Primary 5 (Standard)",
+      "subjectArea": "science",
+      "strand": "Life Cycles — Reproduction",
+      "candidateReferences": [
+        "Cycles in Plants and Animals (Reproduction) (P5 Standard)"
+      ],
+      "observationSummary": "Connect cells with reproduction and inherited characteristics, and describe stages in flowering-plant reproduction.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "MOE Primary Science Syllabus 2023, printed pp.43–45, P5 Standard Science.",
+      "reviewNote": "Standard Science track only; exclude Foundation Science."
+    },
+    {
+      "progressionId": "india-cbse-science-class9-diversity",
+      "systemCode": "IND",
+      "profileId": "india-cbse-science-class9-2026-27",
+      "sourceId": "india-cbse-science-class9-2026-27",
+      "levelLabel": "Class IX (2026–27)",
+      "subjectArea": "science",
+      "strand": "Biology — Diversity and Classification",
+      "candidateReferences": [
+        "C4.1"
+      ],
+      "observationSummary": "Differentiate organism groups using features such as cellular organisation and nutrition, and classify examples.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "CBSE Science Standard (086), Class IX 2026–27, printed p.7, competency C4.1.",
+      "reviewNote": "CBSE Standard Class IX only; not all-India board mapping."
+    },
+    {
+      "progressionId": "india-cbse-science-class9-ecosystems",
+      "systemCode": "IND",
+      "profileId": "india-cbse-science-class9-2026-27",
+      "sourceId": "india-cbse-science-class9-2026-27",
+      "levelLabel": "Class IX (2026–27)",
+      "subjectArea": "science",
+      "strand": "Life Science — Ecological Relationships",
+      "candidateReferences": [
+        "C2.8"
+      ],
+      "observationSummary": "Analyse relationships among groups of organisms and explain their roles within ecosystems.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "CBSE Science Standard (086), Class IX 2026–27, printed p.7, competency C2.8.",
+      "reviewNote": "CBSE Standard Class IX only; original paraphrase pending review."
+    }
+  ]
+}
