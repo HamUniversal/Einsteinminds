@@ -11,7 +11,7 @@ new vm.Script(client, { filename: "ask-message-actions.js" });
 
 const appTag = html.indexOf('src="/einsteinminds-app.js?');
 const reliabilityTag = html.indexOf('src="/ask-send-reliability.js?');
-const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-7');
+const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-8');
 assert.ok(appTag >= 0 && reliabilityTag > appTag && voiceTag > reliabilityTag,
   "Ask voice extension must load after the main app and send reliability guard.");
 
@@ -26,11 +26,21 @@ for (const feature of [
   'requestSpeechBlobs(text, voice, button)',
   'function nativeSpeechAvailable()',
   'function chooseDeviceVoice(voiceId)',
-  'function attachAndSpeak(text, voiceId, mountNode, playerClass, label)',
+  'const DEVICE_VOICE_PROFILES =',
+  'locale: "en-US"',
+  'locale: "en-GB"',
+  'preferredPattern:',
+  'natural|neural|premium|enhanced|siri',
+  'function toggleCurrentPlayback(button)',
+  'function attachAndSpeak(text, voiceId, mountNode, playerClass, label, actionButton',
+  'function attachAndPlay(blobs, mountNode, playerClass, label, actionButton',
+  'function setPlaybackButton(button, mode, actionKind)',
+  'function refreshDeviceVoices()',
+  'function saveVoice(value)',
   'window.speechSynthesis.speak(utterance)',
   'window.speechSynthesis.pause()',
   'window.speechSynthesis.resume()',
-  'Using your device\'s built-in voice.',
+  'status.textContent = "Using " + selectedDeviceVoiceLabel + ".";',
   'set.voiceDeviceHint',
   'signal: controller.signal',
   'withDeadline(',
@@ -53,6 +63,24 @@ assert.ok(client.includes("nativeSpeechAvailable() && attachAndSpeak(") &&
   "Playback and voice previews must prefer the no-cost built-in device speech engine.");
 assert.ok(client.includes("Speech paused.") && client.includes("Playback stopped."),
   "Device speech playback must expose functional pause and stop controls.");
+assert.ok(client.includes('genderPattern: /') && client.includes('excludePattern: /') &&
+  client.includes('profile.genderPattern.test(identity)') &&
+  client.includes('profile.excludePattern.test(identity)') &&
+  client.includes('const exactLocale = language === targetLocale;') &&
+  client.includes('if (!exactLocale) return { voice, score: -1, index };'),
+  "The selected device voices must match the requested speaker identity and exact regional locale.");
+assert.ok(client.includes('if (toggleCurrentPlayback(button)) return;') &&
+  client.includes('setPlaybackButton(button, "playing", activeNativePlayback.actionKind)') &&
+  client.includes('setPlaybackButton(button, "paused", activeNativePlayback.actionKind)') &&
+  client.includes('<path d="M7 5h4v14H7zM15 5h4v14h-4z"/>') &&
+  client.includes('<path d="M8 5v14l11-7z"/>'),
+  "The Listen action must toggle between pause and resume with matching controls.");
+assert.ok(client.includes('if (selectedVoice() !== option.id) saveVoice(option.id);') &&
+  client.includes('cancelPendingSpeech();') && client.includes('stopCurrentAudio();'),
+  "Switching voices in Settings must persist the choice and stop speech using the previous voice.");
+assert.ok(client.includes('button.dataset.voiceId = option.id;') &&
+  client.includes('button.setAttribute("aria-pressed", selectedVoice() === option.id ? "true" : "false");'),
+  "Settings must expose the active voice option accessibly.");
 assert.ok(!client.includes("Another voice request is already being prepared"),
   "A stalled speech request must never leave the old permanent busy message.");
 assert.ok(!client.includes("function mountVoicePicker"),
