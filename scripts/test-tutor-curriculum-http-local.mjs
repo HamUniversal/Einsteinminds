@@ -93,6 +93,26 @@ try{
   assert.equal(spainYear5.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
   assert.match(spainYear5.data?.reply||"",/Spain Cycle 3 source context received/);
 
+  const kenyaGrade8=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-KEN-G8: Practise ratios and percentages for my selected Kenyan grade.",
+    {systemCode:"KEN",subjectArea:"mathematics",gradeLevel:"Grade 8",teachingLanguage:"en"}
+  );
+  assert.equal(kenyaGrade8.response.status,200,"Authenticated Kenya Grade 8 Tutor call: "+JSON.stringify(kenyaGrade8.data));
+  assert.equal(kenyaGrade8.data?.curriculum_context?.profileId,"kenya-kicd-basic-education-framework");
+  assert.equal(kenyaGrade8.data?.curriculum_context?.progressionCount,3);
+  assert.equal(kenyaGrade8.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(kenyaGrade8.data?.reply||"",/Kenya Grade 8 source context received/);
+
+  const russiaGrade9=await tutorTurn(
+    "CURRICULUM-STAGING-SMOKE-RUS-G9: Practise a Grade 9 algebra and probability concept.",
+    {systemCode:"RUS",subjectArea:"mathematics",gradeLevel:"Grade 9",teachingLanguage:"en"}
+  );
+  assert.equal(russiaGrade9.response.status,200,"Authenticated Russia Grade 9 Tutor call: "+JSON.stringify(russiaGrade9.data));
+  assert.equal(russiaGrade9.data?.curriculum_context?.profileId,"russia-federal-basic-general-education");
+  assert.equal(russiaGrade9.data?.curriculum_context?.progressionCount,3);
+  assert.equal(russiaGrade9.data?.curriculum_context?.gradeAlignmentStatus,"candidate_only_unverified");
+  assert.match(russiaGrade9.data?.reply||"",/Russia Grade 9 source context received/);
+
   const franceCM1=await tutorTurn(
     "CURRICULUM-STAGING-SMOKE-FRA-CM1: Practise fractions for my French level.",
     {systemCode:"FRA",subjectArea:"mathematics",gradeLevel:"CM1",teachingLanguage:"fr"}
