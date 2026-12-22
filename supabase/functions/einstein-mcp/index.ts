@@ -49,6 +49,24 @@ Deno.serve(async (request: Request) => {
   const hostRejection = hostHeaderValidationResponse(request, [projectHost, "localhost", "127.0.0.1"]);
   if (hostRejection) return hostRejection;
 
+  if (origin) {
+    try {
+      const parsedOrigin = new URL(origin);
+      const localOrigin = parsedOrigin.hostname === "localhost" || parsedOrigin.hostname === "127.0.0.1";
+      if (parsedOrigin.protocol !== "https:" && !(localOrigin && parsedOrigin.protocol === "http:")) {
+        return new Response(JSON.stringify({ error: "origin_not_allowed" }), {
+          status: 403,
+          headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+        });
+      }
+    } catch {
+      return new Response(JSON.stringify({ error: "origin_not_allowed" }), {
+        status: 403,
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
+    }
+  }
+
   const originRejection = originValidationResponse(request, allowedOriginHostnames);
   if (originRejection) return originRejection;
 

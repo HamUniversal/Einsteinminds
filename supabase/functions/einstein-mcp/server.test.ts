@@ -1,24 +1,46 @@
 import assert from "node:assert/strict";
+import { Client, StreamableHTTPClientTransport } from "npm:@modelcontextprotocol/client@2.6.0";
 import { createEinsteinMcpHandler } from "./server.ts";
 
-Deno.test("MCP HTTP endpoint advertises only seven read-only learning tools", async () => {
+Deno.test("MCP endpoint lists and executes only the read-only Einstein learning tools", async () => {
   const handler = createEinsteinMcpHandler({
     searchResources: async () => ({ items: [], total: 0 }),
   });
-  const response = await handler.fetch(new Request("https://example.org/mcp", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Accept": "application/json, text/event-stream",
-    },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
-  }));
-  const body = await response.text();
-  assert.ok(response.status >= 200 && response.status < 300, body);
-  for (const name of [
-    "get_curriculum_overview", "list_curriculum_systems", "list_curriculum_profiles",
-    "get_curriculum_profile", "search_curriculum_progression",
-    "search_learning_resources", "get_learning_resource",
-  ]) assert.match(body, new RegExp(name));
-  assert.doesNotMatch(body, /delete_account|update_learner|billing|admin_action/i);
+  const transport = new StreamableHTTPClientTransport(new URL("http://test.local/mcp"), {
+    fetch: (url, init) => handler.fetch(new Request(url, init)),
+  });
+  const client = new Client(
+    { name: "einstein-mcp-contract-test", version: "1.0.0" },
+    { versionNegotiation: { mode: "auto" } },
+  );
+
+  try {
+    await client.connect(transport);
+    const toolList = await client.listTools();
+    const names = toolList.tools.map((tool: any) => tool.name).sort();
+    assert.deepEqual(names, [
+      "get_curriculum_overview",
+      "get_curriculum_profile",
+      "get_learning_resource",
+      "list_curriculum_profiles",
+      "list_curriculum_systems",
+      "search_curriculum_progression",
+      "search_learning_resources",
+    ]);
+
+    const overviewResult = await client.callTool({
+      name: "get_curriculum_overview",
+      arguments: {},
+    });
+    assert.equal(overviewResult.isError, undefined);
+    const textBlock = overviewResult.content.find((part: any) => part.type === "text");
+    assert.ok(textBlock);
+    const overview = JSON.parse(textBlock.text);
+    assert.equal(overview.counts.educationSystems, 18);
+    assert.equal(overview.counts.approvedCrosswalks, 0);
+    assert.match(overview.coverageNotice, /not a complete international K–12 curriculum/i);
+  } finally {
+    await client.close();
+    await handler.close();
+  }
 });

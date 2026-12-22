@@ -121,7 +121,7 @@ jobs:
       - name: Type-check Einstein MCP read-only service
         run: deno check --no-config supabase/functions/einstein-mcp/index.ts
       - name: Test Einstein MCP curriculum, resource projection and MCP tools
-        run: deno test --no-check supabase/functions/einstein-mcp/catalogue.test.ts supabase/functions/einstein-mcp/resources.test.ts supabase/functions/einstein-mcp/server.test.ts
+        run: deno test --node-modules-dir=auto --no-check supabase/functions/einstein-mcp/catalogue.test.ts supabase/functions/einstein-mcp/resources.test.ts supabase/functions/einstein-mcp/server.test.ts
       - name: Verify Einstein MCP curriculum snapshot matches canonical release
         run: node scripts/test-einstein-mcp-snapshot.mjs
       - name: Type-check staging Tutor curriculum preview Edge Function

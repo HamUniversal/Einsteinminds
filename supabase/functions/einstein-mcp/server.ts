@@ -34,16 +34,19 @@ export function createEinsteinMcpHandler(dependencies: Dependencies) {
 
     server.registerTool("get_curriculum_overview", {
       description: "Get the current Einstein Minds Global Curriculum release version, coverage counts and review limitations.",
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: z.object({}),
     }, async () => asText(getCurriculumOverview()));
 
     server.registerTool("list_curriculum_systems", {
       description: "List registered education systems, jurisdiction boundaries and curriculum profiles. Optionally filter by mathematics, science or English.",
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: z.object({ subjectArea: subjectSchema.optional() }),
     }, async ({ subjectArea }) => asText(listCurriculumSystems(subjectArea)));
 
     server.registerTool("list_curriculum_profiles", {
       description: "List registered curriculum profiles with jurisdiction, grade scope, subject scope, coverage status and source provenance. This does not imply official alignment.",
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: z.object({
         systemCode: z.string().regex(/^[A-Z]{2,4}$/).optional(),
         subjectArea: subjectSchema.optional(),
@@ -53,6 +56,7 @@ export function createEinsteinMcpHandler(dependencies: Dependencies) {
 
     server.registerTool("get_curriculum_profile", {
       description: "Retrieve one curriculum profile, its source metadata and counts of available progression observations.",
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: z.object({ profileId: z.string().trim().min(1).max(120) }),
     }, async ({ profileId }) => {
       const result = getCurriculumProfile(profileId);
@@ -61,6 +65,7 @@ export function createEinsteinMcpHandler(dependencies: Dependencies) {
 
     server.registerTool("search_curriculum_progression", {
       description: "Search source-linked progression observations by topic, jurisdiction, subject and grade label. Treat proposed/unverified mappings as candidates, not approved crosswalks.",
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: z.object({
         query: z.string().trim().max(160).optional(),
         systemCode: z.string().regex(/^[A-Z]{2,4}$/).optional(),
@@ -72,6 +77,7 @@ export function createEinsteinMcpHandler(dependencies: Dependencies) {
 
     server.registerTool("search_learning_resources", {
       description: "Search only published public resources in the Einstein Minds directory. Results contain catalogue metadata, not learner records or private account information.",
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: z.object({
         query: z.string().trim().max(180).optional(),
         category: z.string().trim().regex(/^[a-z0-9-]{2,64}$/).optional(),
@@ -90,6 +96,7 @@ export function createEinsteinMcpHandler(dependencies: Dependencies) {
 
     server.registerTool("get_learning_resource", {
       description: "Retrieve one published public Einstein Minds resource by its resource ID. Private, unpublished and learner-linked records are not accessible.",
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: z.object({
         resourceId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i),
       }),
