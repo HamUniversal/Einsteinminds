@@ -71,7 +71,7 @@ function cleanSpeechText(value: string): string {
 Deno.serve(async (request: Request): Promise<Response> => {
   const origin = request.headers.get("Origin");
   if (request.method === "OPTIONS") {
-    return new Response("ok", { status: 204, headers: corsHeaders(origin) });
+    return new Response(null, { status: 204, headers: corsHeaders(origin) });
   }
   if (request.method !== "POST") {
     return jsonResponse({ error: "Method not allowed." }, 405, origin);
