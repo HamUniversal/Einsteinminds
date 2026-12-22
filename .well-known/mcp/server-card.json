@@ -1,27 +1,28 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json",
-  "version": "1.0",
-  "protocolVersion": "2025-11-25",
-  "serverInfo": {
-    "name": "einstein-minds",
-    "title": "Einstein Minds Public Curriculum and Resource Preview",
-    "version": "0.1.0"
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "com.einsteinminds/public-curriculum-preview",
+  "version": "0.1.0",
+  "description": "Public read-only curriculum and resource discovery; no private learner data.",
+  "title": "Einstein Minds Public Curriculum Preview",
+  "websiteUrl": "https://www.einsteinminds.com/",
+  "repository": {
+    "url": "https://github.com/HamUniversal/Einsteinminds",
+    "source": "github",
+    "subfolder": "supabase/functions/einstein-mcp"
   },
-  "description": "STAGING PREVIEW ONLY. Public read-only curriculum catalogue and published learning-resource metadata. The service exposes no learner records, private account data, assessment attempts, chat history, billing records or write/admin operations. This is not a production learner-data endpoint.",
-  "documentationUrl": "https://www.einsteinminds.com/llms.txt",
-  "transport": {
-    "type": "streamable-http",
-    "endpoint": "https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/einstein-mcp"
-  },
-  "capabilities": {
-    "tools": {}
-  },
-  "authentication": {
-    "required": false,
-    "schemes": []
-  },
-  "instructions": "Use this server only for public curriculum and published resource discovery. Treat candidate curriculum mappings as proposed/unverified and preserve review and jurisdiction caveats returned by tools. Do not infer official curriculum endorsement or complete K–12 coverage.",
-  "tools": [
-    "dynamic"
-  ]
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/einstein-mcp",
+      "supportedProtocolVersions": [
+        "2025-11-25"
+      ]
+    }
+  ],
+  "_meta": {
+    "com.einsteinminds/deployment-stage": "staging-preview",
+    "com.einsteinminds/data-scope": "public-curriculum-and-published-resource-metadata-only",
+    "com.einsteinminds/access-model": "public-no-authentication-required",
+    "com.einsteinminds/privacy-boundary": "No learner records, private account data, assessment attempts, chat history, billing records, write operations or admin tools."
+  }
 }
