@@ -1,0 +1,216 @@
+{
+  "releaseId": "global-curriculum-initial-release",
+  "version": "1.3.0",
+  "subjectArea": "english",
+  "description": "Thirteen source-linked candidate English observations across six systems. All proposed_unverified; Ontario and India are metadata-only.",
+  "observations": [
+    {
+      "progressionId": "us-ela-context-vocabulary-grade2",
+      "systemCode": "US",
+      "profileId": "us-common-core-ela-reference",
+      "sourceId": "us-common-core-ela-standards",
+      "levelLabel": "Grade 2",
+      "subjectArea": "english",
+      "strand": "Language — Vocabulary Acquisition and Use",
+      "candidateReferences": [
+        "L.2.4"
+      ],
+      "observationSummary": "Use context and common word parts or relationships to clarify unfamiliar and multiple-meaning words.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core ELA L.2.4, Grade 2 Language.",
+      "reviewNote": "Multi-state reference only."
+    },
+    {
+      "progressionId": "us-ela-informative-writing-grade5",
+      "systemCode": "US",
+      "profileId": "us-common-core-ela-reference",
+      "sourceId": "us-common-core-ela-standards",
+      "levelLabel": "Grade 5",
+      "subjectArea": "english",
+      "strand": "Writing — Text Types and Purposes",
+      "candidateReferences": [
+        "W.5.2"
+      ],
+      "observationSummary": "Write informative or explanatory text that develops a topic, groups related information and uses relevant facts or details to explain ideas.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "Common Core ELA W.5.2, Grade 5 Writing.",
+      "reviewNote": "Multi-state reference only."
+    },
+    {
+      "progressionId": "eng-english-reading-year1",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-english",
+      "sourceId": "england-dfe-english-programme-2014",
+      "levelLabel": "Year 1",
+      "subjectArea": "english",
+      "strand": "Reading — Comprehension",
+      "candidateReferences": [
+        "Year 1: Reading comprehension"
+      ],
+      "observationSummary": "Listen to and discuss poems, stories and non-fiction, link reading to personal experience and discuss new word meanings.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "DfE English Year 1 programme, Reading comprehension.",
+      "reviewNote": "England Year 1 only."
+    },
+    {
+      "progressionId": "eng-english-morphology-years3-4",
+      "systemCode": "ENG",
+      "profileId": "england-national-curriculum-english",
+      "sourceId": "england-dfe-english-programme-2014",
+      "levelLabel": "Years 3–4",
+      "subjectArea": "english",
+      "strand": "Reading — Word Reading and Vocabulary",
+      "candidateReferences": [
+        "Years 3 and 4: Word reading"
+      ],
+      "observationSummary": "Use knowledge of root words, prefixes and suffixes to read unfamiliar words and infer meanings.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "DfE English Years 3 and 4 programme, Word reading.",
+      "reviewNote": "Lower Key Stage 2 band only."
+    },
+    {
+      "progressionId": "china-english-stage1-grades3-4",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-english-2022",
+      "sourceId": "china-moe-2022-english-standard",
+      "levelLabel": "Grades 3–4 (Level 1)",
+      "subjectArea": "english",
+      "strand": "Language Competence — Familiar Topics",
+      "candidateReferences": [
+        "English Curriculum Standard 2022, Level 1"
+      ],
+      "observationSummary": "Understand and use familiar words and simple expressions to exchange basic information about everyday topics and preferences.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "2022 English standard Level 1, Grades 3–4.",
+      "reviewNote": "Chinese source paraphrase; bilingual review required."
+    },
+    {
+      "progressionId": "china-english-stage2-grades5-6",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-english-2022",
+      "sourceId": "china-moe-2022-english-standard",
+      "levelLabel": "Grades 5–6 (Level 2)",
+      "subjectArea": "english",
+      "strand": "Language Competence — Connected Expression",
+      "candidateReferences": [
+        "English Curriculum Standard 2022, Level 2"
+      ],
+      "observationSummary": "Take part in short everyday exchanges, understand simple texts and create brief connected messages with familiar models.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "2022 English standard Level 2, Grades 5–6.",
+      "reviewNote": "Stage band retained; translation review required."
+    },
+    {
+      "progressionId": "china-english-stage3-grades7-9",
+      "systemCode": "CHN",
+      "profileId": "china-compulsory-english-2022",
+      "sourceId": "china-moe-2022-english-standard",
+      "levelLabel": "Grades 7–9 (Level 3)",
+      "subjectArea": "english",
+      "strand": "Reading and Communication — Text Meaning",
+      "candidateReferences": [
+        "English Curriculum Standard 2022, Level 3"
+      ],
+      "observationSummary": "Use context and word knowledge to infer meaning, identify main ideas and text organization, and express a viewpoint with reasons.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "2022 English standard Level 3, Grades 7–9.",
+      "reviewNote": "Stage band retained; bilingual review required."
+    },
+    {
+      "progressionId": "finland-english-a1-interaction-grades3-6",
+      "systemCode": "FIN",
+      "profileId": "finland-english-a1-basic-education",
+      "sourceId": "finland-oph-english-a1-grades3-6-2014",
+      "levelLabel": "Grades 3–6 (English A1)",
+      "subjectArea": "english",
+      "strand": "Interaction — Everyday Communication",
+      "candidateReferences": [
+        "OPH 2014 English A1, Grades 3–6"
+      ],
+      "observationSummary": "Participate in familiar exchanges, ask and answer simple questions and use phrases to maintain interaction or seek clarification.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "OPH 2014 English A1, Grades 3–6.",
+      "reviewNote": "English A1 pathway only."
+    },
+    {
+      "progressionId": "finland-english-a1-texts-grades7-9",
+      "systemCode": "FIN",
+      "profileId": "finland-english-a1-basic-education",
+      "sourceId": "finland-oph-english-a1-grades7-9-2014",
+      "levelLabel": "Grades 7–9 (English A1)",
+      "subjectArea": "english",
+      "strand": "Reading and Production — Varied Texts",
+      "candidateReferences": [
+        "OPH 2014 English A1, Grades 7–9"
+      ],
+      "observationSummary": "Interpret varied texts on familiar topics, participate in discussions and produce messages for clear purposes.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "OPH 2014 English A1, Grades 7–9.",
+      "reviewNote": "English A1 pathway only."
+    },
+    {
+      "progressionId": "singapore-english-interaction-primary3-4",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-english-2020",
+      "sourceId": "singapore-moe-english-syllabus-2020",
+      "levelLabel": "Primary 3–4",
+      "subjectArea": "english",
+      "strand": "Oracy — Listening and Speaking",
+      "candidateReferences": [
+        "English Syllabus 2020, Middle Primary"
+      ],
+      "observationSummary": "Build confidence and accuracy in spoken communication and adapt language to familiar speaking situations.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "MOE English Language Syllabus 2020, Primary 3–4.",
+      "reviewNote": "Middle Primary stage only."
+    },
+    {
+      "progressionId": "singapore-english-writing-primary5-6",
+      "systemCode": "SGP",
+      "profileId": "singapore-primary-english-2020",
+      "sourceId": "singapore-moe-english-syllabus-2020",
+      "levelLabel": "Primary 5–6",
+      "subjectArea": "english",
+      "strand": "Writing and Multiliteracies — Purposeful Communication",
+      "candidateReferences": [
+        "English Syllabus 2020, Upper Primary"
+      ],
+      "observationSummary": "Plan and improve writing for a clear audience and purpose, selecting relevant information from multiple text types.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "MOE English Language Syllabus 2020, Primary 5–6.",
+      "reviewNote": "Upper Primary stage only."
+    },
+    {
+      "progressionId": "kenya-english-poetry-grade7",
+      "systemCode": "KEN",
+      "profileId": "kenya-kicd-english-grade7",
+      "sourceId": "kenya-kicd-english-grade7-design-2024",
+      "levelLabel": "Grade 7",
+      "subjectArea": "english",
+      "strand": "Literature — Poetry",
+      "candidateReferences": [
+        "Grade 7 English design: Poetry"
+      ],
+      "observationSummary": "Recognize features that distinguish a simple poem from other text types and take part in reading or reciting poetry for enjoyment.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "KICD English Grade 7 Design, poetry strand.",
+      "reviewNote": "Kenya CBC Grade 7 only."
+    },
+    {
+      "progressionId": "kenya-english-nouns-grade7",
+      "systemCode": "KEN",
+      "profileId": "kenya-kicd-english-grade7",
+      "sourceId": "kenya-kicd-english-grade7-design-2024",
+      "levelLabel": "Grade 7",
+      "subjectArea": "english",
+      "strand": "Grammar — Nouns",
+      "candidateReferences": [
+        "Grade 7 English design: Nouns"
+      ],
+      "observationSummary": "Identify countable and uncountable nouns and singular and plural forms in texts and use them appropriately in sentences.",
+      "mappingStatus": "proposed_unverified",
+      "sourceLocator": "KICD English Grade 7 Design, nouns.",
+      "reviewNote": "Kenya CBC Grade 7 only."
+    }
+  ]
+}
