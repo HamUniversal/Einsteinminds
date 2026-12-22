@@ -40,6 +40,10 @@ const addedIds=[
 ];
 const byId=new Map(progression.observations.map(x=>[x.progressionId,x]));
 assert.equal(addedIds.length,32);
+assert.equal((migration.match(/'proposed_unverified'/g)||[]).length,32);
+for(const id of addedIds) assert.ok(migration.includes("('"+id+"'"),"migration contains exactly the new record: "+id);
+assert.ok(!migration.includes("'us-math-fractions-grade-3'"),"v0.8 historical rows are not replayed in v0.9");
+
 for(const id of addedIds){
  assert.ok(byId.has(id),"new strand entry exists: "+id);
  assert.equal(byId.get(id).mappingStatus,"proposed_unverified",id+" remains unverified");
@@ -115,5 +119,5 @@ assert.ok(migration.toLowerCase().includes("security invoker"));
 assert.ok(migration.includes("revoke all on function public.curriculum_catalogue_v1(text) from public, anon, authenticated"));
 assert.ok(migration.includes("grant execute on function public.curriculum_catalogue_v1(text) to service_role"));
 assert.doesNotMatch(migration,/grant .* to anon|grant .* to authenticated/i);
-assert.doesNotMatch(migration,/insert into auth\\.|update auth\\.|delete from auth\\./i);
+assert.doesNotMatch(migration,/insert into auth[.]|update auth[.]|delete from auth[.]/i);
 console.log("Global Curriculum Mathematics 0.9.0 passed: 65 progression observations, 43 metadata-only sources, 32 new strand observations, 9 exact-level Tutor selections, no adjacent-level substitution, zero approved mappings.");
