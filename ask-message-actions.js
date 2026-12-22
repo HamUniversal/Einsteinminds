@@ -143,8 +143,8 @@
     if (!voices.length) return null;
 
     const targetLocale = voiceId === "mira" ? "en-gb" : "en-us";
-    const maleNames = /\\b(alex|daniel|fred|bruce|david|james|oliver|arthur|guy|tom|lee|aaron)\\b/i;
-    const femaleNames = /\\b(samantha|victoria|serena|moira|kate|olivia|ava|tessa|allison|susan|female)\\b/i;
+    const maleNames = /\b(alex|daniel|fred|bruce|david|james|oliver|arthur|guy|tom|lee|aaron)\b/i;
+    const femaleNames = /\b(samantha|victoria|serena|moira|kate|olivia|ava|tessa|allison|susan|female)\b/i;
     const ranked = voices.map((voice, index) => {
       const language = String(voice.lang || "").toLowerCase().replace("_", "-");
       const name = String(voice.name || "");
