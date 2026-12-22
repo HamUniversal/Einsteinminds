@@ -340,7 +340,8 @@
     button.title = title;
     button.setAttribute("aria-label", title || label);
     button.innerHTML = svgIco(icon, 14) + "<span>" + label + "</span>";
-    button.addEventListener("click", handler);
+    // Pass the actual control to handlers that manage busy/disabled state; do not pass the MouseEvent.
+    button.addEventListener("click", () => handler(button));
     return button;
   }
 
