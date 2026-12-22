@@ -11,6 +11,8 @@
     einstein: { speaker: "zeus" },
     mira: { speaker: "pandora" }
   };
+  // Allow longer assistant answers to finish TTS; remains below Supabase's 150s request idle ceiling.
+  const SPEECH_REQUEST_TIMEOUT_MS = 100_000;
   const MAX_CACHE_ITEMS = 8;
   const speechCache = new Map();
   let activeSpeechRequest = null;
@@ -223,7 +225,7 @@
           body: { text, voice },
           signal: controller.signal
         }),
-        27_000,
+        SPEECH_REQUEST_TIMEOUT_MS,
         controller,
         "Voice generation timed out. Please try again."
       );
