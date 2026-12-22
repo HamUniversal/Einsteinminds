@@ -39,7 +39,7 @@ assert.equal(
 
 const appTag = html.indexOf('src="/einsteinminds-app.js?');
 const reliabilityTag = html.indexOf('src="/ask-send-reliability.js?');
-const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-realtime-narration-11');
+const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-realtime-server-sdp-12');
 assert.ok(appTag >= 0 && reliabilityTag > appTag && voiceTag > reliabilityTag,
   "Ask Realtime voice extension must load after the main app and send reliability guard.");
 
@@ -48,10 +48,12 @@ for (const feature of [
   'makeAction("volume2", "Listen"',
   'makeAction("refresh", "Refresh"',
   'client.functions.invoke("ask-voice-realtime"',
+  'body: {',
+  'sdp',
+  'const answerSdp = result.data && typeof result.data.sdp === "string"',
   'function attachAndPlayRealtime(',
   'peer.createDataChannel("oai-events")',
   'peer.addTransceiver("audio", { direction: "recvonly" })',
-  'https://api.openai.com/v1/realtime/calls',
   'output_modalities: ["audio"]',
   'type: "response.create"',
   'conversation: "none"',
@@ -82,17 +84,21 @@ assert.ok(client.includes('if (selectedVoice() !== option.id) saveVoice(option.i
 
 for (const feature of [
   'Deno.env.get("OPENAI_API_KEY")',
-  'https://api.openai.com/v1/realtime/client_secrets',
   'const MODEL = "gpt-realtime-2.1"',
   'einstein: {',
   'voice: "cedar"',
   'mira: {',
   'voice: "marin"',
   'OpenAI-Safety-Identifier',
-  'seconds: 60',
+  'const form = new FormData()',
+  'form.set("sdp", sdp)',
+  'form.set("session", JSON.stringify({',
+  'https://api.openai.com/v1/realtime/calls',
+  'Authorization: "Bearer " + apiKey',
+  'error: explainOpenAIError(',
+  'sdp: answerSdp',
   '"/auth/v1/user"',
   'Cache-Control',
-  'client_secret: clientSecret',
   'verify_jwt',
 ]) {
   if (feature === "verify_jwt") continue;
@@ -104,6 +110,10 @@ assert.ok(edge.includes('request.method !== "POST"') &&
   "Realtime session minting must enforce method and per-user rate limits.");
 assert.ok(edge.includes("turn_detection: null"),
   "The Realtime session must disable audio input turn detection for read-only narration.");
+assert.ok(!edge.includes("/v1/realtime/client_secrets") && !edge.includes("client_secret"),
+  "The permanent OpenAI key must be used for the server-side WebRTC handshake, not ephemeral browser credentials.");
+assert.ok(!client.includes("https://api.openai.com/v1/realtime/calls"),
+  "The browser must not call OpenAI directly; SDP negotiation must remain server-side.");
 assert.ok(!edge.includes("CLOUDFLARE_AI_API_TOKEN") &&
   !edge.includes("@cf/deepgram/aura-2-en"),
   "The Realtime endpoint must not depend on the old Cloudflare/Deepgram TTS provider.");

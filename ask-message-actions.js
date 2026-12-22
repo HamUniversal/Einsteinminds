@@ -68,7 +68,7 @@ function emBuildSpokenText(message, cleanDisplayText) {
   if (typeof msgNode !== "function" || typeof emGetSupabase !== "function") return;
 
   const VOICE_STORAGE_KEY = "emAskVoicePreference.v1";
-  const SPEECH_REQUEST_TIMEOUT_MS = 15_000;
+  const SPEECH_REQUEST_TIMEOUT_MS = 40_000;
   const MAX_SPEECH_CHARS = 3000;
   let activeSpeechRequest = null;
   let speechRequestSerial = 0;
@@ -372,22 +372,6 @@ function emBuildSpokenText(message, cleanDisplayText) {
       );
       if (!isCurrentRequest()) return;
 
-      const result = await withDeadline(
-        client.functions.invoke("ask-voice-realtime", {
-          body: { voice: voice === "mira" ? "mira" : "einstein" },
-          signal: controller.signal
-        }),
-        SPEECH_REQUEST_TIMEOUT_MS,
-        controller,
-        "The secure voice session could not be prepared. Please try again."
-      );
-      if (result.error) throw new Error(await parseInvokeError(result.error));
-      const clientSecret = result.data && typeof result.data.client_secret === "string"
-        ? result.data.client_secret
-        : "";
-      if (!clientSecret) throw new Error("The secure voice session was not returned. Please try again.");
-      if (!isCurrentRequest()) return;
-
       peer = new RTCPeerConnection();
       activeRealtimePeer = peer;
       peer.addTransceiver("audio", { direction: "recvonly" });
@@ -538,25 +522,29 @@ function emBuildSpokenText(message, cleanDisplayText) {
       const sdp = peer.localDescription && peer.localDescription.sdp
         ? peer.localDescription.sdp
         : offer.sdp;
-      const callResponse = await withDeadline(
-        fetch("https://api.openai.com/v1/realtime/calls", {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + clientSecret,
-            "Content-Type": "application/sdp"
+      if (!sdp || !sdp.startsWith("v=0")) {
+        throw new Error("The browser could not prepare a valid voice connection.");
+      }
+
+      const result = await withDeadline(
+        client.functions.invoke("ask-voice-realtime", {
+          body: {
+            voice: voice === "mira" ? "mira" : "einstein",
+            sdp
           },
-          body: sdp,
-          redirect: "error",
           signal: controller.signal
         }),
         SPEECH_REQUEST_TIMEOUT_MS,
         controller,
-        "The OpenAI voice connection timed out. Please try again."
+        "The secure OpenAI voice connection timed out. Please try again."
       );
-      if (!callResponse.ok) {
-        throw new Error("OpenAI could not accept the voice session. Check the API project's Realtime access and try again.");
+      if (result.error) throw new Error(await parseInvokeError(result.error));
+      const answerSdp = result.data && typeof result.data.sdp === "string"
+        ? result.data.sdp
+        : "";
+      if (!answerSdp.startsWith("v=0")) {
+        throw new Error("OpenAI did not return a valid WebRTC answer.");
       }
-      const answerSdp = await callResponse.text();
       await peer.setRemoteDescription({ type: "answer", sdp: answerSdp });
 
       activeRealtimeTrackTimer = setTimeout(() => {

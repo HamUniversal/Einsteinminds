@@ -1,5 +1,5 @@
-// Einstein Minds Ask read-aloud: authenticated OpenAI Realtime client-secret minting.
-// The permanent OpenAI key never leaves this function. Browsers receive only a short-lived Realtime credential.
+// Einstein Minds Ask read-aloud: authenticated server-side OpenAI Realtime WebRTC handshake.
+// The permanent OpenAI API key never leaves this Supabase Edge Function.
 const ALLOWED_ORIGINS = new Set([
   "https://einsteinminds.com",
   "https://www.einsteinminds.com",
@@ -21,7 +21,8 @@ const VOICES: Record<string, { voice: string; instructions: string }> = {
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 4;
 const rateBuckets = new Map<string, number[]>();
-const UPSTREAM_TIMEOUT_MS = 12_000;
+const UPSTREAM_TIMEOUT_MS = 35_000;
+const MAX_SDP_CHARS = 96_000;
 
 function corsHeaders(origin: string | null): HeadersInit {
   return {
@@ -79,6 +80,32 @@ async function safetyIdentifier(userId: string): Promise<string> {
     .join("");
 }
 
+function explainOpenAIError(status: number, code: string, message: string): string {
+  if (status === 401) {
+    return "OpenAI rejected the server API key (HTTP 401). Check the OPENAI_API_KEY stored in Supabase.";
+  }
+  if (status === 403) {
+    return "OpenAI denied access to the Realtime service (HTTP 403). Check the API project's model access, organization verification, and usage access.";
+  }
+  if (status === 404) {
+    return "OpenAI could not find the requested Realtime model or endpoint (HTTP 404).";
+  }
+  if (status === 429) {
+    return "OpenAI's Realtime service or API usage limit is currently reached (HTTP 429). Check the API project's usage limits and try again.";
+  }
+  if (status === 400) {
+    const safeDetail = message
+      .replace(/Bearer\s+\S+/gi, "[redacted]")
+      .replace(/sk-[A-Za-z0-9_-]{8,}/g, "[redacted]")
+      .replace(/\s+/g, " ")
+      .slice(0, 220);
+    return "OpenAI rejected the WebRTC offer (HTTP 400)" +
+      (code ? " [" + code + "]" : "") +
+      (safeDetail ? ": " + safeDetail : ". Check the Realtime session configuration.");
+  }
+  return "OpenAI could not establish the Realtime voice connection (HTTP " + status + ").";
+}
+
 Deno.serve(async (request: Request): Promise<Response> => {
   const origin = request.headers.get("Origin");
   if (request.method === "OPTIONS") {
@@ -128,12 +155,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
   let payload: Record<string, unknown>;
   try {
     const contentLength = Number(request.headers.get("Content-Length") || 0);
-    if (contentLength > 2_000) {
-      return jsonResponse({ error: "The voice request is too large." }, 413, origin);
+    if (contentLength > MAX_SDP_CHARS + 2_000) {
+      return jsonResponse({ error: "The voice connection request is too large." }, 413, origin);
     }
     payload = await request.json();
   } catch {
-    return jsonResponse({ error: "The voice request could not be read." }, 400, origin);
+    return jsonResponse({ error: "The voice connection request could not be read." }, 400, origin);
   }
 
   const voiceId = typeof payload.voice === "string" ? payload.voice : "";
@@ -141,6 +168,11 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (!voice) {
     return jsonResponse({ error: "Choose an available Einstein Minds voice." }, 400, origin);
   }
+  const sdp = typeof payload.sdp === "string" ? payload.sdp : "";
+  if (!sdp || sdp.length > MAX_SDP_CHARS || !sdp.trimStart().startsWith("v=0")) {
+    return jsonResponse({ error: "The browser did not provide a valid WebRTC offer." }, 400, origin);
+  }
+
   if (!consumeRateLimit(userId)) {
     return jsonResponse({ error: "Please wait before starting another voice session." }, 429, origin, {
       "Retry-After": "60",
@@ -156,87 +188,92 @@ Deno.serve(async (request: Request): Promise<Response> => {
   const timeout = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
   try {
     const identifier = await safetyIdentifier(userId);
-    const upstream = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
+    const form = new FormData();
+    form.set("sdp", sdp);
+    form.set("session", JSON.stringify({
+      type: "realtime",
+      model: MODEL,
+      output_modalities: ["audio"],
+      instructions: voice.instructions,
+      audio: {
+        input: {
+          turn_detection: null,
+        },
+        output: {
+          voice: voice.voice,
+          speed: 1,
+        },
+      },
+    }));
+
+    const upstream = await fetch("https://api.openai.com/v1/realtime/calls", {
       method: "POST",
       headers: {
         Authorization: "Bearer " + apiKey,
-        "Content-Type": "application/json",
         "OpenAI-Safety-Identifier": identifier,
+        Accept: "application/sdp",
       },
-      body: JSON.stringify({
-        expires_after: {
-          anchor: "created_at",
-          seconds: 60,
-        },
-        session: {
-          type: "realtime",
-          model: MODEL,
-          output_modalities: ["audio"],
-          instructions: voice.instructions,
-          audio: {
-            input: {
-              turn_detection: null,
-            },
-            output: {
-              voice: voice.voice,
-              speed: 1,
-            },
-          },
-        },
-      }),
+      body: form,
       redirect: "error",
       signal: controller.signal,
     });
 
     if (!upstream.ok) {
-      const retryAfter = upstream.headers.get("Retry-After");
-      console.warn("Ask Realtime client-secret creation was rejected.", {
+      let providerPayload: Record<string, unknown> = {};
+      try {
+        providerPayload = await upstream.clone().json();
+      } catch {
+        // The provider may return a plain-text or empty error body.
+      }
+      const providerError = providerPayload.error &&
+        typeof providerPayload.error === "object"
+        ? providerPayload.error as Record<string, unknown>
+        : {};
+      const providerCode = typeof providerError.code === "string"
+        ? providerError.code
+        : typeof providerError.type === "string"
+        ? providerError.type
+        : "";
+      const providerMessage = typeof providerError.message === "string"
+        ? providerError.message
+        : "";
+      const requestId = upstream.headers.get("x-request-id") || "";
+      console.warn("Ask Realtime WebRTC handshake was rejected.", {
         http_status: upstream.status,
+        provider_code: providerCode || undefined,
+        provider_request_id: requestId || undefined,
       });
-      if (upstream.status === 429) {
-        return jsonResponse({ error: "The OpenAI voice service is busy. Please try again shortly." }, 429, origin, {
-          "Retry-After": retryAfter || "10",
-        });
-      }
-      if (upstream.status >= 500) {
-        return jsonResponse({ error: "OpenAI voice is temporarily unavailable. Please try again." }, 503, origin);
-      }
+      const retryAfter = upstream.headers.get("Retry-After");
       return jsonResponse({
-        error: "OpenAI voice access was not accepted. Check the API project's Realtime permission and usage access.",
-      }, 502, origin);
+        error: explainOpenAIError(upstream.status, providerCode, providerMessage),
+        provider_status: upstream.status,
+        provider_code: providerCode || undefined,
+      }, upstream.status === 429 ? 429 : upstream.status >= 500 ? 503 : 502, origin,
+      retryAfter ? { "Retry-After": retryAfter } : {});
     }
 
-    let result: Record<string, unknown>;
-    try {
-      result = await upstream.json();
-    } catch {
-      console.warn("Ask Realtime returned an unreadable client-secret response.");
-      return jsonResponse({ error: "OpenAI returned an unreadable voice session. Please try again." }, 502, origin);
+    const answerSdp = await upstream.text();
+    if (!answerSdp.trimStart().startsWith("v=0")) {
+      console.warn("Ask Realtime returned a successful response without a valid SDP answer.", {
+        content_type: upstream.headers.get("content-type") || "unknown",
+      });
+      return jsonResponse({ error: "OpenAI returned an invalid WebRTC answer." }, 502, origin);
     }
 
-    const clientSecret = typeof result.value === "string" ? result.value : "";
-    const expiresAt = typeof result.expires_at === "number" ? result.expires_at : null;
-    if (!clientSecret || !expiresAt) {
-      console.warn("Ask Realtime returned an incomplete client-secret response.");
-      return jsonResponse({ error: "OpenAI did not return a usable voice session. Please try again." }, 502, origin);
-    }
-
-    // Only the short-lived Realtime credential is returned. The permanent API key is never exposed.
     return jsonResponse({
-      client_secret: clientSecret,
-      expires_at: expiresAt,
+      sdp: answerSdp,
       model: MODEL,
       voice: voice.voice,
     }, 200, origin);
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "AbortError";
-    console.warn("Ask Realtime client-secret request failed.", {
+    console.warn("Ask Realtime WebRTC handshake failed.", {
       timed_out: timedOut,
       reason: timedOut ? "provider_timeout" : "provider_request_failed",
     });
     return jsonResponse({
       error: timedOut
-        ? "Preparing the OpenAI voice session took too long. Please try again."
+        ? "Preparing the OpenAI voice connection took too long. Please try again."
         : "OpenAI voice is temporarily unavailable. Please try again.",
     }, 503, origin);
   } finally {
