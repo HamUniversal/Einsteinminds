@@ -21,8 +21,8 @@ Deno.test("MCP endpoint lists and executes only the read-only Einstein learning 
     assert.deepEqual(names, [
       "get_curriculum_overview",
       "get_curriculum_profile",
-      "get_original_foundation_pathway",
       "get_learning_resource",
+      "get_original_foundation_pathway",
       "list_curriculum_profiles",
       "list_curriculum_systems",
       "search_curriculum_progression",
