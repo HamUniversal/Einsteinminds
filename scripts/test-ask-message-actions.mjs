@@ -24,12 +24,16 @@ for (const feature of [
   assert.ok(client.includes(feature), "Missing message feature contract: " + feature);
 }
 
-assert.ok(client.includes('einstein: { label: "Einstein · deep American male"'),
+assert.ok(client.includes('einstein: { label: "Einstein · adult male, deep American English"'),
   "Einstein voice label must be explicit.");
-assert.ok(client.includes('mira: { label: "Mira · gentle British female"'),
+assert.ok(client.includes('mira: { label: "Mira · adult female, gentle British English"'),
   "Mira voice label must be explicit.");
 assert.ok(client.includes('if (message.role !== "user")'),
   "Listen and Refresh are assistant-only actions.");
+assert.ok(client.includes('new Blob([result.data], { type: "audio/mpeg" })'),
+  "Client must retag binary speech data as an MP3 Blob for playback.");
+assert.ok(client.includes("hasEarlierQuestion"),
+  "Refresh should only appear when an earlier learner question exists.");
 assert.ok(client.includes("function refreshAnswer(message)"),
   "Refresh must reuse the related original learner question.");
 
@@ -43,6 +47,8 @@ assert.ok(edge.includes('"/auth/v1/user"'),
   "Server must validate the caller's Supabase access token.");
 assert.ok(edge.includes("MAX_TEXT_CHARS = 3000") && edge.includes("RATE_LIMIT = 4"),
   "Voice synthesis must enforce request-size and per-user rate limits.");
+assert.ok(edge.includes('"Content-Type": "application/octet-stream"'),
+  "Voice endpoint must return octet-stream so Supabase FunctionsClient parses a Blob.");
 assert.ok(edge.includes('"Cache-Control": "no-store, private"'),
   "Generated learner audio must not be cached by shared HTTP caches.");
 assert.ok(!/CLOUDFLARE_AI_API_TOKEN\s*=\s*["'][^"']+["']/.test(edge),
