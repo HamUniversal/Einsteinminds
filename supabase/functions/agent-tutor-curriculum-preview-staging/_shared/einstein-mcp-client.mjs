@@ -26,7 +26,7 @@ export async function loadCurriculumFromEinsteinMcp(
 ) {
   const endpointUrl = new URL(endpoint);
   if (endpointUrl.protocol !== "https:" &&
-      !(["localhost", "127.0.0.1"].includes(endpointUrl.hostname) && endpointUrl.protocol === "http:")) {
+      !(["localhost", "127.0.0.1", "kong"].includes(endpointUrl.hostname) && endpointUrl.protocol === "http:")) {
     throw new Error("Einstein MCP endpoint must use HTTPS.");
   }
 

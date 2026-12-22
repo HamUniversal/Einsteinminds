@@ -11,6 +11,7 @@ const allowedOriginHostnames = [
   "www.einsteinminds.com",
   "localhost",
   "127.0.0.1",
+  "kong",
 ];
 
 const corsHeaders = (origin: string | null) => {
@@ -46,7 +47,7 @@ Deno.serve(async (request: Request) => {
     });
   }
 
-  const hostRejection = hostHeaderValidationResponse(request, [projectHost, "localhost", "127.0.0.1"]);
+  const hostRejection = hostHeaderValidationResponse(request, [projectHost, "localhost", "127.0.0.1", "kong"]);
   if (hostRejection) return hostRejection;
 
   if (origin) {
