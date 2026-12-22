@@ -46,6 +46,11 @@ assert.ok(!client.includes("function mountVoicePicker"),
   "The voice chooser must no longer appear in the Ask composer.");
 assert.ok(client.includes("function cancelPendingSpeech()") && client.includes("controller.abort()"),
   "New voice requests must be able to cancel stale pending requests.");
+assert.ok(client.includes("const SPEECH_REQUEST_TIMEOUT_MS = 100_000;") && client.includes("SPEECH_REQUEST_TIMEOUT_MS,"),
+  "The client request deadline must allow long-form TTS while remaining bounded.");
+assert.ok(edge.includes("const PROVIDER_TIMEOUT_MS = 90_000;") &&
+  edge.includes("setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS)"),
+  "The provider timeout must allow full responses and remain below the Supabase request ceiling.");
 assert.ok(client.includes("Voice generation timed out."),
   "Speech requests must surface a clear timeout instead of remaining busy.");
 assert.ok(client.includes('if (message.role !== "user")'),
