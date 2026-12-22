@@ -11,7 +11,7 @@ new vm.Script(client, { filename: "ask-message-actions.js" });
 
 const appTag = html.indexOf('src="/einsteinminds-app.js?');
 const reliabilityTag = html.indexOf('src="/ask-send-reliability.js?');
-const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-6');
+const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-voice-settings-7');
 assert.ok(appTag >= 0 && reliabilityTag > appTag && voiceTag > reliabilityTag,
   "Ask voice extension must load after the main app and send reliability guard.");
 
@@ -23,7 +23,15 @@ for (const feature of [
   'client.functions.invoke("ask-voice"',
   'SET_TABS.push("voice")',
   'function paintVoiceSettings(host)',
-  'requestSpeechBlobs(text, selectedVoice(), button)',
+  'requestSpeechBlobs(text, voice, button)',
+  'function nativeSpeechAvailable()',
+  'function chooseDeviceVoice(voiceId)',
+  'function attachAndSpeak(text, voiceId, mountNode, playerClass, label)',
+  'window.speechSynthesis.speak(utterance)',
+  'window.speechSynthesis.pause()',
+  'window.speechSynthesis.resume()',
+  'Using your device\'s built-in voice.',
+  'set.voiceDeviceHint',
   'signal: controller.signal',
   'withDeadline(',
   'new Blob([result.data], { type: "audio/mpeg" })',
@@ -40,6 +48,11 @@ assert.ok(client.includes('STR["set.voiceEinstein"]') && client.includes('STR["s
   "The Settings voice choices must be clearly described.");
 assert.ok(client.includes('STR["set.voicePreview"]') && client.includes('em-settings-preview-player'),
   "Settings must let learners preview their selected voice.");
+assert.ok(client.includes("nativeSpeechAvailable() && attachAndSpeak(") &&
+  client.includes("Playback uses your device's built-in voice at no charge."),
+  "Playback and voice previews must prefer the no-cost built-in device speech engine.");
+assert.ok(client.includes("Speech paused.") && client.includes("Playback stopped."),
+  "Device speech playback must expose functional pause and stop controls.");
 assert.ok(!client.includes("Another voice request is already being prepared"),
   "A stalled speech request must never leave the old permanent busy message.");
 assert.ok(!client.includes("function mountVoicePicker"),
