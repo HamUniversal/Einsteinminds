@@ -11,6 +11,26 @@
     einstein: { speaker: "zeus" },
     mira: { speaker: "pandora" }
   };
+  // Choose a voice only when its name indicates the requested speaker identity and locale.
+  // Natural, Neural, Premium and Enhanced voices outrank generic device voices.
+  const DEVICE_VOICE_PROFILES = {
+    einstein: {
+      locale: "en-US",
+      pitch: 0.94,
+      rate: 0.96,
+      genderPattern: /\b(alex|aaron|andrew|arthur|brian|bruce|christopher|daniel|david|eddy|eric|evan|fred|guy|james|jason|john|lee|mark|matthew|michael|nathan|oliver|paul|peter|ralph|reed|richard|roger|ryan|thomas|tom|william|male)\b/i,
+      excludePattern: /\b(ava|alice|allison|amy|aria|charlotte|emma|ella|fiona|grace|hazel|holly|isla|jenny|kate|karen|laura|libby|maisie|martha|mia|moira|olivia|rebecca|samantha|serena|sophie|susan|tessa|victoria|zoe|female)\b/i,
+      preferredPattern: /\b(alex|aaron|evan|fred|microsoft.*(guy|christopher|andrew|brian|ryan|mark).*natural|apple.*(alex|aaron)|google.*english.*male)\b/i
+    },
+    mira: {
+      locale: "en-GB",
+      pitch: 1.04,
+      rate: 0.96,
+      genderPattern: /\b(ava|alice|allison|amy|aria|charlotte|emma|ella|fiona|grace|hazel|holly|isla|jenny|kate|karen|laura|libby|maisie|martha|mia|moira|olivia|rebecca|samantha|serena|sophie|susan|tessa|victoria|zoe|sonia|female)\b/i,
+      excludePattern: /\b(alex|andrew|arthur|brian|bruce|christopher|daniel|david|eddy|eric|evan|fred|george|guy|james|jason|john|lee|mark|matthew|michael|nathan|oliver|paul|peter|ralph|reed|richard|roger|ryan|thomas|tom|william|male)\b/i,
+      preferredPattern: /\b(serena|microsoft.*(sonia|libby|maisie|hazel).*natural|google.*uk.*english.*female|apple.*(serena|kate)|premium|enhanced|natural|neural)\b/i
+    }
+  };
   // Allow longer assistant answers to finish TTS; remains below Supabase's 150s request idle ceiling.
   const SPEECH_REQUEST_TIMEOUT_MS = 100_000;
   const MAX_SPEECH_CHUNK_CHARS = 1800;
@@ -20,7 +40,10 @@
   let speechRequestSerial = 0;
   let activeAudio = null;
   let activeAudioUrl = "";
+  let activeAudioActionButton = null;
+  let activeAudioActionKind = "listen";
   let activeNativePlayback = null;
+  let deviceVoices = [];
 
   // Keep the new Settings tab in the app's own language order.
   STR["set.voice"] = [
@@ -124,10 +147,26 @@
     }
   }
 
+  function setPlaybackButton(button, mode, actionKind) {
+    if (!button) return;
+    const preview = actionKind === "preview";
+    const labels = preview
+      ? { idle: "Preview selected voice", playing: "Pause preview", paused: "Resume preview" }
+      : { idle: "Listen", playing: "Pause", paused: "Resume" };
+    const icons = { idle: "volume2", playing: "pause", paused: "play" };
+    const label = labels[mode] || labels.idle;
+    button.innerHTML = svgIco(icons[mode] || icons.idle, 14) + "<span>" + label + "</span>";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-pressed", mode === "playing" || mode === "paused" ? "true" : "false");
+    button.dataset.playbackState = mode || "idle";
+  }
+
   function saveVoice(value) {
     const safeValue = value === "mira" ? "mira" : "einstein";
-    try { localStorage.setItem(VOICE_STORAGE_KEY, safeValue); } catch (_) {}
+    cancelPendingSpeech();
     stopCurrentAudio();
+    try { localStorage.setItem(VOICE_STORAGE_KEY, safeValue); } catch (_) {}
     renderSettings();
   }
 
@@ -136,30 +175,70 @@
       typeof window.SpeechSynthesisUtterance === "function";
   }
 
+  function refreshDeviceVoices() {
+    if (!nativeSpeechAvailable()) {
+      deviceVoices = [];
+      return deviceVoices;
+    }
+    try { deviceVoices = window.speechSynthesis.getVoices() || []; } catch (_) {}
+    return deviceVoices;
+  }
+
+  if (nativeSpeechAvailable()) {
+    refreshDeviceVoices();
+    try { window.speechSynthesis.addEventListener("voiceschanged", refreshDeviceVoices); } catch (_) {}
+  }
+
   function chooseDeviceVoice(voiceId) {
     if (!nativeSpeechAvailable()) return null;
-    let voices = [];
-    try { voices = window.speechSynthesis.getVoices() || []; } catch (_) {}
-    if (!voices.length) return null;
+    if (!deviceVoices.length) refreshDeviceVoices();
+    const profile = DEVICE_VOICE_PROFILES[voiceId === "mira" ? "mira" : "einstein"];
+    if (!profile || !deviceVoices.length) return null;
 
-    const targetLocale = voiceId === "mira" ? "en-gb" : "en-us";
-    const maleNames = /\b(alex|daniel|fred|bruce|david|james|oliver|arthur|guy|tom|lee|aaron)\b/i;
-    const femaleNames = /\b(samantha|victoria|serena|moira|kate|olivia|ava|tessa|allison|susan|female)\b/i;
-    const ranked = voices.map((voice, index) => {
-      const language = String(voice.lang || "").toLowerCase().replace("_", "-");
-      const name = String(voice.name || "");
-      let score = language === targetLocale ? 100 : language.startsWith("en-") || language === "en" ? 65 : -100;
-      if (voiceId === "einstein") {
-        if (maleNames.test(name)) score += 18;
-        if (femaleNames.test(name)) score -= 8;
-      } else {
-        if (femaleNames.test(name)) score += 18;
-        if (maleNames.test(name)) score -= 8;
+    const targetLocale = profile.locale.toLowerCase();
+    const ranked = deviceVoices.map((voice, index) => {
+      const language = String(voice.lang || "").toLowerCase().replace(/_/g, "-");
+      const identity = String(voice.name || "") + " " + String(voice.voiceURI || "");
+      const exactLocale = language === targetLocale;
+      const genericEnglish = language === "en";
+      if (!exactLocale && !genericEnglish) return { voice, score: -1, index };
+      if (profile.excludePattern.test(identity) || !profile.genderPattern.test(identity)) {
+        return { voice, score: -1, index };
       }
-      if (voice.default) score += 2;
+      const premium = /\b(natural|neural|premium|enhanced|siri)\b/i.test(identity);
+      const preferred = profile.preferredPattern.test(identity);
+      const score = (exactLocale ? 1000 : 100) + (preferred ? 120 : 0) +
+        (premium ? 40 : 0) + (voice.default ? 2 : 0);
       return { voice, score, index };
-    }).sort((a, b) => b.score - a.score || a.index - b.index);
-    return ranked.length && ranked[0].score >= 0 ? ranked[0].voice : null;
+    }).filter(item => item.score >= 0)
+      .sort((a, b) => b.score - a.score || a.index - b.index);
+    return ranked.length ? ranked[0].voice : null;
+  }
+
+  function toggleCurrentPlayback(button) {
+    if (activeNativePlayback && activeNativePlayback.actionButton === button) {
+      try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+          activeNativePlayback.status.textContent = activeNativePlayback.playingStatus;
+          setPlaybackButton(button, "playing", activeNativePlayback.actionKind);
+        } else {
+          window.speechSynthesis.pause();
+          activeNativePlayback.status.textContent = "Speech paused.";
+          setPlaybackButton(button, "paused", activeNativePlayback.actionKind);
+        }
+      } catch (_) {}
+      return true;
+    }
+    if (activeAudio && activeAudioActionButton === button) {
+      if (activeAudio.paused) {
+        activeAudio.play().catch(() => showToast("Your audio is ready. Press Play in the player to continue.", "info"));
+      } else {
+        activeAudio.pause();
+      }
+      return true;
+    }
+    return false;
   }
 
   function speechText(message) {
@@ -193,16 +272,21 @@
       activeNativePlayback = null;
       try { window.speechSynthesis.cancel(); } catch (_) {}
       if (playback.status) playback.status.textContent = "Playback stopped.";
-      if (playback.pauseButton) playback.pauseButton.disabled = true;
       if (playback.stopButton) playback.stopButton.disabled = true;
+      setPlaybackButton(playback.actionButton, "idle", playback.actionKind);
     }
     if (activeAudio) {
-      try {
-        activeAudio.pause();
-        activeAudio.removeAttribute("src");
-        activeAudio.load();
-      } catch (_) {}
+      const player = activeAudio;
+      const actionButton = activeAudioActionButton;
+      const actionKind = activeAudioActionKind;
       activeAudio = null;
+      activeAudioActionButton = null;
+      try {
+        player.pause();
+        player.removeAttribute("src");
+        player.load();
+      } catch (_) {}
+      setPlaybackButton(actionButton, "idle", actionKind);
     }
     if (activeAudioUrl) {
       try { URL.revokeObjectURL(activeAudioUrl); } catch (_) {}
@@ -358,7 +442,7 @@
     }
   }
 
-  async function attachAndPlay(blobs, mountNode, playerClass, label) {
+  async function attachAndPlay(blobs, mountNode, playerClass, label, actionButton = null, actionKind = "listen") {
     const tracks = Array.isArray(blobs) ? blobs.filter(blob => blob && blob.size) : [blobs];
     if (!tracks.length || !mountNode || !mountNode.isConnected) return;
     stopCurrentAudio();
@@ -388,6 +472,15 @@
     wrapper.appendChild(player);
     mountNode.appendChild(wrapper);
     activeAudio = player;
+    activeAudioActionButton = actionButton;
+    activeAudioActionKind = actionKind;
+
+    function finishPlayback() {
+      if (activeAudio !== player) return;
+      activeAudio = null;
+      activeAudioActionButton = null;
+      setPlaybackButton(actionButton, "idle", actionKind);
+    }
 
     function loadPart(index) {
       if (activeAudioUrl) {
@@ -400,17 +493,27 @@
       player.load();
     }
 
+    player.addEventListener("play", () => {
+      if (activeAudio === player) setPlaybackButton(actionButton, "playing", actionKind);
+    });
+    player.addEventListener("pause", () => {
+      if (activeAudio === player && !player.ended) setPlaybackButton(actionButton, "paused", actionKind);
+    });
     player.addEventListener("ended", () => {
       const nextPart = currentPart + 1;
-      if (nextPart >= tracks.length) return;
+      if (nextPart >= tracks.length) {
+        finishPlayback();
+        return;
+      }
       loadPart(nextPart);
       player.play().catch(() => {
         showToast("The next audio part is ready. Press Play to continue.", "info");
+        setPlaybackButton(actionButton, "paused", actionKind);
       });
     });
 
     player.addEventListener("error", () => {
-      if (activeAudio === player) activeAudio = null;
+      finishPlayback();
       showToast("This audio could not be decoded by the browser. Please try again.", "info");
     }, { once: true });
 
@@ -419,11 +522,12 @@
       await player.play();
     } catch (_) {
       showToast("Your audio is ready. Press Play in the audio player to hear it.", "info");
+      setPlaybackButton(actionButton, "paused", actionKind);
     }
     wrapper.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  function attachAndSpeak(text, voiceId, mountNode, playerClass, label) {
+  function attachAndSpeak(text, voiceId, mountNode, playerClass, label, actionButton = null, actionKind = "listen") {
     if (!nativeSpeechAvailable() || !mountNode || !mountNode.isConnected) return false;
     const parts = splitSpeechText(text);
     if (!parts.length) return false;
@@ -431,6 +535,12 @@
     stopCurrentAudio();
     const oldPlayer = mountNode.querySelector("." + playerClass);
     if (oldPlayer) oldPlayer.remove();
+
+    const profile = DEVICE_VOICE_PROFILES[voiceId === "mira" ? "mira" : "einstein"];
+    const selectedDeviceVoice = chooseDeviceVoice(voiceId);
+    const selectedDeviceVoiceLabel = selectedDeviceVoice
+      ? selectedDeviceVoice.name + " (" + selectedDeviceVoice.lang + ")"
+      : profile.locale + " system voice";
 
     const wrapper = document.createElement("div");
     wrapper.className = playerClass + " em-device-speech";
@@ -440,78 +550,53 @@
     status.className = "em-device-speech-status";
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
-    status.textContent = "Using your device's built-in voice.";
+    status.textContent = "Using " + selectedDeviceVoiceLabel + ".";
     wrapper.appendChild(status);
 
-    const controls = document.createElement("div");
-    controls.className = "em-device-speech-controls";
-    const pauseButton = document.createElement("button");
-    pauseButton.type = "button";
-    pauseButton.className = "btn btn-soft btn-sm";
-    pauseButton.textContent = "Pause";
-    pauseButton.setAttribute("aria-label", "Pause device speech");
     const stopButton = document.createElement("button");
     stopButton.type = "button";
     stopButton.className = "btn btn-soft btn-sm";
     stopButton.textContent = "Stop";
-    stopButton.setAttribute("aria-label", "Stop device speech");
-    controls.append(pauseButton, stopButton);
-    wrapper.appendChild(controls);
+    stopButton.setAttribute("aria-label", "Stop speech playback");
+    wrapper.appendChild(stopButton);
     mountNode.appendChild(wrapper);
 
-    const playback = { wrapper, status, pauseButton, stopButton, index: 0 };
+    const playback = {
+      wrapper, status, stopButton, index: 0, actionButton, actionKind,
+      playingStatus: "Playing with " + selectedDeviceVoiceLabel + "."
+    };
     activeNativePlayback = playback;
-
-    pauseButton.addEventListener("click", () => {
-      if (activeNativePlayback !== playback) return;
-      try {
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-          pauseButton.textContent = "Pause";
-          pauseButton.setAttribute("aria-label", "Pause device speech");
-          status.textContent = "Playing with your device's built-in voice.";
-        } else {
-          window.speechSynthesis.pause();
-          pauseButton.textContent = "Resume";
-          pauseButton.setAttribute("aria-label", "Resume device speech");
-          status.textContent = "Speech paused.";
-        }
-      } catch (_) {}
-    });
 
     stopButton.addEventListener("click", () => {
       if (activeNativePlayback !== playback) return;
       activeNativePlayback = null;
       try { window.speechSynthesis.cancel(); } catch (_) {}
       status.textContent = "Playback stopped.";
-      pauseButton.disabled = true;
       stopButton.disabled = true;
+      setPlaybackButton(actionButton, "idle", actionKind);
     });
 
     function speakPart(index) {
       if (activeNativePlayback !== playback) return;
       if (index >= parts.length) {
-        status.textContent = "Finished using your device's built-in voice.";
-        pauseButton.disabled = true;
+        status.textContent = "Finished using " + selectedDeviceVoiceLabel + ".";
         stopButton.disabled = true;
         activeNativePlayback = null;
+        setPlaybackButton(actionButton, "idle", actionKind);
         return;
       }
 
       playback.index = index;
       const utterance = new window.SpeechSynthesisUtterance(parts[index]);
-      const selectedDeviceVoice = chooseDeviceVoice(voiceId);
-      utterance.lang = selectedDeviceVoice && selectedDeviceVoice.lang
-        ? selectedDeviceVoice.lang
-        : (voiceId === "mira" ? "en-GB" : "en-US");
+      utterance.lang = profile.locale;
       if (selectedDeviceVoice) utterance.voice = selectedDeviceVoice;
-      utterance.rate = 0.97;
-      utterance.pitch = voiceId === "mira" ? 1.03 : 0.91;
-      status.textContent = "Playing with your device's built-in voice · " +
-        (voiceId === "mira" ? "Mira" : "Einstein") +
-        (parts.length > 1 ? " · Part " + (index + 1) + " of " + parts.length : "");
-      pauseButton.disabled = false;
+      utterance.rate = profile.rate;
+      utterance.pitch = profile.pitch;
+      playback.playingStatus = "Playing with " + selectedDeviceVoiceLabel + "." +
+        (parts.length > 1 ? " Part " + (index + 1) + " of " + parts.length + "." : "");
+      status.textContent = playback.playingStatus;
       stopButton.disabled = false;
+      setPlaybackButton(actionButton, "playing", actionKind);
 
       utterance.onend = () => {
         if (activeNativePlayback === playback) speakPart(index + 1);
@@ -520,16 +605,16 @@
         if (activeNativePlayback !== playback || event.error === "canceled" || event.error === "interrupted") return;
         activeNativePlayback = null;
         status.textContent = "Your device could not play this voice. Try another browser or device.";
-        pauseButton.disabled = true;
         stopButton.disabled = true;
+        setPlaybackButton(actionButton, "idle", actionKind);
       };
       try {
         window.speechSynthesis.speak(utterance);
       } catch (_) {
         activeNativePlayback = null;
         status.textContent = "Built-in speech is unavailable on this device.";
-        pauseButton.disabled = true;
         stopButton.disabled = true;
+        setPlaybackButton(actionButton, "idle", actionKind);
       }
     }
 
@@ -538,7 +623,7 @@
     return true;
   }
 
-  async function readAloud(message, messageBubble, button) {
+  function readAloud(message, messageBubble, button) {
     const text = speechText(message);
     if (!text) {
       showToast("There is no response text to read aloud.", "info");
@@ -548,13 +633,15 @@
       showToast("This response is too long to play at once. Select a shorter section.", "info");
       return;
     }
+    if (toggleCurrentPlayback(button)) return;
     const voice = selectedVoice();
-    if (nativeSpeechAvailable() && attachAndSpeak(text, voice, messageBubble, "em-message-player", "Einstein response")) {
+    if (nativeSpeechAvailable() && attachAndSpeak(text, voice, messageBubble, "em-message-player", "Einstein response", button, "listen")) {
       return;
     }
-    const blobs = await requestSpeechBlobs(text, voice, button);
-    if (!blobs || !messageBubble.isConnected) return;
-    await attachAndPlay(blobs, messageBubble, "em-message-player", "Einstein response");
+    void requestSpeechBlobs(text, voice, button).then(blobs => {
+      if (!blobs || !messageBubble.isConnected) return;
+      return attachAndPlay(blobs, messageBubble, "em-message-player", "Einstein response", button, "listen");
+    });
   }
 
   function copyToClipboard(value) {
@@ -636,9 +723,12 @@
       const button = el("button", selectedVoice() === option.id ? "on" : "");
       button.type = "button";
       button.textContent = option.id === "einstein" ? "Einstein" : "Mira";
+      button.dataset.voiceId = option.id;
       button.setAttribute("aria-pressed", selectedVoice() === option.id ? "true" : "false");
       button.title = option.label;
-      button.addEventListener("click", () => saveVoice(option.id));
+      button.addEventListener("click", () => {
+        if (selectedVoice() !== option.id) saveVoice(option.id);
+      });
       segmented.appendChild(button);
     });
     preferences.appendChild(setRow(t("set.voice"), t("set.voiceSub"), segmented));
@@ -660,12 +750,13 @@
       const previewText = voice === "einstein"
         ? "Hello. I'm Einstein. Let's explore this together, one clear step at a time."
         : "Hello. I'm Mira. Let's make learning brighter, one curious question at a time.";
-      if (nativeSpeechAvailable() && attachAndSpeak(previewText, voice, previewRow, "em-settings-preview-player", "Voice preview")) {
+      if (toggleCurrentPlayback(preview)) return;
+      if (nativeSpeechAvailable() && attachAndSpeak(previewText, voice, previewRow, "em-settings-preview-player", "Voice preview", preview, "preview")) {
         return;
       }
       const blobs = await requestSpeechBlobs(previewText, voice, preview);
       if (!blobs) return;
-      await attachAndPlay(blobs, previewRow, "em-settings-preview-player", "Voice preview");
+      await attachAndPlay(blobs, previewRow, "em-settings-preview-player", "Voice preview", preview, "preview");
     });
     previewRow.appendChild(preview);
     preferences.appendChild(previewRow);
@@ -741,6 +832,13 @@
     ".em-device-speech-controls{display:flex;gap:.4rem;flex-wrap:wrap}"
   ].join("");
   document.head.appendChild(styles);
+  window.addEventListener("storage", event => {
+    if (event && event.key === VOICE_STORAGE_KEY) {
+      cancelPendingSpeech();
+      stopCurrentAudio();
+      if (state.settingsTab === "voice") renderSettings();
+    }
+  });
   window.addEventListener("pagehide", () => {
     cancelPendingSpeech();
     stopCurrentAudio();
