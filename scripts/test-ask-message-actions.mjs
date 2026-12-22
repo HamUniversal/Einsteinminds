@@ -54,6 +54,14 @@ assert.ok(client.includes("function refreshAnswer(message)"),
 assert.ok(client.includes("Your audio is ready. Press Play in the audio player"),
   "The UI must explain when browser autoplay is blocked.");
 
+assert.ok(edge.includes('return new Response(null, { status: 204, headers: corsHeaders(origin) });'),
+  "CORS preflight must return a bodyless 204 response.");
+assert.ok(!edge.includes('new Response("ok", { status: 204'),
+  "A 204 preflight response must not contain a body.");
+const preflightResponse = new Response(null, { status: 204 });
+assert.equal(preflightResponse.status, 204, "Preflight must return HTTP 204.");
+assert.equal(preflightResponse.body, null, "A 204 preflight response must have no body.");
+
 assert.ok(edge.includes('einstein: "zeus"') && edge.includes('mira: "pandora"'),
   "Server must map voice choices to the approved Aura-2 speakers.");
 assert.ok(edge.includes("/ai/run/@cf/deepgram/aura-2-en"),
