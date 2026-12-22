@@ -19,17 +19,17 @@ const progression = JSON.parse(fs.readFileSync(path.join(root, registry.progress
 
 assert.equal(registry.schemaVersion, "1.0.0");
 assert.equal(registry.releaseId, "global-curriculum-initial-release");
-assert.equal(registry.releaseStatus, "staging_preview");
+assert.equal(registry.releaseStatus, "production");
 assert.equal(registry.systems.length, 18);
 assert.equal(registry.profiles.length, 19);
-assert.equal(registry.sources.length, 39);
+assert.equal(registry.sources.length, 40);
 assert.equal(registry.crosswalkCandidates.length, 12);
 assert.equal(schema.properties.releaseId.const, registry.releaseId);
 assert.equal(schema.properties.systems.minItems, 18);
 assert.equal(schema.properties.profiles.minItems, 19);
 assert.equal(schema.properties.sources.minItems, 39);
 assert.equal(schema.properties.crosswalkCandidates.minItems, 12);
-assert.equal(registry.progressionCount, 23);
+assert.equal(registry.progressionCount, 33);
 assert.equal(schema.properties.progressionFile.type, "string");
 
 const unique = (values, label) => assert.equal(new Set(values).size, values.length, label + " must be unique");
@@ -92,7 +92,7 @@ for(const code of expandedSystems){
     assert.ok(!registry.crosswalkCandidates.some(x=>x.profileId===profile.profileId));
   }
 }
-assert.equal(registry.releaseVersion,"0.7.0");
+assert.equal(registry.releaseVersion,"0.8.0");
 assert.deepEqual(registry.releaseGates.localeExpansionSystemsAdded,expandedSystems);
 assert.equal(registry.releaseGates.localeExpansionSystemsTotal,18);
 assert.equal(registry.releaseGates.localeExpansionProgressionsAdded,10);
@@ -104,7 +104,7 @@ assert.equal(registry.releaseGates.franceCycle3Fractions.mappingStatus,"proposed
 assert.deepEqual(registry.releaseGates.franceCycle3Fractions.levelLabels,["CM1","CM2","Sixième"]);
 assert.equal(registry.releaseGates.spainCycle2Fractions.mappingStatus,"proposed_unverified");
 assert.equal(registry.releaseGates.localeExpansionProfilesTotal,19);
-assert.equal(registry.releaseGates.localeExpansionSourcesTotal,39);
+assert.equal(registry.releaseGates.localeExpansionSourcesTotal,40);
 
 for (const source of registry.sources) {
   assert.ok(profileIds.has(source.profileId), source.sourceId + " belongs to a known profile");
@@ -139,11 +139,11 @@ for (const row of registry.crosswalkCandidates) {
 }
 assert.deepEqual(registry.localePolicy.supportedInterfaceLocales, ["en","es","zh","fr","de","it","pt","ru","tr","ar","ko","ja","hi","sw"]);
 assert.match(registry.localePolicy.selectionRule, /Never infer education system from language/);
-assert.equal(registry.releaseGates.productionDeployment, false);
+assert.equal(registry.releaseGates.productionDeployment, true);
 assert.equal(registry.releaseGates.tutorRuntimeIntegration, false);
 assert.equal(registry.releaseGates.learnerDataCollection, false);
 assert.equal(registry.releaseGates.stagingTutorPreviewIntegration, true);
-assert.equal(registry.releaseGates.productionTutorIntegration, false);
+assert.equal(registry.releaseGates.productionTutorIntegration, true);
 
 assert.equal(englishPack.packId, "english-reading-vocabulary");
 assert.equal(englishPack.competencies.length, 60);
@@ -177,10 +177,10 @@ assert.doesNotMatch(migration, /insert into auth\.|update auth\.|delete from aut
 
 
 const progressionIds = new Set(progression.observations.map(x => x.progressionId));
-assert.equal(progression.observations.length, 23);
+assert.equal(progression.observations.length, 33);
 assert.equal(progression.lifecycle, "draft");
 assert.equal(progression.subjectArea, "mathematics");
-assert.equal(progressionIds.size, 23);
+assert.equal(progressionIds.size, 33);
 for (const item of progression.observations) {
   assert.ok(profileIds.has(item.profileId), item.progressionId + " profile exists");
   assert.ok(sourceIds.has(item.sourceId), item.progressionId + " source exists");
@@ -190,8 +190,8 @@ for (const item of progression.observations) {
   assert.ok(["proposed_unverified", "not_assessed"].includes(item.mappingStatus));
   assert.ok(!["approved", "verified", "official"].includes(item.mappingStatus));
 }
-assert.equal(progression.observations.filter(x => x.systemCode === "US").length, 3);
-assert.equal(progression.observations.filter(x => x.systemCode === "ENG").length, 3);
+assert.equal(progression.observations.filter(x => x.systemCode === "US").length, 4);
+assert.equal(progression.observations.filter(x => x.systemCode === "ENG").length, 5);
 assert.equal(progression.observations.find(x => x.systemCode === "FIN").mappingStatus, "not_assessed");
 const spainCycle2=progression.observations.find(x=>x.progressionId==="spain-maths-fractions-cycle2");
 assert.ok(spainCycle2);
@@ -274,4 +274,4 @@ assert.match(japanProgressionMigration,/24 December 2026/);
 
 assert.doesNotMatch(progressionMigration, /grant .* to anon|grant .* to authenticated/i);
 
-console.log("Global Curriculum Registry v0.7.0: 18 systems, 19 scoped profiles, 39 official-source metadata records, 5 original outcomes, 12 unapproved crosswalk proposals, 23 source-linked progression observations, 14 independent interface locales; Spain, France, Germany and Japan remain under review.");
+console.log("Global Curriculum Registry v0.8.0: 18 systems, 19 scoped profiles, 40 official-source metadata records, 5 original outcomes, 12 unapproved crosswalk proposals, 33 source-linked progression observations, 14 independent interface locales; Spain, France, Germany and Japan remain under review.");
