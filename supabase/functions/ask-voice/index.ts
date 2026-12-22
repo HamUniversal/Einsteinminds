@@ -211,7 +211,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return jsonResponse({ error: "Speech generation returned an empty audio file." }, 502, origin);
     }
 
-    return new Response(audioBytes, {
+    const audioBuffer = new ArrayBuffer(audioBytes.byteLength);
+    new Uint8Array(audioBuffer).set(audioBytes);
+    return new Response(audioBuffer, {
       status: 200,
       headers: {
         ...corsHeaders(origin),
