@@ -1,5 +1,5 @@
-/* Einstein Minds — Ask message tools and voice selector.
-   Loaded after the main app so the existing chat renderer and authenticated Supabase client are reused. */
+/* Einstein Minds — Ask message tools and voice preferences.
+   Loads after the main app and reuses its authenticated Supabase client and settings surface. */
 (function () {
   "use strict";
 
@@ -8,27 +8,114 @@
 
   const VOICE_STORAGE_KEY = "emAskVoicePreference.v1";
   const VOICES = {
-    einstein: { label: "Einstein · adult male, deep American English", shortLabel: "Einstein" },
-    mira: { label: "Mira · adult female, gentle British English", shortLabel: "Mira" }
+    einstein: { speaker: "zeus" },
+    mira: { speaker: "pandora" }
   };
   const MAX_CACHE_ITEMS = 8;
   const speechCache = new Map();
-  let speechRequestBusy = false;
+  let activeSpeechRequest = null;
+  let speechRequestSerial = 0;
   let activeAudio = null;
   let activeAudioUrl = "";
 
+  // Keep the new Settings tab in the app's own language order.
+  STR["set.voice"] = [
+    "Voice", "Voz", "Voix", "Stimme", "Voce", "Voz", "Голос",
+    "Ses", "الصوت", "语音", "音声", "음성", "आवाज़", "Sauti"
+  ];
+  STR["set.voiceSub"] = [
+    "Choose the voice used when Einstein reads answers aloud.",
+    "Elige la voz que se usa cuando Einstein lee las respuestas.",
+    "Choisissez la voix utilisée par Einstein pour lire les réponses.",
+    "Wählen Sie die Stimme, mit der Einstein Antworten vorliest.",
+    "Scegli la voce che Einstein usa per leggere le risposte.",
+    "Escolha a voz que Einstein usa para ler as respostas.",
+    "Выберите голос, которым Эйнштейн будет читать ответы.",
+    "Einstein'in yanıtları sesli okurken kullanacağı sesi seçin.",
+    "اختر الصوت الذي يستخدمه أينشتاين لقراءة الإجابات.",
+    "选择 Einstein 朗读答案时使用的声音。",
+    "Einstein が回答を読み上げるときの声を選びます。",
+    "Einstein이 답변을 읽어 줄 때 사용할 음성을 선택하세요.",
+    "Einstein के उत्तर पढ़कर सुनाने के लिए आवाज़ चुनें।",
+    "Chagua sauti ambayo Einstein atatumia kusoma majibu."
+  ];
+  STR["set.voiceEinstein"] = [
+    "Einstein · adult male · deep American English",
+    "Einstein · voz masculina adulta · inglés estadounidense grave",
+    "Einstein · voix masculine adulte · anglais américain grave",
+    "Einstein · erwachsene Männerstimme · tiefes amerikanisches Englisch",
+    "Einstein · voce maschile adulta · inglese americano profondo",
+    "Einstein · voz masculina adulta · inglês americano grave",
+    "Эйнштейн · взрослый мужской голос · глубокий американский английский",
+    "Einstein · yetişkin erkek sesi · tok Amerikan İngilizcesi",
+    "أينشتاين · صوت رجالي بالغ · إنجليزية أمريكية عميقة",
+    "Einstein · 成年男性 · 深沉美式英语",
+    "Einstein · 成人男性 · 深みのあるアメリカ英語",
+    "Einstein · 성인 남성 · 깊은 미국식 영어",
+    "Einstein · वयस्क पुरुष · गहरी अमेरिकी अंग्रेज़ी",
+    "Einstein · sauti ya kiume ya mtu mzima · Kiingereza cha Marekani chenye kina"
+  ];
+  STR["set.voiceMira"] = [
+    "Mira · adult female · gentle British English",
+    "Mira · voz femenina adulta · inglés británico suave",
+    "Mira · voix féminine adulte · anglais britannique doux",
+    "Mira · erwachsene Frauenstimme · sanftes britisches Englisch",
+    "Mira · voce femminile adulta · inglese britannico dolce",
+    "Mira · voz feminina adulta · inglês britânico suave",
+    "Мира · взрослый женский голос · мягкий британский английский",
+    "Mira · yetişkin kadın sesi · yumuşak Britanya İngilizcesi",
+    "ميرا · صوت نسائي بالغ · إنجليزية بريطانية لطيفة",
+    "Mira · 成年女性 · 温柔英式英语",
+    "Mira · 成人女性 · やさしいイギリス英語",
+    "Mira · 성인 여성 · 부드러운 영국식 영어",
+    "Mira · वयस्क महिला · कोमल ब्रिटिश अंग्रेज़ी",
+    "Mira · sauti ya kike ya mtu mzima · Kiingereza cha Uingereza chenye upole"
+  ];
+  STR["set.voicePreview"] = [
+    "Preview selected voice", "Escuchar voz", "Écouter la voix", "Stimme anhören",
+    "Ascolta la voce", "Ouvir voz", "Прослушать голос", "Sesi önizle",
+    "استمع إلى الصوت", "试听所选声音", "選択した声を試聴", "선택한 음성 미리 듣기",
+    "चुनी हुई आवाज़ सुनें", "Sikiliza sauti uliyochagua"
+  ];
+  STR["set.voicePreviewHint"] = [
+    "Preview a short sample before returning to your conversation. Your choice is saved on this device.",
+    "Escucha una muestra antes de volver a la conversación. Tu elección se guarda en este dispositivo.",
+    "Écoutez un court extrait avant de revenir à la conversation. Votre choix est enregistré sur cet appareil.",
+    "Hören Sie eine kurze Probe, bevor Sie zum Gespräch zurückkehren. Ihre Auswahl wird auf diesem Gerät gespeichert.",
+    "Ascolta un breve esempio prima di tornare alla conversazione. La scelta viene salvata su questo dispositivo.",
+    "Ouça uma pequena amostra antes de voltar à conversa. Sua escolha fica salva neste dispositivo.",
+    "Прослушайте короткий образец перед возвращением к беседе. Выбор сохраняется на этом устройстве.",
+    "Sohbete dönmeden önce kısa bir örnek dinleyin. Seçiminiz bu cihazda saklanır.",
+    "استمع إلى عينة قصيرة قبل العودة إلى المحادثة. يُحفظ اختيارك على هذا الجهاز.",
+    "返回对话前可先试听。您的选择会保存在此设备上。",
+    "会話に戻る前に短いサンプルを試聴できます。選択はこの端末に保存されます。",
+    "대화로 돌아가기 전에 짧은 샘플을 들어 보세요. 선택은 이 기기에 저장됩니다.",
+    "बातचीत पर लौटने से पहले छोटा नमूना सुनें। आपकी पसंद इस डिवाइस पर सेव होती है।",
+    "Sikiliza sampuli fupi kabla ya kurudi kwenye mazungumzo. Chaguo lako huhifadhiwa kwenye kifaa hiki."
+  ];
+
+  if (Array.isArray(SET_TABS) && !SET_TABS.includes("voice")) SET_TABS.push("voice");
+
   function selectedVoice() {
     try {
-      const value = localStorage.getItem(VOICE_STORAGE_KEY);
-      return value === "mira" ? "mira" : "einstein";
+      return localStorage.getItem(VOICE_STORAGE_KEY) === "mira" ? "mira" : "einstein";
     } catch (_) {
       return "einstein";
     }
   }
 
+  function saveVoice(value) {
+    const safeValue = value === "mira" ? "mira" : "einstein";
+    try { localStorage.setItem(VOICE_STORAGE_KEY, safeValue); } catch (_) {}
+    stopCurrentAudio();
+    renderSettings();
+  }
+
   function speechText(message) {
     if (!message) return "";
-    if (message.role === "user") return String(askCleanDisplayText(message.text) || "").trim();
+    if (message.role === "user") {
+      return String(askCleanDisplayText(message.text) || "").trim();
+    }
     const parts = [
       askCleanDisplayText(message.lead),
       ...(Array.isArray(message.steps) ? message.steps.map(askCleanDisplayText) : [])
@@ -45,14 +132,17 @@
     if (speechCache.has(key)) speechCache.delete(key);
     speechCache.set(key, blob);
     while (speechCache.size > MAX_CACHE_ITEMS) {
-      const oldest = speechCache.keys().next().value;
-      speechCache.delete(oldest);
+      speechCache.delete(speechCache.keys().next().value);
     }
   }
 
   function stopCurrentAudio() {
     if (activeAudio) {
-      try { activeAudio.pause(); activeAudio.removeAttribute("src"); activeAudio.load(); } catch (_) {}
+      try {
+        activeAudio.pause();
+        activeAudio.removeAttribute("src");
+        activeAudio.load();
+      } catch (_) {}
       activeAudio = null;
     }
     if (activeAudioUrl) {
@@ -65,25 +155,179 @@
     if (typeof toast === "function") toast(message, icon || "info");
   }
 
-  async function copyToClipboard(value) {
+  function resetButton(button) {
+    if (!button) return;
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+  }
+
+  function cancelPendingSpeech() {
+    if (!activeSpeechRequest) return;
+    const pending = activeSpeechRequest;
+    activeSpeechRequest = null;
+    try { pending.controller.abort(); } catch (_) {}
+    resetButton(pending.button);
+  }
+
+  function withDeadline(promise, milliseconds, controller, message) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new Error(message));
+      }, milliseconds);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+  }
+
+  function parseInvokeError(error) {
+    return (async () => {
+      let message = error && error.message
+        ? error.message
+        : "Speech generation is temporarily unavailable.";
+      try {
+        const response = error && error.context;
+        const payload = response && typeof response.clone === "function"
+          ? await response.clone().json()
+          : null;
+        if (payload && typeof payload.error === "string") message = payload.error;
+      } catch (_) {}
+      return message;
+    })();
+  }
+
+  async function requestSpeechBlob(text, voice, button) {
+    const key = cacheKey(voice, text);
+    const cached = speechCache.get(key);
+    if (cached) return cached;
+
+    // A later click cancels an older stalled call rather than leaving the controls locked.
+    cancelPendingSpeech();
+    const requestId = ++speechRequestSerial;
+    const controller = new AbortController();
+    activeSpeechRequest = { id: requestId, controller, button };
+    if (button) {
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+    }
+
+    try {
+      const client = await withDeadline(
+        emGetSupabase(),
+        12_000,
+        controller,
+        "The secure account connection is taking too long. Please try again."
+      );
+      const result = await withDeadline(
+        client.functions.invoke("ask-voice", {
+          body: { text, voice },
+          signal: controller.signal
+        }),
+        27_000,
+        controller,
+        "Voice generation timed out. Please try again."
+      );
+
+      if (result.error) throw new Error(await parseInvokeError(result.error));
+
+      let blob;
+      if (result.data instanceof Blob) {
+        blob = new Blob([result.data], { type: "audio/mpeg" });
+      } else if (result.data instanceof ArrayBuffer || ArrayBuffer.isView(result.data)) {
+        blob = new Blob([result.data], { type: "audio/mpeg" });
+      } else {
+        throw new Error("The voice service returned an unreadable audio file.");
+      }
+      if (!blob.size) throw new Error("The voice service returned an empty audio file.");
+
+      cacheAudio(key, blob);
+      return blob;
+    } catch (error) {
+      if (requestId === speechRequestSerial) {
+        const message = error && error.message
+          ? error.message
+          : "Speech generation is temporarily unavailable. Please try again.";
+        showToast(message, "info");
+      }
+      return null;
+    } finally {
+      if (activeSpeechRequest && activeSpeechRequest.id === requestId) {
+        resetButton(activeSpeechRequest.button);
+        activeSpeechRequest = null;
+      } else {
+        resetButton(button);
+      }
+    }
+  }
+
+  async function attachAndPlay(blob, mountNode, playerClass, label) {
+    if (!blob || !mountNode || !mountNode.isConnected) return;
+    stopCurrentAudio();
+    const oldPlayer = mountNode.querySelector("." + playerClass);
+    if (oldPlayer) oldPlayer.remove();
+
+    const url = URL.createObjectURL(blob);
+    const wrapper = document.createElement("div");
+    wrapper.className = playerClass;
+    wrapper.setAttribute("aria-label", label + " audio player");
+    const player = document.createElement("audio");
+    player.controls = true;
+    player.preload = "metadata";
+    player.src = url;
+    player.setAttribute("aria-label", label + " audio");
+    wrapper.appendChild(player);
+    mountNode.appendChild(wrapper);
+    activeAudio = player;
+    activeAudioUrl = url;
+
+    player.addEventListener("error", () => {
+      if (activeAudio === player) activeAudio = null;
+      showToast("This audio could not be decoded by the browser. Please try again.", "info");
+    }, { once: true });
+
+    try {
+      await player.play();
+    } catch (_) {
+      showToast("Your audio is ready. Press Play in the audio player to hear it.", "info");
+    }
+    wrapper.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  async function readAloud(message, messageBubble, button) {
+    const text = speechText(message);
+    if (!text) {
+      showToast("There is no response text to read aloud.", "info");
+      return;
+    }
+    if (text.length > 3000) {
+      showToast("This response is too long to play at once. Select a shorter section.", "info");
+      return;
+    }
+    const blob = await requestSpeechBlob(text, selectedVoice(), button);
+    if (!blob || !messageBubble.isConnected) return;
+    await attachAndPlay(blob, messageBubble, "em-message-player", "Einstein response");
+  }
+
+  function copyToClipboard(value) {
     const text = String(value || "");
     if (!text) return;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast("Copied to clipboard.", "check"))
+        .catch(() => showToast("Copy is unavailable in this browser.", "info"));
+      return;
+    }
     try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const field = document.createElement("textarea");
-        field.value = text;
-        field.setAttribute("readonly", "");
-        field.style.position = "fixed";
-        field.style.opacity = "0";
-        document.body.appendChild(field);
-        field.select();
-        const copied = document.execCommand("copy");
-        field.remove();
-        if (!copied) throw new Error("Clipboard unavailable");
-      }
-      showToast("Copied to clipboard.", "check");
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand("copy");
+      field.remove();
+      showToast(copied ? "Copied to clipboard." : "Copy is unavailable in this browser.", copied ? "check" : "info");
     } catch (_) {
       showToast("Copy is unavailable in this browser.", "info");
     }
@@ -98,100 +342,6 @@
     button.innerHTML = svgIco(icon, 14) + "<span>" + label + "</span>";
     button.addEventListener("click", handler);
     return button;
-  }
-
-  async function readAloud(message, messageBubble, button) {
-    const text = speechText(message);
-    if (!text) {
-      showToast("There is no response text to read aloud.", "info");
-      return;
-    }
-    if (text.length > 3000) {
-      showToast("This response is too long to play at once. Select a shorter section.", "info");
-      return;
-    }
-
-    const voice = selectedVoice();
-    const key = cacheKey(voice, text);
-    let blob = speechCache.get(key);
-
-    stopCurrentAudio();
-    const oldPlayer = messageBubble.querySelector(".em-message-player");
-    if (oldPlayer) oldPlayer.remove();
-
-    if (!blob) {
-      if (speechRequestBusy) {
-        showToast("Another voice request is already being prepared.", "info");
-        return;
-      }
-      speechRequestBusy = true;
-      button.disabled = true;
-      button.setAttribute("aria-busy", "true");
-      try {
-        const client = await emGetSupabase();
-        const result = await client.functions.invoke("ask-voice", {
-          body: { text, voice }
-        });
-        if (result.error) {
-          let messageText = "Speech generation is temporarily unavailable.";
-          try {
-            const response = result.error.context;
-            const payload = response && typeof response.clone === "function"
-              ? await response.clone().json()
-              : null;
-            if (payload && typeof payload.error === "string") messageText = payload.error;
-          } catch (_) {}
-          throw new Error(messageText);
-        }
-        if (result.data instanceof Blob) {
-          // Supabase FunctionsClient parses application/octet-stream as Blob; retag it for HTMLAudioElement.
-          blob = new Blob([result.data], { type: "audio/mpeg" });
-        } else if (result.data instanceof ArrayBuffer || ArrayBuffer.isView(result.data)) {
-          blob = new Blob([result.data], { type: "audio/mpeg" });
-        } else {
-          throw new Error("The voice service returned an unreadable audio file.");
-        }
-        if (!blob.size) throw new Error("The voice service returned empty audio.");
-        cacheAudio(key, blob);
-      } catch (error) {
-        showToast(error && error.message ? error.message : "Speech generation is temporarily unavailable.", "info");
-        return;
-      } finally {
-        speechRequestBusy = false;
-        button.disabled = false;
-        button.removeAttribute("aria-busy");
-      }
-    }
-
-    if (!messageBubble.isConnected) return;
-    try {
-      const url = URL.createObjectURL(blob);
-      const playerWrap = document.createElement("div");
-      playerWrap.className = "em-message-player";
-      playerWrap.setAttribute("aria-label", "Audio response player");
-      const player = document.createElement("audio");
-      player.controls = true;
-      player.preload = "metadata";
-      player.src = url;
-      player.setAttribute("aria-label", "Einstein response audio");
-      playerWrap.appendChild(player);
-      messageBubble.appendChild(playerWrap);
-      activeAudio = player;
-      activeAudioUrl = url;
-      player.addEventListener("ended", () => {
-        if (activeAudio === player) activeAudio = null;
-      }, { once: true });
-      player.addEventListener("error", () => {
-        if (activeAudio === player) activeAudio = null;
-        showToast("This audio could not be played. Please try again.", "info");
-      }, { once: true });
-      try { await player.play(); } catch (_) {
-        // Native audio controls remain available when automatic playback is blocked.
-      }
-      playerWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    } catch (_) {
-      showToast("Audio playback is not available in this browser.", "info");
-    }
   }
 
   function refreshAnswer(message) {
@@ -226,6 +376,67 @@
     void sendAsk();
   }
 
+  function paintVoiceSettings(host) {
+    const preferences = panel("set.voice", "set.voiceSub");
+    const segmented = el("div", "seg");
+    [
+      { id: "einstein", label: t("set.voiceEinstein") },
+      { id: "mira", label: t("set.voiceMira") }
+    ].forEach(option => {
+      const button = el("button", selectedVoice() === option.id ? "on" : "");
+      button.type = "button";
+      button.textContent = option.id === "einstein" ? "Einstein" : "Mira";
+      button.setAttribute("aria-pressed", selectedVoice() === option.id ? "true" : "false");
+      button.title = option.label;
+      button.addEventListener("click", () => saveVoice(option.id));
+      segmented.appendChild(button);
+    });
+    preferences.appendChild(setRow(t("set.voice"), t("set.voiceSub"), segmented));
+
+    const description = el("div", "notice");
+    description.style.marginTop = ".75rem";
+    description.innerHTML = '<span>' + svgIco("info", 17) + '</span><span>' +
+      esc(t(selectedVoice() === "einstein" ? "set.voiceEinstein" : "set.voiceMira")) +
+      "<br>" + esc(t("set.voicePreviewHint")) + "</span>";
+    preferences.appendChild(description);
+
+    const previewRow = el("div", "setrow");
+    const preview = el("button", "btn btn-soft btn-sm");
+    preview.type = "button";
+    preview.textContent = t("set.voicePreview");
+    preview.addEventListener("click", async () => {
+      const voice = selectedVoice();
+      const previewText = voice === "einstein"
+        ? "Hello. I'm Einstein. Let's explore this together, one clear step at a time."
+        : "Hello. I'm Mira. Let's make learning brighter, one curious question at a time.";
+      const blob = await requestSpeechBlob(previewText, voice, preview);
+      if (!blob) return;
+      await attachAndPlay(blob, previewRow, "em-settings-preview-player", "Voice preview");
+    });
+    previewRow.appendChild(preview);
+    preferences.appendChild(previewRow);
+    host.appendChild(preferences);
+  }
+
+  // Add a dedicated Voice tab without changing the existing Settings layout or other tabs.
+  const originalRenderSettings = renderSettings;
+  renderSettings = function () {
+    originalRenderSettings.apply(this, arguments);
+    const nav = $("#setNav");
+    if (nav) {
+      const voiceTab = Array.from(nav.querySelectorAll("button"))
+        .find(button => button.textContent === "set.voice");
+      if (voiceTab) voiceTab.textContent = t("set.voice");
+    }
+    if (state.settingsTab === "voice") {
+      const host = $("#setBody");
+      if (host) {
+        host.innerHTML = "";
+        paintVoiceSettings(host);
+      }
+    }
+  };
+
   const originalMsgNode = msgNode;
   msgNode = function (message) {
     const node = originalMsgNode(message);
@@ -236,7 +447,7 @@
     actions.className = "em-message-actions";
     actions.setAttribute("aria-label", "Message actions");
     actions.appendChild(makeAction("copy", "Copy", "Copy this message", () => {
-      void copyToClipboard(speechText(message));
+      copyToClipboard(speechText(message));
     }));
 
     if (message.role !== "user") {
@@ -262,35 +473,6 @@
     return originalPaintChat.apply(this, arguments);
   };
 
-  function mountVoicePicker() {
-    const composerBar = $(".composer-bar");
-    if (!composerBar || composerBar.querySelector(".em-voice-control")) return;
-    const quota = $("#askQuota");
-    const wrapper = document.createElement("div");
-    wrapper.className = "em-voice-control";
-    const label = document.createElement("label");
-    label.textContent = "Listen voice";
-    label.setAttribute("for", "emAskVoiceSelect");
-    const select = document.createElement("select");
-    select.id = "emAskVoiceSelect";
-    select.setAttribute("aria-label", "Choose the voice used for Listen");
-    Object.keys(VOICES).forEach(value => {
-      const option = document.createElement("option");
-      option.value = value;
-      option.textContent = VOICES[value].label;
-      select.appendChild(option);
-    });
-    select.value = selectedVoice();
-    select.addEventListener("change", () => {
-      const value = select.value === "mira" ? "mira" : "einstein";
-      try { localStorage.setItem(VOICE_STORAGE_KEY, value); } catch (_) {}
-      stopCurrentAudio();
-    });
-    wrapper.append(label, select);
-    if (quota) composerBar.insertBefore(wrapper, quota);
-    else composerBar.insertBefore(wrapper, composerBar.firstChild);
-  }
-
   const styles = document.createElement("style");
   styles.textContent = [
     ".em-message-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem;margin-top:.65rem;padding-top:.45rem;border-top:1px solid var(--hair-soft)}",
@@ -298,16 +480,14 @@
     ".em-message-action:hover:not(:disabled){color:var(--accent);background:var(--elev-2)}",
     ".em-message-action:focus-visible{outline:2px solid var(--accent);outline-offset:2px}",
     ".em-message-action:disabled{opacity:.45;cursor:wait}",
-    ".em-message-player{width:min(100%,27rem);margin-top:.55rem}",
-    ".em-message-player audio{display:block;width:100%;height:2.55rem}",
-    ".em-voice-control{display:inline-flex;align-items:center;gap:.38rem;min-width:0;margin-inline-end:auto}",
-    ".em-voice-control label{color:var(--ink-3);font-size:.72rem;font-weight:600;white-space:nowrap}",
-    ".em-voice-control select{max-width:19rem;min-width:0;height:1.9rem;padding:0 .5rem;border:1px solid var(--hair);border-radius:var(--r-pill);background:var(--elev-2);color:var(--ink-2);font:inherit;font-size:.75rem}",
-    "@media(max-width:540px){.em-voice-control{max-width:100%}.em-voice-control select{max-width:14rem;font-size:.7rem}}"
+    ".em-message-player,.em-settings-preview-player{width:min(100%,27rem);margin-top:.55rem}",
+    ".em-message-player audio,.em-settings-preview-player audio{display:block;width:100%;height:2.55rem}"
   ].join("");
   document.head.appendChild(styles);
-  mountVoicePicker();
-  window.addEventListener("pagehide", stopCurrentAudio, { once: true });
+  window.addEventListener("pagehide", () => {
+    cancelPendingSpeech();
+    stopCurrentAudio();
+  }, { once: true });
 
   window.__EM_ASK_MESSAGE_VOICES__ = true;
 })();
