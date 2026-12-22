@@ -174,6 +174,28 @@ export function searchCurriculumProgression(input: {
   };
 }
 
+export function getOriginalFoundationPathway() {
+  const pathway = manifest.starterPathway as any;
+  if (!pathway || !Array.isArray(pathway.competencies)) return null;
+  return {
+    pathwayId: pathway.pathwayId,
+    version: pathway.version,
+    lifecycle: pathway.lifecycle,
+    subject: pathway.subject,
+    levelAssignment: pathway.levelAssignment,
+    title: pathway.title,
+    description: pathway.description,
+    sourceAlignment: pathway.sourceAlignment,
+    rightsState: pathway.rightsState,
+    safetyState: pathway.safetyState,
+    assessmentState: pathway.assessmentState,
+    competencies: pathway.competencies.map((item: any) => ({
+      outcomeId: item.outcomeId, title: item.title, objective: item.objective,
+      prerequisiteIds: item.prerequisiteIds,
+    })),
+  };
+}
+
 export function getSupportedSystemCodes() {
   return systems.map((system: any) => system.systemCode);
 }

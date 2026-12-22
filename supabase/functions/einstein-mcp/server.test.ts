@@ -21,6 +21,7 @@ Deno.test("MCP endpoint lists and executes only the read-only Einstein learning 
     assert.deepEqual(names, [
       "get_curriculum_overview",
       "get_curriculum_profile",
+      "get_original_foundation_pathway",
       "get_learning_resource",
       "list_curriculum_profiles",
       "list_curriculum_systems",
@@ -39,6 +40,14 @@ Deno.test("MCP endpoint lists and executes only the read-only Einstein learning 
     assert.equal(overview.counts.educationSystems, 18);
     assert.equal(overview.counts.approvedCrosswalks, 0);
     assert.match(overview.coverageNotice, /not a complete international K–12 curriculum/i);
+    const pathwayResult = await client.callTool({
+      name: "get_original_foundation_pathway", arguments: {},
+    });
+    const pathwayBlock = pathwayResult.content.find((part: any) => part.type === "text");
+    assert.ok(pathwayBlock);
+    const pathway = JSON.parse(pathwayBlock.text);
+    assert.equal(pathway.competencies.length, 5);
+    assert.equal(pathway.lifecycle, "draft");
   } finally {
     await client.close();
     await handler.close();

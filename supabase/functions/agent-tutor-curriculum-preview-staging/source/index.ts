@@ -8,6 +8,7 @@ import { hasLearnerFacingReply, parseProviderCompletion, requestProviderSafely }
 import { getPrimaryProviderHostname, resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";
 import { hasConsistentSubtractionDirection } from "../_shared/math-integrity.mjs";
 import { buildCurriculumTutorContext, resolveCurriculumSelection } from "../_shared/curriculum-context.mjs";
+import { loadCurriculumFromEinsteinMcp } from "../_shared/einstein-mcp-client.mjs";
 
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
@@ -851,15 +852,21 @@ Deno.serve(async(req:Request)=>{
     let curriculumTutorContext="";
     let curriculumContextMeta:any=null;
     if(curriculumSelection){
-      const {data:curriculumCatalogue,error:curriculumError}=await serverDb.rpc("curriculum_catalogue_preview_v1",{p_system_code:curriculumSelection.systemCode});
-      if(curriculumError){
-        console.warn("Tutor curriculum retrieval unavailable",{requestId,code:curriculumError.code||"CURRICULUM_RETRIEVAL_FAILED"});
+      const mcpEndpoint=Deno.env.get("EINSTEIN_MCP_URL")||"https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/einstein-mcp";
+      let curriculumCatalogue:any;
+      try{
+        curriculumCatalogue=await loadCurriculumFromEinsteinMcp(mcpEndpoint,{
+          systemCode:curriculumSelection.systemCode,
+          subjectArea:curriculumSelection.subjectArea
+        });
+      }catch(mcpError){
+        console.warn("Tutor MCP curriculum retrieval unavailable",{requestId,error:String(mcpError).slice(0,180)});
         return respond({error:"The selected curriculum profile could not be retrieved. Please try again.",code:"CURRICULUM_RETRIEVAL_UNAVAILABLE"},503,requestId);
       }
       const curriculumResult=buildCurriculumTutorContext(curriculumCatalogue,curriculumSelection);
       if(!curriculumResult.ok)return respond({error:curriculumResult.error,code:curriculumResult.code},curriculumResult.status||503,requestId);
       curriculumTutorContext=curriculumResult.context || "";
-      curriculumContextMeta=curriculumResult.metadata || null;
+      curriculumContextMeta={...(curriculumResult.metadata||{}),retrievalProvider:"einstein-mcp"};
     }
     const threadId=text(body?.thread_id,128);
     let assessmentConsentEventId="";

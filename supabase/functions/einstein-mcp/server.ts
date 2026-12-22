@@ -3,6 +3,7 @@ import * as z from "npm:zod@4.6.7";
 import {
   getCurriculumOverview,
   getCurriculumProfile,
+  getOriginalFoundationPathway,
   listCurriculumProfiles,
   listCurriculumSystems,
   searchCurriculumProgression,
@@ -53,6 +54,15 @@ export function createEinsteinMcpHandler(dependencies: Dependencies) {
       }),
     }, async ({ systemCode, subjectArea }) =>
       asText(listCurriculumProfiles(systemCode, subjectArea)));
+
+    server.registerTool("get_original_foundation_pathway", {
+      description: "Retrieve Einstein Minds' original, ungraded Mathematics foundation pathway and its draft outcomes. These are original drafts, not official jurisdiction standards or approved assessment items.",
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      inputSchema: z.object({}),
+    }, async () => {
+      const pathway = getOriginalFoundationPathway();
+      return pathway ? asText(pathway) : asError("Original foundation pathway is not available.");
+    });
 
     server.registerTool("get_curriculum_profile", {
       description: "Retrieve one curriculum profile, its source metadata and counts of available progression observations.",

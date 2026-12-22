@@ -4,12 +4,13 @@ Einstein Minds MCP exposes a read-only interface for compatible AI applications 
 
 ## Current scope
 
-The server exposes seven tools:
+The server exposes eight tools:
 
 - get_curriculum_overview
 - list_curriculum_systems
 - list_curriculum_profiles
 - get_curriculum_profile
+- get_original_foundation_pathway
 - search_curriculum_progression
 - search_learning_resources
 - get_learning_resource

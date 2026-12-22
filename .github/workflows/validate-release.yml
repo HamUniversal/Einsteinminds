@@ -124,6 +124,8 @@ jobs:
         run: deno test --node-modules-dir=auto --no-check supabase/functions/einstein-mcp/catalogue.test.ts supabase/functions/einstein-mcp/resources.test.ts supabase/functions/einstein-mcp/server.test.ts
       - name: Verify Einstein MCP curriculum snapshot matches canonical release
         run: node scripts/test-einstein-mcp-snapshot.mjs
+      - name: Test staging Tutor curriculum retrieval through Einstein MCP
+        run: deno test --node-modules-dir=auto --no-check supabase/functions/agent-tutor-curriculum-preview-staging/_shared/einstein-mcp-client.test.ts
       - name: Type-check staging Tutor curriculum preview Edge Function
         run: deno check --no-config supabase/functions/agent-tutor-curriculum-preview-staging/source/index.ts
       - name: Type-check CI-only mock OpenAI-compatible provider
