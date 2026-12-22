@@ -72,8 +72,10 @@ assert.ok(client.includes('genderPattern: /') && client.includes('excludePattern
   "The selected device voices must match the requested speaker identity and exact regional locale.");
 assert.ok(client.includes('if (toggleCurrentPlayback(button)) return;') &&
   client.includes('setPlaybackButton(button, "playing", activeNativePlayback.actionKind)') &&
-  client.includes('setPlaybackButton(button, "paused", activeNativePlayback.actionKind)'),
-  "The Listen action must toggle between pause and resume like a read-aloud control.");
+  client.includes('setPlaybackButton(button, "paused", activeNativePlayback.actionKind)') &&
+  client.includes('<path d="M7 5h4v14H7zM15 5h4v14h-4z"/>') &&
+  client.includes('<path d="M8 5v14l11-7z"/>'),
+  "The Listen action must toggle between pause and resume with matching controls.");
 assert.ok(client.includes('if (selectedVoice() !== option.id) saveVoice(option.id);') &&
   client.includes('cancelPendingSpeech();') && client.includes('stopCurrentAudio();'),
   "Switching voices in Settings must persist the choice and stop speech using the previous voice.");
