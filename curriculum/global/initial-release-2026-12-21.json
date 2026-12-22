@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "0.7.0",
-  "releaseStatus": "staging_preview",
-  "createdOn": "2026-12-21",
+  "releaseVersion": "0.8.0",
+  "releaseStatus": "production",
+  "createdOn": "2026-12-22",
   "localePolicy": {
     "supportedInterfaceLocales": [
       "en",
@@ -69,7 +69,7 @@
         "china-compulsory-education-2022"
       ],
       "jurisdictionModel": "National standards for compulsory education",
-      "scopeNote": "Initial profile registers the Ministry of Education's 2022 compulsory-education curriculum plan and subject standards. No grade-specific outcome has yet been extracted or mapped in this MVP.",
+      "scopeNote": "Initial profile registers the Ministry of Education's 2022 compulsory-education curriculum plan and subject standards. Fractions/rational-number observations are registered for Stages 2, 3 and 4; exact grade distribution within each multi-grade stage and translation need expert review.",
       "notIncluded": "Upper-secondary pathways, regional/local implementation and unverified translations."
     },
     {
@@ -266,7 +266,8 @@
       "coverageStatus": "registered_metadata_only",
       "sourceIds": [
         "canada-cmec-education-overview",
-        "canada-ontario-math-gr1-8"
+        "canada-ontario-math-gr1-8",
+        "canada-ontario-g6-math-b1"
       ],
       "localizationLanguages": [
         "en",
@@ -279,7 +280,7 @@
       "systemCode": "CHN",
       "title": "Compulsory Education Curriculum Plan and Subject Standards (2022)",
       "jurisdiction": "Mainland China — compulsory education",
-      "levelScope": "Compulsory education; grade-level outcomes not yet extracted",
+      "levelScope": "Compulsory education; proposed mathematics observations for Stages 2–4 (Grades 3–9), with exact grade distribution and translation review outstanding",
       "subjectScopes": [
         "mathematics",
         "chinese-language",
@@ -1153,6 +1154,20 @@
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
       "notes": "Records the consultation stage for the next Courses of Study. The consultation response does not itself promulgate the new curriculum."
+    },
+    {
+      "sourceId": "canada-ontario-g6-math-b1",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Ontario Mathematics Curriculum — Grade 6, Strand B1 Number Sense",
+      "authority": "Ontario Ministry of Education / DCP curriculum portal",
+      "sourceType": "official_curriculum_expectations_page",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/curriculum/elementary-mathematics/grades/g6-math/strand-b/b1",
+      "versionLabel": "Ontario Mathematics Curriculum, Grade 6 (2020 curriculum portal)",
+      "publishedOrUpdated": "Ontario Mathematics Curriculum 2020; current DCP portal page",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "The official DCP Grade 6 B1 page identifies Number Sense and the Rational Numbers sub-strand. Only metadata and a short original paraphrase are stored; detailed expectation and local educator review remain outstanding."
     }
   ],
   "starterPathway": {
@@ -1339,7 +1354,7 @@
   ],
   "releaseGates": {
     "stagingOnly": true,
-    "productionDeployment": false,
+    "productionDeployment": true,
     "tutorRuntimeIntegration": false,
     "learnerDataCollection": false,
     "requiredBeforePilot": [
@@ -1361,7 +1376,7 @@
       "No production deployment or learner-data mutation."
     ],
     "stagingTutorPreviewIntegration": true,
-    "productionTutorIntegration": false,
+    "productionTutorIntegration": true,
     "localeExpansionSystemsAdded": [
       "ESP",
       "FRA",
@@ -1377,19 +1392,19 @@
     ],
     "localeExpansionSystemsTotal": 18,
     "localeExpansionProfilesTotal": 19,
-    "localeExpansionSourcesTotal": 39,
+    "localeExpansionSourcesTotal": 40,
     "localeExpansionProgressionsAdded": 10,
     "localeExpansionPolicy": "New jurisdictions are source-metadata-only until official content is reviewed, rights are verified and educators validate progression. Interface locale and jurisdiction selection remain independent.",
     "localeExpansionAcceptance": [
       "18 registered education systems across the 14 interface locales; jurisdiction is explicitly selected independently of teaching language.",
       "19 scoped profiles. Spain, France, Germany and Japan now have source-linked mathematics fractions proposals; each relevant profile remains under review.",
-      "39 official-source metadata records with provenance; all newly added sources remain metadata-only pending rights review.",
+      "40 official-source metadata records with provenance; all newly added sources remain metadata-only pending rights review.",
       "Ten source-linked fractions proposals are added across Spain (Cycle 2), France (CM1, CM2, Sixième), Germany (end-of-Jahrgangsstufe-4 measures) and Japan (第2学年–第6学年); all remain proposed_unverified.",
       "Japan's five elementary observations use the exact MEXT level labels 第2学年 through 第6学年. Lower-secondary 中学1–3年 remains metadata-only and unmapped.",
       "MEXT's 2017 elementary Course of Study is used as the current published baseline as checked on 21 December 2026. The next revision's December 18 answer is still draft; no draft content is treated as adopted.",
       "Seven of the 11 additional locale-expansion profiles remain metadata-only with no progression observations or crosswalks.",
       "All 12 crosswalk candidates remain proposed_unverified or not_assessed; zero are approved.",
-      "No production deployment, learner-data mutation or copyrighted curriculum text ingestion."
+      "No learner-data mutation or copyrighted curriculum text ingestion; production deployment is a metadata-only limited preview."
     ],
     "spainCycle2Fractions": {
       "profileId": "spain-national-minimum-maths-primary",
@@ -1401,7 +1416,7 @@
       "educatorReviewRequired": true,
       "sourceContentCopied": false
     },
-    "progressionUpdate": "23 source-linked progression observations; 12 proposed crosswalks; all remain proposed_unverified or not_assessed, with zero approved.",
+    "progressionUpdate": "33 source-linked progression observations; 12 proposed crosswalks; all remain proposed_unverified or not_assessed, with zero approved.",
     "franceCycle3Fractions": {
       "profileId": "france-national-mathematics-cycle3",
       "levelLabels": [
@@ -1466,10 +1481,33 @@
       "upcomingCouncilMeeting": "2026-12-24",
       "upcomingMeetingOutcomeKnown": false,
       "updateAction": "Do not replace the 2017 source-aligned progression until a formal revised Course of Study is promulgated and its mathematics fractions content is checked."
+    },
+    "mathematicsExpansion": {
+      "version": "0.8.0",
+      "progressionObservationsAdded": 10,
+      "sourcesAdded": 1,
+      "systems": [
+        "US",
+        "ENG",
+        "CAN",
+        "CHN",
+        "SGP",
+        "IND"
+      ],
+      "mappingStatus": "proposed_unverified",
+      "approvedMappings": 0,
+      "notes": [
+        "England adds Years 2 and 6; year-by-year programme statements are not a fixed classroom pacing mandate.",
+        "Ontario coverage is one provincial sample and is not Canada-wide.",
+        "China Stage 4 is a Grades 7–9 stage band, not grade-specific.",
+        "Singapore Primary 5 and Primary 6 entries apply only to the Standard Mathematics track; Foundation track is not mapped here.",
+        "India addition is CBSE Class IX 2026–27 only.",
+        "Finland remains not_assessed until a local curriculum is selected."
+      ]
     }
   },
-  "releaseNotes": "Adds source-traceable fractions progression observations and a metadata-only NCERT Class 3 India profile. All jurisdiction mappings remain proposed or not assessed until educator review.",
-  "progressionFile": "curriculum/global/fractions-progression-0.5.0.json",
-  "progressionCount": 23,
+  "releaseNotes": "Global Curriculum 0.8.0 adds 10 source-linked mathematics observations across US Grade 6, England Years 2 and 6, Ontario Grades 6–8, China Stage 4, Singapore Primary 5–6 Standard Mathematics, and CBSE Class IX 2026–27. All mappings remain proposed_unverified. The limited preview is production-deployed; this is not complete K–12 or official educator-approved alignment.",
+  "progressionFile": "curriculum/global/fractions-progression-0.8.0.json",
+  "progressionCount": 33,
   "profileCoverageNotes": "Seven education systems are represented by eight specific profiles. Country-level coverage is not implied by a single board/provincial/textbook sample."
 }
