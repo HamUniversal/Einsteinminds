@@ -13,6 +13,7 @@
   };
   // Allow longer assistant answers to finish TTS; remains below Supabase's 150s request idle ceiling.
   const SPEECH_REQUEST_TIMEOUT_MS = 100_000;
+  const MAX_SPEECH_CHUNK_CHARS = 1800;
   const MAX_CACHE_ITEMS = 8;
   const speechCache = new Map();
   let activeSpeechRequest = null;
@@ -198,10 +199,45 @@
     })();
   }
 
-  async function requestSpeechBlob(text, voice, button) {
+  function splitSpeechText(value) {
+    const maxChars = MAX_SPEECH_CHUNK_CHARS;
+    let remaining = String(value || "").trim();
+    const chunks = [];
+    const sentenceBoundary = /[.!?。！？][)"'’”\\]]*(?:\\s+|$)|\\n{1,2}/g;
+
+    while (remaining.length > maxChars) {
+      let cut = 0;
+      let match;
+      sentenceBoundary.lastIndex = 0;
+      while ((match = sentenceBoundary.exec(remaining)) !== null) {
+        const end = match.index + match[0].length;
+        if (end > maxChars) break;
+        cut = end;
+      }
+      if (!cut || cut < Math.floor(maxChars * 0.5)) {
+        const space = remaining.lastIndexOf(" ", maxChars);
+        cut = space > Math.floor(maxChars * 0.5) ? space : maxChars;
+      }
+      if (cut > 0 && cut < remaining.length) {
+        const previous = remaining.charCodeAt(cut - 1);
+        const next = remaining.charCodeAt(cut);
+        if (previous >= 0xD800 && previous <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) cut--;
+      }
+      const part = remaining.slice(0, cut).trim();
+      if (part) chunks.push(part);
+      remaining = remaining.slice(cut).trim();
+    }
+    if (remaining) chunks.push(remaining);
+    return chunks;
+  }
+
+  async function requestSpeechBlobs(text, voice, button) {
     const key = cacheKey(voice, text);
     const cached = speechCache.get(key);
-    if (cached) return cached;
+    if (cached) return Array.isArray(cached) ? cached : [cached];
+
+    const parts = splitSpeechText(text);
+    if (!parts.length) return null;
 
     // A later click cancels an older stalled call rather than leaving the controls locked.
     cancelPendingSpeech();
@@ -220,30 +256,34 @@
         controller,
         "The secure account connection is taking too long. Please try again."
       );
-      const result = await withDeadline(
-        client.functions.invoke("ask-voice", {
-          body: { text, voice },
-          signal: controller.signal
-        }),
-        SPEECH_REQUEST_TIMEOUT_MS,
-        controller,
-        "Voice generation timed out. Please try again."
-      );
+      const audioParts = [];
+      for (let index = 0; index < parts.length; index++) {
+        const result = await withDeadline(
+          client.functions.invoke("ask-voice", {
+            body: { text: parts[index], voice },
+            signal: controller.signal
+          }),
+          SPEECH_REQUEST_TIMEOUT_MS,
+          controller,
+          "Voice generation timed out while preparing part " + (index + 1) + " of " + parts.length + ". Please try again."
+        );
 
-      if (result.error) throw new Error(await parseInvokeError(result.error));
+        if (result.error) throw new Error(await parseInvokeError(result.error));
 
-      let blob;
-      if (result.data instanceof Blob) {
-        blob = new Blob([result.data], { type: "audio/mpeg" });
-      } else if (result.data instanceof ArrayBuffer || ArrayBuffer.isView(result.data)) {
-        blob = new Blob([result.data], { type: "audio/mpeg" });
-      } else {
-        throw new Error("The voice service returned an unreadable audio file.");
+        let blob;
+        if (result.data instanceof Blob) {
+          blob = new Blob([result.data], { type: "audio/mpeg" });
+        } else if (result.data instanceof ArrayBuffer || ArrayBuffer.isView(result.data)) {
+          blob = new Blob([result.data], { type: "audio/mpeg" });
+        } else {
+          throw new Error("The voice service returned an unreadable audio file.");
+        }
+        if (!blob.size) throw new Error("The voice service returned an empty audio file.");
+        audioParts.push(blob);
       }
-      if (!blob.size) throw new Error("The voice service returned an empty audio file.");
 
-      cacheAudio(key, blob);
-      return blob;
+      cacheAudio(key, audioParts);
+      return audioParts;
     } catch (error) {
       if (requestId === speechRequestSerial) {
         const message = error && error.message
@@ -262,31 +302,63 @@
     }
   }
 
-  async function attachAndPlay(blob, mountNode, playerClass, label) {
-    if (!blob || !mountNode || !mountNode.isConnected) return;
+  async function attachAndPlay(blobs, mountNode, playerClass, label) {
+    const tracks = Array.isArray(blobs) ? blobs.filter(blob => blob && blob.size) : [blobs];
+    if (!tracks.length || !mountNode || !mountNode.isConnected) return;
     stopCurrentAudio();
     const oldPlayer = mountNode.querySelector("." + playerClass);
     if (oldPlayer) oldPlayer.remove();
 
-    const url = URL.createObjectURL(blob);
     const wrapper = document.createElement("div");
     wrapper.className = playerClass;
     wrapper.setAttribute("aria-label", label + " audio player");
+
+    let currentPart = 0;
+    let partLabel = null;
+    if (tracks.length > 1) {
+      partLabel = document.createElement("span");
+      partLabel.className = "em-message-player-part";
+      partLabel.style.display = "block";
+      partLabel.style.fontSize = ".75rem";
+      partLabel.style.opacity = ".72";
+      partLabel.style.marginBottom = ".25rem";
+      wrapper.appendChild(partLabel);
+    }
+
     const player = document.createElement("audio");
     player.controls = true;
     player.preload = "metadata";
-    player.src = url;
     player.setAttribute("aria-label", label + " audio");
     wrapper.appendChild(player);
     mountNode.appendChild(wrapper);
     activeAudio = player;
-    activeAudioUrl = url;
+
+    function loadPart(index) {
+      if (activeAudioUrl) {
+        try { URL.revokeObjectURL(activeAudioUrl); } catch (_) {}
+      }
+      currentPart = index;
+      activeAudioUrl = URL.createObjectURL(tracks[index]);
+      player.src = activeAudioUrl;
+      if (partLabel) partLabel.textContent = "Part " + (index + 1) + " of " + tracks.length;
+      player.load();
+    }
+
+    player.addEventListener("ended", () => {
+      const nextPart = currentPart + 1;
+      if (nextPart >= tracks.length) return;
+      loadPart(nextPart);
+      player.play().catch(() => {
+        showToast("The next audio part is ready. Press Play to continue.", "info");
+      });
+    });
 
     player.addEventListener("error", () => {
       if (activeAudio === player) activeAudio = null;
       showToast("This audio could not be decoded by the browser. Please try again.", "info");
     }, { once: true });
 
+    loadPart(0);
     try {
       await player.play();
     } catch (_) {
@@ -305,9 +377,9 @@
       showToast("This response is too long to play at once. Select a shorter section.", "info");
       return;
     }
-    const blob = await requestSpeechBlob(text, selectedVoice(), button);
-    if (!blob || !messageBubble.isConnected) return;
-    await attachAndPlay(blob, messageBubble, "em-message-player", "Einstein response");
+    const blobs = await requestSpeechBlobs(text, selectedVoice(), button);
+    if (!blobs || !messageBubble.isConnected) return;
+    await attachAndPlay(blobs, messageBubble, "em-message-player", "Einstein response");
   }
 
   function copyToClipboard(value) {
