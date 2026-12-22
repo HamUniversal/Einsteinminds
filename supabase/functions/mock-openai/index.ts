@@ -174,8 +174,9 @@ Deno.serve(async (req: Request) => {
     const validContext = systemContent.includes("Spain")
       && systemContent.includes("Cycle 2 (Years 3–4)")
       && systemContent.includes("proper fractions with denominators up to 12 in everyday contexts")
+      && systemContent.includes("Use systematic counting in everyday contexts with quantities up to 9,999")
       && systemContent.includes("proposed_unverified");
-    if (!validContext) return json({ error: { message: "Spain Year 4 must receive only the proposed Cycle 2 fraction source context." } }, 500);
+    if (!validContext) return json({ error: { message: "Spain Year 4 must receive the source-linked Cycle 2 number and fractions context only." } }, 500);
     content = "Spain Cycle 2 source context received. We can practise fractions with equal parts; what would one quarter mean?";
   } else if (prompt.includes("CURRICULUM-STAGING-SMOKE-ESP-YEAR5")) {
     const validContext = systemContent.includes("No source progression observation is registered for this exact selected level")
