@@ -6,7 +6,7 @@ Deno.test("MCP endpoint lists and executes only the read-only Einstein learning 
   const handler = createEinsteinMcpHandler({
     searchResources: async () => ({ items: [], total: 0 }),
   });
-  const transport = new StreamableHTTPClientTransport(new URL("http://test.local/mcp"), {
+  const transport = new StreamableHTTPClientTransport(new URL("https://test.local/functions/v1/einstein-mcp"), {
     fetch: (url, init) => handler.fetch(new Request(url, init)),
   });
   const client = new Client(

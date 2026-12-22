@@ -7,7 +7,7 @@ Deno.test("staging Tutor retrieves curriculum and original outcomes through MCP"
     searchResources: async () => ({ items: [], total: 0 }),
   });
   const catalogue = await loadCurriculumFromEinsteinMcp(
-    "https://test.local/mcp",
+    "https://test.local/functions/v1/einstein-mcp",
     { systemCode: "SGP", subjectArea: "mathematics" },
     (url, init) => handler.fetch(new Request(url, init)),
   );
@@ -27,7 +27,7 @@ Deno.test("Science retrieval remains subject-isolated and has no borrowed Math o
     searchResources: async () => ({ items: [], total: 0 }),
   });
   const catalogue = await loadCurriculumFromEinsteinMcp(
-    "https://test.local/mcp",
+    "https://test.local/functions/v1/einstein-mcp",
     { systemCode: "KEN", subjectArea: "science" },
     (url, init) => handler.fetch(new Request(url, init)),
   );
