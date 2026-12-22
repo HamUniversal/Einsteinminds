@@ -219,7 +219,7 @@ jobs:
           for section_name in ("[studio]", "[inbucket]"):
               section_start = next((i for i, line in enumerate(lines) if line.strip() == section_name), -1)
               if section_start < 0:
-                  lines.extend(["\\n" + section_name + "\\n", "enabled = false\\n"])
+                  lines.extend(["\n" + section_name + "\n", "enabled = false\n"])
                   continue
               section_end = section_start + 1
               while section_end < len(lines):
@@ -230,10 +230,10 @@ jobs:
               for index in range(section_start + 1, section_end):
                   if lines[index].strip().startswith("enabled ="):
                       indent = lines[index][:len(lines[index]) - len(lines[index].lstrip())]
-                      lines[index] = f"{indent}enabled = false\\n"
+                      lines[index] = f"{indent}enabled = false\n"
                       break
               else:
-                  lines.insert(section_start + 1, "enabled = false\\n")
+                  lines.insert(section_start + 1, "enabled = false\n")
           path.write_text("".join(lines))
           print(f"Configured per-run Supabase DB port {port}; disabled unused Studio and Inbucket services")
           PY
