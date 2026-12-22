@@ -69,3 +69,12 @@ The source records retain MEXT's exact Japanese school-year labels. Tutor must n
 MEXT distributed an answer draft (答申案) on 18 December 2026; it is not a promulgated replacement. As of the 21 December source check, a Central Council meeting is scheduled for 24 December to consider the next Course of Study answer draft. The 2017 elementary standard remains the published baseline in this registry until a formal revised Course of Study is issued and checked. Recheck this source edition after the formal decision; do not teach from a draft as though it were already in force.
 
 All five Japan progression observations and the profile-level crosswalk are `proposed_unverified`. The 2017 course and commentary source records remain metadata-only pending rights review. Local Japanese educator review is required before a learner pilot.
+
+
+## Global Curriculum Science starter 1.2.0
+
+Science is a bounded subject-specific starter, not a complete international K–12 Science curriculum. It registers eight profiles and eight official source metadata records across the United States (NGSS reference), England, Ontario, China, Finland, Singapore, CBSE India and Kenya. Eleven original short paraphrases cover selected NGSS Grade 4, Grade 5 and Grades 6–8; England Year 1 and Years 3–4; Ontario Grade 5; Singapore Primary 3 and Primary 5 Standard; and CBSE Class IX 2026–27. China, Finland and Kenya are metadata-only in this release.
+
+The Tutor requires an explicit education system and subject. Science profiles are isolated from Mathematics profiles even within a shared jurisdiction. Science retrieval includes only matching subject-area observations for the chosen profile and exact selected level/band; a missing progression returns no_progression_for_selected_level with no neighbouring-grade substitution. The Science context contains no Mathematics foundation outcomes. Singapore Primary 5 reproduction content is Standard Science only. Canada refers to Ontario only; the United States refers to NGSS as a multi-state reference only; India refers to CBSE Science Standard (086), Class IX, 2026–27 only.
+
+All Science sources remain metadata_only_pending_rights_review; all 11 mappings are proposed_unverified; zero are approved. Before learner pilot, complete source-rights review, local educator validation, grade-specific crosswalk review, assessment/safety review and language localization.

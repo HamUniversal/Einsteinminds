@@ -138,6 +138,8 @@ jobs:
         run: node scripts/test-global-curriculum-math-strands-v1.0.0.mjs
       - name: Validate Global Curriculum Mathematics strands v1.1.0
         run: node scripts/test-global-curriculum-math-strands-v1.1.0.mjs
+      - name: Validate Global Curriculum Science starter v1.2.0
+        run: node scripts/test-global-curriculum-science-starter-v1.2.0.mjs
       - name: Test Tutor curriculum context selection and provenance boundaries
         run: node scripts/test-curriculum-tutor-context.mjs
       - name: Validate production Global Curriculum preview integration

@@ -9,6 +9,9 @@ const helper = read("supabase/functions/_shared/curriculum-context.mjs");
 const migration = read("supabase/migrations/20261222083321_global_curriculum_production_catalogue_v1.sql");
 
 assert.match(html, /id="askCurriculumSystem"/, "Tutor must expose an optional curriculum system selector");
+assert.match(html, /id="askCurriculumSubject"/, "Tutor must expose Mathematics/Science subject selection");
+assert.match(html, /value="science">Science/, "Tutor must expose Science option");
+assert.match(app, /ASK_SCIENCE_PROFILE_BY_SYSTEM/, "Client selects an explicit Science profile");
 assert.match(html, /id="askCurriculumProfile"/, "India must require an explicit board/profile choice");
 assert.match(html, /id="askCurriculumLevel"/, "Learners must be able to state their exact grade/year/class");
 assert.match(html, /not officially aligned or educator-approved/, "UI must disclose limited/unverified curriculum status");
@@ -17,6 +20,8 @@ assert.match(app, /curriculum_selection: tutoring && state\.tutor/, "Only Tutor 
 assert.match(agent, /buildCurriculumTutorContext, resolveCurriculumSelection/, "Production Tutor must resolve selected curriculum context");
 assert.match(agent, /serverDb\.rpc\("curriculum_catalogue_v1"/, "Production Tutor must call the production catalogue RPC");
 assert.doesNotMatch(agent, /curriculum_catalogue_preview_v1/, "Production Tutor must not depend on the staging RPC");
+assert.match(helper, /mathematics.*science|science.*mathematics/, "Production helper supports Science");
+assert.match(helper, /do not borrow Mathematics outcomes/, "Science cannot inherit Math outcomes");
 assert.match(helper, /PRODUCTION LIMITED PREVIEW/, "Tutor context must identify this as a limited production preview");
 assert.match(helper, /metadata-only|metadata only|rights/i, "Tutor context must communicate source/provenance limits");
 assert.match(migration, /environment','production_limited_preview'/, "Production catalogue response must identify its environment");
