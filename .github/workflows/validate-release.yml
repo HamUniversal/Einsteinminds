@@ -180,16 +180,19 @@ jobs:
       - name: Validate R42 schema, RLS and append-only privileges on PostgreSQL 17
         run: bash scripts/test-learning-record-postgres.sh
       - name: Set up Supabase CLI
+        if: github.event_name != 'pull_request'
         uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
       - name: Initialize isolated local Supabase and apply generated R42 preview migration
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           CI=true supabase init
           supabase config convert --to toml
-          # Give every push/PR workflow run its own host port. This avoids
-          # collisions when both events validate the same curriculum branch.
+          # The full isolated Auth/JWT/RLS stack runs once on the branch push.
+          # PR validation keeps all static and PostgreSQL checks without
+          # starting a duplicate local Supabase stack at the same time.
           SUPABASE_DB_PORT="$((61000 + GITHUB_RUN_ID % 4000))"
           export SUPABASE_DB_PORT
           echo "SUPABASE_DB_PORT=${SUPABASE_DB_PORT}" >> "$GITHUB_ENV"
@@ -328,12 +331,14 @@ jobs:
             echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
@@ -398,5 +403,5 @@ jobs:
           R42_LOCAL_NOTICE_SHA256: ${{ env.R42_LOCAL_NOTICE_SHA256 }}
           R42_LOCAL_NOTICE_TEXT: ${{ env.R42_LOCAL_NOTICE_TEXT }}
       - name: Stop isolated local Supabase stack
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         run: supabase stop --no-backup || true
