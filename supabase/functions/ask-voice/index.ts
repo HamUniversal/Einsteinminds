@@ -14,6 +14,9 @@ const VOICES: Record<string, string> = {
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 4;
 const MAX_TEXT_CHARS = 3000;
+// Aura-2 synthesis for a full Tutor answer can take longer than a short Settings preview.
+// Keep below Supabase's 150s request idle limit on Free projects.
+const PROVIDER_TIMEOUT_MS = 90_000;
 const rateBuckets = new Map<string, number[]>();
 
 function corsHeaders(origin: string | null): HeadersInit {
@@ -135,7 +138,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25_000);
+  const timeout = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
   try {
     const upstream = await fetch(
       "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) +
