@@ -63,7 +63,7 @@ assert.ok(edge.includes("async function withProviderSlot") &&
   edge.includes("Ask voice provider is busy; retrying with backoff."),
   "Requests from a warm Edge Function isolate must be serialized and backed off.");
 assert.ok(edge.includes("It retried automatically; please try again in about ") &&
-  edge.includes('{"Retry-After": String(retryAfterSeconds)}'),
+  edge.includes('origin, { "Retry-After": String(retryAfterSeconds) }'),
   "A persistent rate limit must return an actionable 429 with Retry-After.");
 assert.ok(client.includes("Voice generation timed out"),
   "Speech requests must surface a clear timeout instead of remaining busy.");
