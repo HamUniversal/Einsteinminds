@@ -118,6 +118,14 @@ jobs:
         run: deno check --no-config supabase/functions/agent-tutor-preview/index.ts
       - name: Type-check staging curriculum catalogue preview Edge Function
         run: deno check --no-config supabase/functions/curriculum-catalogue-preview-staging/index.ts
+      - name: Type-check Einstein MCP read-only service
+        run: deno check --no-config supabase/functions/einstein-mcp/index.ts
+      - name: Test Einstein MCP curriculum, resource projection and MCP tools
+        run: deno test --node-modules-dir=auto --no-check supabase/functions/einstein-mcp/catalogue.test.ts supabase/functions/einstein-mcp/resources.test.ts supabase/functions/einstein-mcp/server.test.ts
+      - name: Verify Einstein MCP curriculum snapshot matches canonical release
+        run: node scripts/test-einstein-mcp-snapshot.mjs
+      - name: Test staging Tutor curriculum retrieval through Einstein MCP
+        run: deno test --node-modules-dir=auto --no-check supabase/functions/agent-tutor-curriculum-preview-staging/_shared/einstein-mcp-client.test.ts
       - name: Type-check staging Tutor curriculum preview Edge Function
         run: deno check --no-config supabase/functions/agent-tutor-curriculum-preview-staging/source/index.ts
       - name: Type-check CI-only mock OpenAI-compatible provider
@@ -206,8 +214,47 @@ jobs:
                   break
           else:
               raise SystemExit("Could not isolate the default Supabase database port")
+          # The test suite does not use Studio or email. Disable Studio,
+          # remove the obsolete [inbucket] section, and disable its [local_smtp] replacement.
+          def section_bounds(name):
+              section_start = next((i for i, line in enumerate(lines) if line.strip() == name), -1)
+              if section_start < 0:
+                  return -1, -1
+              section_end = section_start + 1
+              while section_end < len(lines):
+                  candidate = lines[section_end].strip()
+                  if candidate.startswith("[") and candidate.endswith("]"):
+                      break
+                  section_end += 1
+              return section_start, section_end
+
+          studio_start, studio_end = section_bounds("[studio]")
+          if studio_start >= 0:
+              for index in range(studio_start + 1, studio_end):
+                  if lines[index].strip().startswith("enabled ="):
+                      indent = lines[index][:len(lines[index]) - len(lines[index].lstrip())]
+                      lines[index] = f"{indent}enabled = false\n"
+                      break
+              else:
+                  lines.insert(studio_start + 1, "enabled = false\n")
+
+          inbucket_start, inbucket_end = section_bounds("[inbucket]")
+          if inbucket_start >= 0:
+              del lines[inbucket_start:inbucket_end]
+
+          smtp_start, smtp_end = section_bounds("[local_smtp]")
+          if smtp_start < 0:
+              lines.extend(["\n[local_smtp]\n", "enabled = false\n"])
+          else:
+              for index in range(smtp_start + 1, smtp_end):
+                  if lines[index].strip().startswith("enabled ="):
+                      indent = lines[index][:len(lines[index]) - len(lines[index].lstrip())]
+                      lines[index] = f"{indent}enabled = false\n"
+                      break
+              else:
+                  lines.insert(smtp_start + 1, "enabled = false\n")
           path.write_text("".join(lines))
-          print(f"Configured per-run Supabase database port {port}")
+          print(f"Configured per-run Supabase DB port {port}; disabled unused Studio and Inbucket services")
           PY
           supabase migration new r42_learning_record_preview
 
@@ -260,6 +307,7 @@ jobs:
           SUPABASE_URL=$API_URL
           SUPABASE_ANON_KEY=$ANON_KEY
           SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
+          EINSTEIN_MCP_URL=http://kong:8000/functions/v1/einstein-mcp
           LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED=true
           LEARNING_RECORD_CONSENT_NOTICE_SHA256=$NOTICE_HASH
           LEARNING_RECORD_CONSENT_NOTICE_TEXT=$NOTICE_TEXT
@@ -305,6 +353,32 @@ jobs:
               exit 1
             fi
           done
+          # MCP is intentionally public/read-only, so probe it with JSON-RPC initialize rather than expecting 401.
+          mcp_ready=false
+          mcp_response_file=/tmp/einstein-mcp-initialize-response.txt
+          mcp_http_code=""
+          for attempt in $(seq 1 5); do
+            mcp_http_code="$(curl --silent --show-error --output "$mcp_response_file" --write-out '%{http_code}' \
+              --max-time 10 \
+              -X POST "$SUPABASE_LOCAL_URL/functions/v1/einstein-mcp" \
+              -H "apikey: $SUPABASE_LOCAL_ANON_KEY" \
+              -H 'Content-Type: application/json' \
+              -H 'Accept: application/json, text/event-stream' \
+              --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"ci-readiness","version":"1.0.0"}}}' || true)"
+            if [ "$mcp_http_code" = "200" ]; then mcp_ready=true; break; fi
+            sleep 2
+          done
+          if [ "$mcp_ready" != true ]; then
+            echo "Local Einstein MCP initialize returned HTTP ${mcp_http_code}."
+            if [ -f "$mcp_response_file" ]; then
+              echo "MCP initialize response (first 2 KB):"
+              head -c 2048 "$mcp_response_file"
+              echo
+            fi
+            cat /tmp/r42-edge-functions.log
+            echo "Local Einstein MCP function did not complete protocol initialization."
+            exit 1
+          fi
           sleep 2
           node scripts/test-learning-record-supabase-local.mjs || {
             cat /tmp/r42-edge-functions.log

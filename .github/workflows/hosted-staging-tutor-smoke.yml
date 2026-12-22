@@ -1,0 +1,60 @@
+name: Hosted staging Tutor smoke
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - feature/einstein-mcp-readonly-v1-ci
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hosted-staging-tutor:
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/einstein-mcp-readonly-v1-ci')
+    name: Authenticated hosted staging Tutor test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out trusted release branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check dedicated staging secrets (values never printed)
+        id: staging-secrets
+        env:
+          SUPABASE_STAGING_URL: ${{ secrets.SUPABASE_STAGING_URL }}
+          SUPABASE_STAGING_ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
+          SUPABASE_STAGING_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_STAGING_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          missing=()
+          [[ -n "$SUPABASE_STAGING_URL" ]] || missing+=("SUPABASE_STAGING_URL")
+          [[ -n "$SUPABASE_STAGING_ANON_KEY" ]] || missing+=("SUPABASE_STAGING_ANON_KEY")
+          [[ -n "$SUPABASE_STAGING_SERVICE_ROLE_KEY" ]] || missing+=("SUPABASE_STAGING_SERVICE_ROLE_KEY")
+          if (( ${#missing[@]} )); then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Live staging test not run. Missing dedicated repository secrets: ${missing[*]}. No credentials were printed and no staging user was created."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "All three dedicated staging secrets are present; values remain masked."
+          fi
+
+      - name: Run live staging Tutor smoke and verify cleanup
+        if: steps.staging-secrets.outputs.configured == 'true'
+        env:
+          SUPABASE_STAGING_URL: ${{ secrets.SUPABASE_STAGING_URL }}
+          SUPABASE_STAGING_ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
+          SUPABASE_STAGING_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_STAGING_SERVICE_ROLE_KEY }}
+        run: node scripts/test-tutor-curriculum-staging.mjs
+
+      - name: Report missing staging secrets
+        if: steps.staging-secrets.outputs.configured != 'true'
+        run: |
+          echo "STAGING TEST SKIPPED — add the three dedicated SUPABASE_STAGING_* repository secrets, then push a commit to this branch or run this workflow manually."
