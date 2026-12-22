@@ -110,6 +110,8 @@ for (const [systemCode, gradeLevel, progressionId, profileId] of cases) {
   assert.equal(context.metadata.selectedGradeLevel, gradeLevel);
   assert.equal(context.metadata.gradeAlignmentStatus, "candidate_only_unverified");
   assert.equal(context.metadata.release, "global-curriculum-initial-release@0.8.0");
+  const alternateVersionContext=buildCurriculumTutorContext({...catalogue,release_version:"9.8.7"},resolved.selection);
+  assert.equal(alternateVersionContext.metadata.release, "global-curriculum-initial-release@9.8.7");
   assert.ok(context.context.includes("For " + gradeLevel));
   assert.ok(context.context.includes(byId.get(progressionId).observationSummary));
 }
