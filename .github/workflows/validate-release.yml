@@ -12,6 +12,7 @@ on:
       - fix/ask-einstein-root-gpu-provider-acceptance-20261210
       - curriculum/**
       - feature/ask-einstein-message-voices
+      - fix/ask-voice-playback-settings
       - feature/ai-readiness-improvements
       - main
   workflow_dispatch:
