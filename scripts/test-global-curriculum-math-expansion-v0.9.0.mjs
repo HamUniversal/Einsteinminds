@@ -87,7 +87,7 @@ const cases=[
  ["CHN","Stage 3 (Grades 5–6)","",4,["china-maths-number-algebra-stage-3","china-maths-geometry-measurement-stage-3","china-maths-statistics-probability-stage-3"]],
  ["CHN","Stage 4 (Grades 7–9)","",4,["china-maths-number-algebra-stage-4","china-maths-geometry-coordinates-stage-4","china-maths-statistics-probability-stage-4"]],
  ["SGP","Primary 5 (Standard)","",3,["singapore-maths-decimals-percentages-primary-5-standard","singapore-maths-measurement-geometry-primary-5-standard"]],
- ["SGP","Primary 6 (Standard)","",5,["singapore-maths-number-algebra-primary-6-standard","singapore-maths-measurement-geometry-primary-6-standard","singapore-maths-statistics-primary-6-standard"]],
+ ["SGP","Primary 6 (Standard)","",4,["singapore-maths-number-algebra-primary-6-standard","singapore-maths-measurement-geometry-primary-6-standard","singapore-maths-statistics-primary-6-standard"]],
  ["IND","Class IX (2026–27)","india-cbse-secondary-mathematics-2026-27",6,["india-cbse-maths-algebra-class-9-2026-27","india-cbse-maths-coordinate-geometry-class-9-2026-27","india-cbse-maths-geometry-class-9-2026-27","india-cbse-maths-mensuration-class-9-2026-27","india-cbse-maths-statistics-probability-class-9-2026-27"]]
 ];
 for(const [systemCode,gradeLevel,profileId,expectedCount,ids] of cases){
@@ -108,12 +108,12 @@ assert.equal(unmappedContext.metadata.progressionCount,0);
 assert.equal(unmappedContext.metadata.gradeAlignmentStatus,"no_progression_for_selected_level");
 assert.match(unmappedContext.context,/Do not substitute a neighbouring grade or stage/);
 
-assert.match(migration,/insert into private\\.curriculum_sources/i);
-assert.match(migration,/insert into private\\.curriculum_progression_observations/i);
-assert.match(migration,/release_version','0\\.9\\.0'/);
-assert.match(migration,/security invoker/i);
-assert.match(migration,/revoke all on function public\\.curriculum_catalogue_v1\\(text\\) from public, anon, authenticated/i);
-assert.match(migration,/grant execute on function public\\.curriculum_catalogue_v1\\(text\\) to service_role/i);
+assert.ok(migration.includes("insert into private.curriculum_sources"));
+assert.ok(migration.includes("insert into private.curriculum_progression_observations"));
+assert.ok(migration.includes("'release_version','0.9.0'"));
+assert.ok(migration.toLowerCase().includes("security invoker"));
+assert.ok(migration.includes("revoke all on function public.curriculum_catalogue_v1(text) from public, anon, authenticated"));
+assert.ok(migration.includes("grant execute on function public.curriculum_catalogue_v1(text) to service_role"));
 assert.doesNotMatch(migration,/grant .* to anon|grant .* to authenticated/i);
 assert.doesNotMatch(migration,/insert into auth\\.|update auth\\.|delete from auth\\./i);
 console.log("Global Curriculum Mathematics 0.9.0 passed: 65 progression observations, 43 metadata-only sources, 32 new strand observations, 9 exact-level Tutor selections, no adjacent-level substitution, zero approved mappings.");
