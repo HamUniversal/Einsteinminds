@@ -39,7 +39,7 @@ assert.equal(
 
 const appTag = html.indexOf('src="/einsteinminds-app.js?');
 const reliabilityTag = html.indexOf('src="/ask-send-reliability.js?');
-const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-realtime-server-sdp-12');
+const voiceTag = html.indexOf('src="/ask-message-actions.js?v=20261223-ask-device-tts-13');
 assert.ok(appTag >= 0 && reliabilityTag > appTag && voiceTag > reliabilityTag,
   "Ask Realtime voice extension must load after the main app and send reliability guard.");
 
@@ -47,33 +47,36 @@ for (const feature of [
   'makeAction("copy", "Copy"',
   'makeAction("volume2", "Listen"',
   'makeAction("refresh", "Refresh"',
-  'client.functions.invoke("ask-voice-realtime"',
-  'body: {',
-  'sdp',
-  'const answerSdp = result.data && typeof result.data.sdp === "string"',
-  'function attachAndPlayRealtime(',
-  'peer.createDataChannel("oai-events")',
-  'peer.addTransceiver("audio", { direction: "recvonly" })',
-  'output_modalities: ["audio"]',
-  'type: "response.create"',
-  'conversation: "none"',
+  'function nativeSpeechAvailable()',
+  'function chooseDeviceVoice(value)',
+  'function splitNativeSpeechText(value, maxLength = 230)',
+  'function startNativeSpeech(',
+  'synth.speak(utterance)',
+  'window.speechSynthesis.pause()',
+  'window.speechSynthesis.resume()',
   'function paintVoiceSettings(host)',
-  'AI-generated OpenAI voice audio.',
-  'signal: controller.signal',
-  'function cancelPendingSpeech()',
+  'No OpenAI API credits are used.',
   'function setPlaybackButton(button, mode, actionKind)',
 ]) {
-  assert.ok(client.includes(feature), "Missing Realtime voice client feature: " + feature);
+  assert.ok(client.includes(feature), "Missing device-speech feature: " + feature);
 }
-assert.ok(!client.includes("window.speechSynthesis"),
-  "Ask read-aloud must not fall back to the browser's built-in speech engine.");
+const readAloudStart = client.indexOf("function readAloud(");
+const readAloudEnd = client.indexOf("\n  function copyToClipboard(", readAloudStart);
+const readAloudBody = client.slice(readAloudStart, readAloudEnd);
+assert.ok(readAloudStart >= 0 && readAloudEnd > readAloudStart &&
+  readAloudBody.includes('startNativeSpeech(text, selectedVoice(), messageBubble, button, "listen")'),
+  "The learner-facing read-aloud control must use device speech.");
+assert.ok(!client.includes("attachAndPlayRealtime") &&
+  !client.includes("RTCPeerConnection") &&
+  !client.includes("client.functions.invoke(") &&
+  !client.includes("ask-voice-realtime"),
+  "The device-speech release must not make an external voice API request.");
+assert.ok(!client.includes('client.functions.invoke("ask-voice",'),
+  "The Ask UI must not call the legacy external TTS endpoint.");
 assert.ok(!client.includes("getUserMedia"),
   "Read-aloud playback must not request microphone access or create acoustic feedback.");
-assert.ok(!client.includes('client.functions.invoke("ask-voice",'),
-  "The Ask UI must no longer call the legacy Cloudflare/Deepgram audio endpoint.");
-assert.ok(client.includes("player.controls = false") && !client.includes("stopButton") &&
-  !client.includes('textContent = "Stop"'),
-  "Keep a single ChatGPT-style audio icon with no visible Play/Stop controls.");
+assert.ok(!client.includes("new Audio()") && !client.includes("audio.controls"),
+  "Keep one sound icon and do not inject a second audio player or Play/Stop controls.");
 assert.ok(client.includes('if (message.role !== "user")'),
   "Only assistant responses should have the read-aloud action.");
 assert.ok(client.includes('button.dataset.voiceId = option.id;') &&
@@ -120,4 +123,4 @@ assert.ok(!edge.includes("CLOUDFLARE_AI_API_TOKEN") &&
 assert.ok(workflow.includes("deno check --no-config supabase/functions/ask-voice-realtime/index.ts"),
   "CI must type-check the Realtime Edge Function.");
 
-console.log("Ask Realtime narration tests passed.");
+console.log("Ask device narration tests passed.");
