@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "releaseId": "global-curriculum-initial-release",
-  "releaseVersion": "0.8.0",
+  "releaseVersion": "0.9.0",
   "releaseStatus": "production",
   "createdOn": "2026-12-22",
   "localePolicy": {
@@ -267,7 +267,10 @@
       "sourceIds": [
         "canada-cmec-education-overview",
         "canada-ontario-math-gr1-8",
-        "canada-ontario-g6-math-b1"
+        "canada-ontario-g6-math-b1",
+        "canada-ontario-g6-math-strands-overview",
+        "canada-ontario-g6-math-c2",
+        "canada-ontario-g6-math-e2"
       ],
       "localizationLanguages": [
         "en",
@@ -1168,6 +1171,48 @@
       "rightsState": "metadata_only_pending_rights_review",
       "extractionState": "metadata_only",
       "notes": "The official DCP Grade 6 B1 page identifies Number Sense and the Rational Numbers sub-strand. Only metadata and a short original paraphrase are stored; detailed expectation and local educator review remain outstanding."
+    },
+    {
+      "sourceId": "canada-ontario-g6-math-strands-overview",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Ontario Mathematics Curriculum — Grade 6 strand overview",
+      "authority": "Ontario Ministry of Education / Digital Curriculum Platform",
+      "sourceType": "official_curriculum_strand_overview",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/curriculum/elementary-mathematics/grades/g6-math/strands",
+      "versionLabel": "Ontario Mathematics Curriculum 2020; Grade 6 DCP",
+      "publishedOrUpdated": "Current DCP Grade 6 curriculum portal page",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 6 strand overview covering Number, Algebra, Data, Spatial Sense and Financial Literacy. Only source metadata and original short paraphrases are stored; Ontario-only and local educator review limits remain."
+    },
+    {
+      "sourceId": "canada-ontario-g6-math-c2",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Ontario Mathematics Curriculum — Grade 6 C2 Equations and Inequalities",
+      "authority": "Ontario Ministry of Education / Digital Curriculum Platform",
+      "sourceType": "official_curriculum_expectations_page",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/curriculum/elementary-mathematics/grades/g6-math/strand-c/c2",
+      "versionLabel": "Ontario Mathematics Curriculum 2020; Grade 6 C2",
+      "publishedOrUpdated": "Current DCP Grade 6 curriculum portal page",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 6 algebra expectations page for variables, expressions, equalities and inequalities. Only metadata and original short paraphrases are stored; educator validation remains open."
+    },
+    {
+      "sourceId": "canada-ontario-g6-math-e2",
+      "profileId": "canada-ontario-maths-grades-1-8",
+      "title": "Ontario Mathematics Curriculum — Grade 6 E2 Measurement",
+      "authority": "Ontario Ministry of Education / Digital Curriculum Platform",
+      "sourceType": "official_curriculum_expectations_page",
+      "sourceUrl": "https://www.dcp.edu.gov.on.ca/en/curriculum/elementary-mathematics/grades/g6-math/strand-e/e2",
+      "versionLabel": "Ontario Mathematics Curriculum 2020; Grade 6 E2",
+      "publishedOrUpdated": "Current DCP Grade 6 curriculum portal page",
+      "accessedOn": "2026-12-22",
+      "rightsState": "metadata_only_pending_rights_review",
+      "extractionState": "metadata_only",
+      "notes": "Official Grade 6 measurement expectations page covering metric measurement, conversion, area reasoning and spatial links. Only metadata and original short paraphrases are stored; educator validation remains open."
     }
   ],
   "starterPathway": {
@@ -1392,13 +1437,13 @@
     ],
     "localeExpansionSystemsTotal": 18,
     "localeExpansionProfilesTotal": 19,
-    "localeExpansionSourcesTotal": 40,
+    "localeExpansionSourcesTotal": 43,
     "localeExpansionProgressionsAdded": 10,
     "localeExpansionPolicy": "New jurisdictions are source-metadata-only until official content is reviewed, rights are verified and educators validate progression. Interface locale and jurisdiction selection remain independent.",
     "localeExpansionAcceptance": [
       "18 registered education systems across the 14 interface locales; jurisdiction is explicitly selected independently of teaching language.",
       "19 scoped profiles. Spain, France, Germany and Japan now have source-linked mathematics fractions proposals; each relevant profile remains under review.",
-      "40 official-source metadata records with provenance; all newly added sources remain metadata-only pending rights review.",
+      "43 official-source metadata records with provenance; all newly added sources remain metadata-only pending rights review.",
       "Ten source-linked fractions proposals are added across Spain (Cycle 2), France (CM1, CM2, Sixième), Germany (end-of-Jahrgangsstufe-4 measures) and Japan (第2学年–第6学年); all remain proposed_unverified.",
       "Japan's five elementary observations use the exact MEXT level labels 第2学年 through 第6学年. Lower-secondary 中学1–3年 remains metadata-only and unmapped.",
       "MEXT's 2017 elementary Course of Study is used as the current published baseline as checked on 21 December 2026. The next revision's December 18 answer is still draft; no draft content is treated as adopted.",
@@ -1416,7 +1461,7 @@
       "educatorReviewRequired": true,
       "sourceContentCopied": false
     },
-    "progressionUpdate": "33 source-linked progression observations; 12 proposed crosswalks; all remain proposed_unverified or not_assessed, with zero approved.",
+    "progressionUpdate": "65 source-linked Mathematics progression observations across 18 registered systems; candidate mappings remain proposed_unverified or not_assessed, with zero approved.",
     "franceCycle3Fractions": {
       "profileId": "france-national-mathematics-cycle3",
       "levelLabels": [
@@ -1504,10 +1549,42 @@
         "India addition is CBSE Class IX 2026–27 only.",
         "Finland remains not_assessed until a local curriculum is selected."
       ]
-    }
+    },
+    "mathStrandsExpansion": {
+      "version": "0.9.0",
+      "progressionObservationsAdded": 32,
+      "sourceRecordsAdded": 3,
+      "systems": [
+        "US",
+        "ENG",
+        "CAN",
+        "CHN",
+        "SGP",
+        "IND"
+      ],
+      "strandAreas": [
+        "number operations and decimals",
+        "percentages, ratios and rates",
+        "algebra",
+        "measurement",
+        "geometry",
+        "statistics and data"
+      ],
+      "approvedMappings": 0,
+      "allNewMappingsStatus": "proposed_unverified",
+      "boundaries": [
+        "United States entries use Common Core as a multi-state reference; no federal or uniform state curriculum is claimed.",
+        "England entries use Year 6 within Key Stage 2; schools retain flexibility to sequence content within the key stage.",
+        "Canada entries are Ontario Grade 6 only, not all provincial or territorial curricula.",
+        "China entries retain national Stage 3 (Grades 5–6) and Stage 4 (Grades 7–9) bands; no individual grade distribution is inferred.",
+        "Singapore entries specify the Standard Mathematics pathway for Primary 5 and Primary 6; Foundation Mathematics is not mapped in this tranche.",
+        "India entries apply only to CBSE Class IX in academic year 2026–27."
+      ]
+    },
+    "releaseScope": "Production-limited Mathematics preview; source-linked short original paraphrases only. No official crosswalk or educator approval is asserted."
   },
-  "releaseNotes": "Global Curriculum 0.8.0 adds 10 source-linked mathematics observations across US Grade 6, England Years 2 and 6, Ontario Grades 6–8, China Stage 4, Singapore Primary 5–6 Standard Mathematics, and CBSE Class IX 2026–27. All mappings remain proposed_unverified. The limited preview is production-deployed; this is not complete K–12 or official educator-approved alignment.",
-  "progressionFile": "curriculum/global/fractions-progression-0.8.0.json",
-  "progressionCount": 33,
+  "releaseNotes": "Global Curriculum Mathematics 0.9.0 adds 32 source-linked observations across number operations and decimals, algebra, measurement, geometry, and data for the United States (Common Core reference), England Year 6, Ontario Grade 6, China Stages 3–4, Singapore Primary 5–6 Standard Mathematics, and CBSE Class IX 2026–27. All new mappings remain proposed_unverified. This is a limited preview, not complete K–12 or official cross-country equivalence.",
+  "progressionFile": "curriculum/global/mathematics-progression-0.9.0.json",
+  "progressionCount": 65,
   "profileCoverageNotes": "Seven education systems are represented by eight specific profiles. Country-level coverage is not implied by a single board/provincial/textbook sample."
 }
