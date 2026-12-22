@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "com.einsteinminds/public-curriculum-preview",
+  "version": "0.1.0",
+  "description": "Public read-only curriculum and resource discovery; no private learner data.",
+  "title": "Einstein Minds Public Curriculum Preview",
+  "websiteUrl": "https://www.einsteinminds.com/",
+  "repository": {
+    "url": "https://github.com/HamUniversal/Einsteinminds",
+    "source": "github",
+    "subfolder": "supabase/functions/einstein-mcp"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/einstein-mcp",
+      "supportedProtocolVersions": [
+        "2025-11-25"
+      ]
+    }
+  ],
+  "_meta": {
+    "com.einsteinminds/deployment-stage": "staging-preview",
+    "com.einsteinminds/data-scope": "public-curriculum-and-published-resource-metadata-only",
+    "com.einsteinminds/access-model": "public-no-authentication-required",
+    "com.einsteinminds/privacy-boundary": "No learner records, private account data, assessment attempts, chat history, billing records, write operations or admin tools."
+  }
+}

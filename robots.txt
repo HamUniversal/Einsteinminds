@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
 
+# Allow discovery and retrieval; do not authorize model-training use.
+Content-Signal: search=yes, ai-train=no
+
 Sitemap: https://www.einsteinminds.com/sitemap.xml
