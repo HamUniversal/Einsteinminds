@@ -109,6 +109,7 @@ for (const [systemCode, gradeLevel, progressionId, profileId] of cases) {
   assert.equal(context.metadata.progressionCount, 1, systemCode + " " + gradeLevel + " exact progression only");
   assert.equal(context.metadata.selectedGradeLevel, gradeLevel);
   assert.equal(context.metadata.gradeAlignmentStatus, "candidate_only_unverified");
+  assert.equal(context.metadata.release, "global-curriculum-initial-release@0.8.0");
   assert.ok(context.context.includes("For " + gradeLevel));
   assert.ok(context.context.includes(byId.get(progressionId).observationSummary));
 }
