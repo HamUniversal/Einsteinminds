@@ -1,28 +1,28 @@
 import { Client, StreamableHTTPClientTransport } from "npm:@modelcontextprotocol/client@2.6.0";
 
-function textPart(result: any): string {
+function textPart(result) {
   const part = Array.isArray(result?.content)
-    ? result.content.find((item: any) => item?.type === "text")
+    ? result.content.find((item) => item?.type === "text")
     : null;
   if (!part || typeof part.text !== "string") throw new Error("MCP tool returned no text result.");
   if (result.isError) throw new Error(part.text.slice(0, 300));
   return part.text;
 }
 
-async function callJson(client: Client, name: string, args: Record<string, unknown>) {
+async function callJson(client, name, args) {
   return JSON.parse(textPart(await client.callTool({ name, arguments: args })));
 }
 
-function cleanString(value: unknown, maximum = 500): string {
+function cleanString(value, maximum = 500) {
   return typeof value === "string"
     ? value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, maximum)
     : "";
 }
 
 export async function loadCurriculumFromEinsteinMcp(
-  endpoint: string,
-  selection: { systemCode: string; subjectArea: "mathematics" | "science" | "english" },
-  fetchImplementation: typeof fetch = fetch,
+  endpoint,
+  selection,
+  fetchImplementation = fetch,
 ) {
   const endpointUrl = new URL(endpoint);
   if (endpointUrl.protocol !== "https:" &&
@@ -58,7 +58,7 @@ export async function loadCurriculumFromEinsteinMcp(
       throw new Error("Einstein MCP returned an invalid curriculum response.");
     }
 
-    const normalizedProfiles = profiles.map((profile: any) => ({
+    const normalizedProfiles = profiles.map((profile) => ({
       profile_id: cleanString(profile.profileId, 160),
       system_code: cleanString(profile.systemCode, 8),
       system_name: cleanString(profile.systemName, 120),
@@ -67,7 +67,7 @@ export async function loadCurriculumFromEinsteinMcp(
       level_scope: cleanString(profile.levelScope, 180),
       subject_scopes: Array.isArray(profile.subjectScopes) ? profile.subjectScopes : [],
       coverage_status: cleanString(profile.coverageStatus, 48),
-      sources: (Array.isArray(profile.sources) ? profile.sources : []).slice(0, 8).map((source: any) => ({
+      sources: (Array.isArray(profile.sources) ? profile.sources : []).slice(0, 8).map((source) => ({
         title: cleanString(source.title, 180),
         authority: cleanString(source.authority, 160),
         version_label: cleanString(source.versionLabel, 180),
@@ -75,9 +75,9 @@ export async function loadCurriculumFromEinsteinMcp(
         rights_state: cleanString(source.rightsState, 64),
         extraction_state: cleanString(source.extractionState, 64),
       })),
-    })).filter((profile: any) => profile.profile_id && profile.system_code);
+    })).filter((profile) => profile.profile_id && profile.system_code);
 
-    const progressionObservations = progressionResult.items.map((item: any) => ({
+    const progressionObservations = progressionResult.items.map((item) => ({
       profile_id: cleanString(item.profileId, 160),
       subject_area: cleanString(item.subjectArea, 40),
       level_label: cleanString(item.levelLabel, 96),
@@ -90,7 +90,7 @@ export async function loadCurriculumFromEinsteinMcp(
     }));
 
     const starterOutcomes = Array.isArray(pathway?.competencies)
-      ? pathway.competencies.slice(0, 12).map((item: any) => ({
+      ? pathway.competencies.slice(0, 12).map((item) => ({
           outcome_id: cleanString(item.outcomeId, 160),
           title: cleanString(item.title, 180),
           objective: cleanString(item.objective, 500),
