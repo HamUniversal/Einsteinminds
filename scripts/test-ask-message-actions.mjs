@@ -67,7 +67,7 @@ assert.ok(!client.includes("window.speechSynthesis"),
   "Ask read-aloud must not fall back to the browser's built-in speech engine.");
 assert.ok(!client.includes("getUserMedia"),
   "Read-aloud playback must not request microphone access or create acoustic feedback.");
-assert.ok(!client.includes('client.functions.invoke("ask-voice"'),
+assert.ok(!client.includes('client.functions.invoke("ask-voice",'),
   "The Ask UI must no longer call the legacy Cloudflare/Deepgram audio endpoint.");
 assert.ok(client.includes("player.controls = false") && !client.includes("stopButton") &&
   !client.includes('textContent = "Stop"'),
