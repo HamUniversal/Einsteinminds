@@ -649,6 +649,9 @@ const STR = {
 "upe.resourceMatches":["Resources in your selected learning area","Recursos de tu área de aprendizaje seleccionada","Ressources dans votre domaine d’apprentissage sélectionné","Ressourcen in Ihrem ausgewählten Lernbereich","Risorse nella tua area di apprendimento selezionata","Recursos na área de aprendizagem selecionada","Ресурсы в выбранной области обучения","Seçtiğiniz öğrenme alanındaki kaynaklar","موارد في مجال التعلّم الذي اخترته","你所选学习领域的资源","選択した学習分野のリソース","선택한 학습 분야의 자료","आपके चुने हुए सीखने के क्षेत्र के संसाधन","Rasilimali katika eneo la kujifunza ulilochagua"],
 "upe.gameMatches":["Practice games for your learning area","Juegos de práctica para tu área de aprendizaje","Jeux d’entraînement pour votre domaine","Übungsspiele für Ihren Lernbereich","Giochi di esercitazione per la tua area","Jogos de prática para sua área de aprendizagem","Тренировочные игры для вашей области обучения","Öğrenme alanınıza yönelik alıştırma oyunları","ألعاب تدريبية لمجال التعلّم الذي اخترته","适合你学习领域的练习游戏","選択した学習分野の練習ゲーム","학습 분야에 맞는 연습 게임","आपके सीखने के क्षेत्र के अभ्यास खेल","Michezo ya mazoezi kwa eneo lako la kujifunza"],
 "upe.assessmentMatches":["Check progress in this subject","Comprueba tu progreso en esta materia","Vérifiez vos progrès dans cette matière","Überprüfen Sie Ihren Fortschritt in diesem Fach","Verifica i tuoi progressi in questa materia","Verifique seu progresso nesta matéria","Проверьте свой прогресс по этому предмету","Bu alandaki ilerlemenizi kontrol edin","تحقّق من تقدمك في هذا المجال","检查你在该学科的进展","この分野の進み具合を確認しましょう。","이 과목의 진행 상황을 확인하세요.","इस विषय में अपनी प्रगति जाँचें","Angalia maendeleo yako katika somo hili"],
+"upe.why":["Why this?","¿Por qué esto?","Pourquoi cette suggestion ?","Warum dieser Vorschlag?","Perché questo suggerimento?","Por que esta sugestão?","Почему это предложено?","Bu öneri neden?","لماذا هذا الاقتراح؟","为什么推荐这个？","この提案の理由","이 추천은 왜 표시되나요?","यह सुझाव क्यों?","Kwa nini pendekezo hili?"],
+"upe.notRelevant":["Not relevant","No es relevante","Pas pertinent","Nicht relevant","Non pertinente","Não é relevante","Не подходит","İlgili değil","غير ملائم","不相关","自分には合わない","관련 없음","उपयुक्त नहीं","Haufai"],
+"upe.whyDetail":["This suggestion matches a goal you chose or available learning activity. Suggestions are optional; your current request always comes first. Hiding it lasts only for this session and is not saved to your account.","Esta sugerencia coincide con un objetivo que elegiste o con una actividad de aprendizaje disponible. Las sugerencias son opcionales; tu solicitud actual siempre tiene prioridad. Ocultarla solo dura esta sesión y no se guarda en tu cuenta.","Cette suggestion correspond à un objectif que vous avez choisi ou à une activité d’apprentissage disponible. Les suggestions sont facultatives ; votre demande actuelle reste prioritaire. La masquer ne vaut que pour cette session et n’est pas enregistrée dans votre compte.","Dieser Vorschlag passt zu einem von Ihnen gewählten Ziel oder zu einer verfügbaren Lernaktivität. Vorschläge sind freiwillig; Ihre aktuelle Anfrage hat immer Vorrang. Das Ausblenden gilt nur für diese Sitzung und wird nicht in Ihrem Konto gespeichert.","Questo suggerimento corrisponde a un obiettivo scelto da te o a un’attività di apprendimento disponibile. I suggerimenti sono facoltativi; la richiesta attuale ha sempre la precedenza. Nasconderlo vale solo per questa sessione e non viene salvato nel tuo account.","Esta sugestão corresponde a uma meta que você escolheu ou a uma atividade de aprendizagem disponível. As sugestões são opcionais; seu pedido atual sempre tem prioridade. Ocultá-la vale apenas para esta sessão e não é salvo na sua conta.","Это предложение связано с выбранной вами целью или доступной учебной активностью. Предложения необязательны; текущий запрос всегда важнее. Скрытие действует только в этом сеансе и не сохраняется в аккаунте.","Bu öneri, seçtiğiniz bir hedefle veya mevcut bir öğrenme etkinliğiyle eşleşir. Öneriler isteğe bağlıdır; mevcut isteğiniz her zaman önceliklidir. Gizleme yalnızca bu oturum için geçerlidir ve hesabınıza kaydedilmez.","يتوافق هذا الاقتراح مع هدف اخترته أو نشاط تعلّم متاح. الاقتراحات اختيارية، ويظل طلبك الحالي هو الأولوية. يستمر الإخفاء خلال هذه الجلسة فقط ولا يُحفظ في حسابك.","此建议与你选择的目标或当前可用的学习活动相匹配。建议是可选的；你当前的请求始终优先。隐藏仅在本次会话有效，不会保存到你的账户。","この提案は、選択した目標または利用可能な学習アクティビティに基づいています。提案は任意で、現在のリクエストが常に優先されます。非表示はこのセッション中のみ有効で、アカウントには保存されません。","이 추천은 사용자가 선택한 목표 또는 이용 가능한 학습 활동과 관련이 있습니다. 추천은 선택 사항이며 현재 요청이 항상 우선합니다. 숨김은 이번 세션에만 적용되며 계정에 저장되지 않습니다.","यह सुझाव आपके चुने हुए लक्ष्य या उपलब्ध सीखने की गतिविधि से मेल खाता है। सुझाव वैकल्पिक हैं; आपका मौजूदा अनुरोध हमेशा प्राथमिकता रखता है। इसे छिपाना केवल इस सत्र तक लागू होता है और आपके खाते में सहेजा नहीं जाता।","Pendekezo hili linalingana na lengo ulilochagua au shughuli ya kujifunza inayopatikana. Mapendekezo ni ya hiari; ombi lako la sasa ndilo lenye kipaumbele. Kulificha hudumu katika kipindi hiki pekee na hakuhifadhiwi kwenye akaunti yako."],
 "upe.sub":["Choose how Einstein usually teaches and explains. Your current request always takes priority.","Elige cómo suele enseñar y explicar Einstein. Tu petición actual siempre tiene prioridad.","Choisissez la manière dont Einstein enseigne et explique habituellement. Votre demande actuelle reste prioritaire.","Wählen Sie, wie Einstein normalerweise lehrt und erklärt. Ihre aktuelle Anweisung hat immer Vorrang.","Scegli come Einstein insegna e spiega di solito. La richiesta attuale ha sempre la priorità.","Escolha como Einstein costuma ensinar e explicar. Seu pedido atual sempre tem prioridade.","Выберите, как Эйнштейн обычно обучает и объясняет. Текущий запрос всегда важнее.","Einstein'ın genellikle nasıl öğreteceğini ve açıklayacağını seçin. Geçerli isteğiniz her zaman önceliklidir.","اختر الطريقة المعتادة التي يشرح ويعلّم بها أينشتاين. يظل طلبك الحالي هو الأولوية.","选择 Einstein 通常采用的教学和讲解方式。当前请求始终优先。","Einstein の通常の教え方と説明方法を選択します。現在のリクエストが常に優先されます。","Einstein의 기본 설명 및 교수 방식을 선택하세요. 현재 요청이 항상 우선합니다.","चुनें कि आइंस्टीन आमतौर पर कैसे पढ़ाए और समझाए। आपका मौजूदा अनुरोध हमेशा प्राथमिकता रखता है।","Chagua jinsi Einstein anavyofundisha na kueleza kwa kawaida. Ombi lako la sasa ndilo lenye kipaumbele."],
 "upe.style":["Teaching approach","Enfoque de enseñanza","Approche pédagogique","Lehrmethode","Approccio didattico","Abordagem de ensino","Подход к обучению","Öğretim yaklaşımı","أسلوب التعليم","教学方式","教え方","교수 방식","शिक्षण दृष्टिकोण","Mbinu ya kufundisha"],
 "upe.styleSub":["Your usual default in Einstein Tutor.","Tu opción habitual en Einstein Tutor.","Votre choix habituel dans Einstein Tutor.","Ihre Standardeinstellung in Einstein Tutor.","La tua impostazione abituale in Einstein Tutor.","Sua opção habitual no Einstein Tutor.","Ваш обычный вариант в Einstein Tutor.","Einstein Tutor'daki varsayılan tercihiniz.","اختيارك المعتاد في Einstein Tutor.","Einstein Tutor 中的默认方式。","Einstein Tutor での通常の設定です。","Einstein Tutor의 기본 설정입니다.","Einstein Tutor में आपकी सामान्य प्राथमिकता।","Chaguo lako la kawaida katika Einstein Tutor."],
@@ -4756,7 +4759,66 @@ function initHomeInfoLinks() {
   });
 }
 
-function emUpeRecommendationPlan() {
+let emUpeFeedbackOwnerScope = "";
+const emUpeDismissedRecommendations = new Set();
+function emUpeCurrentFeedbackScope() {
+  const user = state.user || null;
+  const owner = user ? String(user.id || user.email || "signed-in").trim().toLowerCase() : "guest";
+  let hash = 2166136261;
+  for (let i = 0; i < owner.length; i++) hash = Math.imul(hash ^ owner.charCodeAt(i), 16777619);
+  return (hash >>> 0).toString(36);
+}
+function emUpeEnsureFeedbackScope() {
+  const scope = emUpeCurrentFeedbackScope();
+  if (scope !== emUpeFeedbackOwnerScope) {
+    emUpeDismissedRecommendations.clear();
+    emUpeFeedbackOwnerScope = scope;
+  }
+}
+function emUpeDismissedKeys() {
+  emUpeEnsureFeedbackScope();
+  return Array.from(emUpeDismissedRecommendations).slice(0, 100);
+}
+function emUpeIsDismissed(key) {
+  emUpeEnsureFeedbackScope();
+  return !!key && emUpeDismissedRecommendations.has(String(key));
+}
+function emUpeAppendFeedback(card, key, onDismiss) {
+  if (!card || !key || emUpeIsDismissed(key)) return card;
+  const controls = el("div", "upe-feedback-controls");
+  controls.style.cssText = "display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin-top:.65rem";
+  const why = el("button", "btn btn-sm btn-soft");
+  why.type = "button";
+  why.textContent = t("upe.why");
+  const details = el("div", "small dim");
+  details.hidden = true;
+  details.textContent = t("upe.whyDetail");
+  details.style.cssText = "margin-top:.4rem;line-height:1.45";
+  details.id = uid("upe-feedback");
+  why.setAttribute("aria-controls", details.id);
+  why.setAttribute("aria-expanded", "false");
+  why.addEventListener("click", event => {
+    event.stopPropagation();
+    details.hidden = !details.hidden;
+    why.setAttribute("aria-expanded", details.hidden ? "false" : "true");
+  });
+  const dismiss = el("button", "btn btn-sm btn-soft");
+  dismiss.type = "button";
+  dismiss.textContent = t("upe.notRelevant");
+  dismiss.addEventListener("click", event => {
+    event.stopPropagation();
+    emUpeEnsureFeedbackScope();
+    if (emUpeDismissedRecommendations.size < 100) emUpeDismissedRecommendations.add(String(key));
+    if (typeof onDismiss === "function") onDismiss();
+    else card.remove();
+  });
+  controls.appendChild(why);
+  controls.appendChild(dismiss);
+  card.appendChild(controls);
+  card.appendChild(details);
+  return card;
+}
+function emUpeRecommendationPlan(ignoreSessionDismissals = false) {
   if (state.user && state.user.accountType === "parent_managed_child") return null;
   const engine = window.EMUPERecommendations;
   if (!engine) return null;
@@ -4765,12 +4827,13 @@ function emUpeRecommendationPlan() {
     goals: state.user && Array.isArray(state.user.goals) ? state.user.goals : [],
     learningPath: typeof askReconcileLearningPath === "function" ? askReconcileLearningPath(tutor.learningPath, tutor.masteryLedger) : (tutor.learningPath || null),
     masteryLedger: Array.isArray(tutor.masteryLedger) ? tutor.masteryLedger : [],
-    assessmentProgress: state.assess && state.assess.done || {}
+    assessmentProgress: state.assess && state.assess.done || {},
+    dismissed: ignoreSessionDismissals ? [] : emUpeDismissedKeys()
   });
 }
 function emUpeTutorContext() {
   if (!state.user || state.user.accountType === "parent_managed_child" || !window.EMUPERecommendations) return undefined;
-  const plan = emUpeRecommendationPlan();
+  const plan = emUpeRecommendationPlan(true);
   if (!plan || !plan.goal) return undefined;
   return { goalText: plan.goal.text.slice(0, 180), goalDomain: plan.goal.domain || "" };
 }
@@ -4809,30 +4872,37 @@ function emUpeRenderPrimary(host) {
     reason = t("upe.reasonGoal") + (plan.goal.domain && domainOf(plan.goal.domain) ? " · " + domainOf(plan.goal.domain).name() : "");
     actionLabel = t("nav.ask");
   } else { title = t("pf.tab.goals"); reason = t("upe.reasonNone"); actionLabel = t("pf.addGoal"); }
-  host.appendChild(cardNode({
+  const card = cardNode({
     icon: "target", title: t("upe.nextStep"), sub: title, desc: reason,
     primary: { label: actionLabel, cls: "btn-accent", onClick: () => emUpeRunPrimary(plan) }
-  }));
+  });
+  emUpeAppendFeedback(card, plan.primary.feedbackKey, () => emUpeRenderPrimary(host));
+  host.appendChild(card);
 }
 function emUpeRenderDomainResources(host, domainId) {
   if (!host) return;
   host.replaceChildren();
   const plan = emUpeRecommendationPlan();
   if (!plan || !plan.goal || !plan.goal.domain || plan.goal.domain !== domainId || !window.EMUPERecommendations) return;
-  const rows = window.EMUPERecommendations.rankGoalResources(plan.goal, DB.byDomain[domainId] || [], 3);
+  const rows = window.EMUPERecommendations.rankGoalResources(plan.goal, DB.byDomain[domainId] || [], 6)
+    .filter(record => !emUpeIsDismissed("resource:" + record.id)).slice(0, 3);
   if (!rows.length) return;
   const heading = el("div", "section-title");
   heading.innerHTML = '<h2>' + esc(t("upe.resourceMatches")) + '</h2><div class="spacer"></div>';
   host.appendChild(heading);
   const grid = el("div", "grid-cards tight");
-  rows.forEach(record => grid.appendChild(cardNode({
-    icon: (domainOf(domainId) && domainOf(domainId).icon) || "book",
-    title: record.name, sub: domainOf(domainId) ? domainOf(domainId).name() : "",
-    desc: record.desc, id: record.id,
-    badges: [accessBadge(record.access), levelBadge(record.level)],
-    onClick: () => openResource(record),
-    primary: { label: t("card.visit"), cls: "btn-soft", onClick: () => openResource(record) }
-  })));
+  rows.forEach(record => {
+    const card = cardNode({
+      icon: (domainOf(domainId) && domainOf(domainId).icon) || "book",
+      title: record.name, sub: domainOf(domainId) ? domainOf(domainId).name() : "",
+      desc: record.desc, id: record.id,
+      badges: [accessBadge(record.access), levelBadge(record.level)],
+      onClick: () => openResource(record),
+      primary: { label: t("card.visit"), cls: "btn-soft", onClick: () => openResource(record) }
+    });
+    emUpeAppendFeedback(card, "resource:" + record.id);
+    grid.appendChild(card);
+  });
   host.appendChild(grid);
 }
 function emUpeRenderGames(host) {
@@ -4840,13 +4910,18 @@ function emUpeRenderGames(host) {
   host.replaceChildren();
   const plan = emUpeRecommendationPlan();
   if (!plan || !plan.goal || !plan.goal.domain || !window.EMUPERecommendations) return;
-  const games = window.EMUPERecommendations.rankGoalGames(plan.goal, DB.games, 3);
+  const games = window.EMUPERecommendations.rankGoalGames(plan.goal, DB.games, 6)
+    .filter(game => !emUpeIsDismissed("game:" + game.id)).slice(0, 3);
   if (!games.length) return;
   const heading = el("div", "section-title");
   heading.innerHTML = '<h2>' + esc(t("upe.gameMatches")) + '</h2><div class="spacer"></div>';
   host.appendChild(heading);
   const grid = el("div", "grid-cards tight");
-  games.forEach(game => grid.appendChild(gameCard(game)));
+  games.forEach(game => {
+    const card = gameCard(game);
+    emUpeAppendFeedback(card, "game:" + game.id);
+    grid.appendChild(card);
+  });
   host.appendChild(grid);
 }
 function emUpeRenderAssessment(host) {
@@ -4855,10 +4930,10 @@ function emUpeRenderAssessment(host) {
   const plan = emUpeRecommendationPlan();
   if (!plan || !plan.goal || !plan.assessment) return;
   const bank = BANKS.find(item => item.id === plan.assessment.bankId);
-  if (!bank) return;
+  if (!bank || emUpeIsDismissed("assessment:" + bank.id)) return;
   const d = domainOf(bank.domain);
   const locked = assessBankLocked(bank, "F");
-  host.appendChild(cardNode({
+  const card = cardNode({
     icon: bank.icon, title: t("upe.assessmentMatches"), sub: d ? d.name() : bank.domain,
     desc: plan.assessment.attempted ? t("assess.score") + ": " + plan.assessment.best + "%" : t("assess.sub"),
     primary: {
@@ -4870,7 +4945,9 @@ function emUpeRenderAssessment(host) {
         renderAssessment();
       }
     }
-  }));
+  });
+  emUpeAppendFeedback(card, "assessment:" + bank.id);
+  host.appendChild(card);
 }
 
 function renderHome() {
