@@ -1,3 +1,4 @@
+import { publishStagingTombstone } from "./r42-tombstone-publisher.mjs";
 /**
  * Staging-only account-closure outbox executor.
  *
@@ -411,11 +412,71 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
         return;
       }
 
+      if (task.destination === "tombstone_publish") {
+        const tombstoneContext = rows(await rpc("get_account_closure_tombstone_context_v1", {
+          p_closure_id: closureId,
+        }))[0];
+        if (!tombstoneContext ||
+          typeof tombstoneContext.subject_ref !== "string" ||
+          !/^sub_[A-Za-z0-9_-]{12,96}$/.test(tombstoneContext.subject_ref) ||
+          !Number.isInteger(Number(tombstoneContext.closure_version)) ||
+          typeof tombstoneContext.required_retention_until !== "string") {
+          throw new Error("tombstone_context_invalid");
+        }
+
+        const subjectRefSha256 = await sha256Hex(tombstoneContext.subject_ref);
+        const tombstoneBody = {
+          schemaVersion: "1.0.0",
+          projectRef: STAGING_PROJECT_REF,
+          environment: "staging",
+          closureId,
+          outboxId: task.outbox_id,
+          subjectRefSha256,
+          closureVersion: Number(tombstoneContext.closure_version),
+          outboxCreatedAt: String(task.created_at || tombstoneContext.requested_at),
+          requiredRetentionUntil: tombstoneContext.required_retention_until,
+          scope: "synthetic-staging-only",
+        };
+        const published = await publishStagingTombstone({ env, body: tombstoneBody });
+        const evidence = await recordEvidence(task, "aws_tombstone_published_verified", {
+          provider: "aws-s3-object-lock",
+          region: published.region,
+          bucketName: published.bucketName,
+          objectKey: published.objectKey,
+          objectVersionId: published.objectVersionId,
+          encryptionAlgorithm: published.encryptionAlgorithm,
+          encryptionKeyRef: published.encryptionKeyRef,
+          ciphertextSha256: published.ciphertextSha256,
+          envelopeSha256: published.envelopeSha256,
+          immutableStorageVerified: true,
+          readbackVerified: true,
+          retentionUntil: published.retentionUntil,
+          scope: "synthetic-staging-only",
+        });
+        const recorded = rows(await rpc("record_account_closure_tombstone_sidecar_v1", {
+          p_closure_id: closureId,
+          p_subject_ref: tombstoneContext.subject_ref,
+          p_tombstone_ref: published.tombstoneRef,
+          p_external_account_ref: published.bucketName,
+          p_external_object_ref: published.objectRef,
+          p_encryption_key_ref: published.encryptionKeyRef,
+          p_ciphertext_sha256: published.ciphertextSha256,
+          p_envelope_sha256: published.envelopeSha256,
+          p_retention_until: published.retentionUntil,
+          p_evidence_ref: evidence.evidence_ref,
+        }))[0];
+        if (!recorded || recorded.tombstone_ref !== published.tombstoneRef ||
+          recorded.verified !== true) {
+          throw new Error("tombstone_sidecar_record_failed");
+        }
+        await settle(task, "processed");
+        return;
+      }
+
       const missingAdapters = {
         processor_disposition: "processor_deletion_adapter_not_configured",
         log_disposition: "log_deletion_adapter_not_configured",
         backup_inventory: "backup_inventory_adapter_not_configured",
-        tombstone_publish: "tombstone_storage_adapter_not_configured",
       };
       const code = missingAdapters[task.destination];
       if (!code) {
