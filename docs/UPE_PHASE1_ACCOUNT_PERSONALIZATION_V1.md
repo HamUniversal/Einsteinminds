@@ -33,3 +33,13 @@ An explicit current-turn request overrides a saved preference. Tutor response ap
 ## Release gates
 
 Run UPE helper tests, Tutor interaction tests, existing release validation and GitHub Actions. Review authenticated UI behavior, account switching, saved preference persistence, explicit request overrides and supervised-session exclusion before merging or deploying.
+
+
+## User-controlled AI personalization pause
+
+The Settings > Personalization panel includes an On/Off control for AI-response personalization.
+- It defaults to On for existing and new accounts, preserving current behavior.
+- When Off, the client omits saved Tutor preferences and selected Portfolio goal context from AI request payloads; the server also normalizes an explicit disabled flag to neutral defaults and rejects goal context.
+- Instructions in the current message still take priority, including explicit requests for a response or teaching approach.
+- Recommendation cards remain independently available. Pausing AI-response personalization does not delete goals, alter learning pathways, change Tutor evidence, or activate R42 learner-record capture.
+- The pause uses the existing account workspace preference object; no database migration or new data store is added.
