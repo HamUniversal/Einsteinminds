@@ -34,6 +34,19 @@ The remaining GEA work is split across staged source and database increments. Th
 
 The 23 December source audit records **52 applied staging migrations**. The clean GEA branch now archives **21 R42 supporting SQL modules** from the reviewed staging implementation branch at commit `a94b880522681df33d38afaa5ae4625f4daffc33`, plus **four timestamped eligibility/age-assurance migration candidates** from the earlier staging PRs. Their Git blob identifiers and source branches are recorded in `supabase/releases/r42-staging-2026-12-23/source-reconciliation-manifest.json`. The four candidates' timestamps differ from the applied staging versions and need full SQL/schema-effect comparison. These 25 files are not a complete set of 52 exact timestamped migrations and not a replay script. Exact source parity remains incomplete: the first 17 R42 bootstrap/callback/workspace/deletion/age-assurance entries do not have a complete exact source set here, and the 14 Global Curriculum entries have logical-name counterparts in `main` with different recorded staging timestamps/order that still require content comparison. The archive must not be applied to production or re-run on staging.
 
+### Current-head local integration acceptance — 23 December 2026
+
+The current clean-main GEA branch head `2fca34c310a67c6f1da1f76964bf47a2417b178e` passed both the exact-head PR validation ([run #51307146300](https://github.com/HamUniversal/Einsteinminds/actions/runs/51307146300)) and the complete push validation ([run #51307127427](https://github.com/HamUniversal/Einsteinminds/actions/runs/51307127427)). The latter completed the disposable local Supabase stack, including:
+
+- PostgreSQL 17 schema, RLS, append-only and negative tenant authorization checks.
+- Backend-only SECURITY DEFINER RPC ACLs and future function default-privilege regression checks.
+- Real local Auth/JWT and Edge Function tests for learner eligibility/consent, withdrawal during Tutor generation, atomic evidence completion and production/preview Agent parity.
+- Dual-control tenant provisioning and independent verification, exact scoped role grants, deny-by-default behavior, revocation and append-only audit.
+- Institution-specific learner disclosure and assigned educator read, including notice-hash integrity, per-tenant non-correlatable pseudonyms, cross-tenant denial, withdrawal, policy provenance and privacy minimisation.
+- Clean shutdown of the disposable Supabase stack.
+
+These synthetic records were created only in the temporary CI database and removed with that disposable stack. This is source-level/local integration acceptance; it is not a hosted staging deployment, not production rollout approval, and does not resolve the incomplete exact 52-migration source parity described above.
+
 ### Production database inventory note
 
 The production application inventory confirms the existing profiles, workspaces, resource catalogue, contribution and curriculum-related tables. The R42 tenant, consent/evidence, closure and restore structures are absent. This is why staging-only R42 features must not be described as production capabilities.
@@ -55,7 +68,8 @@ Current source integration on PR #177:
 - Adds tenant registry, tenant-authority, learner-relationship and data-flow governance contracts and schemas.
 - Adds private tenancy/authority, consent-provenance, disclosure-resolver and assigned-evidence-read SQL modules, plus the three corresponding JWT-authenticated Edge Functions.
 - Adds tenant dual-control/ACL and negative authorization tests, adapter tests, and the institution-specific disclosure-to-educator-read local Auth/JWT integration suite.
-- Keeps these files as source under review; no tenant, operator, principal or learner data has been provisioned in either the source branch or hosted projects.
+- Exact-head PR and full disposable local Supabase/Auth/JWT/RLS validation passed on 23 December 2026 (runs #51307146300 and #51307127427).
+- Synthetic tenants, operators, principals, learner evidence and disclosure rows existed only in the disposable local CI database. No tenant, operator, principal or learner data was provisioned in hosted staging or production; no migration or function deployment was performed by PR #177.
 
 Acceptance requires:
 
@@ -69,7 +83,7 @@ Acceptance requires:
 
 **Current state: STAGING FOUNDATION ONLY**
 
-Staging foundations were originally introduced in PRs #104–#107 and #109–#110. Their schemas, SQL modules, Edge Functions and tests are now being integrated on clean current-main review branch PR #177; this is not a staging deployment or proof of complete route wiring.
+Staging foundations were originally introduced in PRs #104–#107 and #109–#110. Their schemas, SQL modules, Edge Functions and tests are now integrated on clean current-main review branch PR #177, and the local dual-control/tenant-scope integration suite passed. This is not a hosted staging deployment or proof of complete educator UI, roster or institutional route coverage.
 
 Acceptance requires:
 
@@ -85,7 +99,7 @@ No tenant, principal, role grant, hierarchy link or learner relationship may be 
 
 **Current state: STAGING FOUNDATION; UNIVERSAL PROJECTION HELD**
 
-Staging work includes consent provenance (#106), fail-closed adapter (#108), disclosure resolver (#109) and educator evidence read (#110). PR #177 now imports those backend sources and adds the current UPE Agent/preview-compatible provenance changes: exact consent event ID on source evidence, Tutor policy version `52.0.0`, policy reference `tutor-policy-r52-adaptive-cadence`, and a server execution reference bound at assessment issuance. The Agent and Tutor-preview bundles remain byte-identical in the branch. This is source-only until CI and integration acceptance pass.
+Staging work includes consent provenance (#106), fail-closed adapter (#108), disclosure resolver (#109) and educator evidence read (#110). PR #177 imports those backend sources and adds the current UPE Agent/preview-compatible provenance changes: exact consent event ID on source evidence, Tutor policy version `52.0.0`, policy reference `tutor-policy-r52-adaptive-cadence`, and a server execution reference bound at assessment issuance. The Agent and Tutor-preview bundles remain byte-identical. The current-head local Auth/JWT integration passed for source evidence, consent withdrawal, per-tenant pseudonymisation, institution-specific disclosure, assigned educator reads and withdrawal denial. The PR remains undeployed to hosted staging/production; exact staging migration parity and mapping/release gates remain separate.
 
 Acceptance requires:
 
