@@ -4757,6 +4757,7 @@ function initHomeInfoLinks() {
 }
 
 function emUpeRecommendationPlan() {
+  if (state.user && state.user.accountType === "parent_managed_child") return null;
   const engine = window.EMUPERecommendations;
   if (!engine) return null;
   const tutor = state.tutor || {};
@@ -4783,7 +4784,6 @@ function emUpeRunPrimary(plan) {
     go("ask");
     setAskTutorActive(true, plan.goal.text);
     state.tutor.lessonGoal = plan.goal.text;
-    state.tutor.subjectArea = plan.goal.domain || "unspecified";
     state.tutor.currentConcept = "";
     save();
     const input = $("#askInput");
