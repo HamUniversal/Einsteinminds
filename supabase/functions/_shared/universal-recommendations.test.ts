@@ -89,3 +89,47 @@ Deno.test("does not surface unrelated resources from the same area when no goal 
   const result = engine.rankGoalResources({ domain: "math", text: "Practice statistics data analysis" }, records, 3);
   if (result.length !== 0) throw new Error("Resource recommendations must match goal wording, not only the domain.");
 });
+
+Deno.test("session dismissal skips a due review and selects the next due topic", () => {
+  const plan = engine.resolveUniversalRecommendations({
+    now: 1000,
+    masteryLedger: [
+      { key: "first", concept: "Fractions", status: "developing", reviewDueAt: 700 },
+      { key: "second", concept: "Decimals", status: "developing", reviewDueAt: 800 }
+    ],
+    dismissed: ["review:first"]
+  });
+  if (plan.primary.type !== "review" || plan.primary.key !== "second") {
+    throw new Error("A dismissed review should be skipped for this session.");
+  }
+});
+
+Deno.test("session dismissal skips the current pathway module without promoting locked modules", () => {
+  const plan = engine.resolveUniversalRecommendations({
+    learningPath: {
+      currentModuleId: "m1",
+      modules: [
+        { id: "m1", title: "Fractions", status: "ready" },
+        { id: "m2", title: "Decimals", status: "in-progress" },
+        { id: "m3", title: "Algebra", status: "locked" }
+      ]
+    },
+    dismissed: ["pathway:m1"]
+  });
+  if (plan.primary.type !== "pathway" || plan.primary.moduleId !== "m2") {
+    throw new Error("The next eligible module should replace a dismissed suggestion.");
+  }
+});
+
+Deno.test("session dismissal advances to the next active user-selected goal", () => {
+  const plan = engine.resolveUniversalRecommendations({
+    goals: [
+      { id: "g1", text: "Learn algebra", domain: "math" },
+      { id: "g2", text: "Learn painting", domain: "arts" }
+    ],
+    dismissed: ["goal:g1"]
+  });
+  if (plan.primary.type !== "goal" || plan.goal.id !== "g2" || plan.goal.domain !== "arts") {
+    throw new Error("A dismissed goal should be skipped without changing the saved goal list.");
+  }
+});
