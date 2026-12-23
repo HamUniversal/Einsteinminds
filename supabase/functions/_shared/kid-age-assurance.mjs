@@ -40,7 +40,7 @@ function constantTimeHexEqual(left, right) {
 }
 
 export async function verifyWebhookSignature(rawBody, timestamp, signature, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
-  if (!timestamp || !/^\\d{10}$/.test(timestamp) || !signature || !secret) return false;
+  if (!timestamp || !/^\d{10}$/.test(timestamp) || !signature || !secret) return false;
   const seconds = Number(timestamp);
   if (!Number.isSafeInteger(seconds) || Math.abs(nowSeconds - seconds) > 300) return false;
   if (!/^[a-f0-9]{64}$/.test(signature)) return false;
@@ -50,13 +50,21 @@ export async function verifyWebhookSignature(rawBody, timestamp, signature, secr
   return constantTimeHexEqual(signature, expected);
 }
 
-export function canGrantEligibility(accountType, ageStatus, providerSessionActive, supervised, guardianFlowStatus = "unknown", independentAgeAssuranceVerified = false) {
+export function canGrantEligibility(
+  accountType,
+  ageStatus,
+  providerSessionActive,
+  supervised,
+  guardianFlowStatus = "unknown",
+  independentAgeAssuranceVerified = false,
+) {
   if (supervised || providerSessionActive !== true) return false;
   if (!AGE_STATUSES.has(ageStatus)) return false;
   if (accountType === "adult_role_minimum_age") {
     return ageStatus === "LEGAL_ADULT" && independentAgeAssuranceVerified === true;
   }
   if (accountType === "learner_minimum_age") {
+    // Below the local digital-consent age, only a completed trusted-adult VPC challenge qualifies.
     if (ageStatus === "DIGITAL_MINOR" && guardianFlowStatus !== "approved") return false;
     return true;
   }
@@ -70,7 +78,8 @@ export function classifyWidgetChallenge(type, status) {
   if (!known.has(normalizedStatus)) {
     return { ageAssuranceChallengeVerified: false, guardianFlowStatus: "unknown", failed: false, pending: false };
   }
-  if (normalizedType === "CHALLENGE_AGE_GATE_AGE_ASSURANCE" || normalizedType === "CHALLENGE_SESSION_UPGRADE_BY_AGE_ASSURANCE") {
+  if (normalizedType === "CHALLENGE_AGE_GATE_AGE_ASSURANCE" ||
+      normalizedType === "CHALLENGE_SESSION_UPGRADE_BY_AGE_ASSURANCE") {
     return {
       ageAssuranceChallengeVerified: normalizedStatus === "PASS",
       guardianFlowStatus: "unknown",
