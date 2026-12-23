@@ -4762,7 +4762,7 @@ function emUpeRecommendationPlan() {
   const tutor = state.tutor || {};
   return engine.resolveUniversalRecommendations({
     goals: state.user && Array.isArray(state.user.goals) ? state.user.goals : [],
-    learningPath: tutor.learningPath || null,
+    learningPath: typeof askReconcileLearningPath === "function" ? askReconcileLearningPath(tutor.learningPath, tutor.masteryLedger) : (tutor.learningPath || null),
     masteryLedger: Array.isArray(tutor.masteryLedger) ? tutor.masteryLedger : [],
     assessmentProgress: state.assess && state.assess.done || {}
   });
