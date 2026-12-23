@@ -56,13 +56,14 @@ jobs:
         run: node scripts/test-tutor-curriculum-staging.mjs
 
       - name: Install pinned Playwright Chromium for local UI acceptance
-        if: steps.staging-secrets.outputs.configured == 'true'
+        id: install-browser
+        if: always() && steps.staging-secrets.outputs.configured == 'true'
         run: |
           npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.55.0
           npx playwright install --with-deps chromium
 
       - name: Verify authenticated UPE Settings and Tutor payloads in Chromium
-        if: steps.staging-secrets.outputs.configured == 'true'
+        if: always() && steps.staging-secrets.outputs.configured == 'true' && steps.install-browser.outcome == 'success'
         run: node scripts/test-upe-settings-browser.mjs
 
       - name: Report missing staging secrets
