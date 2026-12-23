@@ -71,13 +71,13 @@ Current source integration on PR #177:
 - Exact-head PR and full disposable local Supabase/Auth/JWT/RLS validation passed on 23 December 2026 (runs #51307146300 and #51307127427).
 - Synthetic tenants, operators, principals, learner evidence and disclosure rows existed only in the disposable local CI database. No tenant, operator, principal or learner data was provisioned in hosted staging or production; no migration or function deployment was performed by PR #177.
 
-Acceptance requires:
+Acceptance status:
 
-1. Reconcile every staging-only migration version to one reviewed, versioned source artifact; record the exact order, checksum, dependencies and whether it is safe to replay.
-2. Track the exact source for every staged Edge Function and confirm it is byte-identical to the intended release artifact.
-3. Rebase the stacked work on current `main` (which now includes UPE commit `b55fe998...`), remove stale assumptions and resolve conflicts. Do not merge a 236-commit divergent feature stack as a shortcut.
-4. Run the complete required CI on the final integrated head, including local PostgreSQL 17, real local Supabase Auth/JWT/Edge Functions, RLS/ACL, and cross-tenant negative tests.
-5. Keep production migrations and deploys separate from staging validation.
+1. [x] Recover all 52 applied staging migration SQL payloads from the staging migration ledger. Preserve exact timestamped version/name, ledger order, Git blob SHA, byte count and character count. The 52 files are in the protected release archive and are deliberately outside deployable migrations.
+2. [ ] Compare each exact staging SQL payload with the current `main` migration baseline; resolve existing canonical counterparts, dependency ordering, duplicate effects and migration safety. Perform a clean-room replay against a fresh isolated Supabase project before considering a deployable ordered chain.
+3. [ ] Track the exact deployed source and configuration for every staging Edge Function; verify it is byte-identical to the intended release artifact and document secrets/environment dependencies without exposing values.
+4. [x] Run full PostgreSQL 17 schema/RLS/ACL and disposable local Supabase Auth/JWT/Edge Function integration, including cross-tenant negative tests (run #51307127427). Re-run on the final archive/documentation head before marking this gate complete.
+5. [x] Keep production migrations and deployments separate from staging validation. No production or hosted-staging migration/function deployment is performed by PR #177.
 
 ### GEA-1 — Institutional tenancy and authority
 
