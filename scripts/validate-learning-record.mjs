@@ -626,7 +626,7 @@ const learnerDeletionSql = fs.readFileSync("supabase/r42/owner_requested_learnin
 assert.ok(learnerDeletionSql.includes("create or replace function public.delete_learning_record"), "Owner deletion uses a dedicated transactional RPC.");
 assert.ok(learnerDeletionSql.indexOf("from public.learning_assessment_sessions") < learnerDeletionSql.indexOf("from auth.users"), "Assessment sessions are locked before the Auth row to preserve the established lock order.");
 assert.ok(learnerDeletionSql.includes("learning_record_consent_blocked"), "The deletion RPC verifies the Auth-side collection block.");
-assert.ok(learnerDeletionSql.includes("decision = 'withdrawn'"), "The deletion RPC appends a withdrawal when consent is still granted.");
+assert.ok(learnerDeletionSql.includes("v_latest.decision = 'granted'") && learnerDeletionSql.includes("p_user_id, p_user_id, 'self', 'withdrawn'"), "The deletion RPC appends one same-learner owner withdrawal when consent is still granted.");
 assert.ok(learnerDeletionSql.includes("delete from public.learning_assessment_sessions"), "The deletion RPC removes the learner's pending assessment sessions.");
 assert.ok(learnerDeletionSql.includes("delete from public.learning_evidence_events"), "The deletion RPC removes the learner's evidence.");
 assert.ok(learnerDeletionSql.includes("revoke all on function public.delete_learning_record(uuid, uuid)"), "The deletion RPC is not callable by browser roles.");
