@@ -64,6 +64,12 @@ assert.equal(migrationManifest.exactAppliedStagingMigrationSources.length, 52);
 assert.equal(migrationManifest.sourceParity.completeOrderedStagingMigrationSourceSet, true);
 assert.equal(migrationManifest.sourceParity.exactVersionedMigrationFilesPresentInBranch, true);
 assert.equal(migrationManifest.sourceParity.cleanRoomFullChainReplayValidated, false);
+assert.equal(migrationManifest.canonicalMainComparison.commitSha, "b55fe998b6fb5bf44c554fbe5a159094c7405486");
+assert.equal(migrationManifest.canonicalMainComparison.exactBlobMatchCount, 14);
+assert.equal(migrationManifest.canonicalMainComparison.sameNameDifferentBlobCount, 1);
+assert.equal(migrationManifest.canonicalMainComparison.noExactBlobMatchCount, 37);
+assert.equal(migrationManifest.canonicalMainComparison.exactBlobMatches.length, 14);
+assert.equal(migrationManifest.canonicalMainComparison.sameNameDifferentBlob[0].name, "global_curriculum_registry_v1");
 assert.equal(migrationManifest.exactAppliedStagingMigrationSources.length, migrationManifest.stagingMigrationLedger.length);
 for (let i = 0; i < migrationManifest.stagingMigrationLedger.length; i++) {
   const ledger = migrationManifest.stagingMigrationLedger[i];

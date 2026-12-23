@@ -336,7 +336,10 @@
       "The archive includes the first 17 R42 bootstrap/callback/workspace/deletion/eligibility versions and all 14 Global Curriculum staging migration SQL payloads.",
       "These exact sources are in supabase/releases/r42-staging-2026-12-23/exact-migration-sources and deliberately outside supabase/migrations. They have not been replayed against hosted staging or production.",
       "The full 52-version staging SQL source ledger is present in order. A clean-room replay against a fresh isolated Supabase baseline has not yet been performed; source recovery alone is not replay or promotion approval.",
-      "Exact content parity against current main migration files, staged Edge Function source checksums, dependency ordering, rollback review and production safety approval remain separate release gates."
+      "Exact content parity against current main migration files, staged Edge Function source checksums, dependency ordering, rollback review and production safety approval remain separate release gates.",
+      "At main commit b55fe998b6fb5bf44c554fbe5a159094c740548, exact Git blob comparison found 14 of 52 staging SQL sources already tracked byte-for-byte (13 Global Curriculum migration files plus supabase/r42/learning_evidence_events.sql).",
+      "global_curriculum_registry_v1 has a same-name main migration at supabase/migrations/20261221190000_global_curriculum_registry_v1.sql, but its Git blob differs from the recovered staging SQL. This requires content/schema-effect review.",
+      "The other 37 staging SQL sources have no exact content blob match anywhere in the current main tree. Their presence in the archive is source recovery only; they require dependency, schema effect, route and clean-room replay analysis."
     ],
     "productionPromotionSafe": false,
     "completeOrderedStagingMigrationSourceSet": true,
@@ -344,7 +347,11 @@
     "exactVersionedMigrationFilesPresentInBranch": true,
     "curriculumStagingMigrationsHaveExactSource": true,
     "canonicalMainContentParityReviewed": false,
-    "cleanRoomFullChainReplayValidated": false
+    "cleanRoomFullChainReplayValidated": false,
+    "canonicalMainBlobComparisonComplete": true,
+    "canonicalMainExactBlobMatchCount": 14,
+    "canonicalMainSameNameDifferentContentCount": 1,
+    "canonicalMainNoExactBlobMatchCount": 37
   },
   "archivedSqlArtifactCount": 77,
   "archivedTimestampedMigrationCandidateCount": 4,
@@ -974,5 +981,95 @@
     "originalSqlStatementsRecovered": 52,
     "statementArrayElementsPerVersion": 1,
     "credentialPatternScan": "no credential-like assignments, common API-key tokens or private-key blocks detected"
+  },
+  "canonicalMainComparison": {
+    "branch": "main",
+    "commitSha": "b55fe998b6fb5bf44c554fbe5a159094c7405486",
+    "snapshotDate": "2026-12-23",
+    "trackedFileCount": 245,
+    "sqlFileCount": 20,
+    "exactBlobMatchCount": 14,
+    "exactBlobMatches": [
+      {
+        "name": "r42_learning_evidence_provenance",
+        "path": "supabase/r42/learning_evidence_events.sql",
+        "gitBlobSha": "d12ce75dea107df16c629362b65f62e8ed51e4d7"
+      },
+      {
+        "name": "global_curriculum_progression_v1",
+        "path": "supabase/migrations/20261221191500_global_curriculum_progression_v1.sql",
+        "gitBlobSha": "68ce22e37b3b1cda8f1a8e3c18b5fbc9693e23e1"
+      },
+      {
+        "name": "global_curriculum_locale_expansion_v1",
+        "path": "supabase/migrations/20261221193000_global_curriculum_locale_expansion_v1.sql",
+        "gitBlobSha": "fd5250b18d27d86accd18e88cfc51910589215d9"
+      },
+      {
+        "name": "spain_primary_math_cycle2_fractions_v1",
+        "path": "supabase/migrations/20261221194000_spain_primary_math_cycle2_fractions_v1.sql",
+        "gitBlobSha": "8b5c773bb5391e1bb6f0516e537593c2aadc4b51"
+      },
+      {
+        "name": "france_cycle3_fractions_v1",
+        "path": "supabase/migrations/20261221195000_france_cycle3_fractions_v1.sql",
+        "gitBlobSha": "895d7e62666802131b718c3de7b8e1781130292"
+      },
+      {
+        "name": "germany_primary_simple_fractions_v1",
+        "path": "supabase/migrations/20261221196000_germany_primary_simple_fractions_v1.sql",
+        "gitBlobSha": "bd07e29bb8ea9541c14f461842a897310aafd89e"
+      },
+      {
+        "name": "japan_elementary_fractions_v1",
+        "path": "supabase/migrations/20261221197000_japan_elementary_fractions_v1.sql",
+        "gitBlobSha": "c657ab031469130e2abb2b2c8aaa8702559a1e78"
+      },
+      {
+        "name": "global_curriculum_production_catalogue_v1",
+        "path": "supabase/migrations/20261222083321_global_curriculum_production_catalogue_v1.sql",
+        "gitBlobSha": "13bea0b9157a7e64fda464d3135deb6f48b599f5"
+      },
+      {
+        "name": "global_curriculum_math_strands_v1_1_0",
+        "path": "supabase/migrations/20261222123000_global_curriculum_math_strands_v1_1_0.sql",
+        "gitBlobSha": "bece1fa42f33137e12bf45195af7596fb251784d"
+      },
+      {
+        "name": "global_curriculum_math_expansion_v0_8_0",
+        "path": "supabase/migrations/20261222100000_global_curriculum_math_expansion_v0_8_0.sql",
+        "gitBlobSha": "3df734ab790f65b96429c6526271db53d7ee0ea0"
+      },
+      {
+        "name": "global_curriculum_math_strands_v0_9_0",
+        "path": "supabase/migrations/20261222101500_global_curriculum_math_strands_v0_9_0.sql",
+        "gitBlobSha": "0c2099bdc8fe1ff44fa980d839f8bf06a4c84449"
+      },
+      {
+        "name": "global_curriculum_math_strands_v1_0_0",
+        "path": "supabase/migrations/20261222110000_global_curriculum_math_strands_v1_0_0.sql",
+        "gitBlobSha": "972c50684ff133fc2220d28e44f91e3d62101690"
+      },
+      {
+        "name": "global_curriculum_science_starter_v1_2_0",
+        "path": "supabase/migrations/20261222140000_global_curriculum_science_starter_v1_2_0.sql",
+        "gitBlobSha": "2e0bdfb501c0a843684b83e2d38e895544dd5baa"
+      },
+      {
+        "name": "global_curriculum_science_english_v1_3_0",
+        "path": "supabase/migrations/20261222180000_global_curriculum_science_english_v1_3_0.sql",
+        "gitBlobSha": "86a3ec248d777feb2df889cd848cf9a50120c5a2"
+      }
+    ],
+    "sameNameDifferentBlobCount": 1,
+    "sameNameDifferentBlob": [
+      {
+        "name": "global_curriculum_registry_v1",
+        "path": "supabase/migrations/20261221190000_global_curriculum_registry_v1.sql",
+        "mainGitBlobSha": "fc0af59348b9706a1e0557cc88956541704d3888"
+      }
+    ],
+    "noExactBlobMatchCount": 37,
+    "interpretation": "13 Global Curriculum migrations plus the consent-provenance SQL module match exact tracked content in main; the curriculum registry has a same-name but different SQL counterpart; 37 other staging sources have no exact blob match in the current main tree."
   }
 }
