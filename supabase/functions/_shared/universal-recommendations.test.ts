@@ -81,3 +81,11 @@ Deno.test("sanitizes goal text and ignores malformed learning evidence", () => {
     throw new Error("Goal context must be bounded and cleaned before use.");
   }
 });
+
+Deno.test("does not surface unrelated resources from the same area when no goal terms match", () => {
+  const records = [
+    { id: "math:unrelated", domain: "math", name: "Geometry puzzles", desc: "Shapes and angles", url: "https://example.com/geometry" }
+  ];
+  const result = engine.rankGoalResources({ domain: "math", text: "Practice statistics data analysis" }, records, 3);
+  if (result.length !== 0) throw new Error("Resource recommendations must match goal wording, not only the domain.");
+});
