@@ -27,7 +27,7 @@ export function buildStagingAuthCallbackRedirect(requestUrl) {
     if (values.length > 1) return { ok: false, status: 400, code: "DUPLICATE_CALLBACK_PARAMETER" };
     if (values.length === 0) continue;
     const value = values[0];
-    if (value.length > maxLength || /[\\u0000-\\u001f\\u007f]/.test(value)) {
+    if (value.length > maxLength || /[\u0000-\u001f\u007f]/.test(value)) {
       return { ok: false, status: 400, code: "INVALID_CALLBACK_PARAMETER" };
     }
     target.searchParams.set(key, value);
