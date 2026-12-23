@@ -13,7 +13,7 @@ const requiredRules = [
   String.raw`RewriteRule (^|/)package(?:-lock)?\.json$ - [F,L,NC]`,
   String.raw`RewriteRule (^|/)node_modules(?:/|$) - [F,L,NC]`,
   String.raw`RewriteRule \.(?:zip|tar|tgz|gz|7z|rar|mjs|cjs|sh|ya?ml|toml|sql|log|bak|old|orig|md)$ - [F,L,NC]`,
-  String.raw`RewriteRule ^(?:supabase|scripts|docs|tests|schemas|domain-packs)(?:/|$) - [F,L,NC]`,
+  String.raw`RewriteRule ^(?:supabase|scripts|docs|tests|schemas|domain-packs|governance)(?:/|$) - [F,L,NC]`,
   String.raw`RewriteRule ^Qwen_[^/]+$ - [F,L,NC]`,
   String.raw`RewriteRule ^[^/]+\.gitignore$ - [F,L,NC]`,
   String.raw`RewriteRule ^netlify\.toml$ - [F,L,NC]`,
