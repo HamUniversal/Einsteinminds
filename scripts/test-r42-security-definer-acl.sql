@@ -8,6 +8,7 @@ BEGIN
   FOR fn IN
     SELECT unnest(ARRAY[
       'public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)'::regprocedure,
+      'public.delete_learning_record(uuid,uuid)'::regprocedure,
       'public.consume_ask_quota(uuid,date,integer)'::regprocedure,
       'public.issue_learning_assessment(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid)'::regprocedure
     ])

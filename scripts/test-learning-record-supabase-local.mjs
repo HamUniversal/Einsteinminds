@@ -719,4 +719,96 @@ assert.equal(concurrentEvidence.length, 1, "Concurrent replay must append at mos
 assert.equal(concurrentEvidence[0].independence, "independent");
 assert.equal(concurrentEvidence[0].independence_basis, "server_assessment_lifecycle");
 
-console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, consent withdrawal during model generation, RLS, append-only evidence, atomic RPCs, actual production and preview Agent HTTP integration, first-turn support, exact-question support carry-forward, new-question independence, forged AI independence claims and concurrent request leasing.");
+
+// Owner-requested learner-record deletion: confirm, block future capture, retain
+// the consent audit, delete evidence and active assessment sessions, and retry safely.
+const deleteOwner = await createTestUser("delete-record", { admin: true });
+const deleteGrant = await consent(deleteOwner, "grant", randomUUID());
+assertHttp(deleteGrant, 200, "Learning-record deletion consent grant");
+assert.equal(deleteGrant.data.enabled, true);
+const deleteThread = "agent-delete-record-" + randomUUID();
+const deleteIssue = await agentTurnFor(deleteOwner, deleteThread, "R42-CHECK-START");
+assertHttp(deleteIssue, 200, "Delete-record Tutor assessment issuance");
+const deleteSessionBefore = await readAgentSession(deleteThread, deleteOwner);
+assert.equal(deleteSessionBefore.status, "active");
+const deleteConsentEventId = await currentConsentEventId(deleteOwner.id);
+await insertEvidence(deleteOwner.id, {
+  consentEventId: deleteConsentEventId,
+  concept: "Deletion",
+  question: "9 plus 1",
+  outcome: "correct",
+  independence: "unknown",
+  supportLevel: "unknown",
+});
+const deleteEvidenceBefore = await jsonRequest(
+  "/rest/v1/learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(deleteOwner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assert.equal(deleteEvidenceBefore.response.status, 200);
+assert.ok(deleteEvidenceBefore.data.length >= 1);
+
+// Missing/incorrect confirmation cannot change account flags or delete data.
+const unconfirmedDelete = await invoke("learning-record", deleteOwner, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE",
+}, randomUUID());
+assertHttp(unconfirmedDelete, 400, "Unconfirmed learner-record deletion");
+assert.equal(unconfirmedDelete.data.code, "DELETE_CONFIRMATION_REQUIRED");
+const stillPresent = await jsonRequest(
+  "/rest/v1/learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(deleteOwner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assert.equal(stillPresent.response.status, 200);
+assert.ok(stillPresent.data.length >= 1, "Rejected deletion must leave evidence unchanged.");
+
+const deleteIdempotencyKey = randomUUID();
+const deletion = await invoke("learning-record", deleteOwner, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE MY LEARNING RECORD",
+}, deleteIdempotencyKey);
+assertHttp(deletion, 200, "Owner-requested learner-record deletion");
+assert.equal(deletion.data.ok, true);
+assert.ok(deletion.data.deleted_evidence_events >= 1);
+assert.ok(deletion.data.deleted_assessment_sessions >= 1);
+assert.equal(deletion.data.consent_audit_retained, true);
+assert.equal(deletion.data.future_collection_disabled, true);
+
+const deletedEvidence = await jsonRequest(
+  "/rest/v1/learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(deleteOwner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+const deletedSessions = await jsonRequest(
+  "/rest/v1/learning_assessment_sessions?select=assessment_id&user_id=eq." + encodeURIComponent(deleteOwner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assert.equal(deletedEvidence.response.status, 200);
+assert.equal(deletedSessions.response.status, 200);
+assert.equal(deletedEvidence.data.length, 0, "All learner evidence must be deleted.");
+assert.equal(deletedSessions.data.length, 0, "All active learner assessment sessions must be deleted.");
+const disabledAfterDelete = await consent(deleteOwner, "status");
+assertHttp(disabledAfterDelete, 200, "Consent status after learner-record deletion");
+assert.equal(disabledAfterDelete.data.enabled, false);
+assert.equal(disabledAfterDelete.data.decision, "withdrawn");
+
+const deleteRetry = await invoke("learning-record", deleteOwner, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE MY LEARNING RECORD",
+}, deleteIdempotencyKey);
+assertHttp(deleteRetry, 200, "Idempotent learner-record deletion retry");
+assert.equal(deleteRetry.data.deleted_evidence_events, 0);
+assert.equal(deleteRetry.data.deleted_assessment_sessions, 0);
+assert.equal(deleteRetry.data.consent_audit_retained, true);
+const retainedConsentEvents = await jsonRequest(
+  "/rest/v1/learning_record_consent_events?select=id,decision,idempotency_key&user_id=eq."
+    + encodeURIComponent(deleteOwner.id) + "&order=event_sequence.asc",
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assert.equal(retainedConsentEvents.response.status, 200);
+assert.equal(retainedConsentEvents.data.length, 2, "The grant and one immutable withdrawal must remain in the consent audit.");
+assert.equal(retainedConsentEvents.data[1].decision, "withdrawn");
+assert.equal(retainedConsentEvents.data[1].idempotency_key, deleteIdempotencyKey);
+
+console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, consent withdrawal during model generation, RLS, append-only evidence, atomic RPCs, actual production and preview Agent HTTP integration, first-turn support, exact-question support carry-forward, new-question independence, forged AI independence claims concurrent request leasing, and owner-requested learner-record deletion.");
