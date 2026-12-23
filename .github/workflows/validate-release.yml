@@ -335,6 +335,11 @@ jobs:
           migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_tenant_assigned_evidence_read.sql' -print -quit)"
           test -n "$migration_file"
           cat supabase/r42/tenant_assigned_evidence_read.sql > "$migration_file"
+          sleep 1
+          supabase migration new r42_security_definer_acl_finalize
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_acl_finalize.sql' -print -quit)"
+          test -n "$migration_file"
+          cat supabase/r42/privileged_function_execute_hardening.sql > "$migration_file"
           supabase start
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
