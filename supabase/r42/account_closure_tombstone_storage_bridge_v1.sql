@@ -109,26 +109,26 @@ BEGIN
     AND e.destination = 'tombstone_publish'
     AND e.evidence_kind = 'aws_tombstone_published_verified';
   IF NOT FOUND
-    OR v_evidence.evidence_body->>'provider' <> 'aws-s3-object-lock'
-    OR v_evidence.evidence_body->>'scope' <> 'synthetic-staging-only'
-    OR v_evidence.evidence_body->>'region' <> 'us-west-2'
-    OR v_evidence.evidence_body->>'bucketName' <> p_external_account_ref
-    OR v_evidence.evidence_body->>'encryptionAlgorithm' <> 'AES-256-GCM'
-    OR v_evidence.evidence_body->>'encryptionKeyRef' <> p_encryption_key_ref
-    OR v_evidence.evidence_body->>'ciphertextSha256' <> p_ciphertext_sha256
-    OR v_evidence.evidence_body->>'envelopeSha256' <> p_envelope_sha256
-    OR (v_evidence.evidence_body->>'immutableStorageVerified')::boolean IS DISTINCT FROM true
-    OR (v_evidence.evidence_body->>'readbackVerified')::boolean IS DISTINCT FROM true
+    OR v_evidence.evidence_body->>'provider' IS DISTINCT FROM 'aws-s3-object-lock'
+    OR v_evidence.evidence_body->>'scope' IS DISTINCT FROM 'synthetic-staging-only'
+    OR v_evidence.evidence_body->>'region' IS DISTINCT FROM 'us-west-2'
+    OR v_evidence.evidence_body->>'bucketName' IS DISTINCT FROM p_external_account_ref
+    OR v_evidence.evidence_body->>'encryptionAlgorithm' IS DISTINCT FROM 'AES-256-GCM'
+    OR v_evidence.evidence_body->>'encryptionKeyRef' IS DISTINCT FROM p_encryption_key_ref
+    OR v_evidence.evidence_body->>'ciphertextSha256' IS DISTINCT FROM p_ciphertext_sha256
+    OR v_evidence.evidence_body->>'envelopeSha256' IS DISTINCT FROM p_envelope_sha256
+    OR v_evidence.evidence_body->>'immutableStorageVerified' IS DISTINCT FROM 'true'
+    OR v_evidence.evidence_body->>'readbackVerified' IS DISTINCT FROM 'true'
     OR nullif(v_evidence.evidence_body->>'objectKey','') IS NULL
     OR nullif(v_evidence.evidence_body->>'objectVersionId','') IS NULL
-    OR (v_evidence.evidence_body->>'retentionUntil')::timestamptz <> p_retention_until THEN
+    OR nullif(v_evidence.evidence_body->>'retentionUntil','')::timestamptz IS DISTINCT FROM p_retention_until THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'verified_aws_tombstone_evidence_required';
   END IF;
 
   v_object_key := v_evidence.evidence_body->>'objectKey';
   v_object_version_id := v_evidence.evidence_body->>'objectVersionId';
   IF v_object_key NOT LIKE 'staging/tombstones/%'
-    OR p_external_object_ref <> v_object_key || ':' || v_object_version_id THEN
+    OR p_external_object_ref IS DISTINCT FROM (v_object_key || ':' || v_object_version_id) THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'tombstone_object_reference_mismatch';
   END IF;
 
