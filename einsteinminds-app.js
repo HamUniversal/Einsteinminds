@@ -4784,10 +4784,11 @@ function emUpeRunPrimary(plan) {
     go("ask");
     setAskTutorActive(true, plan.goal.text);
     state.tutor.lessonGoal = plan.goal.text;
+    state.tutor.pathRequest = false;
     state.tutor.currentConcept = "";
     save();
     const input = $("#askInput");
-    if (input) { input.value = "Help me make progress on my learning goal: " + plan.goal.text + ". Start with one useful first step."; input.focus(); paintTutorStatus(); }
+    if (input) { input.value = "Help me make progress on my learning goal: " + plan.goal.text + ". Start with one useful first step."; input.focus(); paintTutorStatus(); void sendAsk(); }
     return;
   }
   if (primary.type === "set_goal") {
