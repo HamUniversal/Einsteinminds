@@ -140,7 +140,7 @@
       const haystack = text([item.name,item.desc,item.search].filter(Boolean).join(" "), 1800).toLowerCase();
       const score = words.reduce((total, word) => total + (haystack.includes(word) ? 1 : 0), 0);
       return { item, score, index };
-    }).filter(Boolean).sort((a,b) => b.score - a.score || a.index - b.index)
+    }).filter(entry => entry && entry.score > 0).sort((a,b) => b.score - a.score || a.index - b.index)
       .slice(0, Math.max(1, Math.min(6, Number(limit) || 3))).map(entry => entry.item);
   }
   function rankGoalGames(goalValue, games, limit = 3) {
