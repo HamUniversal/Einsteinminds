@@ -19,8 +19,10 @@ Deno.serve((req: Request) => {
   }
 
   const redirect = buildStagingAuthCallbackRedirect(req.url);
-  if (!redirect.ok) {
-    return jsonError("The Auth callback parameters are invalid.", redirect.code, redirect.status);
+  if (redirect.ok !== true || typeof redirect.location !== "string") {
+    const errorCode = typeof redirect.code === "string" ? redirect.code : "INVALID_CALLBACK_URL";
+    const errorStatus = typeof redirect.status === "number" ? redirect.status : 400;
+    return jsonError("The Auth callback parameters are invalid.", errorCode, errorStatus);
   }
 
   return new Response(null, {
