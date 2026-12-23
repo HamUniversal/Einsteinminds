@@ -1283,13 +1283,20 @@
       "verifyJwt": false,
       "bundleSha256": "b37e52ee5af5b17ef883523c608f3ab6dce19459c1a9ff74493e84505ae14cf8",
       "fileCount": 2,
-      "exactFiles": 0,
-      "status": "deployed_source_archived_only_verify_jwt_false_requires_review",
+      "exactFiles": 1,
+      "status": "candidate_source_added_netlify_origin_removed_not_deployed",
       "snapshotPaths": [
         "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/kid-age-assurance/v4/index.ts",
         "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/kid-age-assurance/v4/user_fn_ndbqwonnbxhrcgzhnulb_8d2cc635-4996-42ab-bb8c-91f895eb9403_4/_shared/kid-age-assurance.mjs"
       ],
-      "paths": []
+      "paths": [
+        "supabase/functions/kid-age-assurance/index.ts",
+        "supabase/functions/_shared/kid-age-assurance.mjs"
+      ],
+      "candidateNotes": [
+        "Candidate index removes the abandoned Netlify Preview origin from the CORS allowlist; keeps the existing staging Hostinger origin and localhost.",
+        "Shared HMAC/eligibility helper is byte-identical to the archived deployed v4 helper. Candidate remains source-only."
+      ]
     },
     {
       "slug": "r42-auth-callback",
@@ -1298,11 +1305,18 @@
       "bundleSha256": "ad500d166f357d6622120ab751a6251cf02734ddba05230b4a8369a7860ea3c3",
       "fileCount": 1,
       "exactFiles": 0,
-      "status": "deployed_source_archived_only_verify_jwt_false_requires_review",
+      "status": "candidate_source_added_pkce_query_preserving_redirect_not_deployed",
       "snapshotPaths": [
         "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/r42-auth-callback/v9/index.ts"
       ],
-      "paths": []
+      "paths": [
+        "supabase/functions/r42-auth-callback/index.ts",
+        "supabase/functions/_shared/r42-auth-callback-redirect.mjs"
+      ],
+      "candidateNotes": [
+        "Candidate callback uses a fixed staging target and forwards only bounded code/state/type/token_hash/error query keys; arbitrary redirect_to and access_token query parameters are not forwarded.",
+        "Duplicate keys, control characters and oversized callback URLs are rejected. Candidate remains source-only and needs route/PKCE acceptance against the actual staging app."
+      ]
     }
   ],
   "stagingEdgeFunctionSourceSnapshotCount": 10,
@@ -1433,19 +1447,19 @@
     "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
     "totalRelevantStagingBundles": 15,
     "exactBundleMatchesOnCurrentBranch": 7,
-    "branchFilesCompared": 55,
-    "exactBranchFileMatches": 43,
+    "branchFilesCompared": 58,
+    "exactBranchFileMatches": 44,
     "deployedChangedOrMissingFilesArchived": 10,
     "exactDeployedSourceSnapshotsComplete": true,
     "agentAndTutorPreviewShareSameDeployedBundleSha256": true,
     "releaseParityComplete": false,
     "outstanding": [
-      "Agent and Agent Tutor Preview source on the branch adds Tutor policy/execution provenance R52; staging remains at versions 39/34. Staging rollout stays gated by source/migration release approval.",
+      "Agent and Agent Tutor Preview source on the branch adds Tutor policy/execution provenance R52; staging remains at versions 39/34. Staging rollout stays gated by migration/source release approval.",
       "Learning-record branch source removes the abandoned Netlify preview origin; the prior deployed version 18 source entrypoint is archived separately.",
-      "Learning-record-consent branch source adds consent_event_id to event provenance and removes the abandoned Netlify preview origin; deployed version 16 source/helper is archived.",
-      "Agent Tutor curriculum preview has one source delta: branch allows the local Supabase Kong hostname for CI-only MCP testing; deployed staging v13 does not. Do not deploy this local-only allowance to hosted staging/production.",
-      "learning-record-eligibility v3, kid-age-assurance v4 and r42-auth-callback v9 were not tracked in active source folders; their exact deployed source snapshots are now archived.",
-      "kid-age-assurance and r42-auth-callback currently report verify_jwt=false; review their explicit signature/callback validation and route restrictions before any change or promotion."
+      "Learning-record-consent branch source adds consent_event_id provenance to evidence; deployed version 16 source/helper is archived.",
+      "Agent Tutor curriculum preview has one local-only code delta: branch allows the Supabase Kong hostname for CI-only MCP testing; deployed staging v13 does not. Never deploy this local-only hostname allowance to hosted staging/production.",
+      "The kid-age-assurance candidate removes the abandoned Netlify origin while preserving the exact deployed HMAC/eligibility helper. The staging v4 function is not changed; verify provider mode/secrets for staging before rollout.",
+      "The Auth callback candidate preserves bounded PKCE/email-verification parameters and prevents open redirects. The staging v9 snapshot remains unchanged; test the target route and real PKCE flow before any staging deployment."
     ],
     "falseVerifyJwtReview": {
       "reviewed": true,
@@ -1465,7 +1479,8 @@
       ],
       "releaseApproved": false,
       "note": "The two false-JWT configurations have explicit alternative request handling; they are not approved for production promotion. The age-assurance origin allowlist and callback PKCE query handling remain open."
-    }
+    },
+    "candidateStagingSourceBundlesAdded": 2
   },
   "verifyJwtExceptions": [
     {
@@ -1486,9 +1501,9 @@
         "onlyPostForApplicationRequests": true
       },
       "remainingReview": [
-        "The deployed CORS allowlist still includes the abandoned Netlify Preview URL and a temporary Hostinger site origin; clean the allowlist before redeployment.",
-        "Confirm KID_API_MODE is explicitly set to intended staging/test mode and the KID_API_KEY/KID_WEBHOOK_SECRET are provisioned for the staging provider account without exposing values.",
-        "Keep verify_jwt=false only while manual bearer validation and HMAC webhook verification remain covered by regression tests."
+        "The source-only branch candidate removes the abandoned Netlify Preview origin from the age-assurance CORS allowlist; deployed staging v4 still contains it until a reviewed staging update.",
+        "Confirm KID_API_MODE is explicitly set to intended staging/test mode and KID_API_KEY/KID_WEBHOOK_SECRET are provisioned for staging without exposing values.",
+        "Keep verify_jwt=false only while the manual bearer validation and HMAC webhook verification remain covered by regression tests."
       ],
       "disposition": "alternative_authentication_reviewed_source_only_not_release_approved"
     },
@@ -1509,7 +1524,7 @@
         "authStateMutation": false
       },
       "remainingReview": [
-        "The source comment says PKCE codes may arrive in the query string, but the fixed Location header does not carry query parameters. A PKCE code can be lost across this redirect; test and repair the callback before relying on this flow.",
+        "The deployed staging v9 fixed Location header does not preserve query parameters; a PKCE code can be lost. The source-only candidate forwards a bounded allowlist (code/state/type/token_hash/error fields) and rejects duplicate/oversized values, but still needs a real staging PKCE round-trip test.",
         "The fixed redirect target is staging-only and must never be deployed as a production callback.",
         "Verify the staging target route is currently deployed and reachable before any staging callback rollout."
       ],
