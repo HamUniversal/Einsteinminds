@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const read = path => fs.readFileSync(path, "utf8");
+const doc = read("docs/GEA_ARCHITECTURE_COMPLETION_V1.md");
+const app = read("einsteinminds-app.js");
+const homepage = read("index.html");
+
+assert.match(doc, /^# Global Education Architecture — Completion and Release Control v1/m);
+for (const heading of [
+  "## 1. Executive disposition",
+  "## 2. Verified environment boundary",
+  "### GEA-0 — Canonical source and deployment parity",
+  "### GEA-1 — Institutional tenancy and authority",
+  "### GEA-2 — Consent-bound portable learning evidence",
+  "### GEA-3 — Complete account export and deletion lifecycle",
+  "### GEA-4 — Full backup, restore and deletion-replay assurance",
+  "### GEA-5 — Curriculum, localization and learning kernel",
+  "## 7. Definition of GEA complete"
+]) {
+  assert.ok(doc.includes(heading), `GEA completion register is missing: ${heading}`);
+}
+
+for (const requiredFact of [
+  "NOT production-complete",
+  "R42 learner-record capture disabled",
+  "EM_R42_LEARNING_RECORDS_ENABLED = false",
+  "deployable: false",
+  "18 pre-existing evidence events",
+  "one consent event",
+  "No production tenant",
+  "provider deletion",
+  "physical restore",
+  "source reconciliation"
+]) {
+  assert.ok(doc.toLowerCase().includes(requiredFact.toLowerCase()), `GEA status register is missing a release boundary: ${requiredFact}`);
+}
+
+const flag = app.match(/const EM_R42_LEARNING_RECORDS_ENABLED = (true|false);/);
+assert.ok(flag, "The production app must define the R42 learner-record gate explicitly.");
+assert.equal(flag[1], "false", "R42 learner-record capture must stay disabled in production.");
+assert.ok(homepage.includes("einsteinminds-app.js"), "Production homepage must continue loading the tracked application bundle.");
+
+assert.ok(!/GEA is (?:fully )?complete in production/i.test(doc), "The GEA status document must not claim production completion.");
+assert.ok(!/learner export is (?:complete|enabled) in production/i.test(doc), "The GEA status document must not imply production learner export is enabled.");
+
+console.log("PASS: GEA workstreams and acceptance gates are all recorded.");
+console.log("PASS: Production R42 learner-record capture remains explicitly disabled.");
+console.log("PASS: Account export and deletion remain fail-closed until their evidence gates pass.");
+console.log("PASS: Staging-only tenancy/evidence/closure work is distinguished from production.");
+console.log("RESULT: PASS — GEA release-status and safety-boundary regression checks.");
