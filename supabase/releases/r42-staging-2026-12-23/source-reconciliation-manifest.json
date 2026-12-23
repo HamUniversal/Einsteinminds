@@ -1065,8 +1065,18 @@
     "sameNameDifferentBlob": [
       {
         "name": "global_curriculum_registry_v1",
-        "path": "supabase/migrations/20261221190000_global_curriculum_registry_v1.sql",
-        "mainGitBlobSha": "fc0af59348b9706a1e0557cc88956541704d3888"
+        "stagingVersion": "20261221092011",
+        "stagingPath": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221092011_global_curriculum_registry_v1.sql",
+        "stagingGitBlobSha": "9cdeddb5f8087f50ff8344420b3a3687b0fd3f5b",
+        "mainPath": "supabase/migrations/20261221190000_global_curriculum_registry_v1.sql",
+        "mainGitBlobSha": "fc0af59348b9706a1e0557cc88956541704d3888",
+        "lineNormalizedComparison": "all non-comment staging SQL lines match the main SQL body after whitespace normalization",
+        "stagingOnlyNormalizedStatements": [],
+        "mainOnlyNormalizedStatements": [
+          "create schema if not exists private;",
+          "revoke all on schema private from public, anon, authenticated;"
+        ],
+        "reason": "The staging environment had already created the private schema in its earlier R42 baseline; current main adds explicit private-schema creation and revokes public/anon/authenticated access so the curriculum migration is safer when replayed on a clean baseline."
       }
     ],
     "noExactBlobMatchCount": 37,

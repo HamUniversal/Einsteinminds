@@ -67,6 +67,11 @@ assert.equal(migrationManifest.sourceParity.cleanRoomFullChainReplayValidated, f
 assert.equal(migrationManifest.canonicalMainComparison.commitSha, "b55fe998b6fb5bf44c554fbe5a159094c7405486");
 assert.equal(migrationManifest.canonicalMainComparison.exactBlobMatchCount, 14);
 assert.equal(migrationManifest.canonicalMainComparison.sameNameDifferentBlobCount, 1);
+assert.deepEqual(
+  migrationManifest.canonicalMainComparison.sameNameDifferentBlob[0].mainOnlyNormalizedStatements,
+  ["create schema if not exists private;", "revoke all on schema private from public, anon, authenticated;"]
+);
+assert.deepEqual(migrationManifest.canonicalMainComparison.sameNameDifferentBlob[0].stagingOnlyNormalizedStatements, []);
 assert.equal(migrationManifest.canonicalMainComparison.noExactBlobMatchCount, 37);
 assert.equal(migrationManifest.canonicalMainComparison.exactBlobMatches.length, 14);
 assert.equal(migrationManifest.canonicalMainComparison.sameNameDifferentBlob[0].name, "global_curriculum_registry_v1");
