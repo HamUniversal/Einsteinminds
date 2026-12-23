@@ -77,7 +77,7 @@ for (let i = 0; i < migrationManifest.stagingMigrationLedger.length; i++) {
 }
 assert.equal(migrationManifest.sourceParity.completeOrderedReplayChain, false);
 assert.equal(migrationManifest.sourceParity.productionPromotionSafe, false);
-for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationManifest.timestampedMigrationCandidates, ...migrationManifest.exactAppliedStagingMigrationSources]) {
+for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationManifest.timestampedMigrationSourceCandidates, ...migrationManifest.exactAppliedStagingMigrationSources]) {
   const sourcePath = source.path || source.sourcePath;
   assert.equal(typeof sourcePath, "string", "Every archived SQL artifact must declare its source path.");
   const bytes = fs.readFileSync(sourcePath);
