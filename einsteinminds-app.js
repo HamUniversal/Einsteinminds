@@ -4787,6 +4787,7 @@ function emUpeAppendFeedback(card, key, onDismiss) {
   if (!card || !key || emUpeIsDismissed(key)) return card;
   const controls = el("div", "upe-feedback-controls");
   controls.style.cssText = "display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin-top:.65rem";
+  controls.addEventListener("click", event => event.stopPropagation());
   const why = el("button", "btn btn-sm btn-soft");
   why.type = "button";
   why.textContent = t("upe.why");
@@ -4794,6 +4795,7 @@ function emUpeAppendFeedback(card, key, onDismiss) {
   details.hidden = true;
   details.textContent = t("upe.whyDetail");
   details.style.cssText = "margin-top:.4rem;line-height:1.45";
+  details.addEventListener("click", event => event.stopPropagation());
   details.id = uid("upe-feedback");
   why.setAttribute("aria-controls", details.id);
   why.setAttribute("aria-expanded", "false");
