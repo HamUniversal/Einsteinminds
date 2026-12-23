@@ -121,6 +121,10 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/universal-personalization.mjs
       - name: Test Universal Personalization Engine defaults and precedence
         run: deno test --no-check supabase/functions/_shared/universal-personalization.test.ts
+      - name: Type-check UPE recommendation engine
+        run: deno check --no-config upe-recommendations.js
+      - name: Test UPE goal and evidence recommendations
+        run: deno test --no-check supabase/functions/_shared/universal-recommendations.test.ts
       - name: Type-check Tutor math integrity helper
         run: deno check --no-config supabase/functions/_shared/math-integrity.mjs
       - name: Test Tutor math integrity
