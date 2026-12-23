@@ -10,6 +10,9 @@ import { getPrimaryProviderHostname, resolvePrimaryProviderBaseUrl } from "../_s
 import { hasConsistentSubtractionDirection } from "../_shared/math-integrity.mjs";
 import { buildCurriculumTutorContext, resolveCurriculumSelection } from "../_shared/curriculum-context.mjs";
 
+const TUTOR_POLICY_PROVENANCE_VERSION = "52.0.0";
+const TUTOR_POLICY_PROVENANCE_REF = "tutor-policy-r52-adaptive-cadence";
+
 const allowedOrigins = new Set(["https://einsteinminds.com","https://www.einsteinminds.com","http://localhost:8888"]);
 const isAllowedOrigin = (origin: string | null) => {
   if (!origin || allowedOrigins.has(origin)) return true;
@@ -1407,7 +1410,7 @@ Deno.serve(async(req:Request)=>{
                   activeAssessment.support_seen===true
                 );
               }
-              const {data:issueRows,error:issueError}=await serverDb.rpc("issue_learning_assessment",{
+              const {data:issueRows,error:issueError}=await serverDb.rpc("issue_learning_assessment_v2",{
                 p_user_id:nextAssessment.user_id,
                 p_thread_id:nextAssessment.thread_id,
                 p_assessment_id:nextAssessment.assessment_id,
@@ -1420,7 +1423,10 @@ Deno.serve(async(req:Request)=>{
                 p_assessment_key:nextAssessment.assessment_key,
                 p_context_key:nextAssessment.context_key,
                 p_support_seen:nextAssessment.support_seen,
-                p_supersedes_assessment_id:activeAssessment?.assessment_id||null
+                p_supersedes_assessment_id:activeAssessment?.assessment_id||null,
+                p_tutor_policy_version:TUTOR_POLICY_PROVENANCE_VERSION,
+                p_tutor_policy_ref:TUTOR_POLICY_PROVENANCE_REF,
+                p_tutor_execution_ref:requestId
               });
               const issued=Array.isArray(issueRows)?issueRows[0]:issueRows;
               if(issueError || issued?.issued!==true || issued?.assessment_id!==nextAssessment.assessment_id){
