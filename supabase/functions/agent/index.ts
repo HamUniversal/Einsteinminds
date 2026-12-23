@@ -837,7 +837,7 @@ Deno.serve(async(req:Request)=>{
     const intentRaw=text(body?.intent,40).toLowerCase();
     const mode=modes.has(modeRaw)?modeRaw:"general";
     const intent=intents.has(intentRaw)?intentRaw:"hint";
-    const personalization=resolveUniversalPersonalization(prompt,body?.personalization_preferences,mode);
+    const personalization=resolveUniversalPersonalization(prompt,body?.personalization_preferences,mode,body?.personalization_context);
     const tutorResponseStyle=mode==="teach"?resolveTutorResponseStyle(prompt):"adaptive";
     const askResponsePlan=mode==="teach"?null:resolveAskResponsePlan(prompt,mode);
     const tutorState=mode==="teach" ? normalizeTutorState(body?.tutor_state) : null;
