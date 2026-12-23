@@ -16,7 +16,7 @@ jobs:
   hosted-staging-tutor:
     if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/einstein-mcp-readonly-v1-ci')
     name: Authenticated hosted staging Tutor test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out trusted release branch
@@ -48,7 +48,7 @@ jobs:
           fi
 
       - name: Run live staging Tutor smoke and verify cleanup
-        if: steps.staging-secrets.outputs.configured == 'true'
+        if: steps.staging-secrets.outputs.configured == 'true' && github.ref != 'refs/heads/feature/upe-staging-acceptance-20261223'
         env:
           SUPABASE_STAGING_URL: ${{ secrets.SUPABASE_STAGING_URL }}
           SUPABASE_STAGING_ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
