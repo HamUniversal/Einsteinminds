@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 
 const read = path => fs.readFileSync(path, "utf8");
@@ -49,3 +50,20 @@ console.log("PASS: Production R42 learner-record capture remains explicitly disa
 console.log("PASS: Account export and deletion remain fail-closed until their evidence gates pass.");
 console.log("PASS: Staging-only tenancy/evidence/closure work is distinguished from production.");
 console.log("RESULT: PASS — GEA release-status and safety-boundary regression checks.");
+
+const migrationManifest = JSON.parse(read("supabase/releases/r42-staging-2026-12-23/source-reconciliation-manifest.json"));
+assert.equal(migrationManifest.stagingMigrationCount, 52);
+assert.equal(migrationManifest.stagingMigrationLedger.length, 52);
+assert.equal(migrationManifest.archivedR42SqlSourceCount, 21);
+assert.equal(migrationManifest.archivedR42SqlSources.length, 21);
+assert.equal(migrationManifest.sourceParity.completeOrderedReplayChain, false);
+assert.equal(migrationManifest.sourceParity.productionPromotionSafe, false);
+for (const source of migrationManifest.archivedR42SqlSources) {
+  const bytes = fs.readFileSync(source.path);
+  const gitObject = Buffer.concat([Buffer.from(`blob ${bytes.length}\\0`), bytes]);
+  const blobSha = createHash("sha1").update(gitObject).digest("hex");
+  assert.equal(blobSha, source.gitBlobSha, `R42 SQL source snapshot changed: ${source.path}`);
+}
+console.log("PASS: 52 applied staging migrations are recorded without claiming a complete replay chain.");
+console.log("PASS: all 21 archived R42 SQL source snapshots match their recorded Git blob identities.");
+console.log("PASS: source archive is explicitly non-promotable until exact migration parity is complete.");
