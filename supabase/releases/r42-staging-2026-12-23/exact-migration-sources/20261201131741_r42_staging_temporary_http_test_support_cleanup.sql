@@ -1,0 +1,1 @@
+drop table if exists private.r42_staging_auth_test; drop table if exists private.r42_staging_acceptance_report; drop extension if exists http;
