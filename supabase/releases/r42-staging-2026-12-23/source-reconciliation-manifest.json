@@ -332,12 +332,57 @@
     "exactVersionedMigrationFilesPresentInMain": false,
     "initialStagingBootstrapMigrationsHaveExactSource": false,
     "notes": [
-      "21 R42 SQL source artifacts were archived from reviewed staging implementation branch a94b880522681df33d38afaa5ae4625f4daffc33. They are source snapshots and supporting SQL modules, not 21 exact timestamped migration files.",
+      "21 R42 supporting SQL modules plus 4 timestamped migration source candidates were archived from reviewed staging implementation branches. The 4 migration candidates have logical-name matches in staging but their file timestamps differ from the recorded applied staging versions.",
       "The staging project records 52 applied migration versions. This archive does not reconstruct all 52 original migration files in exact replay order.",
-      "The first 17 R42 staging bootstrap, callback, workspace, deletion and age-assurance migrations do not have a complete exact source set in this clean main-based branch.",
+      "The first 17 R42 staging bootstrap, callback, workspace, deletion and age-assurance migration entries do not have a complete exact source set in this clean main-based branch.",
+      "The four timestamped eligibility/age-assurance migration files are candidate source counterparts only; compare their complete SQL content and deployed schema effects against the applied staging migrations before treating them as exact equivalents.",
       "The 14 Global Curriculum migration entries have logical-name counterparts in canonical main migration source files, but their staging versions/timestamps and ordering differ; compare exact SQL content before declaring migration parity.",
       "Do not apply this archive directly to production or re-run it against staging. It is a read-only source snapshot."
     ],
     "productionPromotionSafe": false
-  }
+  },
+  "archivedSqlArtifactCount": 25,
+  "archivedTimestampedMigrationCandidateCount": 4,
+  "timestampedMigrationSourceCandidates": [
+    {
+      "stagingVersion": "20261204075803",
+      "stagingName": "r42_trusted_eligibility_review",
+      "sourceRef": "staging/r42-kid-age-assurance-20261204",
+      "sourcePath": "supabase/releases/r42-staging-2026-12-23/migration-sources/20261204180000_r42_trusted_eligibility_review.sql",
+      "gitBlobSha": "b5c473a4e2ed8284b3a2b1ea2ef8a660b6fa3768",
+      "bytes": 2666,
+      "timestampMatchesStagingLedger": false,
+      "parityStatus": "candidate_only_exact_content_review_required"
+    },
+    {
+      "stagingVersion": "20261204100049",
+      "stagingName": "r42_kid_age_assurance",
+      "sourceRef": "staging/r42-kid-age-assurance-20261204",
+      "sourcePath": "supabase/releases/r42-staging-2026-12-23/migration-sources/20261204200000_r42_kid_age_assurance.sql",
+      "gitBlobSha": "7b2faa815654612f1eb48da4bf43a47a1d88ee97",
+      "bytes": 3421,
+      "timestampMatchesStagingLedger": false,
+      "parityStatus": "candidate_only_exact_content_review_required"
+    },
+    {
+      "stagingVersion": "20261204100051",
+      "stagingName": "r42_provider_verified_eligibility_events",
+      "sourceRef": "staging/r42-kid-age-assurance-20261204",
+      "sourcePath": "supabase/releases/r42-staging-2026-12-23/migration-sources/20261204210000_r42_provider_verified_eligibility_events.sql",
+      "gitBlobSha": "3aa9852b013037a92f71c5ea6bb72b41483dfe6d",
+      "bytes": 2142,
+      "timestampMatchesStagingLedger": false,
+      "parityStatus": "candidate_only_exact_content_review_required"
+    },
+    {
+      "stagingVersion": "20261204102055",
+      "stagingName": "r42_kid_verification_revocation_mapping",
+      "sourceRef": "staging/r42-privacy-ui-preview-20261204",
+      "sourcePath": "supabase/releases/r42-staging-2026-12-23/migration-sources/20261204220000_r42_kid_verification_revocation_mapping.sql",
+      "gitBlobSha": "b6c6ac2ee5c7f288f9423de7c9f610995ae4afd5",
+      "bytes": 2876,
+      "timestampMatchesStagingLedger": false,
+      "parityStatus": "candidate_only_exact_content_review_required"
+    }
+  ]
 }
