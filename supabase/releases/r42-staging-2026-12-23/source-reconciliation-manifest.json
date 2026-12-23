@@ -1081,5 +1081,371 @@
     ],
     "noExactBlobMatchCount": 37,
     "interpretation": "13 Global Curriculum migrations plus the consent-provenance SQL module match exact tracked content in main; the curriculum registry has a same-name but different SQL counterpart; 37 other staging sources have no exact blob match in the current main tree."
+  },
+  "stagingEdgeFunctionCount": 15,
+  "stagingEdgeFunctionInventory": [
+    {
+      "slug": "tenant-authority",
+      "version": 1,
+      "verifyJwt": true,
+      "bundleSha256": "44444e25f4dd34474522f84b9b7dbbbb488ce15578efa028fae35a8e692715f5",
+      "fileCount": 1,
+      "exactFiles": 1,
+      "status": "exact_current_branch",
+      "paths": [
+        "supabase/functions/tenant-authority/index.ts"
+      ]
+    },
+    {
+      "slug": "tenant-learning-evidence",
+      "version": 1,
+      "verifyJwt": true,
+      "bundleSha256": "af4cbe7732f1db62fe934572a489d18f85cd3af5a84be36e2bd495ae294c2e49",
+      "fileCount": 4,
+      "exactFiles": 4,
+      "status": "exact_current_branch",
+      "paths": [
+        "supabase/functions/tenant-learning-evidence/index.ts",
+        "supabase/functions/_shared/learning-evidence.js",
+        "supabase/functions/_shared/r42-universal-evidence-adapter.mjs",
+        "supabase/functions/_shared/universal-learning-contracts.mjs"
+      ]
+    },
+    {
+      "slug": "learning-evidence-disclosure",
+      "version": 1,
+      "verifyJwt": true,
+      "bundleSha256": "3380cf878b7203ef948ea4e4969dc3096a059c8264b9314a7344c4b94de68396",
+      "fileCount": 4,
+      "exactFiles": 4,
+      "status": "exact_current_branch",
+      "paths": [
+        "supabase/functions/learning-evidence-disclosure/index.ts",
+        "supabase/functions/_shared/learning-evidence.js",
+        "supabase/functions/_shared/r42-universal-evidence-adapter.mjs",
+        "supabase/functions/_shared/universal-learning-contracts.mjs"
+      ]
+    },
+    {
+      "slug": "curriculum-catalogue-preview-staging",
+      "version": 3,
+      "verifyJwt": true,
+      "bundleSha256": "29ebbbdbf5c203db1fec212dac83f039adbf83c0f35dfcb7e5adc26c2d94f225",
+      "fileCount": 1,
+      "exactFiles": 1,
+      "status": "exact_current_branch",
+      "paths": [
+        "supabase/functions/curriculum-catalogue-preview-staging/index.ts"
+      ]
+    },
+    {
+      "slug": "account-export-preview",
+      "version": 3,
+      "verifyJwt": true,
+      "bundleSha256": "97ad4d493c2734ff35dd052f89653b4e3a411fd78bce8819ff9531c37d98016b",
+      "fileCount": 6,
+      "exactFiles": 6,
+      "status": "exact_current_branch_source_imported_from_pr116",
+      "paths": [
+        "supabase/functions/account-export-preview/index.ts",
+        "supabase/functions/_shared/account-export-preview-handler.mjs",
+        "supabase/functions/_shared/account-export-orchestrator.mjs",
+        "supabase/functions/_shared/account-export-core.mjs",
+        "supabase/functions/_shared/account-export-workspace-schema-v1.mjs",
+        "supabase/functions/_shared/account-export-postgres-source-map.mjs"
+      ]
+    },
+    {
+      "slug": "account-closure-request-staging",
+      "version": 5,
+      "verifyJwt": true,
+      "bundleSha256": "c7c63b614eade29113208d6e7b2319c7babbe8a63d8a65572a15295d8634c510",
+      "fileCount": 2,
+      "exactFiles": 2,
+      "status": "exact_current_branch_source_imported_from_pr144",
+      "paths": [
+        "supabase/functions/account-closure-request-staging/index.ts",
+        "supabase/functions/account-closure-request-staging/_shared/account-closure-staging-request-handler.mjs"
+      ]
+    },
+    {
+      "slug": "account-closure-outbox-worker-staging",
+      "version": 3,
+      "verifyJwt": true,
+      "bundleSha256": "025b358835bf405f2a0aaa3301a23147cd90662a8ef101beb3993f3b98962c6a",
+      "fileCount": 2,
+      "exactFiles": 2,
+      "status": "exact_current_branch_source_imported_from_pr144",
+      "paths": [
+        "supabase/functions/account-closure-outbox-worker-staging/index.ts",
+        "supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker.mjs"
+      ]
+    },
+    {
+      "slug": "agent",
+      "version": 39,
+      "verifyJwt": true,
+      "bundleSha256": "7ae4f67496a20d813cabaf6bc04e7ff74e2b437b3b640222803a9111d57da835",
+      "fileCount": 8,
+      "exactFiles": 6,
+      "status": "branch_upgrades_tutor_r52_provenance_not_yet_deployed",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/index.ts",
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/_shared/tutor-interaction.mjs"
+      ],
+      "paths": [
+        "supabase/functions/agent/index.ts",
+        "supabase/functions/_shared/tutor-interaction.mjs"
+      ]
+    },
+    {
+      "slug": "agent-tutor-preview",
+      "version": 34,
+      "verifyJwt": true,
+      "bundleSha256": "7ae4f67496a20d813cabaf6bc04e7ff74e2b437b3b640222803a9111d57da835",
+      "fileCount": 8,
+      "exactFiles": 6,
+      "status": "branch_upgrades_tutor_r52_provenance_not_yet_deployed",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/index.ts",
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/_shared/tutor-interaction.mjs"
+      ],
+      "paths": [
+        "supabase/functions/agent-tutor-preview/index.ts",
+        "supabase/functions/_shared/tutor-interaction.mjs"
+      ]
+    },
+    {
+      "slug": "agent-tutor-curriculum-preview-staging",
+      "version": 13,
+      "verifyJwt": true,
+      "bundleSha256": "e5050536de33d8a1c8526408c4c3afd3177367d04567480a2623c32269fc20e1",
+      "fileCount": 11,
+      "exactFiles": 10,
+      "status": "one_local_kong_hostname_allowlist_delta",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent-tutor-curriculum-preview-staging/v13/_shared/einstein-mcp-client.mjs"
+      ],
+      "paths": [
+        "supabase/functions/agent-tutor-curriculum-preview-staging/source/index.ts",
+        "supabase/functions/agent-tutor-curriculum-preview-staging/_shared/einstein-mcp-client.mjs"
+      ]
+    },
+    {
+      "slug": "learning-record",
+      "version": 18,
+      "verifyJwt": true,
+      "bundleSha256": "6ada42a24bb65540f9d33cc2912c6ccc086cdd34751fd4f94d80af3da7323c03",
+      "fileCount": 2,
+      "exactFiles": 1,
+      "status": "entrypoint_updated_in_branch_netlify_origin_removed",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record/v18/index.ts"
+      ],
+      "paths": [
+        "supabase/functions/learning-record/index.ts",
+        "supabase/functions/_shared/learning-evidence.js"
+      ]
+    },
+    {
+      "slug": "learning-record-consent",
+      "version": 16,
+      "verifyJwt": true,
+      "bundleSha256": "46348a1fd88e9282c3e7b27ac4b75fc70afecf4462d7d582d9f7ce2305c6a5a2",
+      "fileCount": 2,
+      "exactFiles": 0,
+      "status": "branch_adds_event_level_consent_provenance_and_removes_netlify_origin",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-consent/v16/index.ts",
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-consent/v16/_shared/learning-evidence.js"
+      ],
+      "paths": [
+        "supabase/functions/learning-record-consent/index.ts",
+        "supabase/functions/_shared/learning-evidence.js"
+      ]
+    },
+    {
+      "slug": "learning-record-eligibility",
+      "version": 3,
+      "verifyJwt": true,
+      "bundleSha256": "6acdf172f1dd810118a91781365901167a8f26ceaede2f797fe6941881e41356",
+      "fileCount": 1,
+      "exactFiles": 0,
+      "status": "deployed_source_archived_only",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-eligibility/v3/index.ts"
+      ],
+      "paths": []
+    },
+    {
+      "slug": "kid-age-assurance",
+      "version": 4,
+      "verifyJwt": false,
+      "bundleSha256": "b37e52ee5af5b17ef883523c608f3ab6dce19459c1a9ff74493e84505ae14cf8",
+      "fileCount": 2,
+      "exactFiles": 0,
+      "status": "deployed_source_archived_only_verify_jwt_false_requires_review",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/kid-age-assurance/v4/index.ts",
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/kid-age-assurance/v4/user_fn_ndbqwonnbxhrcgzhnulb_8d2cc635-4996-42ab-bb8c-91f895eb9403_4/_shared/kid-age-assurance.mjs"
+      ],
+      "paths": []
+    },
+    {
+      "slug": "r42-auth-callback",
+      "version": 9,
+      "verifyJwt": false,
+      "bundleSha256": "ad500d166f357d6622120ab751a6251cf02734ddba05230b4a8369a7860ea3c3",
+      "fileCount": 1,
+      "exactFiles": 0,
+      "status": "deployed_source_archived_only_verify_jwt_false_requires_review",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/r42-auth-callback/v9/index.ts"
+      ],
+      "paths": []
+    }
+  ],
+  "stagingEdgeFunctionSourceSnapshotCount": 10,
+  "deployedEdgeFunctionSourceSnapshots": [
+    {
+      "slug": "agent",
+      "version": 39,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/index.ts",
+      "gitBlobSha": "403ce2ccc4a6e3834a6bb4203cb6c64c0fab35cb",
+      "characterCount": 373526,
+      "file": "source/index.ts",
+      "bundleSha256": "7ae4f67496a20d813cabaf6bc04e7ff74e2b437b3b640222803a9111d57da835",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "agent",
+      "version": 39,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/_shared/tutor-interaction.mjs",
+      "gitBlobSha": "4e14cc5f4efe792ee8298122c8eeaa33c4afdf90",
+      "characterCount": 14094,
+      "file": "_shared/tutor-interaction.mjs",
+      "bundleSha256": "7ae4f67496a20d813cabaf6bc04e7ff74e2b437b3b640222803a9111d57da835",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "learning-record",
+      "version": 18,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record/v18/index.ts",
+      "gitBlobSha": "d69a0d4f7b8cdb1beb219d35612f6bbecabd05aa",
+      "characterCount": 14032,
+      "file": "source/index.ts",
+      "bundleSha256": "6ada42a24bb65540f9d33cc2912c6ccc086cdd34751fd4f94d80af3da7323c03",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "learning-record-consent",
+      "version": 16,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-consent/v16/index.ts",
+      "gitBlobSha": "27efdd6226037198571c02bab70e0d271cdad951",
+      "characterCount": 17529,
+      "file": "source/index.ts",
+      "bundleSha256": "46348a1fd88e9282c3e7b27ac4b75fc70afecf4462d7d582d9f7ce2305c6a5a2",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "learning-record-consent",
+      "version": 16,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-consent/v16/_shared/learning-evidence.js",
+      "gitBlobSha": "56c9c279a777f948751d8341afcb593d7d8f3075",
+      "characterCount": 21777,
+      "file": "_shared/learning-evidence.js",
+      "bundleSha256": "46348a1fd88e9282c3e7b27ac4b75fc70afecf4462d7d582d9f7ce2305c6a5a2",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "agent-tutor-curriculum-preview-staging",
+      "version": 13,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent-tutor-curriculum-preview-staging/v13/_shared/einstein-mcp-client.mjs",
+      "gitBlobSha": "7881bd2534c35b630948453fde36884fb8df9010",
+      "characterCount": 4850,
+      "file": "_shared/einstein-mcp-client.mjs",
+      "bundleSha256": "e5050536de33d8a1c8526408c4c3afd3177367d04567480a2623c32269fc20e1",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "learning-record-eligibility",
+      "version": 3,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-eligibility/v3/index.ts",
+      "gitBlobSha": "d2a05e38f3935a965352d3b9fa94e2575d7e1a8a",
+      "characterCount": 21269,
+      "file": "index.ts",
+      "bundleSha256": "6acdf172f1dd810118a91781365901167a8f26ceaede2f797fe6941881e41356",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "kid-age-assurance",
+      "version": 4,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/kid-age-assurance/v4/index.ts",
+      "gitBlobSha": "b9fb96e0125fcafde12f0d2833ccec5ef8a6ac00",
+      "characterCount": 37469,
+      "file": "source/index.ts",
+      "bundleSha256": "b37e52ee5af5b17ef883523c608f3ab6dce19459c1a9ff74493e84505ae14cf8",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "kid-age-assurance",
+      "version": 4,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/kid-age-assurance/v4/user_fn_ndbqwonnbxhrcgzhnulb_8d2cc635-4996-42ab-bb8c-91f895eb9403_4/_shared/kid-age-assurance.mjs",
+      "gitBlobSha": "56ab6dfdcaac68b699c8cb552e2403928282cc82",
+      "characterCount": 4630,
+      "file": "_shared/kid-age-assurance.mjs",
+      "bundleSha256": "b37e52ee5af5b17ef883523c608f3ab6dce19459c1a9ff74493e84505ae14cf8",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "r42-auth-callback",
+      "version": 9,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/r42-auth-callback/v9/index.ts",
+      "gitBlobSha": "cc60f3a49b68f92401a014dbdc77ebdcf0d5082f",
+      "characterCount": 1367,
+      "file": "index.ts",
+      "bundleSha256": "ad500d166f357d6622120ab751a6251cf02734ddba05230b4a8369a7860ea3c3",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    }
+  ],
+  "edgeFunctionParity": {
+    "snapshotDate": "2026-12-23",
+    "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+    "totalRelevantStagingBundles": 15,
+    "exactBundleMatchesOnCurrentBranch": 7,
+    "branchFilesCompared": 55,
+    "exactBranchFileMatches": 43,
+    "deployedChangedOrMissingFilesArchived": 10,
+    "exactDeployedSourceSnapshotsComplete": true,
+    "agentAndTutorPreviewShareSameDeployedBundleSha256": true,
+    "releaseParityComplete": false,
+    "outstanding": [
+      "Agent and Agent Tutor Preview source on the branch adds Tutor policy/execution provenance R52; staging remains at versions 39/34. Staging rollout stays gated by source/migration release approval.",
+      "Learning-record branch source removes the abandoned Netlify preview origin; the prior deployed version 18 source entrypoint is archived separately.",
+      "Learning-record-consent branch source adds consent_event_id to event provenance and removes the abandoned Netlify preview origin; deployed version 16 source/helper is archived.",
+      "Agent Tutor curriculum preview has one source delta: branch allows the local Supabase Kong hostname for CI-only MCP testing; deployed staging v13 does not. Do not deploy this local-only allowance to hosted staging/production.",
+      "learning-record-eligibility v3, kid-age-assurance v4 and r42-auth-callback v9 were not tracked in active source folders; their exact deployed source snapshots are now archived.",
+      "kid-age-assurance and r42-auth-callback currently report verify_jwt=false; review their explicit signature/callback validation and route restrictions before any change or promotion."
+    ]
   }
 }

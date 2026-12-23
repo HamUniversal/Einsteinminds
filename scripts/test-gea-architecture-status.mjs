@@ -88,7 +88,21 @@ for (let i = 0; i < migrationManifest.stagingMigrationLedger.length; i++) {
 }
 assert.equal(migrationManifest.sourceParity.completeOrderedReplayChain, false);
 assert.equal(migrationManifest.sourceParity.productionPromotionSafe, false);
-for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationManifest.timestampedMigrationSourceCandidates, ...migrationManifest.exactAppliedStagingMigrationSources]) {
+assert.equal(migrationManifest.stagingEdgeFunctionCount, 15);
+assert.equal(migrationManifest.stagingEdgeFunctionInventory.length, 15);
+assert.equal(migrationManifest.stagingEdgeFunctionSourceSnapshotCount, 10);
+assert.equal(migrationManifest.deployedEdgeFunctionSourceSnapshots.length, 10);
+assert.equal(migrationManifest.edgeFunctionParity.exactDeployedSourceSnapshotsComplete, true);
+assert.equal(migrationManifest.edgeFunctionParity.exactBundleMatchesOnCurrentBranch, 7);
+assert.equal(migrationManifest.edgeFunctionParity.branchFilesCompared, 55);
+assert.equal(migrationManifest.edgeFunctionParity.exactBranchFileMatches, 43);
+assert.equal(migrationManifest.stagingEdgeFunctionInventory.filter(x => x.verifyJwt === false).map(x => x.slug).sort().join(","), "kid-age-assurance,r42-auth-callback");
+for (const fn of migrationManifest.stagingEdgeFunctionInventory) {
+  assert.ok(Number.isInteger(fn.version) && fn.version > 0);
+  assert.match(fn.bundleSha256, /^[0-9a-f]{64}$/);
+  assert.ok(fn.fileCount > 0 && fn.exactFiles >= 0 && fn.exactFiles <= fn.fileCount);
+}
+for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationManifest.timestampedMigrationSourceCandidates, ...migrationManifest.exactAppliedStagingMigrationSources, ...migrationManifest.deployedEdgeFunctionSourceSnapshots]) {
   const sourcePath = source.path || source.sourcePath;
   assert.equal(typeof sourcePath, "string", "Every archived SQL artifact must declare its source path.");
   const bytes = fs.readFileSync(sourcePath);
@@ -99,4 +113,5 @@ for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationMa
 console.log("PASS: 52 applied staging migrations are recorded without claiming a complete replay chain.");
 console.log("PASS: all 77 archived SQL artifacts, including all 52 exact staging migrations, match their recorded Git blob identities.");
 console.log("PASS: the complete ordered staging SQL source set remains outside deployable migrations.");
+console.log("PASS: all 15 GEA-related staging Edge Function bundles are inventoried; exact deployed source snapshots are hash-checked.");
 console.log("PASS: source archive is explicitly non-promotable until exact migration parity is complete.");
