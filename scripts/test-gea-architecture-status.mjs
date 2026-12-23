@@ -62,10 +62,12 @@ assert.equal(migrationManifest.archivedSqlArtifactCount, 25);
 assert.equal(migrationManifest.sourceParity.completeOrderedReplayChain, false);
 assert.equal(migrationManifest.sourceParity.productionPromotionSafe, false);
 for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationManifest.timestampedMigrationSourceCandidates]) {
-  const bytes = fs.readFileSync(source.path);
+  const sourcePath = source.path || source.sourcePath;
+  assert.equal(typeof sourcePath, "string", "Every archived SQL artifact must declare its source path.");
+  const bytes = fs.readFileSync(sourcePath);
   const gitObject = Buffer.concat([Buffer.from(`blob ${bytes.length}\0`), bytes]);
   const blobSha = createHash("sha1").update(gitObject).digest("hex");
-  assert.equal(blobSha, source.gitBlobSha, `R42 SQL source snapshot changed: ${source.path}`);
+  assert.equal(blobSha, source.gitBlobSha, `R42 SQL source snapshot changed: ${sourcePath}`);
 }
 console.log("PASS: 52 applied staging migrations are recorded without claiming a complete replay chain.");
 console.log("PASS: all 25 archived R42 SQL/migration candidate artifacts match their recorded Git blob identities.");
