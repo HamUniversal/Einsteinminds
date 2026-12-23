@@ -14,6 +14,7 @@ on:
       - feature/ask-einstein-message-voices
       - fix/ask-voice-playback-settings
       - feature/ai-readiness-improvements
+      - architecture/gea-completion-control-plane-20261223
       - main
   workflow_dispatch:
 
