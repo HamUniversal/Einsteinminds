@@ -121,6 +121,21 @@ Deno.test("R51 preserves the requested translation mode",()=>{const p=resolveAsk
 Deno.test("R51 keeps detailed multi-part tasks proportionately structured",()=>{const p=resolveAskResponsePlan("Please prepare a comprehensive plan:\n1. Assess the current position\n2. Compare options\n3. Explain trade-offs\n4. Recommend next steps","general");const r=resolveAskResponsePlan("Please prepare a comprehensive plan:\n1. Assess the current position\n2. Compare options\n3. Explain trade-offs\n4. Recommend next steps","general");if(r.outputDepth!=="detailed"||r.complexity!=="advanced"||r.maxTokens!==3200)throw new Error("Multi-part route failed.");});
 Deno.test("R51 routing is deterministic, request-local and safe on missing input",()=>{const p=resolveAskResponsePlan(null,"not-a-mode");if(p.task!=="answer"||p.systemInstruction.includes("learner profile"))throw new Error("Safe R51 routing failed.");});
 
+Deno.test("R53 saved preference applies when the current request is neutral", () => {
+  const plan = resolveTutorAdaptivePlan("Explain this concept.", { lastCheck: "incorrect" }, "adaptive", "direct_answer");
+  if (plan.strategy !== "respect_direct_answer" || plan.evidenceBasis !== "saved_user_preference" ||
+    !plan.systemInstruction.includes("user-selected default")) {
+    throw new Error("Saved defaults must be transparent and must not be presented as assessed ability.");
+  }
+});
+
+Deno.test("R53 explicit current-turn practice overrides a saved direct-answer preference", () => {
+  const plan = resolveTutorAdaptivePlan("Quiz me one question at a time.", null, "guided_practice", "direct_answer");
+  if (plan.strategy !== "guided_practice" || plan.evidenceBasis !== "explicit_current_request") {
+    throw new Error("The current explicit request must override the saved preference.");
+  }
+});
+
 Deno.test("R53 explicit direct-answer requests override a prior incorrect outcome", () => {
   const plan = resolveTutorAdaptivePlan("Just give me the answer. No more questions.", { lastCheck: "incorrect" }, "direct_answer");
   if (plan.strategy !== "respect_direct_answer" || !plan.systemInstruction.includes("Do not append a quiz")) {

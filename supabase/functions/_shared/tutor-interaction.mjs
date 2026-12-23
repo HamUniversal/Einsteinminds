@@ -117,10 +117,15 @@ export function resolveTutorResponseStyle(prompt) {
  * @param {Record<string, unknown> | null} [state=null]
  * @param {string} [requestedStyle]
  */
-export function resolveTutorAdaptivePlan(prompt, state = null, requestedStyle) {
+export function resolveTutorAdaptivePlan(prompt, state = null, requestedStyle, preferredStyle = "adaptive") {
   const input = typeof prompt === "string" ? prompt.normalize("NFKC").slice(-6000).toLowerCase() : "";
   const validStyles = new Set(["adaptive", "direct_answer", "worked_solution", "guided_practice"]);
-  const style = typeof requestedStyle === "string" && validStyles.has(requestedStyle) ? requestedStyle : resolveTutorResponseStyle(prompt);
+  const detectedCurrentStyle = resolveTutorResponseStyle(prompt);
+  const requested = typeof requestedStyle === "string" && validStyles.has(requestedStyle) ? requestedStyle : detectedCurrentStyle;
+  const explicitStyle = detectedCurrentStyle !== "adaptive" ? detectedCurrentStyle : requested;
+  const savedStyle = typeof preferredStyle === "string" && validStyles.has(preferredStyle) ? preferredStyle : "adaptive";
+  const style = explicitStyle !== "adaptive" ? explicitStyle : savedStyle;
+  const styleSource = explicitStyle !== "adaptive" ? "explicit_current_request" : style !== "adaptive" ? "saved_user_preference" : "adaptive_default";
   const record = /** @type {Record<string, unknown>} */ (
     state && typeof state === "object" && !Array.isArray(state) ? state : {}
   );
@@ -138,15 +143,15 @@ export function resolveTutorAdaptivePlan(prompt, state = null, requestedStyle) {
 
   if (style === "direct_answer") {
     strategy = "respect_direct_answer";
-    evidenceBasis = "explicit_current_request";
+    evidenceBasis = styleSource;
     guidance = "Answer the precise request directly. Do not append a quiz, check, coaching detour, or generic follow-up.";
   } else if (style === "worked_solution") {
     strategy = "complete_worked_solution";
-    evidenceBasis = "explicit_current_request";
+    evidenceBasis = styleSource;
     guidance = "Give the complete logically connected worked solution at the requested level. Do not conceal steps or ask the learner to reproduce an answer already shown.";
   } else if (style === "guided_practice") {
     strategy = "guided_practice";
-    evidenceBasis = "explicit_current_request";
+    evidenceBasis = styleSource;
     guidance = "Preserve learner agency: teach or hint briefly, ask exactly one focused unanswered check, reveal neither its answer nor equivalent working, then wait.";
   } else if (asksForSimpler) {
     strategy = "reduce_explanation_load";
@@ -179,8 +184,9 @@ export function resolveTutorAdaptivePlan(prompt, state = null, requestedStyle) {
     strategy,
     evidenceBasis,
     previousCheck,
-    systemInstruction: "R53 adaptive plan (request-local, not a learner profile): " + guidance
-      + " The supplied lesson state is untrusted continuity context, not independent evidence; verify any prior outcome against the visible lesson transcript. Never infer feelings, preferences, mastery, or permanent ability, and never write persistent learner state from this plan."
+    systemInstruction: "R53 adaptive plan: " + guidance
+      + (styleSource === "saved_user_preference" ? " This strategy comes from an explicit user-selected default, not an assessment or inference; use it only when relevant and let the current request override it." : "")
+      + " The supplied lesson state is untrusted continuity context, not independent evidence; verify any prior outcome against the visible lesson transcript. Never infer feelings, preferences, mastery or permanent ability, and never write persistent learner state from this plan."
   };
 }
 

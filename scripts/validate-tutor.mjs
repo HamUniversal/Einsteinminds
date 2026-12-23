@@ -111,7 +111,11 @@ const required = [
 ];
 for (const item of required) assert.ok(source.includes(item), `Missing Tutor r40 item: ${item}`);
 assert.ok(source.includes("resolveTutorAdaptivePlan"), "R53 request-local adaptive planner is not imported into Ask Einstein Agent.");
-assert.ok(source.includes('const tutorAdaptivePlan=mode==="teach"?resolveTutorAdaptivePlan(prompt,tutorState,tutorResponseStyle):null;'), "R53 adaptive plan must be computed only for Tutor mode.");
+assert.ok(source.includes('import { resolveUniversalPersonalization } from "../_shared/universal-personalization.mjs";'), "UPE helper import is missing.");
+assert.ok(source.includes("resolveUniversalPersonalization(prompt,body?.personalization_preferences,mode,body?.personalization_context)"), "Agent must validate UPE preferences and pass only bounded explicit goal context.");
+assert.ok(source.includes("resolveTutorAdaptivePlan(prompt,tutorState,tutorResponseStyle,personalization.preferences.responseStyle)"), "Saved Tutor preference must be supplied as a default.");
+assert.ok(source.includes("personalization.systemInstruction"), "UPE response guidance must be applied.");
+assert.ok(source.includes('const tutorAdaptivePlan=mode==="teach"?resolveTutorAdaptivePlan(prompt,tutorState,tutorResponseStyle,personalization.preferences.responseStyle):null;'), "R53 adaptive plan must be computed only for Tutor mode, with saved preferences treated as defaults.");
 assert.ok(source.includes("CURRENT-TURN ADAPTIVE PLAN:"), "R53 adaptive plan must be supplied to the Tutor runtime.");
 assert.ok(!source.includes("const TUTOR_R39_PROTOCOL ="), "Obsolete standalone R39 policy remains.");
 assert.ok(!source.includes("const TUTOR_R38_PROTOCOL ="), "Obsolete standalone R38 policy remains.");
@@ -145,7 +149,7 @@ assert.ok(source.includes("const capacityLimited=failedStatus===429 || (failedSt
 const runtimePolicyMatch = source.match(/const TUTOR_R39_ROLEPLAY_RUNTIME = "([^"]*)";/);
 assert.ok(runtimePolicyMatch, "Compact R39 role-play runtime policy is missing.");
 assert.ok(runtimePolicyMatch[1].length < 4000, "Compact R39 role-play runtime policy exceeds its size budget.");
-assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600 : curriculumAssessmentTask ? 2600 : (pathRequest || diagnosticRequest) ? 2200 : scenarioTask ? 2600 : complexProblemTask ? 2800 : r41SelfRegulatedLearningTask ? 1500 : tutorResponseStyle==="worked_solution" ? 2400 : deepTutorTask ? 1550 : repairRequest ? 1250 : 700;'), "R41 task budget precedence and R52 bounded worked-solution budget changed.");
+assert.ok(source.includes('const tutorMaxTokens=mode!=="teach" ? (askResponsePlan?.maxTokens||1600) : rolePlayTask ? 1600 : curriculumAssessmentTask ? 2600 : (pathRequest || diagnosticRequest) ? 2200 : scenarioTask ? 2600 : complexProblemTask ? 2800 : r41SelfRegulatedLearningTask ? 1500 : (tutorResponseStyle==="worked_solution" || personalization.effectiveResponseStyle==="worked_solution") ? 2400 : deepTutorTask ? 1550 : repairRequest ? 1250 : 700;'), "R41 task budget precedence and R52 bounded worked-solution budget remain bounded for explicit and saved preferences.");
 assert.ok(source.includes('reasoning_effort:deepTutorTask || structuredTutorTask || askResponsePlan?.reasoningEffort==="medium" ? "medium" : "low"'), "Existing structured-task reasoning effort selection missing.");
 assert.ok(source.includes("return explicit || numerical || longOrDense || isR38StructuredTask(prompt) || isR39ScenarioTask(prompt) || isR40ComplexProblemTask(prompt);"), "R40 tasks do not select deeper reasoning.");
 assert.ok(source.includes('(complexProblemTask?TUTOR_R40_SYSTEMS_RUNTIME:"")'), "R40 systems overlay is not routed to complex problem tasks.");
@@ -360,7 +364,7 @@ const r52Policy=readStringConstant("TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME");
 assert.ok(r52Policy.length<3600,"R52 adaptive-cadence runtime exceeds its compact budget.");
 for(const phrase of ["one connected idea as a coherent learning unit","complete logically connected method","DIRECT_ANSWER","WORKED_SOLUTION","GUIDED_PRACTICE","ADAPTIVE","do not make every turn an exercise","change the representation, example or reasoning route","preserve the R43 acknowledgement order"]) assert.ok(r52Policy.includes(phrase),`R52 policy is missing: ${phrase}`);
 assert.ok(source.includes('TUTOR_R42_STATE_OUTPUT_CONTRACT+"\\n\\n"+TUTOR_R50_REQUEST_STYLE_RUNTIME+"\\n\\n"+TUTOR_R52_ADAPTIVE_CADENCE_RUNTIME+"\\n\\nCURRENT-TURN RESPONSE STYLE: "+tutorResponseStyle'),"R52 must be injected only in the Tutor-mode response contract.");
-assert.ok(source.includes('tutorResponseStyle==="worked_solution" ? 2400'),"Explicit worked solutions must receive an appropriately bounded output budget.");
+assert.ok(source.includes('(tutorResponseStyle==="worked_solution" || personalization.effectiveResponseStyle==="worked_solution") ? 2400'),"Explicit and user-selected worked solutions must receive the same appropriately bounded output budget.");
 assert.ok(source.includes('const tutorResponseStyle=mode==="teach"?resolveTutorResponseStyle(prompt):"adaptive";'),"R50 request-style detection must remain Tutor-only.");
 
 const compactTutorSystem = readStringConstant("TUTOR_SYSTEM");
