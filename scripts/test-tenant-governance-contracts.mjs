@@ -195,7 +195,7 @@ assert.ok(mappingDoc.includes("tutor_model_assessment"));
 assert.ok(mappingDoc.includes("not implemented"));
 const htaccess=readText(".htaccess");
 assert.ok(htaccess.includes("governance"),"The machine-readable data-flow register directory must be blocked from public web access.");
-const releaseValidator=readText("validate-release.mjs");
+const releaseValidator=readText("scripts/validate-release.mjs");
 for(const file of [
   "schemas/tenant-registry-entry-v1.schema.json",
   "schemas/tenant-role-grant-v1.schema.json",
