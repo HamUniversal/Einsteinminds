@@ -101,7 +101,7 @@ const kidAgeCandidate = migrationManifest.stagingEdgeFunctionInventory.find(x =>
 const authCallbackCandidate = migrationManifest.stagingEdgeFunctionInventory.find(x => x.slug === "r42-auth-callback");
 assert.equal(kidAgeCandidate.exactFiles, 1);
 assert.ok(kidAgeCandidate.paths.includes("supabase/functions/kid-age-assurance/index.ts"));
-assert.ok(!kidAgeCandidate.candidateNotes.join(" ").includes("deployed"));
+assert.match(kidAgeCandidate.status, /^candidate_source_added_/);
 assert.equal(authCallbackCandidate.exactFiles, 0);
 assert.ok(authCallbackCandidate.paths.includes("supabase/functions/r42-auth-callback/index.ts"));
 assert.equal(migrationManifest.stagingEdgeFunctionInventory.filter(x => x.verifyJwt === false).map(x => x.slug).sort().join(","), "kid-age-assurance,r42-auth-callback");
