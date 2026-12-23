@@ -112,7 +112,7 @@ const required = [
 for (const item of required) assert.ok(source.includes(item), `Missing Tutor r40 item: ${item}`);
 assert.ok(source.includes("resolveTutorAdaptivePlan"), "R53 request-local adaptive planner is not imported into Ask Einstein Agent.");
 assert.ok(source.includes('import { resolveUniversalPersonalization } from "../_shared/universal-personalization.mjs";'), "UPE helper import is missing.");
-assert.ok(source.includes("resolveUniversalPersonalization(prompt,body?.personalization_preferences,mode)"), "Agent must validate UPE preferences in all modes.");
+assert.ok(source.includes("resolveUniversalPersonalization(prompt,body?.personalization_preferences,mode,body?.personalization_context)"), "Agent must validate UPE preferences and pass only bounded explicit goal context.");
 assert.ok(source.includes("resolveTutorAdaptivePlan(prompt,tutorState,tutorResponseStyle,personalization.preferences.responseStyle)"), "Saved Tutor preference must be supplied as a default.");
 assert.ok(source.includes("personalization.systemInstruction"), "UPE response guidance must be applied.");
 assert.ok(source.includes('const tutorAdaptivePlan=mode==="teach"?resolveTutorAdaptivePlan(prompt,tutorState,tutorResponseStyle,personalization.preferences.responseStyle):null;'), "R53 adaptive plan must be computed only for Tutor mode, with saved preferences treated as defaults.");
