@@ -639,6 +639,16 @@ const STR = {
 "set.textsize":["Text size","Tamaño del texto","Taille du texte","Textgröße","Dimensione testo","Tamanho do texto","Размер текста","Yazı boyutu","حجم النص","文字大小","文字サイズ","글자 크기","पाठ आकार","Ukubwa wa maandishi"],
 "set.data":["Data & contribution","Datos y contribución","Données et contribution","Daten & Beitrag","Dati e contributi","Dados e contribuição","Данные и вклад","Veri ve katkı","البيانات والمساهمة","数据与贡献","データと投稿","데이터와 기여","डेटा और योगदान","Data na mchango"],
 "set.personalization":["Personalization","Personalización","Personnalisation","Personalisierung","Personalizzazione","Personalização","Персонализация","Kişiselleştirme","التخصيص","个性化","パーソナライズ","개인 설정","वैयक्तिकरण","Ubinafsishaji"],
+"upe.goalArea":["Learning area","Área de aprendizaje","Domaine d’apprentissage","Lernbereich","Area di apprendimento","Área de aprendizagem","Область обучения","Öğrenme alanı","مجال التعلّم","学习领域","学習分野","학습 분야","सीखने का क्षेत्र","Eneo la kujifunza"],
+"upe.areaNone":["Choose an area (optional)","Elige un área (opcional)","Choisir un domaine (facultatif)","Bereich wählen (optional)","Scegli un’area (facoltativo)","Escolha uma área (opcional)","Выберите область (необязательно)","Bir alan seçin (isteğe bağlı)","اختر مجالاً (اختياري)","选择领域（可选）","分野を選択（任意）","분야 선택(선택 사항)","क्षेत्र चुनें (वैकल्पिक)","Chagua eneo (si lazima)"],
+"upe.nextStep":["Recommended next step","Siguiente paso recomendado","Prochaine étape recommandée","Empfohlener nächster Schritt","Prossimo passo consigliato","Próxima etapa recomendada","Рекомендуемый следующий шаг","Önerilen sonraki adım","الخطوة التالية المقترحة","推荐的下一步","おすすめの次のステップ","추천 다음 단계","सुझाया गया अगला कदम","Hatua inayofuata inayopendekezwa"],
+"upe.reasonReview":["A Tutor topic you worked on is ready for review.","Un tema que trabajaste con el Tutor está listo para repasar.","Un sujet travaillé avec le tuteur est prêt à être révisé.","Ein bereits bearbeitetes Tutor-Thema ist zur Wiederholung bereit.","Un argomento affrontato con il Tutor è pronto per il ripasso.","Um tema trabalhado com o Tutor está pronto para revisão.","Тема, изученная с репетитором, готова к повторению.","Tutor ile çalıştığınız bir konu tekrar için hazır.","أحد موضوعاتك مع المدرّس جاهز للمراجعة.","你与导师学习过的一个主题已到复习时间。","Tutor で学習したトピックの復習時期です。","Tutor에서 학습한 주제를 복습할 시간입니다.","Tutor के साथ पढ़ा गया विषय अब दोहराने के लिए तैयार है।","Mada uliyofanyia kazi na Tutor uko tayari kwa marudio."],
+"upe.reasonPath":["Continue the next available step in your learning pathway.","Continúa con el siguiente paso disponible de tu ruta de aprendizaje.","Poursuivez avec la prochaine étape disponible de votre parcours.","Fahren Sie mit dem nächsten verfügbaren Schritt Ihres Lernpfads fort.","Continua con il prossimo passaggio disponibile del tuo percorso.","Continue para a próxima etapa disponível no seu percurso de aprendizagem.","Продолжите следующий доступный шаг учебного маршрута.","Öğrenme yolunuzdaki sıradaki uygun adıma devam edin.","تابع الخطوة التالية المتاحة في مسارك التعليمي.","继续学习路径中的下一个可用步骤。","学習パスの次に進めるステップを続けましょう。","학습 경로의 다음 단계를 이어가세요.","अपने सीखने के मार्ग के अगले उपलब्ध चरण पर बढ़ें।","Endelea na hatua inayofuata inayopatikana kwenye njia yako ya kujifunza."],
+"upe.reasonGoal":["Based on the active goal you chose in Portfolio.","Basado en el objetivo activo que elegiste en Portafolio.","Selon l’objectif actif que vous avez choisi dans le Portfolio.","Basierend auf Ihrem aktiven Ziel im Portfolio.","In base all’obiettivo attivo scelto nel Portfolio.","Com base na meta ativa escolhida no Portfólio.","На основе активной цели, выбранной вами в Портфолио.","Portföy'de seçtiğiniz etkin hedefe dayanır.","استناداً إلى الهدف النشط الذي اخترته في ملف الإنجاز.","根据你在作品集中选择的当前目标。","ポートフォリオで選んだ現在の目標に基づいています。","포트폴리오에서 선택한 활성 목표를 바탕으로 합니다.","पोर्टफोलियो में आपके चुने हुए सक्रिय लक्ष्य के आधार पर।","Kulingana na lengo amilifu ulilochagua kwenye Portfolio."],
+"upe.reasonNone":["Add a learning goal in Portfolio to make these suggestions more relevant.","Añade un objetivo en Portafolio para que estas sugerencias sean más relevantes.","Ajoutez un objectif dans le Portfolio pour rendre ces suggestions plus pertinentes.","Fügen Sie im Portfolio ein Lernziel hinzu, damit diese Vorschläge besser passen.","Aggiungi un obiettivo nel Portfolio per rendere più pertinenti questi suggerimenti.","Adicione uma meta ao Portfólio para tornar estas sugestões mais relevantes.","Добавьте учебную цель в Портфолио, чтобы рекомендации стали точнее.","Önerileri daha uygun hâle getirmek için Portföy'e bir öğrenme hedefi ekleyin.","أضف هدفاً تعليمياً في ملف الإنجاز لجعل هذه الاقتراحات أكثر ملاءمة.","在作品集中添加学习目标，让建议更贴合你的需求。","ポートフォリオに学習目標を追加すると、提案がより適切になります。","포트폴리오에 학습 목표를 추가하면 추천이 더 적합해집니다.","सुझावों को बेहतर बनाने के लिए पोर्टफोलियो में सीखने का लक्ष्य जोड़ें।","Ongeza lengo la kujifunza kwenye Portfolio ili mapendekezo yafae zaidi."],
+"upe.resourceMatches":["Resources in your selected learning area","Recursos de tu área de aprendizaje seleccionada","Ressources dans votre domaine d’apprentissage sélectionné","Ressourcen in Ihrem ausgewählten Lernbereich","Risorse nella tua area di apprendimento selezionata","Recursos na área de aprendizagem selecionada","Ресурсы в выбранной области обучения","Seçtiğiniz öğrenme alanındaki kaynaklar","موارد في مجال التعلّم الذي اخترته","你所选学习领域的资源","選択した学習分野のリソース","선택한 학습 분야의 자료","आपके चुने हुए सीखने के क्षेत्र के संसाधन","Rasilimali katika eneo la kujifunza ulilochagua"],
+"upe.gameMatches":["Practice games for your learning area","Juegos de práctica para tu área de aprendizaje","Jeux d’entraînement pour votre domaine","Übungsspiele für Ihren Lernbereich","Giochi di esercitazione per la tua area","Jogos de prática para sua área de aprendizagem","Тренировочные игры для вашей области обучения","Öğrenme alanınıza yönelik alıştırma oyunları","ألعاب تدريبية لمجال التعلّم الذي اخترته","适合你学习领域的练习游戏","選択した学習分野の練習ゲーム","학습 분야에 맞는 연습 게임","आपके सीखने के क्षेत्र के अभ्यास खेल","Michezo ya mazoezi kwa eneo lako la kujifunza"],
+"upe.assessmentMatches":["Check progress in this subject","Comprueba tu progreso en esta materia","Vérifiez vos progrès dans cette matière","Überprüfen Sie Ihren Fortschritt in diesem Fach","Verifica i tuoi progressi in questa materia","Verifique seu progresso nesta matéria","Проверьте свой прогресс по этому предмету","Bu alandaki ilerlemenizi kontrol edin","تحقّق من تقدمك في هذا المجال","检查你在该学科的进展","この分野の進み具合を確認しましょう。","이 과목의 진행 상황을 확인하세요.","इस विषय में अपनी प्रगति जाँचें","Angalia maendeleo yako katika somo hili"],
 "upe.sub":["Choose how Einstein usually teaches and explains. Your current request always takes priority.","Elige cómo suele enseñar y explicar Einstein. Tu petición actual siempre tiene prioridad.","Choisissez la manière dont Einstein enseigne et explique habituellement. Votre demande actuelle reste prioritaire.","Wählen Sie, wie Einstein normalerweise lehrt und erklärt. Ihre aktuelle Anweisung hat immer Vorrang.","Scegli come Einstein insegna e spiega di solito. La richiesta attuale ha sempre la priorità.","Escolha como Einstein costuma ensinar e explicar. Seu pedido atual sempre tem prioridade.","Выберите, как Эйнштейн обычно обучает и объясняет. Текущий запрос всегда важнее.","Einstein'ın genellikle nasıl öğreteceğini ve açıklayacağını seçin. Geçerli isteğiniz her zaman önceliklidir.","اختر الطريقة المعتادة التي يشرح ويعلّم بها أينشتاين. يظل طلبك الحالي هو الأولوية.","选择 Einstein 通常采用的教学和讲解方式。当前请求始终优先。","Einstein の通常の教え方と説明方法を選択します。現在のリクエストが常に優先されます。","Einstein의 기본 설명 및 교수 방식을 선택하세요. 현재 요청이 항상 우선합니다.","चुनें कि आइंस्टीन आमतौर पर कैसे पढ़ाए और समझाए। आपका मौजूदा अनुरोध हमेशा प्राथमिकता रखता है।","Chagua jinsi Einstein anavyofundisha na kueleza kwa kawaida. Ombi lako la sasa ndilo lenye kipaumbele."],
 "upe.style":["Teaching approach","Enfoque de enseñanza","Approche pédagogique","Lehrmethode","Approccio didattico","Abordagem de ensino","Подход к обучению","Öğretim yaklaşımı","أسلوب التعليم","教学方式","教え方","교수 방식","शिक्षण दृष्टिकोण","Mbinu ya kufundisha"],
 "upe.styleSub":["Your usual default in Einstein Tutor.","Tu opción habitual en Einstein Tutor.","Votre choix habituel dans Einstein Tutor.","Ihre Standardeinstellung in Einstein Tutor.","La tua impostazione abituale in Einstein Tutor.","Sua opção habitual no Einstein Tutor.","Ваш обычный вариант в Einstein Tutor.","Einstein Tutor'daki varsayılan tercihiniz.","اختيارك المعتاد في Einstein Tutor.","Einstein Tutor 中的默认方式。","Einstein Tutor での通常の設定です。","Einstein Tutor의 기본 설정입니다.","Einstein Tutor में आपकी सामान्य प्राथमिकता।","Chaguo lako la kawaida katika Einstein Tutor."],
@@ -4746,9 +4756,126 @@ function initHomeInfoLinks() {
   });
 }
 
+function emUpeRecommendationPlan() {
+  const engine = window.EMUPERecommendations;
+  if (!engine) return null;
+  const tutor = state.tutor || {};
+  return engine.resolveUniversalRecommendations({
+    goals: state.user && Array.isArray(state.user.goals) ? state.user.goals : [],
+    learningPath: tutor.learningPath || null,
+    masteryLedger: Array.isArray(tutor.masteryLedger) ? tutor.masteryLedger : [],
+    assessmentProgress: state.assess && state.assess.done || {}
+  });
+}
+function emUpeTutorContext() {
+  if (!state.user || state.user.accountType === "parent_managed_child" || !window.EMUPERecommendations) return undefined;
+  const plan = emUpeRecommendationPlan();
+  if (!plan || !plan.goal) return undefined;
+  return { goalText: plan.goal.text.slice(0, 180), goalDomain: plan.goal.domain || "" };
+}
+function emUpeRunPrimary(plan) {
+  if (!plan || !plan.primary) return;
+  const primary = plan.primary;
+  if (primary.type === "review") { go("ask"); askStartMasteryPractice(primary.key); return; }
+  if (primary.type === "pathway") { go("ask"); askStartPathModule(primary.moduleId); return; }
+  if (primary.type === "goal" && plan.goal) {
+    if (!isSigned()) { openAuth("signin"); return; }
+    go("ask");
+    setAskTutorActive(true, plan.goal.text);
+    state.tutor.lessonGoal = plan.goal.text;
+    state.tutor.subjectArea = plan.goal.domain || "unspecified";
+    state.tutor.currentConcept = "";
+    save();
+    const input = $("#askInput");
+    if (input) { input.value = "Help me make progress on my learning goal: " + plan.goal.text + ". Start with one useful first step."; input.focus(); paintTutorStatus(); }
+    return;
+  }
+  if (primary.type === "set_goal") {
+    if (!isSigned()) { openAuth("signin"); return; }
+    state.pfTab = "goals"; go("portfolio");
+  }
+}
+function emUpeRenderPrimary(host) {
+  if (!host) return;
+  host.replaceChildren();
+  const plan = emUpeRecommendationPlan();
+  if (!plan) return;
+  let title = "", reason = "", actionLabel = t("nav.ask");
+  if (plan.primary.type === "review") { title = plan.primary.topic; reason = t("upe.reasonReview"); actionLabel = t("ask.masteryPractice"); }
+  else if (plan.primary.type === "pathway") { title = plan.primary.title; reason = t("upe.reasonPath"); actionLabel = t("ask.pathStart"); }
+  else if (plan.primary.type === "goal" && plan.goal) {
+    title = plan.goal.text;
+    reason = t("upe.reasonGoal") + (plan.goal.domain && domainOf(plan.goal.domain) ? " · " + domainOf(plan.goal.domain).name() : "");
+    actionLabel = t("nav.ask");
+  } else { title = t("pf.tab.goals"); reason = t("upe.reasonNone"); actionLabel = t("pf.addGoal"); }
+  host.appendChild(cardNode({
+    icon: "target", title: t("upe.nextStep"), sub: title, desc: reason,
+    primary: { label: actionLabel, cls: "btn-accent", onClick: () => emUpeRunPrimary(plan) }
+  }));
+}
+function emUpeRenderDomainResources(host, domainId) {
+  if (!host) return;
+  host.replaceChildren();
+  const plan = emUpeRecommendationPlan();
+  if (!plan || !plan.goal || !plan.goal.domain || plan.goal.domain !== domainId || !window.EMUPERecommendations) return;
+  const rows = window.EMUPERecommendations.rankGoalResources(plan.goal, DB.byDomain[domainId] || [], 3);
+  if (!rows.length) return;
+  const heading = el("div", "section-title");
+  heading.innerHTML = '<h2>' + esc(t("upe.resourceMatches")) + '</h2><div class="spacer"></div>';
+  host.appendChild(heading);
+  const grid = el("div", "grid-cards tight");
+  rows.forEach(record => grid.appendChild(cardNode({
+    icon: (domainOf(domainId) && domainOf(domainId).icon) || "book",
+    title: record.name, sub: domainOf(domainId) ? domainOf(domainId).name() : "",
+    desc: record.desc, id: record.id,
+    badges: [accessBadge(record.access), levelBadge(record.level)],
+    onClick: () => openResource(record),
+    primary: { label: t("card.visit"), cls: "btn-soft", onClick: () => openResource(record) }
+  })));
+  host.appendChild(grid);
+}
+function emUpeRenderGames(host) {
+  if (!host) return;
+  host.replaceChildren();
+  const plan = emUpeRecommendationPlan();
+  if (!plan || !plan.goal || !plan.goal.domain || !window.EMUPERecommendations) return;
+  const games = window.EMUPERecommendations.rankGoalGames(plan.goal, DB.games, 3);
+  if (!games.length) return;
+  const heading = el("div", "section-title");
+  heading.innerHTML = '<h2>' + esc(t("upe.gameMatches")) + '</h2><div class="spacer"></div>';
+  host.appendChild(heading);
+  const grid = el("div", "grid-cards tight");
+  games.forEach(game => grid.appendChild(gameCard(game)));
+  host.appendChild(grid);
+}
+function emUpeRenderAssessment(host) {
+  if (!host) return;
+  host.replaceChildren();
+  const plan = emUpeRecommendationPlan();
+  if (!plan || !plan.goal || !plan.assessment) return;
+  const bank = BANKS.find(item => item.id === plan.assessment.bankId);
+  if (!bank) return;
+  const d = domainOf(bank.domain);
+  const locked = assessBankLocked(bank, "F");
+  host.appendChild(cardNode({
+    icon: bank.icon, title: t("upe.assessmentMatches"), sub: d ? d.name() : bank.domain,
+    desc: plan.assessment.attempted ? t("assess.score") + ": " + plan.assessment.best + "%" : t("assess.sub"),
+    primary: {
+      label: locked ? t("common.upgrade") : t("assess.start"), cls: locked ? "btn-soft" : "btn-accent",
+      onClick: () => {
+        if (locked) { go("pricing"); return; }
+        assessState.bank = bank.id; assessState.level = "F"; assessState.i = 0; assessState.score = 0;
+        assessState.done = false; assessState.answers = []; assessState.streak = 0; assessState.picked = false;
+        renderAssessment();
+      }
+    }
+  }));
+}
+
 function renderHome() {
   initHomeMascot();
   renderQuota("#homeQuota");
+  emUpeRenderPrimary($("#upeHomeRecommendations"));
   renderRail();
   const ha = $("#homeAsk"); if (ha) ha.value = "";
 }
@@ -5128,7 +5255,7 @@ function renderDomainTiles(filter) {
     host.appendChild(e);
   }
 }
-function renderExplore() { renderSyncPanel(); renderDomainTiles($("#domainSearch") ? $("#domainSearch").value : ""); }
+function renderExplore() { renderSyncPanel(); emUpeRenderPrimary($("#upeExploreRecommendations")); renderDomainTiles($("#domainSearch") ? $("#domainSearch").value : ""); }
 
 /* ----------------------------------------------------- 14. domain hub page */
 const domView = { q: "", access: "all", level: "all", page: 0, per: 24 };
@@ -5174,6 +5301,8 @@ function renderDomainPage() {
     loadDomain(d).then(() => { if (!DB.liveMeta[d.id]?.active) paintDomainList(d); if (state.route === "domain") emUpeRenderDomainResources($("#upeDomainResources"), d.id); if (state.route === "explore") renderExplore(); });
   }
   paintDomainList(d);
+  emUpeRenderPrimary($("#upeDomainRecommendations"));
+  emUpeRenderDomainResources($("#upeDomainResources"), d.id);
   if (!DB.liveMeta[d.id] || DB.liveMeta[d.id].q !== domView.q.trim()) emLoadLiveDomain(d, 1, domView.q, true);
 }
 function domainRows(d) {
@@ -5236,6 +5365,8 @@ function paintDomainList(d) {
 const gameView = { q: "", cat: "all", price: "all", ai: false, page: 0, per: 24 };
 function renderGames() {
   renderArcade();
+  emUpeRenderPrimary($("#upeGamesRecommendations"));
+  emUpeRenderGames($("#upeGamesRecommendationsList"));
   const tb = $("#gamesToolbar"); if (!tb) return;
   tb.innerHTML = "";
   const ms = el("div", "mini-search");
@@ -6395,6 +6526,7 @@ async function askImportConversationFile(file) {
 }
 
 function renderAsk() {
+  emUpeRenderPrimary($("#upeAskRecommendations"));
   askEnsureThreads();
   if (askWorkspaceView !== "history") askWorkspaceView = state.tutor && state.tutor.active ? "tutor" : "chat";
   askRenderThreadControls();
@@ -7220,7 +7352,7 @@ async function sendAsk() {
     const requestPrompt = prompt;
     const agentFunction = tutoring ? emTutorFunctionForPath(location.pathname) : "agent";
     const { data, error } = await sb.functions.invoke(agentFunction, {
-      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, curriculum_selection: tutoring && state.tutor && state.tutor.curriculumSelection ? Object.assign({}, state.tutor.curriculumSelection, { teachingLanguage: LANG_ORDER.includes(state.lang) ? state.lang : "en" }) : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined, personalization_preferences: !supervised ? emPersonalizationPreferences() : undefined }
+      body: { prompt: requestPrompt, mode: tutoring ? "teach" : "general", intent: tutoring ? "hint" : "full", history, thread_id: tutoring ? state.activeAskThreadId : undefined, tutor_state: tutoring ? askTutorCopy(state.tutor) : undefined, mastery_context: tutoring ? askMasteryContext(state.tutor) : undefined, path_request: pathRequest, diagnostic_request: diagnosticRequest, repair_request: repairRequest, repair_target: repairRequest ? repairTarget : undefined, curriculum_selection: tutoring && state.tutor && state.tutor.curriculumSelection ? Object.assign({}, state.tutor.curriculumSelection, { teachingLanguage: LANG_ORDER.includes(state.lang) ? state.lang : "en" }) : undefined, resource_search_requested: resourceIntent, resource_search_status: tutoring && !resourceIntent ? "not_requested" : undefined, personalization_preferences: !supervised ? emPersonalizationPreferences() : undefined, personalization_context: !supervised && tutoring ? emUpeTutorContext() : undefined }
     });
 
     if (think && think.parentNode) think.remove();
@@ -7393,6 +7525,7 @@ function renderPortfolio() {
     b.addEventListener("click", () => { state.pfTab = k; save(); renderPortfolio(); });
     tabs.appendChild(b);
   });
+  emUpeRenderPrimary($("#upePortfolioRecommendations"));
   const body = $("#pfBody"); body.innerHTML = "";
   if (state.pfTab === "overview") paintOverview(body);
   else if (state.pfTab === "goals") paintGoals(body);
@@ -7440,6 +7573,7 @@ function openGoalEditor(u, g) {
   const body = el("div", "rows");
   body.innerHTML =
     '<div class="field"><label>' + esc(t("pf.goalPh")) + '</label><textarea class="textarea" id="geText" style="min-height:4.5rem">' + esc(d.text) + '</textarea></div>' +
+    '<div class="field"><label>' + esc(t("upe.goalArea")) + '</label><select class="select" id="geDomain"><option value="">' + esc(t("upe.areaNone")) + '</option>' + DOMAINS.map(area => '<option value="' + esc(area.id) + '"' + (d.domain === area.id ? " selected" : "") + '>' + esc(area.name()) + '</option>').join("") + '</select></div>' +
     '<div class="flexrow" style="gap:.7rem;flex-wrap:wrap">' +
     '<div class="field" style="flex:1;min-width:9rem"><label>' + esc(t("pf.gStatus")) + '</label><select class="select" id="geStatus">' +
     ["active", "progress", "completed"].map(s => '<option value="' + s + '"' + (goalStatus(d) === s ? " selected" : "") + '>' + esc(t("pf.gst." + s)) + '</option>').join("") + '</select></div>' +
@@ -7456,6 +7590,8 @@ function openGoalEditor(u, g) {
         const text = ($("#geText").value || "").trim();
         if (!text) { toast(t("common.error"), "info"); return; }
         d.text = text;
+        const selectedDomain = $("#geDomain").value;
+        d.domain = DOMAINS.some(area => area.id === selectedDomain) ? selectedDomain : "";
         const st = $("#geStatus").value;
         d.status = st; d.done = st === "completed";
         d.priority = $("#gePri").value;
@@ -11108,6 +11244,8 @@ function renderAssessment() {
   const host = $("#assessBody"); if (!host) return;
   host.innerHTML = "";
   if (assessState.bank) { paintQuiz(host); return; }
+  emUpeRenderPrimary($("#upeAssessmentRecommendations"));
+  emUpeRenderAssessment($("#upeAssessmentAreaRecommendation"));
   const g = el("div", "grid-cards");
   BANKS.forEach(b => {
     const d = domainOf(b.domain);
