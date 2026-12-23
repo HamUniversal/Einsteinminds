@@ -234,6 +234,9 @@ assert.equal(replayedGrant.data.enabled, true);
 // Grant the second synthetic account before inserting its evidence. Every
 // row carries the immutable same-user consent event ID; the database enforces
 // that provenance with a composite foreign key.
+const otherGranted = await consent(other, "grant", randomUUID());
+assertHttp(otherGranted, 200, "Second user's consent grant");
+assert.equal(otherGranted.data.enabled, true);
 
 const ownerConsentEventId = await currentConsentEventId(owner.id);
 const otherConsentEventId = await currentConsentEventId(other.id);
@@ -252,9 +255,6 @@ assert.equal(ownerSummary.data.history_complete, true);
 assert.equal(ownerSummary.data.concepts.find(item => item.concept === "Addition")?.status, "secure",
   "Two distinct independent correct checks should secure the exact concept.");
 
-const otherGranted = await consent(other, "grant", randomUUID());
-assertHttp(otherGranted, 200, "Second user's consent grant");
-assert.equal(otherGranted.data.enabled, true);
 const otherSummary = await learnerRecord(other, "summary");
 assertHttp(otherSummary, 200, "Other-user summary");
 assert.equal(otherSummary.data.evidence_count, 1);
