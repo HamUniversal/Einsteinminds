@@ -97,6 +97,17 @@ assert.equal(migrationManifest.edgeFunctionParity.exactBundleMatchesOnCurrentBra
 assert.equal(migrationManifest.edgeFunctionParity.branchFilesCompared, 55);
 assert.equal(migrationManifest.edgeFunctionParity.exactBranchFileMatches, 43);
 assert.equal(migrationManifest.stagingEdgeFunctionInventory.filter(x => x.verifyJwt === false).map(x => x.slug).sort().join(","), "kid-age-assurance,r42-auth-callback");
+assert.equal(migrationManifest.verifyJwtExceptions.length, 2);
+const kidJwtReview = migrationManifest.verifyJwtExceptions.find(x => x.slug === "kid-age-assurance");
+const callbackJwtReview = migrationManifest.verifyJwtExceptions.find(x => x.slug === "r42-auth-callback");
+assert.equal(kidJwtReview.sourceReview.webhookHmacSha256, true);
+assert.equal(kidJwtReview.sourceReview.bearerAuthOnInteractiveActions, true);
+assert.equal(kidJwtReview.sourceReview.timestampSkewSeconds, 300);
+assert.ok(kidJwtReview.remainingReview.some(x => x.includes("Netlify Preview")));
+assert.equal(callbackJwtReview.sourceReview.methodsAllowed.join(","), "GET");
+assert.equal(callbackJwtReview.sourceReview.databaseAccess, false);
+assert.ok(callbackJwtReview.remainingReview.some(x => x.includes("PKCE code")));
+assert.equal(migrationManifest.edgeFunctionParity.falseVerifyJwtReview.releaseApproved, false);
 for (const fn of migrationManifest.stagingEdgeFunctionInventory) {
   assert.ok(Number.isInteger(fn.version) && fn.version > 0);
   assert.match(fn.bundleSha256, /^[0-9a-f]{64}$/);

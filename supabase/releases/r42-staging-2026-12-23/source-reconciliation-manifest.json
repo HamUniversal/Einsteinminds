@@ -1446,6 +1446,74 @@
       "Agent Tutor curriculum preview has one source delta: branch allows the local Supabase Kong hostname for CI-only MCP testing; deployed staging v13 does not. Do not deploy this local-only allowance to hosted staging/production.",
       "learning-record-eligibility v3, kid-age-assurance v4 and r42-auth-callback v9 were not tracked in active source folders; their exact deployed source snapshots are now archived.",
       "kid-age-assurance and r42-auth-callback currently report verify_jwt=false; review their explicit signature/callback validation and route restrictions before any change or promotion."
-    ]
-  }
+    ],
+    "falseVerifyJwtReview": {
+      "reviewed": true,
+      "functions": [
+        {
+          "slug": "kid-age-assurance",
+          "version": 4,
+          "verifyJwt": false,
+          "disposition": "alternative_authentication_reviewed_source_only_not_release_approved"
+        },
+        {
+          "slug": "r42-auth-callback",
+          "version": 9,
+          "verifyJwt": false,
+          "disposition": "redirect_only_jwt_exception_reviewed_functional_callback_validation_open"
+        }
+      ],
+      "releaseApproved": false,
+      "note": "The two false-JWT configurations have explicit alternative request handling; they are not approved for production promotion. The age-assurance origin allowlist and callback PKCE query handling remain open."
+    }
+  },
+  "verifyJwtExceptions": [
+    {
+      "slug": "kid-age-assurance",
+      "version": 4,
+      "verifyJwt": false,
+      "reason": "Interactive learner actions validate the Bearer token with Supabase Auth getUser(token). Provider webhook requests use a separate signed raw-body HMAC path.",
+      "sourceReview": {
+        "bearerAuthOnInteractiveActions": true,
+        "supabaseAuthGetUser": true,
+        "webhookRequiresSecret": true,
+        "webhookHmacSha256": true,
+        "signedRawBody": true,
+        "timestampHeader": "X-Signature-Timestamp",
+        "signatureHeader": "X-Signature-Hmac-Sha256",
+        "timestampSkewSeconds": 300,
+        "constantTimeSignatureCompare": true,
+        "onlyPostForApplicationRequests": true
+      },
+      "remainingReview": [
+        "The deployed CORS allowlist still includes the abandoned Netlify Preview URL and a temporary Hostinger site origin; clean the allowlist before redeployment.",
+        "Confirm KID_API_MODE is explicitly set to intended staging/test mode and the KID_API_KEY/KID_WEBHOOK_SECRET are provisioned for the staging provider account without exposing values.",
+        "Keep verify_jwt=false only while manual bearer validation and HMAC webhook verification remain covered by regression tests."
+      ],
+      "disposition": "alternative_authentication_reviewed_source_only_not_release_approved"
+    },
+    {
+      "slug": "r42-auth-callback",
+      "version": 9,
+      "verifyJwt": false,
+      "reason": "Staging-only GET redirect bridge for Auth callback navigation; it performs no data reads/mutations or privileged database access and is intentionally callable before a browser session is established.",
+      "sourceReview": {
+        "methodsAllowed": [
+          "GET"
+        ],
+        "fixedRedirect": "https://einsteinminds.com/r42-staging-app/",
+        "cacheControl": "no-store",
+        "referrerPolicy": "no-referrer",
+        "contentTypeOptions": "nosniff",
+        "databaseAccess": false,
+        "authStateMutation": false
+      },
+      "remainingReview": [
+        "The source comment says PKCE codes may arrive in the query string, but the fixed Location header does not carry query parameters. A PKCE code can be lost across this redirect; test and repair the callback before relying on this flow.",
+        "The fixed redirect target is staging-only and must never be deployed as a production callback.",
+        "Verify the staging target route is currently deployed and reachable before any staging callback rollout."
+      ],
+      "disposition": "redirect_only_jwt_exception_reviewed_functional_callback_validation_open"
+    }
+  ]
 }
