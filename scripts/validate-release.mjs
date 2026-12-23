@@ -54,6 +54,7 @@ const required = [
   "supabase/r42/universal_evidence_disclosure_resolver.sql",
   "supabase/r42/tenant_assigned_evidence_read.sql",
   "supabase/r42/account_closure_tombstone_storage_bridge_v1.sql",
+  "supabase/r42/account_closure_tombstone_receipt_null_hardening_v1.sql",
   "scripts/test-r42-tombstone-storage-bridge.sql",
   "scripts/test-r42-tombstone-storage-bridge.mjs",
   "supabase/functions/tenant-authority/index.ts",
