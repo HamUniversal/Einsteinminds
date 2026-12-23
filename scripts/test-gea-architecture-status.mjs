@@ -63,7 +63,7 @@ assert.equal(migrationManifest.sourceParity.completeOrderedReplayChain, false);
 assert.equal(migrationManifest.sourceParity.productionPromotionSafe, false);
 for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationManifest.timestampedMigrationSourceCandidates]) {
   const bytes = fs.readFileSync(source.path);
-  const gitObject = Buffer.concat([Buffer.from(`blob ${bytes.length}\\0`), bytes]);
+  const gitObject = Buffer.concat([Buffer.from(`blob ${bytes.length}\0`), bytes]);
   const blobSha = createHash("sha1").update(gitObject).digest("hex");
   assert.equal(blobSha, source.gitBlobSha, `R42 SQL source snapshot changed: ${source.path}`);
 }
