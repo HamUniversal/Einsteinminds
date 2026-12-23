@@ -48,7 +48,14 @@ The production curriculum registry is an initial source/metadata and progression
 
 **Current state: BLOCKED / FIRST PRIORITY**
 
-The R42 migration history and Edge Functions deployed to staging are not fully represented as deployable, ordered migration and source artifacts on production `main`. Most tenancy/evidence source work remains in stacked draft PRs #103–#110; the account impact/lifecycle work is in #114–#116; the closure executor is in #144; the production architecture map is in #142. These PRs have dependencies and are not a single reviewed production release.
+The R42 migration history and Edge Functions deployed to staging are not yet represented as a complete, replayable ordered migration set on production `main`. A clean main-based integration branch is open as draft PR #177. It now tracks the tenant/governance schemas, five R42 tenancy/evidence SQL modules, three JWT-verified Edge Function sources, the Universal Evidence adapter and integration tests. It also preserves the current UPE-enabled Agent while adding consent-event and R52 Tutor policy provenance. These are source artifacts under review only: no production migration or hosted staging deployment has been performed. The exact 52-entry staging ledger is recorded, with 25 SQL source artifacts archived and hashed; migration source parity remains incomplete.
+
+Current source integration on PR #177:
+
+- Adds tenant registry, tenant-authority, learner-relationship and data-flow governance contracts and schemas.
+- Adds private tenancy/authority, consent-provenance, disclosure-resolver and assigned-evidence-read SQL modules, plus the three corresponding JWT-authenticated Edge Functions.
+- Adds tenant dual-control/ACL and negative authorization tests, adapter tests, and the institution-specific disclosure-to-educator-read local Auth/JWT integration suite.
+- Keeps these files as source under review; no tenant, operator, principal or learner data has been provisioned in either the source branch or hosted projects.
 
 Acceptance requires:
 
@@ -62,7 +69,7 @@ Acceptance requires:
 
 **Current state: STAGING FOUNDATION ONLY**
 
-Source/staging work is represented in PRs #104–#107 and the later evidence-route increments #109–#110.
+Staging foundations were originally introduced in PRs #104–#107 and #109–#110. Their schemas, SQL modules, Edge Functions and tests are now being integrated on clean current-main review branch PR #177; this is not a staging deployment or proof of complete route wiring.
 
 Acceptance requires:
 
@@ -78,7 +85,7 @@ No tenant, principal, role grant, hierarchy link or learner relationship may be 
 
 **Current state: STAGING FOUNDATION; UNIVERSAL PROJECTION HELD**
 
-Source/staging work includes consent provenance (#106), the fail-closed adapter (#108), disclosure resolver (#109) and educator evidence read (#110).
+Staging work includes consent provenance (#106), fail-closed adapter (#108), disclosure resolver (#109) and educator evidence read (#110). PR #177 now imports those backend sources and adds the current UPE Agent/preview-compatible provenance changes: exact consent event ID on source evidence, Tutor policy version `52.0.0`, policy reference `tutor-policy-r52-adaptive-cadence`, and a server execution reference bound at assessment issuance. The Agent and Tutor-preview bundles remain byte-identical in the branch. This is source-only until CI and integration acceptance pass.
 
 Acceptance requires:
 
