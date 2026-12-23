@@ -11,7 +11,7 @@ const checks = [
   ["AWS Object Lock evidence is required", /aws_tombstone_published_verified/],
   ["immutable storage and readback must both be verified", /immutableStorageVerified' IS DISTINCT FROM 'true'[\s\S]*?readbackVerified' IS DISTINCT FROM 'true'/],
   ["missing evidence fields fail closed", /region' IS DISTINCT FROM 'us-west-2'[\s\S]*?retentionUntil[\s\S]*?IS DISTINCT FROM p_retention_until/],
-  ["S3 region is fixed to us-west-2", /->>'region' <> 'us-west-2'/],
+  ["S3 region is fixed to us-west-2", /->>'region' IS DISTINCT FROM 'us-west-2'/],
   ["only staging tombstone prefix is accepted", /LIKE 'staging\/tombstones\/%'/],
   ["receipt RPC is SECURITY INVOKER", /record_account_closure_tombstone_sidecar_v1[\s\S]*?LANGUAGE plpgsql\s+SECURITY INVOKER/],
   ["public and authenticated execution are revoked", /REVOKE ALL ON FUNCTION public\.record_account_closure_tombstone_sidecar_v1[\s\S]*?FROM PUBLIC, anon, authenticated/],
