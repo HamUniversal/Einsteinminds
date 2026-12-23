@@ -1,6 +1,6 @@
 # Hostinger production deployment
 
-This runbook describes the active Einsteinminds.com hosting configuration verified on 5 December 2026. GitHub `main` is the source of truth.
+This runbook describes the active Einsteinminds.com hosting configuration re-verified on 18 December 2026. GitHub `main` is the source of truth, and every merge to `main` is a production deployment trigger.
 
 ## Current deployment configuration
 
@@ -27,7 +27,33 @@ The Hostinger build observed for production cloned `main`, installed the declare
 6. Hostinger auto-deployment is enabled, so the merge to `main` triggers the production deployment. Check Hostinger deployment history and confirm the deployed commit and final status.
 7. Smoke-test both `https://einsteinminds.com/` and `https://www.einsteinminds.com/`, then test Home, Ask Einstein, a client-side route refresh, sign-in and the changed feature.
 
-**Important:** GitHub Actions validation and Hostinger deployment are separate systems. Do not assume Hostinger waits for GitHub Actions to finish. The safety gate is the pull-request review and successful checks before merging to `main`.
+**Important:** GitHub Actions validation and Hostinger deployment are separate systems. Do not assume Hostinger waits for GitHub Actions to finish. The current `main` branch is unprotected, so direct pushes may bypass PR checks and deploy immediately. An owner must add a `main` branch ruleset (Repository Settings → Rules → Rulesets): require PRs, require the `validate` status check, block force pushes and deletion, and enforce for administrators. Require one approval only when a second maintainer is available.
+
+
+## Production deployment evidence snapshot — 18 December 2026
+
+- Latest completed Hostinger build: `01a27aba-0b8f-7a10-85d8-bc68ab11a08f`.
+- Deployed Git commit: `d9ceff6e5e5ed3230f8700819781984bee4c1d59`, matching the current GitHub `main` head at the read-only verification time.
+- Build completed on 15 December 2026 at 17:22 UTC. Source was cloned from `HamUniversal/Einsteinminds:main`; Node.js 22 and npm were used; no build script, output directory, entry file or `.env` file was configured.
+- The Hostinger Node.js environment-variable list returned **zero variables**. The browser bundle contains only the Supabase project URL and public publishable key required by the browser SDK. The Groq and PayPal credentials are consumed by Supabase Edge Functions and must remain in Supabase-managed server secrets. Do not copy a service-role, Groq, or PayPal secret into Hostinger or browser code.
+- Hostinger SSL is active, HTTP-to-HTTPS redirect is enabled, CDN is enabled, and Hostinger server-side cache is disabled.
+- The deployed document root contains the Git checkout and source/development folders as well as the browser app. The current `.htaccess` blocks `.git`, `.github`, `.env`, package manifests, source directories (`supabase/`, `scripts/`, `docs/`, `schemas/`, `tests/`, `domain-packs/`) and internal file extensions. It did not yet explicitly block the root `node_modules/` directory at this snapshot; draft PR #145 adds that deny rule and a CI regression test.
+- The public HTTP status of those protected paths was not independently verified during this read-only audit. Treat the `.htaccess` rules as configured policy until external HTTP probes confirm the expected denial responses.
+- The read-only GitHub `GET /branches/main` response reports `protected: false`; required-status-check enforcement is `off`, and the repository Rulesets API returns an empty list. This confirms that `main` currently has no active branch-protection rule or ruleset. The detailed classic branch-protection endpoint is not accessible to the current integration (HTTP 403), so repository settings must be changed by an owner with administration permission.
+
+### Release-control rule
+
+1. All source changes go through a non-draft PR targeting `main`.
+2. The exact PR head must pass the full GitHub Actions workflow.
+3. A reviewer checks the source diff, production/staging Supabase references, secrets boundary, migrations and rollback path.
+4. Only after approval is the PR merged. This merge triggers Hostinger auto-deployment; GitHub Actions success is not itself a Hostinger deployment gate.
+5. Verify that Hostinger reports a completed build from the expected merge commit.
+6. Verify the canonical domain and `www`, then run safe smoke checks for Home, authentication, Ask Einstein, Explore/resource search, settings and the changed behavior. Use sandbox/synthetic tests for payment events; never replay real payment webhooks as a smoke test.
+7. Record the deployment UUID, source SHA, completed status and smoke-test result.
+
+### Target improvement
+
+The safest long-term deployment shape is a curated, CI-produced static artifact containing only the runtime files required by the SPA and approved public assets. The current Hostinger integration publishes the repository root, including development folders and Git metadata; `.htaccess` is presently the protection boundary. Do not change Hostinger's deployment directory or deploy type until an artifact has been built, validated against the live SPA, checked for every referenced asset, and verified in an isolated preview. The app is currently a browser SPA and has no configured custom Node.js server entrypoint.
 
 ## Home mascot, logo and favicon assets
 
@@ -71,13 +97,16 @@ The GitHub Actions workflow also type-checks the relevant Deno Edge Functions an
 
 ## Rollback
 
-1. Open Hostinger deployment history for the website.
-2. Identify the last known-good completed deployment and confirm its commit.
-3. Redeploy that known-good deployment using Hostinger's supported rollback/redeploy control.
-4. Re-test the canonical and `www` URLs, sign-in and the key changed route.
-5. Record the failed commit and reason before attempting another release.
+A rollback is a production release and must preserve database/schema compatibility.
 
-A Git revert to `main` also triggers auto-deployment. Use it when the intended correction should become the new source-of-truth commit; use Hostinger history when an immediate restore of the previous completed build is required.
+1. Stop additional merges to `main` while the incident is assessed.
+2. Record the current live Hostinger build UUID and source SHA, then identify the last known-good completed build and its source SHA.
+3. Prefer a reviewed Git revert or a narrowly scoped fix-forward PR against `main`. Require exact-head CI and approval before merging; Hostinger auto-deployment will publish the resulting commit.
+4. Confirm the new Hostinger build completed from the expected revert/fix-forward commit.
+5. Re-run the canonical and `www` URL checks, sign-in/session persistence, Ask Einstein with an authorized test account, Explore/resource search, and the affected feature.
+6. Record the incident cause, failed and restored SHAs, build UUIDs, and smoke-test evidence before resuming normal merges.
+
+Do not restore a database backup to roll back a frontend-only issue. Database migrations and Edge Function deployments have separate compatibility and rollback considerations; never assume a Git revert reverses a database migration, Supabase function version, provider-side action or external side effect. A Hostinger history-based redeploy control was not independently verified in this audit, so do not rely on it as the only rollback mechanism.
 
 ## Secrets and configuration
 

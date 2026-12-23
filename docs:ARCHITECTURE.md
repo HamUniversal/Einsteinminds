@@ -1,54 +1,16 @@
-# Architecture Overview
+# Einstein Minds architecture (legacy pointer)
 
-## Design Philosophy
+This file is retained at its historical path for compatibility. Its previous description of Einstein Minds as a zero-dependency, local-storage-only prototype is obsolete and must not be used as the production architecture record.
 
-Einsteinminds is a **zero-dependency monolith**: one HTML file containing
-all CSS, markup, and JavaScript. This is a deliberate choice for an
-education platform serving low-bandwidth regions and minimizing
-supply-chain attack surface.
+The canonical, dated system architecture is:
 
-## Layers
+- [Production architecture — current and target state](docs/PRODUCTION_ARCHITECTURE_CURRENT_AND_TARGET_2026-12-18.md)
 
-\```
-┌─────────────────────────────────────────┐
-│  PRESENTATION  (CSS design tokens)      │
-│  13 views · themes · 3D flags · motion  │
-├─────────────────────────────────────────┤
-│  INTERACTION   (vanilla JS modules)     │
-│  Auth · VPC · Plans · Agent · Lib       │
-├─────────────────────────────────────────┤
-│  STATE         (localStorage)           │
-│  session · goals · portfolio · consents │
-├─────────────────────────────────────────┤
-│  DATA          (embedded catalogs)      │
-│  15 domains · 180 platforms · i18n      │
-└─────────────────────────────────────────┘
-\```
+That document distinguishes:
+- the live Hostinger + browser SPA + Supabase production system;
+- the verified production Edge Functions and database inventory;
+- the separate R42 institutional/learner-evidence staging workstream;
+- account export, closure, deletion, and recoverability capabilities that remain incomplete;
+- release gates for moving validated work to the live domain.
 
-## Module Map
-
-| Module | Responsibility |
-|--------|---------------|
-| `Auth` | Sign-up, age-gate, session, account registry |
-| `VPC` | Verifiable Parental Consent (4-step) |
-| `Onboard` | Epistemic Contract → Spark → Safeguarding |
-| `Plans` | Equity Engine monetization & checkout |
-| `Usage` | Daily prompt quota enforcement |
-| `Agent` | 12-mode AI companion |
-| `Lib` | Resource library, filters, pagination |
-| `Screen` | Digital wellbeing timers & limits |
-| `Crisis` | Red Line safeguarding protocol |
-| `I18n` | 14-language translation engine |
-
-## Path to Production
-
-This build is a **high-fidelity, client-side prototype**. To serve real
-learners at scale, the roadmap is:
-
-1. **Database** → Supabase (Postgres + pgvector + Auth)
-2. **AI** → real LLM behind a RAG + citation-enforcement layer
-3. **Payments** → Stripe (Pro & Institutional)
-4. **VPC** → certified provider (e.g., PRIVO)
-5. **Compliance** → legal review before collecting any child data
-
-See the deployment guide for hosting details.
+Revalidate the production host, backend function registry, database schema and GitHub deployment source before treating any dated architecture snapshot as current.
