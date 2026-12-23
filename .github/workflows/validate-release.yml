@@ -142,6 +142,14 @@ jobs:
         run: deno check --no-config supabase/functions/learning-evidence-disclosure/index.ts
       - name: Type-check GEA assigned evidence read Edge Function
         run: deno check --no-config supabase/functions/tenant-learning-evidence/index.ts
+      - name: Type-check staging kid age assurance candidate
+        run: deno check --no-config supabase/functions/kid-age-assurance/index.ts
+      - name: Type-check staging R42 Auth callback candidate
+        run: deno check --no-config supabase/functions/r42-auth-callback/index.ts
+      - name: Test staging kid age assurance HMAC and eligibility guardrails
+        run: node scripts/test-kid-age-assurance-security.mjs
+      - name: Test staging Auth callback PKCE redirect
+        run: node scripts/test-r42-auth-callback-redirect.mjs
       - name: Type-check R42 Universal evidence adapter
         run: deno check --no-config supabase/functions/_shared/r42-universal-evidence-adapter.mjs
       - name: Type-check staging curriculum catalogue preview Edge Function
