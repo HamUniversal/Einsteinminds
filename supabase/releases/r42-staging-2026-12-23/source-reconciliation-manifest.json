@@ -1501,11 +1501,12 @@
         "onlyPostForApplicationRequests": true
       },
       "remainingReview": [
-        "The source-only branch candidate removes the abandoned Netlify Preview origin from the age-assurance CORS allowlist; deployed staging v4 still contains it until a reviewed staging update.",
+        "Deployed staging version 4 still contains the abandoned Netlify Preview origin. The branch candidate removes that origin and retains the recorded staging Hostinger origin; it has not been deployed.",
         "Confirm KID_API_MODE is explicitly set to intended staging/test mode and KID_API_KEY/KID_WEBHOOK_SECRET are provisioned for staging without exposing values.",
-        "Keep verify_jwt=false only while the manual bearer validation and HMAC webhook verification remain covered by regression tests."
+        "Keep verify_jwt=false only while manual bearer validation and HMAC webhook verification remain regression-tested."
       ],
-      "disposition": "alternative_authentication_reviewed_source_only_not_release_approved"
+      "disposition": "alternative_authentication_reviewed_source_only_not_release_approved",
+      "candidateDisposition": "stale_origin_removed_in_candidate_static_and_local_tests_passed_not_deployed"
     },
     {
       "slug": "r42-auth-callback",
@@ -1524,11 +1525,80 @@
         "authStateMutation": false
       },
       "remainingReview": [
-        "The deployed staging v9 fixed Location header does not preserve query parameters; a PKCE code can be lost. The source-only candidate forwards a bounded allowlist (code/state/type/token_hash/error fields) and rejects duplicate/oversized values, but still needs a real staging PKCE round-trip test.",
+        "Deployed staging version 9 does not preserve query parameters, so a PKCE code can be lost. The branch candidate now forwards bounded code/state/type/token_hash/error fields and rejects duplicate/oversized values; CI passes, but a real staging PKCE round-trip remains pending.",
         "The fixed redirect target is staging-only and must never be deployed as a production callback.",
         "Verify the staging target route is currently deployed and reachable before any staging callback rollout."
       ],
-      "disposition": "redirect_only_jwt_exception_reviewed_functional_callback_validation_open"
+      "disposition": "redirect_only_jwt_exception_reviewed_functional_callback_validation_open",
+      "candidateDisposition": "bounded_pkce_query_forwarding_candidate_static_and_local_tests_passed_not_deployed"
     }
-  ]
+  ],
+  "candidateStagingSourceFiles": [
+    {
+      "path": "supabase/functions/kid-age-assurance/index.ts",
+      "gitBlobSha": "587965c84f4fbe365b2f2aa3c2fb25d3dc2791fb",
+      "characterCount": 37411,
+      "candidateOnly": true,
+      "notDeployed": true
+    },
+    {
+      "path": "supabase/functions/_shared/kid-age-assurance.mjs",
+      "gitBlobSha": "56ab6dfdcaac68b699c8cb552e2403928282cc82",
+      "characterCount": 4630,
+      "candidateOnly": true,
+      "notDeployed": true
+    },
+    {
+      "path": "supabase/functions/r42-auth-callback/index.ts",
+      "gitBlobSha": "57a70fcdc18009cff22f2e320536d5146b97caa9",
+      "characterCount": 1255,
+      "candidateOnly": true,
+      "notDeployed": true
+    },
+    {
+      "path": "supabase/functions/_shared/r42-auth-callback-redirect.mjs",
+      "gitBlobSha": "341326f66306a7cae28c4b10cd0bb50a72a6b42f",
+      "characterCount": 1453,
+      "candidateOnly": true,
+      "notDeployed": true
+    },
+    {
+      "path": "scripts/test-kid-age-assurance-security.mjs",
+      "gitBlobSha": "cf7ec8cd96042633fa05fc1338ebca7704796a76",
+      "characterCount": 2698,
+      "candidateOnly": true,
+      "notDeployed": true
+    },
+    {
+      "path": "scripts/test-r42-auth-callback-redirect.mjs",
+      "gitBlobSha": "fa05a3d3e385033ed02dc6f01f172f8ceb0f984e",
+      "characterCount": 1815,
+      "candidateOnly": true,
+      "notDeployed": true
+    }
+  ],
+  "candidateStagingValidation": {
+    "exactHead": "695777a507f754152d5aece574ba0b5a5626d84e",
+    "prValidation": {
+      "runId": 51319190459,
+      "result": "success",
+      "stepsPassed": 98,
+      "stepsFailed": 0,
+      "url": "https://github.com/HamUniversal/Einsteinminds/actions/runs/51319190459"
+    },
+    "localSupabaseIntegration": {
+      "runId": 51319184397,
+      "result": "success",
+      "stepsPassed": 98,
+      "stepsFailed": 0,
+      "url": "https://github.com/HamUniversal/Einsteinminds/actions/runs/51319184397"
+    },
+    "coverage": [
+      "Deno type-check for both staging candidate Edge Functions",
+      "HMAC signature freshness/raw-body integrity and Auth Bearer validation tests",
+      "bounded PKCE/email-verification query allowlist, duplicate/oversize rejection and open-redirect prevention"
+    ],
+    "hostedStagingDeployment": "not performed",
+    "realStagingPkceRoundTrip": "not performed"
+  }
 }

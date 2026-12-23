@@ -106,6 +106,13 @@ assert.equal(authCallbackCandidate.exactFiles, 0);
 assert.ok(authCallbackCandidate.paths.includes("supabase/functions/r42-auth-callback/index.ts"));
 assert.equal(migrationManifest.stagingEdgeFunctionInventory.filter(x => x.verifyJwt === false).map(x => x.slug).sort().join(","), "kid-age-assurance,r42-auth-callback");
 assert.equal(migrationManifest.verifyJwtExceptions.length, 2);
+assert.equal(migrationManifest.candidateStagingSourceFiles.length, 6);
+assert.ok(migrationManifest.candidateStagingSourceFiles.every(x => x.candidateOnly === true && x.notDeployed === true && /^[0-9a-f]{40}$/.test(x.gitBlobSha)));
+assert.equal(migrationManifest.candidateStagingValidation.exactHead, "695777a507f754152d5aece574ba0b5a5626d84e");
+assert.equal(migrationManifest.candidateStagingValidation.prValidation.stepsPassed, 98);
+assert.equal(migrationManifest.candidateStagingValidation.localSupabaseIntegration.stepsPassed, 98);
+assert.equal(migrationManifest.candidateStagingValidation.hostedStagingDeployment, "not performed");
+assert.equal(migrationManifest.candidateStagingValidation.realStagingPkceRoundTrip, "not performed");
 const kidJwtReview = migrationManifest.verifyJwtExceptions.find(x => x.slug === "kid-age-assurance");
 const callbackJwtReview = migrationManifest.verifyJwtExceptions.find(x => x.slug === "r42-auth-callback");
 assert.equal(kidJwtReview.sourceReview.webhookHmacSha256, true);
@@ -121,7 +128,7 @@ for (const fn of migrationManifest.stagingEdgeFunctionInventory) {
   assert.match(fn.bundleSha256, /^[0-9a-f]{64}$/);
   assert.ok(fn.fileCount > 0 && fn.exactFiles >= 0 && fn.exactFiles <= fn.fileCount);
 }
-for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationManifest.timestampedMigrationSourceCandidates, ...migrationManifest.exactAppliedStagingMigrationSources, ...migrationManifest.deployedEdgeFunctionSourceSnapshots]) {
+for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationManifest.timestampedMigrationSourceCandidates, ...migrationManifest.exactAppliedStagingMigrationSources, ...migrationManifest.deployedEdgeFunctionSourceSnapshots, ...migrationManifest.candidateStagingSourceFiles]) {
   const sourcePath = source.path || source.sourcePath;
   assert.equal(typeof sourcePath, "string", "Every archived SQL artifact must declare its source path.");
   const bytes = fs.readFileSync(sourcePath);
