@@ -216,17 +216,19 @@ const extension = vm.runInNewContext("(" + app.slice(extensionOpen, extensionEnd
 const addedKeys = ["notif.sound","notif.soundSub","notif.soundNeedsGlobal","notif.clearAllConfirm","ask.tabChat","ask.tabTutor","ask.tabHistory","ask.historyEmpty","ask.historyEmptySub","ask.messageCount","ask.deleteConversation","ask.deleteConfirm","ask.deleteAction","ask.deleteBusy","ask.waitForResponse","ask.workspaceLabel","tr.availabilityTitle","tr.availabilityBody","tr.providerSecurityTitle","tr.providerSecurityBody"];
 const missing = addedKeys.filter(key => !Array.isArray(extension[key]) || extension[key].length !== 14 || extension[key].some(value => typeof value !== "string" || !value.trim()));
 check(missing.length === 0 && Object.keys(extension).length === addedKeys.length, "All 20 added notification, Ask and translation labels have complete 14-locale strings");
-const personalizationKeys = ["set.personalization","upe.sub","upe.style","upe.styleSub","upe.detail","upe.detailSub","upe.examples","upe.examplesSub","upe.adaptive","upe.direct","upe.guided","upe.worked","upe.concise","upe.balanced","upe.detailed","upe.practical","upe.conceptual","upe.mixed","upe.saved","upe.notice","upe.goalArea","upe.areaNone","upe.nextStep","upe.reasonReview","upe.reasonPath","upe.reasonGoal","upe.reasonNone","upe.resourceMatches","upe.gameMatches","upe.assessmentMatches"];
+const personalizationKeys = ["set.personalization","upe.sub","upe.style","upe.styleSub","upe.detail","upe.detailSub","upe.examples","upe.examplesSub","upe.adaptive","upe.direct","upe.guided","upe.worked","upe.concise","upe.balanced","upe.detailed","upe.practical","upe.conceptual","upe.mixed","upe.saved","upe.notice","upe.goalArea","upe.areaNone","upe.nextStep","upe.reasonReview","upe.reasonPath","upe.reasonGoal","upe.reasonNone","upe.resourceMatches","upe.gameMatches","upe.assessmentMatches","upe.why","upe.notRelevant","upe.whyDetail"];
 const baseDictionary = readDict("STR");
 const missingPersonalization = personalizationKeys.filter(key => !Array.isArray(baseDictionary[key]) || baseDictionary[key].length !== 14 || baseDictionary[key].some(value => typeof value !== "string" || !value.trim()));
-check(missingPersonalization.length === 0, "All 30 UPE personalization and recommendation labels have complete 14-locale strings");
+check(missingPersonalization.length === 0, "All 33 UPE personalization, recommendation and feedback labels have complete 14-locale strings");
 check(app.includes('personalization_context: !supervised && tutoring ? emUpeTutorContext() : undefined'), "Portfolio goal context is sent only for ordinary Tutor sessions, never supervised sessions");
 check(app.includes('if (state.user && state.user.accountType === "parent_managed_child") return null;'), "Personalized recommendations do not read parent goals in parent-managed supervised sessions");
 check(app.includes('d.domain = DOMAINS.some(area => area.id === selectedDomain) ? selectedDomain : ""'), "Goal learning area is explicitly chosen from supported domains");
-check(html.includes('upe-recommendations.js?v=20261223-goal-evidence-1'), "Deterministic UPE recommendation engine loads before the app");
+check(html.includes('upe-recommendations.js?v=20261223-feedback-1'), "Deterministic UPE recommendation engine loads before the app");
+check(app.includes('dismissed: ignoreSessionDismissals ? [] : emUpeDismissedKeys()'), "Recommendation dismissals are session-only and do not alter Tutor goal context");
+check(app.includes('Hiding it lasts only for this session and is not saved to your account.'), "Recommendation feedback is transparently session-only and is not persisted");
 const fixedLocaleKeyCount = Object.keys(readDict("STR")).length + Object.keys(readDict("STR2")).length + Object.keys(extension).length;
 console.log("Fixed UI dictionary keys across 14 locales: " + fixedLocaleKeyCount);
-check(fixedLocaleKeyCount === 979, "The release contains exactly 979 fixed UI keys across all 14 locales (949 baseline plus 30 UPE labels)");
+check(fixedLocaleKeyCount === 982, "The release contains exactly 982 fixed UI keys across all 14 locales (949 baseline plus 33 UPE labels)");
 requireText('document.documentElement.dir = loc.dir', "RTL direction support remains");
 
 for (const item of passes) console.log("PASS  " + item);
