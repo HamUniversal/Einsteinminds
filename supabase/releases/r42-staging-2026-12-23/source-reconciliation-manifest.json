@@ -1578,7 +1578,6 @@
     }
   ],
   "candidateStagingValidation": {
-    "exactHead": "695777a507f754152d5aece574ba0b5a5626d84e",
     "prValidation": {
       "runId": 51319190459,
       "result": "success",
@@ -1599,6 +1598,22 @@
       "bounded PKCE/email-verification query allowlist, duplicate/oversize rejection and open-redirect prevention"
     ],
     "hostedStagingDeployment": "not performed",
-    "realStagingPkceRoundTrip": "not performed"
+    "realStagingPkceRoundTrip": "not performed",
+    "candidateSourceHead": "695777a507f754152d5aece574ba0b5a5626d84e",
+    "latestReleaseRecordHead": "a83a2fc63db4ce6693d4f8709120d05e7101237f",
+    "latestExactHeadPrValidation": {
+      "runId": 51320234829,
+      "result": "success",
+      "stepsPassed": 98,
+      "stepsFailed": 0,
+      "url": "https://github.com/HamUniversal/Einsteinminds/actions/runs/51320234829"
+    },
+    "latestFullLocalIntegration": {
+      "runId": 51320221320,
+      "result": "success",
+      "stepsPassed": 98,
+      "stepsFailed": 0,
+      "url": "https://github.com/HamUniversal/Einsteinminds/actions/runs/51320221320"
+    }
   }
 }

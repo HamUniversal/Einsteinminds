@@ -108,7 +108,12 @@ assert.equal(migrationManifest.stagingEdgeFunctionInventory.filter(x => x.verify
 assert.equal(migrationManifest.verifyJwtExceptions.length, 2);
 assert.equal(migrationManifest.candidateStagingSourceFiles.length, 6);
 assert.ok(migrationManifest.candidateStagingSourceFiles.every(x => x.candidateOnly === true && x.notDeployed === true && /^[0-9a-f]{40}$/.test(x.gitBlobSha)));
-assert.equal(migrationManifest.candidateStagingValidation.exactHead, "695777a507f754152d5aece574ba0b5a5626d84e");
+assert.equal(migrationManifest.candidateStagingValidation.candidateSourceHead, "695777a507f754152d5aece574ba0b5a5626d84e");
+assert.equal(migrationManifest.candidateStagingValidation.latestReleaseRecordHead, "a83a2fc63db4ce6693d4f8709120d05e7101237f");
+assert.equal(migrationManifest.candidateStagingValidation.latestExactHeadPrValidation.runId, 51320234829);
+assert.equal(migrationManifest.candidateStagingValidation.latestExactHeadPrValidation.stepsPassed, 98);
+assert.equal(migrationManifest.candidateStagingValidation.latestFullLocalIntegration.runId, 51320221320);
+assert.equal(migrationManifest.candidateStagingValidation.latestFullLocalIntegration.stepsPassed, 98);
 assert.equal(migrationManifest.candidateStagingValidation.prValidation.stepsPassed, 98);
 assert.equal(migrationManifest.candidateStagingValidation.localSupabaseIntegration.stepsPassed, 98);
 assert.equal(migrationManifest.candidateStagingValidation.hostedStagingDeployment, "not performed");
