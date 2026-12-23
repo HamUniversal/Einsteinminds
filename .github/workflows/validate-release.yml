@@ -452,6 +452,10 @@ jobs:
             exit 1
           fi
           sleep 2
+          # These ACL/emptiness checks must run before synthetic Auth activity
+          # creates any tenant, consent, Tutor-provenance or disclosure rows.
+          psql "$SUPABASE_LOCAL_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/test-tenant-authority-acl.sql
+          psql "$SUPABASE_LOCAL_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/test-universal-evidence-disclosure-acl.sql
           node scripts/test-learning-record-supabase-local.mjs || {
             cat /tmp/r42-edge-functions.log
             exit 1
@@ -460,8 +464,6 @@ jobs:
             cat /tmp/r42-edge-functions.log
             exit 1
           }
-          psql "$SUPABASE_LOCAL_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/test-tenant-authority-acl.sql
-          psql "$SUPABASE_LOCAL_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/test-universal-evidence-disclosure-acl.sql
           node scripts/test-tenant-authority-supabase-local.mjs || {
             cat /tmp/r42-edge-functions.log
             exit 1
