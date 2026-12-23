@@ -135,6 +135,14 @@ jobs:
         run: deno check --no-config supabase/functions/agent/index.ts
       - name: Type-check Ask Einstein preview Agent Edge Function
         run: deno check --no-config supabase/functions/agent-tutor-preview/index.ts
+      - name: Type-check GEA tenant authority Edge Function
+        run: deno check --no-config supabase/functions/tenant-authority/index.ts
+      - name: Type-check GEA evidence disclosure Edge Function
+        run: deno check --no-config supabase/functions/learning-evidence-disclosure/index.ts
+      - name: Type-check GEA assigned evidence read Edge Function
+        run: deno check --no-config supabase/functions/tenant-learning-evidence/index.ts
+      - name: Type-check R42 Universal evidence adapter
+        run: deno check --no-config supabase/functions/_shared/r42-universal-evidence-adapter.mjs
       - name: Type-check staging curriculum catalogue preview Edge Function
         run: deno check --no-config supabase/functions/curriculum-catalogue-preview-staging/index.ts
       - name: Type-check Einstein MCP read-only service
@@ -153,6 +161,12 @@ jobs:
         run: node scripts/test-ask-math-renderer.cjs
       - name: Test universal learning kernel contracts
         run: node scripts/test-universal-learning-contracts.mjs
+      - name: Test GEA tenant governance and authority contracts
+        run: node scripts/test-tenant-governance-contracts.mjs
+      - name: Test R42 Universal evidence adapter and v1.1 contract
+        run: node scripts/test-r42-universal-evidence-adapter.mjs
+      - name: Test GEA Tutor consent and policy provenance wiring
+        run: node scripts/test-gea-tutor-policy-provenance.mjs
       - name: Validate English reading and vocabulary domain pack
         run: node scripts/test-english-domain-pack.mjs
       - name: Validate global curriculum initial release manifest and coverage gates
@@ -197,6 +211,9 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Validate R42 schema, RLS and append-only privileges on PostgreSQL 17
         run: bash scripts/test-learning-record-postgres.sh
+      - name: Validate institutional tenancy schema and negative authorization on PostgreSQL 17
+        run: |
+          psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/institutional-tenancy-postgres-validation.sql
       - name: Set up Supabase CLI
         if: github.event_name != 'pull_request'
         uses: supabase/setup-cli@v1
@@ -292,9 +309,31 @@ jobs:
           cat scripts/r42-security-definer-acl-fixtures.sql > "$fixtures_migration_file"
           sleep 1
           supabase migration new r42_security_definer_rpc_execute_hardening
-          acl_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_execute_hardening.sql' -print -quit)"
-          test -n "$acl_migration_file"
-          cat supabase/r42/privileged_function_execute_hardening.sql > "$acl_migration_file"
+          sleep 1
+          supabase migration new r42_institutional_tenancy
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_institutional_tenancy.sql' -print -quit)"
+          test -n "$migration_file"
+          cat supabase/r42/institutional_tenancy.sql > "$migration_file"
+          sleep 1
+          supabase migration new r42_learning_evidence_consent_provenance
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_learning_evidence_consent_provenance.sql' -print -quit)"
+          test -n "$migration_file"
+          cat supabase/r42/learning_evidence_consent_provenance.sql > "$migration_file"
+          sleep 1
+          supabase migration new r42_tenant_authority_services
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_tenant_authority_services.sql' -print -quit)"
+          test -n "$migration_file"
+          cat supabase/r42/tenant_authority_services.sql > "$migration_file"
+          sleep 1
+          supabase migration new r42_universal_evidence_disclosure_resolver
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_universal_evidence_disclosure_resolver.sql' -print -quit)"
+          test -n "$migration_file"
+          cat supabase/r42/universal_evidence_disclosure_resolver.sql > "$migration_file"
+          sleep 1
+          supabase migration new r42_tenant_assigned_evidence_read
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_tenant_assigned_evidence_read.sql' -print -quit)"
+          test -n "$migration_file"
+          cat supabase/r42/tenant_assigned_evidence_read.sql > "$migration_file"
           supabase start
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
@@ -345,6 +384,7 @@ jobs:
             echo "SUPABASE_LOCAL_URL=$API_URL"
             echo "SUPABASE_LOCAL_ANON_KEY=$ANON_KEY"
             echo "SUPABASE_LOCAL_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "SUPABASE_LOCAL_DB_URL=postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres"
             echo "R42_LOCAL_NOTICE_SHA256=$NOTICE_HASH"
             echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
@@ -362,7 +402,7 @@ jobs:
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
           # so the mock provider can receive the CI-only provider bearer token without a Supabase JWT.
           nohup supabase functions serve --no-verify-jwt --env-file supabase/functions/.env > /tmp/r42-edge-functions.log 2>&1 &
-          for slug in learning-record-consent agent agent-tutor-preview agent-tutor-curriculum-preview-staging ask-voice; do
+          for slug in learning-record-consent agent agent-tutor-preview agent-tutor-curriculum-preview-staging ask-voice tenant-authority learning-evidence-disclosure tenant-learning-evidence; do
             ready=false
             for attempt in $(seq 1 90); do
               code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
@@ -414,6 +454,17 @@ jobs:
             cat /tmp/r42-edge-functions.log
             exit 1
           }
+          psql "$SUPABASE_LOCAL_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/test-tenant-authority-acl.sql
+          psql "$SUPABASE_LOCAL_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/test-universal-evidence-disclosure-acl.sql
+          node scripts/test-tenant-authority-supabase-local.mjs || {
+            cat /tmp/r42-edge-functions.log
+            exit 1
+          }
+          node scripts/test-learning-evidence-disclosure-supabase-local.mjs || {
+            cat /tmp/r42-edge-functions.log
+            exit 1
+          }
+          psql "$SUPABASE_LOCAL_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/verify-tenant-authority-audit.sql
         env:
           SUPABASE_LOCAL_URL: ${{ env.SUPABASE_LOCAL_URL }}
           SUPABASE_LOCAL_ANON_KEY: ${{ env.SUPABASE_LOCAL_ANON_KEY }}
