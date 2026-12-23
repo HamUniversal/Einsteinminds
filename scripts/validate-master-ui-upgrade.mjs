@@ -220,6 +220,9 @@ const personalizationKeys = ["set.personalization","upe.sub","upe.style","upe.st
 const baseDictionary = readDict("STR");
 const missingPersonalization = personalizationKeys.filter(key => !Array.isArray(baseDictionary[key]) || baseDictionary[key].length !== 14 || baseDictionary[key].some(value => typeof value !== "string" || !value.trim()));
 check(missingPersonalization.length === 0, "All 20 UPE personalization labels have complete 14-locale strings");
+check(app.includes('personalization_context: !supervised && tutoring ? emUpeTutorContext() : undefined'), "Portfolio goal context is sent only for ordinary Tutor sessions, never supervised sessions");
+check(app.includes('d.domain = DOMAINS.some(area => area.id === selectedDomain) ? selectedDomain : ""'), "Goal learning area is explicitly chosen from supported domains");
+check(html.includes('upe-recommendations.js?v=20261223-goal-evidence-1'), "Deterministic UPE recommendation engine loads before the app");
 const fixedLocaleKeyCount = Object.keys(readDict("STR")).length + Object.keys(readDict("STR2")).length + Object.keys(extension).length;
 console.log("Fixed UI dictionary keys across 14 locales: " + fixedLocaleKeyCount);
 check(fixedLocaleKeyCount === 969, "The release contains exactly 969 fixed UI keys across all 14 locales (949 baseline plus 20 UPE labels)");
