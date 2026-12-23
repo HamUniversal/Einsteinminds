@@ -95,6 +95,7 @@ async function consent(user, action, idempotencyKey, suppliedNoticeHash = notice
 }
 
 async function insertEvidence(userId, {
+  consentEventId,
   concept,
   outcome = "correct",
   independence = "independent",
@@ -103,8 +104,10 @@ async function insertEvidence(userId, {
   question,
 }) {
   const assessmentKey = createHash("sha256").update(question).digest("hex");
+  assert.ok(consentEventId, "Every synthetic evidence fixture must carry a same-user consent event ID.");
   const event = {
     user_id: userId,
+    consent_event_id: consentEventId,
     thread_id: "ci-" + randomUUID(),
     subject_area: "mathematics",
     concept_key: "mathematics:" + concept.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
@@ -134,6 +137,20 @@ async function insertEvidence(userId, {
   assert.ok(result.response.status === 201 || result.response.status === 204,
     "Service-role evidence append failed: " + JSON.stringify(result.data));
   return event;
+}
+
+async function currentConsentEventId(userId) {
+  const result = await jsonRequest(
+    "/rest/v1/learning_record_consent_events?select=id,decision&user_id=eq."
+      + encodeURIComponent(userId) + "&order=event_sequence.desc&limit=1",
+    { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+  );
+  assert.equal(result.response.status, 200,
+    "Service role must resolve current consent provenance: " + JSON.stringify(result.data));
+  assert.equal(result.data?.[0]?.decision, "granted",
+    "Synthetic evidence must use the exact current consent grant.");
+  assert.ok(result.data?.[0]?.id, "Current consent grant must expose an event ID.");
+  return result.data[0].id;
 }
 
 async function learnerRecord(user, action) {
@@ -214,12 +231,19 @@ assertHttp(replayedGrant, 200, "Consent grant idempotency replay");
 assert.equal(replayedGrant.data.replayed, true);
 assert.equal(replayedGrant.data.enabled, true);
 
+// Grant the second synthetic account before inserting its evidence. Every
+// row carries the immutable same-user consent event ID; the database enforces
+// that provenance with a composite foreign key.
+
+const ownerConsentEventId = await currentConsentEventId(owner.id);
+const otherConsentEventId = await currentConsentEventId(other.id);
+
 // Insert evidence for two different users. The reader must use the caller JWT/RLS scope.
-await insertEvidence(owner.id, { concept: "Addition", question: "5 plus 7", outcome: "correct", independence: "independent", supportLevel: "none" });
-await insertEvidence(owner.id, { concept: "Addition", question: "8 plus 9", outcome: "correct", independence: "independent", supportLevel: "none" });
-await insertEvidence(owner.id, { concept: "Multiplication", question: "3 times 4", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: 48 });
-await insertEvidence(owner.id, { concept: "Division", question: "12 divided by 3", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: -12 });
-await insertEvidence(other.id, { concept: "Fractions", question: "one half plus one quarter", outcome: "correct", independence: "independent", supportLevel: "none" });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Addition", question: "5 plus 7", outcome: "correct", independence: "independent", supportLevel: "none" });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Addition", question: "8 plus 9", outcome: "correct", independence: "independent", supportLevel: "none" });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Multiplication", question: "3 times 4", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: 48 });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Division", question: "12 divided by 3", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: -12 });
+await insertEvidence(other.id, { consentEventId: otherConsentEventId, concept: "Fractions", question: "one half plus one quarter", outcome: "correct", independence: "independent", supportLevel: "none" });
 
 const ownerSummary = await learnerRecord(owner, "summary");
 assertHttp(ownerSummary, 200, "Owner summary");
