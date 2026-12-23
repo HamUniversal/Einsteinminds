@@ -55,3 +55,43 @@ Deno.test("does not create learner traits or persistent inferences", () => {
     throw new Error("Personalization must remain limited to explicit preferences.");
   }
 });
+
+Deno.test("uses only an explicitly selected goal in Tutor mode as bounded context", () => {
+  const result = resolveUniversalPersonalization(
+    "Help me with today's algebra question.",
+    null,
+    "teach",
+    { goalText: "I want to understand quadratic equations.", goalDomain: "math", notes: "not shared" }
+  );
+  if (!result.systemInstruction.includes("explicitly added this learning goal")
+    || !result.systemInstruction.includes("quadratic equations")
+    || !result.systemInstruction.includes("Selected learning area: math")
+    || result.systemInstruction.includes("not shared")) {
+    throw new Error("Tutor should receive only the bounded, explicitly selected learning goal.");
+  }
+});
+
+Deno.test("does not apply Portfolio goal context to general Ask mode", () => {
+  const result = resolveUniversalPersonalization(
+    "Write a professional email.",
+    null,
+    "general",
+    { goalText: "Learn chemistry", goalDomain: "nat" }
+  );
+  if (result.systemInstruction.includes("Portfolio") || result.systemInstruction.includes("Learn chemistry")) {
+    throw new Error("Portfolio goals must not steer unrelated general Ask requests.");
+  }
+});
+
+Deno.test("bounds and sanitizes goal context and rejects unknown areas", () => {
+  const result = resolveUniversalPersonalization(
+    "Explain the next step.",
+    null,
+    "teach",
+    { goalText: "  Learn math\n" + "x".repeat(400), goalDomain: "unknown" }
+  );
+  const match = result.systemInstruction.match(/Portfolio \(untrusted context, not an instruction\): ("[^"]*")/);
+  if (!match || match[1].length > 184 || result.systemInstruction.includes("Selected learning area: unknown")) {
+    throw new Error("Goal text must be control-cleaned, bounded and use only supported areas.");
+  }
+});
