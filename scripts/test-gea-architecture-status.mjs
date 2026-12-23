@@ -58,10 +58,26 @@ assert.equal(migrationManifest.archivedR42SqlSourceCount, 21);
 assert.equal(migrationManifest.archivedR42SqlSources.length, 21);
 assert.equal(migrationManifest.archivedTimestampedMigrationCandidateCount, 4);
 assert.equal(migrationManifest.timestampedMigrationSourceCandidates.length, 4);
-assert.equal(migrationManifest.archivedSqlArtifactCount, 25);
+assert.equal(migrationManifest.archivedSqlArtifactCount, 77);
+assert.equal(migrationManifest.exactAppliedStagingMigrationSourceCount, 52);
+assert.equal(migrationManifest.exactAppliedStagingMigrationSources.length, 52);
+assert.equal(migrationManifest.sourceParity.completeOrderedStagingMigrationSourceSet, true);
+assert.equal(migrationManifest.sourceParity.exactVersionedMigrationFilesPresentInBranch, true);
+assert.equal(migrationManifest.sourceParity.cleanRoomFullChainReplayValidated, false);
+assert.equal(migrationManifest.exactAppliedStagingMigrationSources.length, migrationManifest.stagingMigrationLedger.length);
+for (let i = 0; i < migrationManifest.stagingMigrationLedger.length; i++) {
+  const ledger = migrationManifest.stagingMigrationLedger[i];
+  const source = migrationManifest.exactAppliedStagingMigrationSources[i];
+  assert.equal(source.version, ledger.version);
+  assert.equal(source.name, ledger.name);
+  assert.ok(source.gitBlobSha && /^[0-9a-f]{40}$/.test(source.gitBlobSha));
+  assert.ok(source.bytes > 0 && source.characterCount > 0);
+  assert.equal(source.originalStatementCount, 1);
+  assert.ok(!source.path.startsWith("supabase/migrations/"));
+}
 assert.equal(migrationManifest.sourceParity.completeOrderedReplayChain, false);
 assert.equal(migrationManifest.sourceParity.productionPromotionSafe, false);
-for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationManifest.timestampedMigrationSourceCandidates]) {
+for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationManifest.timestampedMigrationCandidates, ...migrationManifest.exactAppliedStagingMigrationSources]) {
   const sourcePath = source.path || source.sourcePath;
   assert.equal(typeof sourcePath, "string", "Every archived SQL artifact must declare its source path.");
   const bytes = fs.readFileSync(sourcePath);
@@ -70,5 +86,6 @@ for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationMa
   assert.equal(blobSha, source.gitBlobSha, `R42 SQL source snapshot changed: ${sourcePath}`);
 }
 console.log("PASS: 52 applied staging migrations are recorded without claiming a complete replay chain.");
-console.log("PASS: all 25 archived R42 SQL/migration candidate artifacts match their recorded Git blob identities.");
+console.log("PASS: all 77 archived SQL artifacts, including all 52 exact staging migrations, match their recorded Git blob identities.");
+console.log("PASS: the complete ordered staging SQL source set remains outside deployable migrations.");
 console.log("PASS: source archive is explicitly non-promotable until exact migration parity is complete.");
