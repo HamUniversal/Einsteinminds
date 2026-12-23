@@ -569,7 +569,10 @@ assert.ok(evidenceSource.includes("learning_record_consent_blocked !== true"), "
 assert.ok(consentFunction.includes("CONSENT_WITHDRAWAL_AUDIT_FAILED"), "If the withdrawal event insert fails after blocking access, the response reports the blocked state.");
 assert.ok(agentSource.includes("const threadId=text(body?.thread_id,128)"), "Assessment provenance is scoped to the application thread ID.");
 assert.ok(agentSource.includes('.from("learning_assessment_sessions")'), "Tutor checks use the server-owned assessment session.");
-assert.ok(agentSource.includes('rpc("issue_learning_assessment"'), "New checks are issued through the atomic, consent-checked RPC.");
+assert.ok(agentSource.includes('rpc("issue_learning_assessment_v2"'), "New checks are issued through the atomic, consent-checked Tutor-provenance RPC.");
+assert.ok(agentSource.includes("p_tutor_policy_version:TUTOR_POLICY_PROVENANCE_VERSION"), "Assessment issuance stamps the exact Tutor policy version.");
+assert.ok(agentSource.includes("p_tutor_policy_ref:TUTOR_POLICY_PROVENANCE_REF"), "Assessment issuance stamps the exact Tutor policy reference.");
+assert.ok(agentSource.includes("p_tutor_execution_ref:requestId"), "Assessment issuance binds the exact Tutor execution reference.");
 assert.ok(agentSource.includes('rpc("complete_learning_assessment"'), "Evidence is appended only through atomic assessment completion.");
 assert.ok(agentSource.includes("isExplicitTutorSupportRequest(prompt)"), "Explicit hint/solution requests cannot be counted as independent.");
 assert.ok(agentSource.includes("priorAssessmentQuestionVerified"), "The prior assistant check must match the server-held keyed question fingerprint.");
