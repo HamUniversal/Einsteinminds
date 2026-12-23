@@ -6,7 +6,7 @@ export const REVIEW_INTERVALS_HOURS = {
 };
 export const LEARNING_PROJECTION_PAGE_SIZE = 500;
 export const MAX_PROJECTION_EVENTS = 5000;
-const LEARNING_EVENT_COLUMNS = "id,thread_id,path_id,subject_area,concept_key,concept,event_type,outcome,independence,independence_basis,support_level,assessment_key,context_key,source,schema_version,evidence_note,occurred_at,created_at";
+const LEARNING_EVENT_COLUMNS = "id,consent_event_id,thread_id,path_id,subject_area,concept_key,concept,event_type,outcome,independence,independence_basis,support_level,assessment_key,context_key,source,schema_version,evidence_note,occurred_at,created_at";
 export const ALLOWED_SUBJECTS = new Set([
   "mathematics","physics","chemistry","biology","earth-science","computer-science",
   "robotics-engineering","languages","history-civics","social-sciences","literature",
@@ -353,6 +353,7 @@ export async function buildServerVerifiedTutorEvidenceEvent({
   const supported = assessment.support_seen === true;
   return {
     user_id: userId,
+    consent_event_id: assessment.consent_event_id,
     thread_id: threadId,
     path_id: assessment.path_id || null,
     subject_area: assessment.subject_area,
