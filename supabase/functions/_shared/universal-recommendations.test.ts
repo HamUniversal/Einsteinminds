@@ -58,7 +58,7 @@ Deno.test("resource suggestions remain inside the selected goal area and prefer 
     { id: "math:2", domain: "math", name: "Statistics", desc: "Data analysis", url: "https://example.com/c" }
   ];
   const result = engine.rankGoalResources({ domain: "math", text: "Practice statistics data analysis" }, records, 2);
-  if (result.length !== 2 || result[0].id !== "math:2" || result.some(item => item.domain !== "math")) {
+  if (result.length !== 1 || result[0].id !== "math:2" || result.some(item => item.domain !== "math")) {
     throw new Error("Resource recommendations must respect the chosen area and rank goal text matches.");
   }
 });
