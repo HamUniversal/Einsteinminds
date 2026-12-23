@@ -34,6 +34,8 @@ const required = [
   "scripts/test-english-domain-pack.mjs",
   "docs/UNIVERSAL_LEARNING_KERNEL_CONTRACT_V1.md",
   "docs/ADR_0001_CONTRACT_FIRST_MODULAR_LEARNING_KERNEL.md",
+  "docs/GEA_ARCHITECTURE_COMPLETION_V1.md",
+  "scripts/test-gea-architecture-status.mjs",
   "einsteinminds-resource-network.js",
   "resource-network-core.js",
   "resource-network.css",
@@ -130,12 +132,15 @@ function checkInlineScripts(file, html) {
 }
 if (root) checkInlineScripts("index.html", root);
 if (classic) checkInlineScripts("classic/index.html", classic);
-for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/universal-personalization.mjs", "upe-recommendations.js", "scripts/test-english-domain-pack.mjs"]) {
+for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/universal-personalization.mjs", "upe-recommendations.js", "scripts/test-english-domain-pack.mjs", "scripts/test-gea-architecture-status.mjs"]) {
   if (!fs.existsSync(file)) continue;
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) fail.push(`JavaScript syntax failure in ${file}: ${result.stderr || result.stdout}`);
   else pass.push(`JavaScript syntax OK: ${file}`);
 }
+const geaStatus = spawnSync(process.execPath, ["scripts/test-gea-architecture-status.mjs"], { encoding: "utf8" });
+if (geaStatus.status !== 0) fail.push(`GEA architecture status validation failed: ${geaStatus.stderr || geaStatus.stdout}`);
+else pass.push("GEA architecture workstreams, production/staging separation and disabled R42 safety gate validated");
 fs.rmSync(temp, { recursive: true, force: true });
 pass.push(`Inline JavaScript blocks checked: ${inlineCount}`);
 for (const item of pass) console.log(`PASS  ${item}`);
