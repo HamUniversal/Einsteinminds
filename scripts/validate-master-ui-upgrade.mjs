@@ -232,7 +232,7 @@ check(app.includes('dismissed: ignoreSessionDismissals ? [] : emUpeDismissedKeys
 check(app.includes('Hiding it lasts only for this session and is not saved to your account.'), "Recommendation feedback is transparently session-only and is not persisted");
 const fixedLocaleKeyCount = Object.keys(readDict("STR")).length + Object.keys(readDict("STR2")).length + Object.keys(extension).length;
 console.log("Fixed UI dictionary keys across 14 locales: " + fixedLocaleKeyCount);
-check(fixedLocaleKeyCount === 982, "The release contains exactly 982 fixed UI keys across all 14 locales (949 baseline plus 33 UPE labels)");
+check(fixedLocaleKeyCount === 987, "The release contains exactly 987 fixed UI keys across all 14 locales (949 baseline plus 38 UPE labels)");
 requireText('document.documentElement.dir = loc.dir', "RTL direction support remains");
 
 for (const item of passes) console.log("PASS  " + item);
