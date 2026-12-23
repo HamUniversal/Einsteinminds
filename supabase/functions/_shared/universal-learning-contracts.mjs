@@ -283,7 +283,9 @@ export function validateLearningEvidenceEvent(event) {
   if (!isRecord(event)) return { valid: false, errors: [{ path: "$", code: "object_required", message: "An evidence-event object is required." }] };
   checkAllowedKeys(event, "$", ["schemaVersion","eventId","eventType","learnerRef","tenantRef","occurredAt","sessionRef","domainPackRef","competencyRefs","activityRef","observation","assessment","inference","attestation","provenance","purposeScope"], errors);
   findForbiddenKeys(event, "$", errors);
-  if (event.schemaVersion !== "1.0.0") add(errors, "$.schemaVersion", "unsupported_schema", "Expected evidence-event schema version 1.0.0.");
+  const isEvidenceV1 = event.schemaVersion === "1.0.0";
+  const isEvidenceV11 = event.schemaVersion === "1.1.0";
+  if (!isEvidenceV1 && !isEvidenceV11) add(errors, "$.schemaVersion", "unsupported_schema", "Expected evidence-event schema version 1.0.0 or 1.1.0.");
   if (!UUID.test(event.eventId || "")) add(errors, "$.eventId", "invalid_event_id", "eventId must be a UUID.");
   if (!EVENT_TYPES.has(event.eventType)) add(errors, "$.eventType", "invalid_event_type", "eventType must be observation, assessment, inference or attestation.");
   checkRef(event.learnerRef, "$.learnerRef", errors);
@@ -321,19 +323,35 @@ export function validateLearningEvidenceEvent(event) {
   const purpose = event.purposeScope;
   if (!isRecord(purpose)) add(errors, "$.purposeScope", "purpose_scope_required", "A purpose/authority decision reference is required.");
   else {
-    checkAllowedKeys(purpose, "$.purposeScope", ["purposeId","decisionRef","policyVersion","authorityRef"], errors);
+    checkAllowedKeys(
+      purpose,
+      "$.purposeScope",
+      isEvidenceV11
+        ? ["purposeId","decisionRef","policyVersion","policyRef","authorityRef"]
+        : ["purposeId","decisionRef","policyVersion","authorityRef"],
+      errors,
+    );
     requireString(purpose.purposeId, "$.purposeScope.purposeId", errors, { max: 120 });
     checkRef(purpose.decisionRef, "$.purposeScope.decisionRef", errors);
     checkVersion(purpose.policyVersion, "$.purposeScope.policyVersion", errors);
+    if (isEvidenceV11) checkRef(purpose.policyRef, "$.purposeScope.policyRef", errors);
     if (purpose.authorityRef != null) checkRef(purpose.authorityRef, "$.purposeScope.authorityRef", errors);
   }
 
   const provenance = event.provenance;
   if (!isRecord(provenance)) add(errors, "$.provenance", "provenance_required", "Versioned provenance is required.");
   else {
-    checkAllowedKeys(provenance, "$.provenance", ["source","policyVersion","domainPackVersion","correlationRef"], errors);
+    checkAllowedKeys(
+      provenance,
+      "$.provenance",
+      isEvidenceV11
+        ? ["source","policyVersion","policyRef","domainPackVersion","correlationRef"]
+        : ["source","policyVersion","domainPackVersion","correlationRef"],
+      errors,
+    );
     if (!SOURCES.has(provenance.source)) add(errors, "$.provenance.source", "invalid_source", "Evidence source is not recognized.");
     requireString(provenance.policyVersion, "$.provenance.policyVersion", errors, { max: 80 });
+    if (isEvidenceV11) checkRef(provenance.policyRef, "$.provenance.policyRef", errors);
     checkVersion(provenance.domainPackVersion, "$.provenance.domainPackVersion", errors);
     if (provenance.correlationRef != null) checkRef(provenance.correlationRef, "$.provenance.correlationRef", errors);
   }
@@ -405,4 +423,4 @@ export function validateLearningEvidenceEvent(event) {
 }
 
 export const LEARNING_DOMAIN_SCHEMA_VERSION = "1.0.0";
-export const LEARNING_EVIDENCE_SCHEMA_VERSION = "1.0.0";
+export const LEARNING_EVIDENCE_SCHEMA_VERSION = "1.1.0";
