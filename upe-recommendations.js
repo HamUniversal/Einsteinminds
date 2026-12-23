@@ -40,16 +40,19 @@
       ? value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max)
       : "";
   }
-  function activeGoal(goals) {
+  function activeGoal(goals, dismissed) {
     if (!Array.isArray(goals)) return null;
     for (const candidate of goals.slice(0, 100)) {
       const goal = plainObject(candidate);
       const status = String(goal.status || (goal.done ? "completed" : "active")).toLowerCase();
       const goalText = text(goal.text, 180);
+      const id = text(goal.id, 64);
       if (!goalText || goal.archived === true || goal.done === true || status === "completed" || status === "archived") continue;
+      if (id && dismissed.has("goal:" + id)) continue;
       const domain = DOMAIN_IDS.has(goal.domain) ? goal.domain : "";
       return {
-        id: text(goal.id, 64),
+        id,
+        feedbackKey: id ? "goal:" + id : "",
         text: goalText,
         domain,
         progress: Number.isFinite(Number(goal.progress)) ? Math.max(0, Math.min(100, Math.round(Number(goal.progress)))) : 0,
@@ -58,28 +61,34 @@
     }
     return null;
   }
-  function reviewCandidate(ledger, now) {
+  function reviewCandidate(ledger, now, dismissed) {
     if (!Array.isArray(ledger)) return null;
     const due = ledger.map(item => plainObject(item)).filter(item => {
       const dueAt = Number(item.reviewDueAt);
-      return text(item.key, 96) && text(item.concept, 180)
+      const key = text(item.key, 96);
+      return key && !dismissed.has("review:" + key) && text(item.concept, 180)
         && item.status !== "secure"
         && Number.isFinite(dueAt) && dueAt > 0 && dueAt <= now;
     }).sort((a, b) => Number(a.reviewDueAt) - Number(b.reviewDueAt));
     if (!due.length) return null;
-    return { key: text(due[0].key, 96), topic: text(due[0].concept, 180), dueAt: Number(due[0].reviewDueAt) };
+    const key = text(due[0].key, 96);
+    return { key, feedbackKey: "review:" + key, topic: text(due[0].concept, 180), dueAt: Number(due[0].reviewDueAt) };
   }
-  function pathwayCandidate(value) {
+  function pathwayCandidate(value, dismissed) {
     const path = plainObject(value);
     if (path.isComplete === true || !Array.isArray(path.modules)) return null;
     const modules = path.modules.slice(0, 80).map(plainObject);
-    const selected = modules.find(module => module.id === path.currentModuleId);
-    const module = selected && ["ready","in-progress"].includes(selected.status)
-      ? selected
-      : modules.find(item => ["ready","in-progress"].includes(item.status));
+    const available = module => {
+      const id = text(module.id, 96);
+      return id && ["ready","in-progress"].includes(module.status) && !dismissed.has("pathway:" + id);
+    };
+    const selected = modules.find(module => module.id === path.currentModuleId && available(module));
+    const module = selected || modules.find(available);
     if (!module || !text(module.id, 96)) return null;
+    const moduleId = text(module.id, 96);
     return {
-      moduleId: text(module.id, 96),
+      moduleId,
+      feedbackKey: "pathway:" + moduleId,
       title: text(module.title || module.objective, 180) || "Continue your learning pathway",
       goal: text(path.goal || path.title, 180)
     };
@@ -88,17 +97,20 @@
   function resolveUniversalRecommendations(input) {
     const data = plainObject(input);
     const now = Number.isFinite(Number(data.now)) ? Number(data.now) : Date.now();
-    const goal = activeGoal(data.goals);
-    const review = reviewCandidate(data.masteryLedger, now);
-    const pathway = pathwayCandidate(data.learningPath);
+    const dismissed = new Set(Array.isArray(data.dismissed)
+      ? data.dismissed.slice(0, 100).map(value => text(value, 220)).filter(Boolean)
+      : []);
+    const goal = activeGoal(data.goals, dismissed);
+    const review = reviewCandidate(data.masteryLedger, now, dismissed);
+    const pathway = pathwayCandidate(data.learningPath, dismissed);
     let primary;
 
     if (review) {
-      primary = { type: "review", reasonCode: "review_due", topic: review.topic, key: review.key, dueAt: review.dueAt };
+      primary = { type: "review", reasonCode: "review_due", feedbackKey: review.feedbackKey, topic: review.topic, key: review.key, dueAt: review.dueAt };
     } else if (pathway) {
-      primary = { type: "pathway", reasonCode: "continue_pathway", moduleId: pathway.moduleId, title: pathway.title, goal: pathway.goal };
+      primary = { type: "pathway", reasonCode: "continue_pathway", feedbackKey: pathway.feedbackKey, moduleId: pathway.moduleId, title: pathway.title, goal: pathway.goal };
     } else if (goal) {
-      primary = { type: "goal", reasonCode: "active_goal", goalId: goal.id, title: goal.text, domain: goal.domain };
+      primary = { type: "goal", reasonCode: "active_goal", feedbackKey: goal.feedbackKey, goalId: goal.id, title: goal.text, domain: goal.domain };
     } else {
       primary = { type: "set_goal", reasonCode: "no_active_goal" };
     }
