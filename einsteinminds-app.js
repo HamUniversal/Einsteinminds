@@ -5171,7 +5171,7 @@ function renderDomainPage() {
   }, 220));
 
   if (!DB.loaded[d.id]) {
-    loadDomain(d).then(() => { if (!DB.liveMeta[d.id]?.active) paintDomainList(d);  if (state.route === "explore") renderExplore(); });
+    loadDomain(d).then(() => { if (!DB.liveMeta[d.id]?.active) paintDomainList(d); if (state.route === "domain") emUpeRenderDomainResources($("#upeDomainResources"), d.id); if (state.route === "explore") renderExplore(); });
   }
   paintDomainList(d);
   if (!DB.liveMeta[d.id] || DB.liveMeta[d.id].q !== domView.q.trim()) emLoadLiveDomain(d, 1, domView.q, true);
