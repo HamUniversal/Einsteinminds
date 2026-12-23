@@ -128,7 +128,7 @@ BEGIN
   v_object_key := v_evidence.evidence_body->>'objectKey';
   v_object_version_id := v_evidence.evidence_body->>'objectVersionId';
   IF v_object_key NOT LIKE 'staging/tombstones/%'
-    OR p_external_object_ref <> v_object_key || '#' || v_object_version_id THEN
+    OR p_external_object_ref <> v_object_key || ':' || v_object_version_id THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'tombstone_object_reference_mismatch';
   END IF;
 
