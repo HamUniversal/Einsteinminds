@@ -221,6 +221,7 @@ const baseDictionary = readDict("STR");
 const missingPersonalization = personalizationKeys.filter(key => !Array.isArray(baseDictionary[key]) || baseDictionary[key].length !== 14 || baseDictionary[key].some(value => typeof value !== "string" || !value.trim()));
 check(missingPersonalization.length === 0, "All 30 UPE personalization and recommendation labels have complete 14-locale strings");
 check(app.includes('personalization_context: !supervised && tutoring ? emUpeTutorContext() : undefined'), "Portfolio goal context is sent only for ordinary Tutor sessions, never supervised sessions");
+check(app.includes('if (state.user && state.user.accountType === "parent_managed_child") return null;'), "Personalized recommendations do not read parent goals in parent-managed supervised sessions");
 check(app.includes('d.domain = DOMAINS.some(area => area.id === selectedDomain) ? selectedDomain : ""'), "Goal learning area is explicitly chosen from supported domains");
 check(html.includes('upe-recommendations.js?v=20261223-goal-evidence-1'), "Deterministic UPE recommendation engine loads before the app");
 const fixedLocaleKeyCount = Object.keys(readDict("STR")).length + Object.keys(readDict("STR2")).length + Object.keys(extension).length;
