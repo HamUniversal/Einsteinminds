@@ -17,7 +17,7 @@ jobs:
     if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/einstein-mcp-readonly-v1-ci')
     name: Authenticated hosted staging Tutor test
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out trusted release branch
         uses: actions/checkout@v4
@@ -54,6 +54,16 @@ jobs:
           SUPABASE_STAGING_ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
           SUPABASE_STAGING_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_STAGING_SERVICE_ROLE_KEY }}
         run: node scripts/test-tutor-curriculum-staging.mjs
+
+      - name: Install pinned Playwright Chromium for local UI acceptance
+        if: steps.staging-secrets.outputs.configured == 'true'
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+
+      - name: Verify authenticated UPE Settings and Tutor payloads in Chromium
+        if: steps.staging-secrets.outputs.configured == 'true'
+        run: node scripts/test-upe-settings-browser.mjs
 
       - name: Report missing staging secrets
         if: steps.staging-secrets.outputs.configured != 'true'
