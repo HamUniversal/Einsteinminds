@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   hosted-staging-tutor:
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/einstein-mcp-readonly-v1-ci')
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'feature/einstein-mcp-readonly-v1-ci' || github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223'))
     name: Authenticated hosted staging Tutor test
     runs-on: ubuntu-latest
     timeout-minutes: 10
