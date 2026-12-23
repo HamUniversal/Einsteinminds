@@ -672,6 +672,12 @@ const STR = {
 "upe.saved":["Personalization preferences saved.","Preferencias de personalización guardadas.","Préférences de personnalisation enregistrées.","Personalisierungseinstellungen gespeichert.","Preferenze di personalizzazione salvate.","Preferências de personalização salvas.","Настройки персонализации сохранены.","Kişiselleştirme tercihleri kaydedildi.","تم حفظ تفضيلات التخصيص.","个性化偏好已保存。","パーソナライズ設定を保存しました。","개인 설정을 저장했습니다.","वैयक्तिकरण प्राथमिकताएँ सहेजी गईं।","Mapendeleo ya ubinafsishaji yamehifadhiwa."],
 "upe.notice":["These are preferences you choose, not labels about your ability. Change them whenever you like.","Son preferencias que eliges, no etiquetas sobre tu capacidad. Puedes cambiarlas cuando quieras.","Ce sont des préférences que vous choisissez, pas des étiquettes sur vos capacités. Vous pouvez les modifier à tout moment.","Dies sind Ihre eigenen Einstellungen und keine Aussagen über Ihre Fähigkeiten. Sie können sie jederzeit ändern.","Sono preferenze che scegli, non etichette sulle tue capacità. Puoi modificarle in qualsiasi momento.","São preferências escolhidas por você, não rótulos sobre sua capacidade. Altere quando quiser.","Это выбранные вами настройки, а не оценки ваших способностей. Их можно изменить в любой момент.","Bunlar seçtiğiniz tercihlerdir; yeteneğiniz hakkında etiketler değildir. İstediğiniz zaman değiştirebilirsiniz.","هذه تفضيلات تختارها بنفسك، وليست أحكامًا على قدراتك. يمكنك تغييرها متى شئت.","这些是您主动选择的偏好，并非对能力的标签。您可以随时更改。","これはご自身で選ぶ設定であり、能力を決めつけるものではありません。いつでも変更できます。","직접 선택한 환경설정이며 능력을 규정하는 표시가 아닙니다. 언제든 변경할 수 있습니다.","ये आपकी चुनी हुई प्राथमिकताएँ हैं, आपकी क्षमता के बारे में लेबल नहीं। आप इन्हें कभी भी बदल सकते हैं।","Haya ni mapendeleo unayochagua, si lebo kuhusu uwezo wako. Unaweza kuyabadilisha wakati wowote."],
 
+"upe.enabled":["Personalize AI answers","Personalizar las respuestas de IA","Personnaliser les réponses de l’IA","KI-Antworten personalisieren","Personalizza le risposte dell’IA","Personalizar respostas da IA","Персонализировать ответы ИИ","Yapay zekâ yanıtlarını kişiselleştir","تخصيص إجابات الذكاء الاصطناعي","个性化 AI 回答","AIの回答をパーソナライズ","AI 답변 개인화","AI उत्तरों को वैयक्तिकृत करें","Binafsisha majibu ya AI"],
+"upe.enabledSub":["Choose whether saved preferences and your selected Portfolio goal may guide AI answers. Recommendations remain available separately.","Elige si tus preferencias guardadas y tu objetivo de Portafolio pueden orientar las respuestas de IA. Las recomendaciones siguen disponibles por separado.","Choisissez si vos préférences enregistrées et votre objectif Portfolio peuvent guider les réponses de l’IA. Les recommandations restent disponibles séparément.","Lege fest, ob gespeicherte Einstellungen und dein ausgewähltes Portfolio-Ziel KI-Antworten beeinflussen dürfen. Empfehlungen bleiben unabhängig verfügbar.","Scegli se le preferenze salvate e l’obiettivo selezionato nel Portfolio possono guidare le risposte dell’IA. I suggerimenti restano disponibili separatamente.","Escolha se as preferências salvas e a meta selecionada no Portfólio podem orientar as respostas da IA. As recomendações continuam disponíveis separadamente.","Выберите, могут ли сохранённые предпочтения и цель из Портфолио влиять на ответы ИИ. Рекомендации остаются доступны отдельно.","Kaydedilmiş tercihlerin ve seçtiğin Portföy hedefinin yapay zekâ yanıtlarını yönlendirip yönlendirmeyeceğini seç. Öneriler ayrıca sunulmaya devam eder.","اختر ما إذا كانت التفضيلات المحفوظة وهدفك المحدد في الملف الشخصي التعليمي يوجهان إجابات الذكاء الاصطناعي. تظل التوصيات متاحة بشكل منفصل.","选择是否让已保存的偏好和你在学习档案中选择的目标影响 AI 回答。推荐内容仍会单独提供。","保存した設定やポートフォリオで選択した目標をAI回答に反映するか選べます。おすすめ機能は別途利用できます。","저장된 기본 설정과 포트폴리오에서 선택한 목표를 AI 답변에 반영할지 선택하세요. 추천 기능은 별도로 계속 제공됩니다.","चुनें कि सहेजी गई प्राथमिकताएँ और पोर्टफोलियो में चुना गया लक्ष्य AI उत्तरों का मार्गदर्शन करें या नहीं। सुझाव अलग से उपलब्ध रहेंगे。","Chagua kama mapendeleo yaliyohifadhiwa na lengo ulilochagua kwenye Portfolio yaelekeze majibu ya AI. Mapendekezo yataendelea kupatikana kivyake."],
+"upe.on":["On","Activado","Activé","Ein","Attivo","Ativado","Вкл.","Açık","تشغيل","开启","オン","켜기","चालू","Washa"],
+"upe.off":["Off","Desactivado","Désactivé","Aus","Disattivato","Desativado","Выкл.","Kapalı","إيقاف","关闭","オフ","끄기","बंद","Zima"],
+"upe.pausedNotice":["AI personalization is paused. Saved preferences and Portfolio goal context are not sent with AI requests. Instructions in your current message still apply.","La personalización de IA está pausada. Las preferencias guardadas y el contexto de objetivos del Portafolio no se envían con las solicitudes de IA. Tus instrucciones actuales siguen teniendo prioridad.","La personnalisation de l’IA est en pause. Les préférences enregistrées et le contexte des objectifs du Portfolio ne sont pas transmis avec les demandes à l’IA. Vos instructions actuelles restent prioritaires.","Die KI-Personalisierung ist pausiert. Gespeicherte Einstellungen und Portfolio-Zielkontext werden nicht mit KI-Anfragen gesendet. Deine aktuellen Anweisungen gelten weiterhin.","La personalizzazione dell’IA è in pausa. Le preferenze salvate e il contesto degli obiettivi del Portfolio non vengono inviati con le richieste all’IA. Le istruzioni del messaggio attuale restano prioritarie.","A personalização da IA está pausada. As preferências salvas e o contexto das metas do Portfólio não são enviados com solicitações à IA. As instruções da sua mensagem atual continuam valendo.","Персонализация ИИ приостановлена. Сохранённые предпочтения и контекст целей из Портфолио не отправляются вместе с запросами к ИИ. Текущие инструкции по-прежнему имеют приоритет.","Yapay zekâ kişiselleştirmesi duraklatıldı. Kaydedilmiş tercihler ve Portföy hedef bağlamı yapay zekâ istekleriyle gönderilmez. Mevcut mesajındaki talimatlar geçerliliğini korur.","تم إيقاف تخصيص الذكاء الاصطناعي مؤقتًا. لا تُرسل التفضيلات المحفوظة أو سياق أهداف الملف التعليمي مع طلبات الذكاء الاصطناعي. تظل تعليمات رسالتك الحالية سارية.","AI 个性化已暂停。已保存的偏好和学习档案目标上下文不会随 AI 请求发送。你当前消息中的指示仍然有效。","AIのパーソナライズを一時停止しました。保存した設定やポートフォリオの目標情報はAIリクエストとともに送信されません。現在のメッセージの指示は引き続き優先されます。","AI 개인화가 일시 중지되었습니다. 저장된 기본 설정과 포트폴리오 목표 정보는 AI 요청과 함께 전송되지 않습니다. 현재 메시지의 지시는 계속 우선 적용됩니다.","AI वैयक्तिकरण रोक दिया गया है। सहेजी गई प्राथमिकताएँ और पोर्टफोलियो लक्ष्य का संदर्भ AI अनुरोधों के साथ नहीं भेजा जाता। आपके मौजूदा संदेश के निर्देश फिर भी लागू रहते हैं।","Ubinafsishaji wa AI umesitishwa. Mapendeleo yaliyohifadhiwa na muktadha wa malengo ya Portfolio hayatatumwa pamoja na maombi ya AI. Maagizo ya ujumbe wako wa sasa bado yanatumika."],
+
 "set.import":["Bring your own index","Aporta tu propio índice","Apporter votre index","Eigenen Index mitbringen","Porta il tuo indice","Traga seu próprio índice","Добавить свой индекс","Kendi dizininizi getirin","أضف فهرسك الخاص","导入你自己的索引","自分のインデックスを持参","나만의 색인 가져오기","अपना अनुक्रमणिका लाएँ","Leto kielelezo chako"],
 "set.about":["About","Acerca de","À propos","Über","Informazioni","Sobre","О программе","Hakkında","حول","关于","について","정보","के बारे में","Kuhusu"],
 "set.theme":["Theme","Tema","Thème","Design","Tema","Tema","Тема","Tema","السمة","主题","テーマ","테마","थीम","Mandhari"],
@@ -1610,13 +1616,15 @@ function normalizeClientPersonalization(value) {
   const allowed = (candidate, values, fallback) => values.includes(candidate) ? candidate : fallback;
   return {
     version: 1,
+    enabled: input.enabled !== false,
     responseStyle: allowed(input.responseStyle, ["adaptive", "direct_answer", "worked_solution", "guided_practice"], "adaptive"),
     explanationDetail: allowed(input.explanationDetail, ["concise", "balanced", "detailed"], "balanced"),
     exampleStyle: allowed(input.exampleStyle, ["mixed", "practical", "conceptual"], "mixed")
   };
 }
 function emPersonalizationPreferences() {
-  return normalizeClientPersonalization(state && state.personalization);
+  const preferences = normalizeClientPersonalization(state && state.personalization);
+  return preferences.enabled ? preferences : undefined;
 }
 const STORE_KEY = "einsteinminds.pure.v1";
 const DEFAULT_STATE = {
@@ -1628,7 +1636,7 @@ const DEFAULT_STATE = {
   tutor: { active: false, topic: "", completedTurns: 0, startedAt: null, lastActivityAt: null, subjectArea: "unspecified", learnerLevel: "unspecified", lessonGoal: "", currentConcept: "", understanding: "unassessed", lastCheck: "not_assessed", misconception: "", nextStep: "", evidence: "" }, domains: [],
   focus: { sessions: {}, day: "" }, assess: { done: {} }, billing: "yearly",
   discoverGroup: 0, pfTab: "overview", settingsTab: "account", queue: [], audit: [],
-  personalization: { version: 1, responseStyle: "adaptive", explanationDetail: "balanced", exampleStyle: "mixed" },
+  personalization: { version: 1, enabled: true, responseStyle: "adaptive", explanationDetail: "balanced", exampleStyle: "mixed" },
   preview: { used: false, ended: false }, lastDomain: "math",
   sound: false, notificationsEnabled: true, notificationSound: false, notifications: [], accounts: {}, arcade: {}, wellbeing: {},
   session: { remember: true },
@@ -4834,7 +4842,7 @@ function emUpeRecommendationPlan(ignoreSessionDismissals = false) {
   });
 }
 function emUpeTutorContext() {
-  if (!state.user || state.user.accountType === "parent_managed_child" || !window.EMUPERecommendations) return undefined;
+  if (!state.user || state.user.accountType === "parent_managed_child" || !normalizeClientPersonalization(state.personalization).enabled || !window.EMUPERecommendations) return undefined;
   const plan = emUpeRecommendationPlan(true);
   if (!plan || !plan.goal) return undefined;
   return { goalText: plan.goal.text.slice(0, 180), goalDomain: plan.goal.domain || "" };
@@ -12932,6 +12940,21 @@ function paintSettingsPersonalization(host) {
   const preferences = normalizeClientPersonalization(state.personalization);
   state.personalization = preferences;
   const p = panel("set.personalization", "upe.sub");
+  const enabledSegment = el("div", "seg");
+  [true, false].forEach(enabled => {
+    const button = el("button", preferences.enabled === enabled ? "on" : "");
+    button.type = "button";
+    button.textContent = t(enabled ? "upe.on" : "upe.off");
+    button.setAttribute("aria-pressed", preferences.enabled === enabled ? "true" : "false");
+    button.addEventListener("click", () => {
+      state.personalization = normalizeClientPersonalization(Object.assign({}, state.personalization, { enabled }));
+      save();
+      renderSettings();
+      toast(t("upe.saved"), "check");
+    });
+    enabledSegment.appendChild(button);
+  });
+  p.appendChild(setRow(t("upe.enabled"), t("upe.enabledSub"), enabledSegment));
   const rows = [
     { key: "responseStyle", title: "upe.style", sub: "upe.styleSub", options: [
       ["adaptive", "upe.adaptive"], ["direct_answer", "upe.direct"], ["guided_practice", "upe.guided"], ["worked_solution", "upe.worked"]
@@ -12953,6 +12976,7 @@ function paintSettingsPersonalization(host) {
       control.appendChild(option);
     });
     control.value = preferences[row.key];
+    control.disabled = !preferences.enabled;
     control.addEventListener("change", () => {
       state.personalization = normalizeClientPersonalization(Object.assign({}, state.personalization, { [row.key]: control.value }));
       save();
@@ -12964,7 +12988,7 @@ function paintSettingsPersonalization(host) {
   host.appendChild(p);
   const note = el("div", "notice");
   note.style.marginTop = ".75rem";
-  note.innerHTML = '<span>' + svgIco("info", 17) + '</span><span>' + esc(t("upe.notice")) + '</span>';
+  note.innerHTML = '<span>' + svgIco("info", 17) + '</span><span>' + esc(t(preferences.enabled ? "upe.notice" : "upe.pausedNotice")) + '</span>';
   host.appendChild(note);
 }
 
