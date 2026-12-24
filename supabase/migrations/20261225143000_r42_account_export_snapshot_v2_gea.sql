@@ -1,6 +1,6 @@
 -- Production GEA candidate migration 20261225143000.
 -- Derived from reviewed source module: supabase/r42/account_export_snapshot_v2_gea.sql
--- Source Git blob SHA-1: 7063a187d1a06dfc36d9f695c239240df60b5815
+-- Source Git blob SHA-1: bb2696cce309f53710850d32aa59331988d09646
 -- Adds owner-scoped snapshot reads for GEA tenancy and learner evidence.
 -- No client table access, no learner capture activation, and no provider deletion claims.
 -- Single-command, owner-scoped account-export preview snapshot.
