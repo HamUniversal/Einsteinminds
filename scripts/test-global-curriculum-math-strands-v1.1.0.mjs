@@ -6,7 +6,7 @@ import {buildCurriculumTutorContext,resolveCurriculumSelection} from "../supabas
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const registry=JSON.parse(fs.readFileSync(path.join(root,"curriculum/global/initial-release-2026-12-21.v1.1.0.json"),"utf8"));
 const progression=JSON.parse(fs.readFileSync(path.join(root,registry.progressionFile),"utf8"));
-const migration=fs.readFileSync(path.join(root,"supabase/migrations/20261222123000_global_curriculum_math_strands_v1_1_0.sql"),"utf8");
+const migration=fs.readFileSync(path.join(root,"supabase/migrations/20261222103325_global_curriculum_math_strands_v1_1_0.sql"),"utf8");
 const helper=fs.readFileSync(path.join(root,"supabase/functions/_shared/curriculum-context.mjs"),"utf8");
 assert.equal(registry.releaseVersion,"1.1.0");assert.equal(registry.releaseStatus,"production");
 assert.equal(registry.systems.length,18);assert.equal(registry.profiles.length,19);
