@@ -339,7 +339,7 @@ Deno.test("account export preview returns a checksummed incomplete archive and p
   assert(body.archive?.manifest?.status === "incomplete", "Unattested device state and partial workspace schema must keep the archive incomplete.");
   assert(body.archive?.manifest?.accountScope?.subjectRef === OWNER, "The archive owner must come from verified Auth.");
   assert(body.archive?.payload?.authIdentity?.subject === OWNER, "The payload identity must match verified Auth.");
-  assert(!Object.hasOwn(body.archive.payload.profile[0], "password_hash"), "Unmapped credential columns must not enter the payload.");
+  assert(!Object.hasOwn(body.archive.payload.profile, "password_hash"), "Unmapped credential columns must not enter the single-record profile payload.");
   assert(body.executionReceipt?.snapshotConsistency === "postgres_stable_function_statement_snapshot",
     "The preview must disclose its database statement-snapshot consistency.");
   assert(body.executionReceipt?.deviceSnapshotAttestation === "not_cryptographically_attested",
