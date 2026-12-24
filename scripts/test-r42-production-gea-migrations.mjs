@@ -80,7 +80,7 @@ assert.equal(
 const fkIndexMigration = fs.readFileSync(path.join(migrationDir, "20261225150000_r42_fk_supporting_indexes_v1.sql"), "utf8");
 const fkIndexNames = Array.from(fkIndexMigration.matchAll(/CREATE INDEX IF NOT EXISTS\s+([a-z0-9_]+)/gi), match => match[1]);
 assert.equal(fkIndexNames.length, 24, "The additive FK-index migration must create exactly 24 supporting indexes.");
-assert.equal(new Set(fkIndexNames).size, 25, "Supporting FK index names must be unique.");
+assert.equal(new Set(fkIndexNames).size, 24, "Supporting FK index names must be unique.");
 assert.ok(fkIndexNames.includes("user_entitlements_created_by_idx"), "The migration must reuse the established user_entitlements index name.");
 
 assert.match(app, /const EM_R42_LEARNING_RECORDS_ENABLED = false;/, "Production learner-record flag must stay false.");
