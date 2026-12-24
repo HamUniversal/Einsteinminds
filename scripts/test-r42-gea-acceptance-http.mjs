@@ -117,7 +117,7 @@ async function invoke(slug, user, body, idempotencyKey) {
 async function createSyntheticUser(label) {
   const idempotency = randomUUID();
   const email = "r42-gea-acceptance-" + label + "-" + idempotency + "@example.test";
-  const password = "R42-Acceptance-" + randomBytes(32).toString("hex") + "aA1!";
+  const password = "R42-Acceptance-" + randomBytes(24).toString("hex") + "aA1!";
   const created = await request("/auth/v1/admin/users", {
     method: "POST",
     headers: adminHeaders(),
