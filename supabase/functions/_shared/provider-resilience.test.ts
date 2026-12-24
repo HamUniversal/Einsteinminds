@@ -1,4 +1,4 @@
-import { hasLearnerFacingReply, parseProviderCompletion, requestProviderSafely } from "./provider-resilience.mjs";
+import { hasLearnerFacingReply, parseProviderCompletion, readProviderRateLimitMetadata, requestProviderSafely } from "./provider-resilience.mjs";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -89,4 +89,39 @@ Deno.test("Tutor completion with missing, blank, or failing cleanup is rejected 
   assert(hasLearnerFacingReply("", (value) => value) === false, "Blank provider text must be rejected.");
   assert(hasLearnerFacingReply("reply", () => "") === false, "Text removed by the final cleanup must be rejected.");
   assert(hasLearnerFacingReply("reply", () => { throw new Error("cleanup failure"); }) === false, "Cleanup exceptions must fail closed.");
+});
+
+Deno.test("provider rate-limit metadata reads only documented bounded headers", () => {
+  const response = new Response("provider body is not logged", {
+    status: 429,
+    headers: {
+      "retry-after": "2",
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-remaining-requests": "0",
+      "x-ratelimit-reset-requests": "41m",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-tokens": "0",
+      "x-ratelimit-reset-tokens": "7.2s",
+      "authorization": "must-not-be-read",
+    },
+  });
+  const metadata = readProviderRateLimitMetadata(response);
+  assert(metadata !== null, "Rate-limit headers should be returned when present.");
+  assert(metadata["retry-after"] === "2", "Retry-After should be retained.");
+  assert(metadata["x-ratelimit-remaining-tokens"] === "0", "Remaining-token header should be retained.");
+  assert(!Object.hasOwn(metadata, "authorization"), "Unlisted headers must never be collected.");
+});
+
+Deno.test("provider rate-limit metadata fails closed when headers are absent", () => {
+  assert(readProviderRateLimitMetadata(null) === null, "A missing response should return null.");
+  assert(readProviderRateLimitMetadata({}) === null, "A malformed response should return null.");
+  assert(readProviderRateLimitMetadata(new Response("ok")) === null, "No matching headers should return null.");
+});
+
+Deno.test("provider rate-limit metadata bounds header values", () => {
+  const response = new Response("", {
+    headers: { "x-ratelimit-reset-tokens": "x".repeat(200) },
+  });
+  const metadata = readProviderRateLimitMetadata(response);
+  assert(metadata["x-ratelimit-reset-tokens"].length === 80, "Header values must be bounded.");
 });
