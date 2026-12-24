@@ -590,7 +590,7 @@ export function inspectAccountExportWorkspaceV1(value) {
       && value.bookings.every((booking, index) =>
         isRecord(booking)
           && hasOnlyKeys(booking, new Set([
-            "id", "person", "role", "service", "date", "time", "tz", "note", "at",
+            "id", "person", "role", "service", "date", "time", "tz", "note", "at", "cancelled",
           ]), "bookings[" + index + "]", unknown)
           && isString(booking.id, 180, 1)
           && isString(booking.person, 160, 1)
@@ -600,7 +600,8 @@ export function inspectAccountExportWorkspaceV1(value) {
           && typeof booking.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(booking.time)
           && isString(booking.tz, 80, 1)
           && isString(booking.note, 300)
-          && isTimestamp(booking.at));
+          && isTimestamp(booking.at)
+          && optional(booking, "cancelled", isBool));
     if (valid) markValidated("bookings");
     else {
       invalid("bookings");

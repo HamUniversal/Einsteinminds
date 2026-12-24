@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1, inspectAccountExportWorkspaceV1 } from "../supabase/functions/_shared/account-export-workspace-schema-v1.mjs";
+import { buildAccountExportArchive } from "../supabase/functions/_shared/account-export-core.mjs";
 assert.equal(ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1, "1.1.0", "The expanded writer-traced workspace contract must have a new schema version.");
 
 const app = readFileSync(new URL("../einsteinminds-app.js", import.meta.url), "utf8");
@@ -66,7 +67,7 @@ const validWorkspace = {
   bookings: [{
     id: "bk_test_0001", person: "Synthetic coach", role: "teacher",
     service: 30, date: "2026-12-25", time: "09:30",
-    tz: "America/Los_Angeles", note: "", at: 1766640000000,
+    tz: "America/Los_Angeles", note: "", at: 1766640000000, cancelled: false,
   }],
   audit: [{ at: 1766640000000, text: "Synthetic audit entry", kind: "info", by: "system" }],
   queue: [{
@@ -146,3 +147,100 @@ assert(exportCore.includes('status: workspaceSchemaComplete ? "complete" : "part
     && exportCore.includes("complete: workspaceSchemaComplete,"),
   "The archive must disclose the computed workspace validation result.");
 console.log("PASS: workspace export completeness is derived from independently validated cloud and device snapshots.");
+
+
+// Integration regression: owner-created bookings are preserved in both the
+// owner-scoped cloud workspace and the authenticated current-device snapshot.
+// Cross-user audit and admin contribution queues remain deliberately excluded.
+const EXPORT_OWNER = "10000000-0000-4000-8000-000000000001";
+const ownerBooking = {
+  id: "bk_owner_0001",
+  person: "Synthetic learning coach",
+  role: "teacher",
+  service: 30,
+  date: "2026-12-25",
+  time: "09:30",
+  tz: "America/Los_Angeles",
+  note: "Please use the side entrance.",
+  at: 1766640000000,
+  cancelled: true,
+};
+const ownerWorkspace = {
+  lang: "en",
+  theme: "dark",
+  tsize: "M",
+  uiDefaultsVersion: 1,
+  tsMig: true,
+  route: "home",
+  bookings: [ownerBooking],
+  audit: [{ at: 1766640000000, text: "Cross-user admin action", kind: "info", by: "system" }],
+  queue: [{
+    id: "q_other_0001", fileName: "shared.csv", contributor: "Another contributor",
+    email: "other@example.invalid", at: 1766640000000, status: "pending",
+    priority: false, rows: [], note: "", linkHealth: "0/0",
+  }],
+};
+const sourceResults = {
+  auth_identity: {
+    state: "loaded",
+    records: [{ subject: EXPORT_OWNER, email: "owner@example.invalid", linkedProviders: ["email"], accountType: "standard" }],
+  },
+  profile: { state: "loaded", records: [{ userId: EXPORT_OWNER }] },
+  cloud_workspace: { state: "loaded", records: [{ userId: EXPORT_OWNER, revision: "cloud-r1", state: ownerWorkspace }] },
+  ask_usage: { state: "loaded", records: [] },
+  entitlements: { state: "loaded", records: [] },
+  paypal_subscription_metadata: { state: "loaded", records: [] },
+  institutional_access_request: { state: "loaded", records: [] },
+  provider_directory_submission: { state: "loaded", records: [] },
+  resource_contribution_submission: { state: "loaded", submissions: [], items: [], audit: [] },
+  tenant_relationships: { state: "loaded", principals: [], role_grants: [], learner_relationships: [] },
+  learning_evidence_and_consent: {
+    state: "loaded",
+    evidence_events: [],
+    consent_events: [],
+    assessment_sessions: [],
+    disclosure_events: [],
+    identity_refs: [],
+    tenant_projection_refs: [],
+    tutor_policy_provenance: [],
+  },
+  parent_managed_device_state: { state: "loaded", records: [] },
+  ordinary_device_preferences: {
+    state: "loaded",
+    records: [{
+      ownerSubject: EXPORT_OWNER,
+      revision: "device-r1",
+      preferences: { lang: "en", theme: "dark", tsize: "M" },
+      currentWorkspaceState: ownerWorkspace,
+    }],
+  },
+};
+const bookingArchive = await buildAccountExportArchive({
+  authContext: { verified: true, subject: EXPORT_OWNER },
+  request: { exportRequestId: "owner-bookings-regression", generatedAt: "2026-12-25T00:00:00.000Z" },
+  sourceResults,
+});
+for (const [sourceName, state] of [
+  ["cloud", bookingArchive.payload.workspace.cloud.state],
+  ["device", bookingArchive.payload.workspace.device.currentWorkspaceState],
+]) {
+  assertEquals(state.bookings, [ownerBooking], sourceName + " export must preserve owner-created bookings, including cancellation state.");
+  assert(!Object.hasOwn(state, "audit"), sourceName + " export must not include the mixed-scope audit trail.");
+  assert(!Object.hasOwn(state, "queue"), sourceName + " export must not include the cross-contributor admin queue.");
+}
+assert(bookingArchive.payload.workspace.excludedMixedScopeSections.includes("audit"));
+assert(bookingArchive.payload.workspace.excludedMixedScopeSections.includes("queue"));
+assert(!bookingArchive.payload.workspace.excludedMixedScopeSections.includes("bookings"));
+assert(bookingArchive.payload.workspace.schemaValidation.sources.cloud.validatedPaths.includes("bookings"));
+assert(bookingArchive.payload.workspace.schemaValidation.sources.device.validatedPaths.includes("bookings"));
+
+const invalidCancellationState = inspectAccountExportWorkspaceV1({
+  bookings: [{
+    ...ownerBooking,
+    cancelled: "yes",
+  }],
+});
+assert(invalidCancellationState.invalidPaths.includes("bookings"),
+  "Malformed booking cancellation state must fail closed.");
+
+console.log("PASS: owner-created bookings survive sanitized cloud/device export; admin queue and mixed-scope audit remain excluded; cancellation state is validated.");

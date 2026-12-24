@@ -108,7 +108,6 @@ const THIRD_PARTY_IDENTITY_KEYS = new Set([
 const MIXED_SCOPE_WORKSPACE_KEYS = Object.freeze([
   "accounts",
   "audit",
-  "bookings",
   "chat",
   "chats",
   "connections",
