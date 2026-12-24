@@ -4,6 +4,7 @@ import { ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1, inspectAccountExportWorkspaceV1 } f
 assert.equal(ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1, "1.1.0", "The expanded writer-traced workspace contract must have a new schema version.");
 
 const app = readFileSync(new URL("../einsteinminds-app.js", import.meta.url), "utf8");
+const exportCore = readFileSync(new URL("../supabase/functions/_shared/account-export-core.mjs", import.meta.url), "utf8");
 
 function bodyBetween(startMarker, endMarker, label) {
   const start = app.indexOf(startMarker);
@@ -135,3 +136,13 @@ assert(unresolvedThirdPartyState.complete === false,
   "Any unverified workspace section must prevent a complete archive claim.");
 
 console.log("PASS: traced personalization, booking, audit and queue sections validate; malformed values and unresolved third-party/device state fail closed.");
+
+
+assert(exportCore.includes("const workspaceSchemaComplete = cloudWorkspaceSchema.complete === true"),
+  "Cloud and device workspace validators must determine completeness; do not hard-code a partial status.");
+assert(exportCore.includes("&& deviceWorkspaceSchema?.complete === true;"),
+  "A complete account-workspace snapshot must require the separately supplied current device snapshot.");
+assert(exportCore.includes('status: workspaceSchemaComplete ? "complete" : "partial"')
+    && exportCore.includes("complete: workspaceSchemaComplete,"),
+  "The archive must disclose the computed workspace validation result.");
+console.log("PASS: workspace export completeness is derived from independently validated cloud and device snapshots.");
