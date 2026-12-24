@@ -684,7 +684,7 @@ export async function buildAccountExportArchive(input = {}) {
       status: statuses.get(source.sourceId)?.status || "missing",
     }));
   const lifecycleExportComplete = lifecycleExportCoverage.length > 0
-    && lifecycleExportCoverage.every(source => source.status === "completed");
+    && lifecycleExportCoverage.every(source => source.readiness === "complete" && source.status === "completed");
   const deviceComplete = deviceWorkspacePresent && (!parentManaged || deviceStatus.status === "completed");
   const workspaceWithinLimit = workspaceStatus === "completed";
   const status = requiredComplete && lifecycleExportComplete && deviceComplete && workspaceWithinLimit
@@ -768,7 +768,7 @@ export async function verifyAccountExportArchive(archive) {
     || new Set(coverageIds).size !== coverageIds.length
     || expectedRequiredSources.some(sourceId => !coverageIds.includes(sourceId))) return false;
   if (manifest.status === "complete"
-    && manifest.lifecycleExportCoverage.some(item => item?.status !== "completed")) return false;
+    && manifest.lifecycleExportCoverage.some(item => item?.readiness !== "complete" || item?.status !== "completed")) return false;
 
   const sourceIds = manifest.perSourceStatus.map(item => item?.sourceId);
   if (sourceIds.length !== SOURCE_IDS.length
