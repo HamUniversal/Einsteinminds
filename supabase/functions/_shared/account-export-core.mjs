@@ -2,6 +2,10 @@ import {
   ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
   inspectAccountExportWorkspaceV1,
 } from "./account-export-workspace-schema-v1.mjs";
+import {
+  ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
+  ACCOUNT_EXPORT_SOURCE_IDS as LIFECYCLE_EXPORT_SOURCE_IDS,
+} from "./account-data-lifecycle-inventory-v1.mjs";
 
 /**
  * Account export core v1 — isolated, deterministic and I/O-free.
@@ -19,31 +23,7 @@ import {
 
 const CLIENT_WORKSPACE_STRING_LENGTH_LIMIT = 430000;
 
-const SOURCE_IDS = Object.freeze([
-  "auth_identity",
-  "profile",
-  "cloud_workspace",
-  "saved_resource_metadata",
-  "parent_managed_device_state",
-  "ordinary_device_preferences",
-  "device_unscoped_resource_state",
-  "ask_usage",
-  "entitlements",
-  "paypal_subscription_metadata",
-  "institutional_access_request",
-  "provider_directory_submission",
-  "resource_contribution_submission",
-  "tenant_relationships",
-  "learning_evidence_and_consent",
-  "age_assurance_records",
-  "shared_catalogue",
-  "outbound_events",
-  "paypal_webhook_ledger",
-  "managed_auth_security_artifacts",
-  "runtime_logs",
-  "external_ai_processors",
-  "storage_and_backups",
-]);
+const SOURCE_IDS = LIFECYCLE_EXPORT_SOURCE_IDS;
 
 const CONDITIONAL_DEVICE_SOURCES = new Set([
   "parent_managed_device_state",
@@ -729,6 +709,7 @@ export async function buildAccountExportArchive(input = {}) {
 
   const manifest = {
     schemaVersion: "1.0.0",
+    lifecycleInventoryVersion: ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
     exportRequestId: request.exportRequestId,
     generatedAt: request.generatedAt,
     accountScope: {
@@ -757,6 +738,7 @@ export async function verifyAccountExportArchive(archive) {
   if (!isRecord(archive) || !isRecord(archive.manifest) || !isRecord(archive.payload)) return false;
   const manifest = archive.manifest;
   if (manifest.schemaVersion !== "1.0.0"
+    || manifest.lifecycleInventoryVersion !== ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION
     || manifest.accountScope?.identitySource !== "verified_auth_context_only"
     || manifest.accountScope?.completenessScope !== "application_controlled_account_data"
     || !Array.isArray(manifest.perSourceStatus)

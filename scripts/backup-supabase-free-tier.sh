@@ -12,6 +12,10 @@ command -v docker >/dev/null 2>&1 || { echo "Docker is required by supabase db d
 command -v shasum >/dev/null 2>&1 || { echo "shasum is required." >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Docker is not running." >&2; exit 1; }
 
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+inventory_source="$repo_root/supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs"
+[[ -s "$inventory_source" ]] || { echo "Shared account-data lifecycle inventory is missing; refusing to create an untracked backup scope." >&2; exit 1; }
+
 if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
   printf "Paste the Einstein Minds Session Pooler connection string (input hidden): "
   IFS= read -r -s SUPABASE_DB_URL
@@ -27,6 +31,8 @@ backup_root="${BACKUP_ROOT:-$HOME/Einsteinminds-backups}"
 backup_dir="$backup_root/$stamp"
 mkdir -p "$backup_dir"
 chmod 700 "$backup_root" "$backup_dir"
+cp "$inventory_source" "$backup_dir/account-data-lifecycle-inventory-v1.mjs"
+chmod 600 "$backup_dir/account-data-lifecycle-inventory-v1.mjs"
 
 cleanup() {
   unset SUPABASE_DB_URL
@@ -72,6 +78,7 @@ Includes:
 - Supabase Auth data rows from the data-only dump, including Auth users, password hashes, MFA factor secrets and session/refresh-token records.
 - Supabase Storage bucket/object metadata rows from the data-only dump.
 - A separate auth-storage-schema.sql inspection artifact for reviewing user-defined Auth/Storage policies and triggers.
+- The versioned account-data lifecycle inventory aligning export, deletion and recovery scopes. It is a metadata scope reference, not proof that every listed system is backed up.
 
 Important handling:
 - Auth data contains credentials and other highly sensitive records. Keep the backup encrypted, access-controlled and off Git.
@@ -90,7 +97,7 @@ EOF
 chmod 600 "$backup_dir/"*.sql "$backup_dir/BACKUP_SCOPE.txt"
 (
   cd "$backup_dir"
-  shasum -a 256 roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt > SHA256SUMS
+  shasum -a 256 roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs > SHA256SUMS
   shasum -a 256 -c SHA256SUMS
 )
 chmod 600 "$backup_dir/SHA256SUMS"

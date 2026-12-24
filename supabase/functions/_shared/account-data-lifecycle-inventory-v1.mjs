@@ -65,6 +65,7 @@ const RECOVERY_COMPONENTS = Object.freeze([
   ["hostinger_databases","Provider database snapshots exist 2026-12-24; no restore performed","not_rehearsed"],
   ["supabase_database","Encrypted logical backup exists 2026-12-20; local partial replay only","local_partial_only"],
   ["supabase_auth_data","Auth rows included in logical dump; isolated full Auth restore not rehearsed","not_rehearsed"],
+  ["client_device_state","Device-local state is not covered by the server-side database backup","not_covered"],
   ["supabase_storage_metadata","Metadata can be included in logical dump; production readback reported zero buckets and objects","not_rehearsed"],
   ["supabase_storage_object_bytes","Object bytes are not backed up by the current logical dump","not_covered"],
   ["supabase_edge_function_source","Source is versioned in Git; deployed bundle attestation not archived","not_rehearsed"],

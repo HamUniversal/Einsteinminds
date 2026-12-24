@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {
+  ACCOUNT_CLOSURE_DESTINATIONS,
+  ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
+  ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1,
+  ACCOUNT_EXPORT_SOURCE_IDS as INVENTORY_SOURCE_IDS,
+  assessAccountDataLifecycleReadiness,
+} from "../supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs";
+import { ACCOUNT_EXPORT_SOURCE_IDS } from "../supabase/functions/_shared/account-export-core.mjs";
+import { ACCOUNT_EXPORT_POSTGRES_READ_SPECS } from "../supabase/functions/_shared/account-export-postgres-source-map.mjs";
+
+const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
+assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.0.0");
+assert.equal(inv.accountSources.length,23);
+assert.equal(inv.closureCategories.length,22);
+assert.deepEqual(ACCOUNT_EXPORT_SOURCE_IDS,INVENTORY_SOURCE_IDS);
+const ids=inv.accountSources.map(x=>x.sourceId);
+assert.equal(new Set(ids).size,23);
+for(const s of inv.accountSources){
+  assert.ok(inv.closureCategories.some(c=>c.categoryKey===s.deletionCategory),s.sourceId+" has no deletion category mapping");
+  assert.ok(inv.recoveryComponents.some(c=>c.component===s.recoveryComponent),s.sourceId+" has no recovery mapping");
+}
+const keys=inv.closureCategories.map(x=>x.categoryKey);
+assert.equal(new Set(keys).size,22);
+assert.deepEqual(keys,[
+"age_assurance_records","ask_usage","auth_identity","cloud_workspace","device_unscoped_resource_state",
+"entitlements","external_ai_processors","institutional_access_request","learning_evidence_and_consent",
+"managed_auth_security_artifacts","ordinary_device_preferences","outbound_events","parent_managed_device_state",
+"paypal_subscription_metadata","paypal_webhook_ledger","profile","provider_directory_submission",
+"resource_contribution_submission","runtime_logs","shared_catalogue","storage_and_backups","tenant_relationships"
+]);
+assert.ok(inv.closureCategories.every(x=>x.required&&x.dispositionStatus==="not_verified"));
+for(const spec of ACCOUNT_EXPORT_POSTGRES_READ_SPECS) assert.ok(ids.includes(spec.sourceId),"Uninventoried export read: "+spec.sourceId);
+const worker=fs.readFileSync("supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker.mjs","utf8");
+assert.ok(worker.includes('const STAGING_PROJECT_REF = "ndbqwonnbxhrcgzhnulb";'));
+assert.ok(worker.includes('endsWith("@example.invalid")'));
+assert.ok(worker.includes("ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION"));
+assert.ok(worker.includes("adapterReadiness: ACCOUNT_CLOSURE_DESTINATIONS.map"));
+for(const a of ACCOUNT_CLOSURE_DESTINATIONS){
+  assert.equal(a.productionReady,false);
+  assert.ok(worker.includes(a.destination));
+  if(a.destination!=="paypal_subscription_cancel") assert.ok(worker.includes(a.blockedCode));
+}
+assert.ok(worker.includes('task.destination === "auth_identity_delete"'));
+const backup=fs.readFileSync("scripts/backup-supabase-free-tier.sh","utf8");
+const backupTest=fs.readFileSync("scripts/test-backup-helper.sh","utf8");
+assert.ok(backup.includes("account-data-lifecycle-inventory-v1.mjs"));
+assert.ok(backup.includes("Storage object bytes are NOT included"));
+assert.ok(backup.includes("This is NOT a complete platform backup"));
+assert.ok(backupTest.includes("account-data-lifecycle-inventory-v1.mjs"));
+const readiness=assessAccountDataLifecycleReadiness(inv);
+assert.equal(readiness.deletion.ready,false);
+for(const code of ["processor_disposition","log_disposition","backup_inventory","tombstone_publish"]) assert.ok(readiness.deletion.pendingAdapters.includes(code));
+assert.equal(readiness.export.ready,false);
+assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
+assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_state"));
+assert.equal(readiness.recovery.ready,false);
+assert.ok(readiness.recovery.pendingComponents.includes("supabase_storage_object_bytes"));
+assert.ok(readiness.recovery.pendingComponents.includes("full_platform_restore_rehearsal"));
+const fixture=JSON.parse(JSON.stringify(inv));
+fixture.closureCategories.forEach(x=>x.dispositionStatus="verified");
+fixture.closureDestinations.forEach(x=>x.productionReady=true);
+fixture.postCompletionActions.forEach(x=>x.productionReady=true);
+fixture.accountSources.filter(x=>x.requiredForExport).forEach(x=>x.exportReadiness="complete");
+fixture.recoveryComponents.forEach(x=>x.restoreProofStatus="verified");
+const positive=assessAccountDataLifecycleReadiness(fixture);
+assert.equal(positive.deletion.ready,true);
+assert.equal(positive.export.ready,true);
+assert.equal(positive.recovery.ready,true);
+const core=fs.readFileSync("supabase/functions/_shared/account-export-core.mjs","utf8");
+assert.ok(core.includes('from "./account-data-lifecycle-inventory-v1.mjs"'));
+assert.ok(core.includes("lifecycleInventoryVersion: ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION"));
+assert.ok(core.includes("manifest.lifecycleInventoryVersion !== ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION"));
+assert.ok(fs.readFileSync("scripts/validate-release.mjs","utf8").includes("scripts/test-r42-data-lifecycle-inventory.mjs"));
+console.log("PASS: 23 export sources map to 22 deletion categories and declared recovery components.");
+console.log("PASS: deletion remains closed on four real adapters; PayPal/Auth remain synthetic staging-only.");
+console.log("PASS: incomplete workspace/device/external data prevents complete export.");
+console.log("PASS: missing Storage bytes/platform coverage/full restore keeps recovery blocked.");
+console.log("PASS: one readiness evaluator enforces all three gates; positive fixture verifies gate semantics.");

@@ -68,7 +68,7 @@ fi
 backup_dir="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -print -quit)"
 [[ -n "$backup_dir" ]]
 [[ "$(wc -l < "$FAKE_SUPABASE_CALLS" | tr -d ' ')" == "4" ]]
-for file in roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt SHA256SUMS; do
+for file in roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs SHA256SUMS; do
   [[ -f "$backup_dir/$file" ]] || { echo "Missing backup file: $file" >&2; exit 1; }
 done
 grep -Eq '^COPY auth[.]users[[:space:]]+[(]' "$backup_dir/data.sql"
@@ -81,8 +81,11 @@ grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/data.sql"
 [[ "$(stat -c '%a' "$backup_dir")" == "700" ]]
 [[ "$(stat -c '%a' "$backup_dir/schema.sql")" == "600" ]]
 [[ "$(stat -c '%a' "$backup_dir/auth-storage-schema.sql")" == "600" ]]
+[[ -f "$backup_dir/account-data-lifecycle-inventory-v1.mjs" ]]
+[[ "$(stat -c "%a" "$backup_dir/account-data-lifecycle-inventory-v1.mjs")" == "600" ]]
+grep -q "ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION" "$backup_dir/account-data-lifecycle-inventory-v1.mjs"
 grep -q "password hashes" "$backup_dir/BACKUP_SCOPE.txt"
 grep -q "Storage object bytes are NOT included" "$backup_dir/BACKUP_SCOPE.txt"
 grep -q "Do not replay the managed Auth/Storage schema wholesale" "$backup_dir/BACKUP_SCOPE.txt"
 
-echo "Free-tier backup helper test passed: 4 mocked dumps, Auth/Storage metadata checks, private permissions, scope disclosure, no credential echo, SHA-256 verified."
+echo "Free-tier backup helper test passed: 4 mocked dumps, Auth/Storage metadata, lifecycle inventory, private permissions, scope disclosure, no credential echo, SHA-256 verified."

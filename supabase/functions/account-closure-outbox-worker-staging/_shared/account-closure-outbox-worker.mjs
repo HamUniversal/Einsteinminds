@@ -1,4 +1,8 @@
 import { cancelPayPalSandboxSubscription } from "./paypal-sandbox-cancellation.mjs";
+import {
+  ACCOUNT_CLOSURE_DESTINATIONS,
+  ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
+} from "../../_shared/account-data-lifecycle-inventory-v1.mjs";
 /**
  * Staging-only account-closure outbox executor.
  *
@@ -158,6 +162,12 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
     const actorRef = ACTOR_REF();
     const summary = {
       closureId,
+      lifecycleInventoryVersion: ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
+      adapterReadiness: ACCOUNT_CLOSURE_DESTINATIONS.map(adapter => ({
+        destination: adapter.destination,
+        readiness: adapter.readiness,
+        productionReady: adapter.productionReady,
+      })),
       claimed: 0,
       processed: 0,
       retryScheduled: 0,
