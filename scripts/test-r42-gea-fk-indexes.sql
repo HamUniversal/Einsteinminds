@@ -23,7 +23,7 @@ INSERT INTO r42_expected_fk_indexes VALUES
   ('private','learning_evidence_identity_refs','learning_evidence_identity_refs_tenant_ref_fkey',ARRAY['tenant_ref']),
   ('private','learning_evidence_purpose_policy_mappings','learning_evidence_purpose_policy_mappings_tenant_ref_fkey',ARRAY['tenant_ref']),
   ('private','learning_evidence_tenant_event_refs','learning_evidence_tenant_event_refs_user_id_fkey',ARRAY['user_id']),
-  ('private','learning_evidence_tenant_event_refs','learning_evidence_tenant_source_fkey',ARRAY['source_event_id','user_id']),
+  ('private','learning_evidence_tenant_event_refs','learning_evidence_tenant_event_source_fkey',ARRAY['source_event_id','user_id']),
   ('private','learning_evidence_tutor_policy_provenance','learning_evidence_tutor_policy_event_user_fkey',ARRAY['event_id','user_id']),
   ('public','provider_directory_submissions','provider_directory_submissions_owner_id_fkey',ARRAY['owner_id']),
   ('public','provider_directory_submissions','provider_directory_submissions_reviewed_by_fkey',ARRAY['reviewed_by']),
