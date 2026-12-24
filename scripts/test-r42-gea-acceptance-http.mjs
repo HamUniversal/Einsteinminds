@@ -46,6 +46,7 @@ const apiBase = parsed.origin;
 const functions = [
   "tenant-authority",
   "learning-record-consent",
+  "learning-record",
   "tenant-learning-evidence",
   "learning-evidence-disclosure",
 ];
