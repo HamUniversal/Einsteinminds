@@ -50,15 +50,15 @@ test -s "$backup_dir/data.sql" || { echo "Data dump is empty; refusing to mark b
 # Fail closed if a CLI change silently stops including critical managed data.
 # Supabase's documented data-only dump includes Auth credentials/session data
 # and Storage metadata. Storage object bytes are stored outside Postgres.
-grep -Eq '^COPY auth\\.users[[:space:]]+\\(' "$backup_dir/data.sql" || {
+grep -Eq '^COPY auth[.]users[[:space:]]+[(]' "$backup_dir/data.sql" || {
   echo "Auth user rows are missing from data.sql; refusing to mark backup complete." >&2
   exit 1
 }
-grep -Eq '^COPY storage\\.buckets[[:space:]]+\\(' "$backup_dir/data.sql" || {
+grep -Eq '^COPY storage[.]buckets[[:space:]]+[(]' "$backup_dir/data.sql" || {
   echo "Storage bucket metadata is missing from data.sql; refusing to mark backup complete." >&2
   exit 1
 }
-grep -Eq '^COPY storage\\.objects[[:space:]]+\\(' "$backup_dir/data.sql" || {
+grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/data.sql" || {
   echo "Storage object metadata is missing from data.sql; refusing to mark backup complete." >&2
   exit 1
 }
