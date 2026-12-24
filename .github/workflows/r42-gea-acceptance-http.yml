@@ -38,20 +38,20 @@ jobs:
 
       - name: Check dedicated acceptance secrets (values never printed)
         env:
-          SUPABASE_ACCEPTANCE_URL: ${{ secrets.SUPABASE_ACCEPTANCE_URL }}
-          SUPABASE_ACCEPTANCE_ANON_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_ANON_KEY }}
+          SUPABASE_ACCEPTANCE_URL: https://vtxgzbpywzfsxuqrbcfn.supabase.co
+          SUPABASE_ACCEPTANCE_ANON_KEY: sb_publishable_KbdIijEWPBe15TvDS0w8zA_tiC8ZnhT
           SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
         shell: bash
         run: |
-          if [[ -z "$SUPABASE_ACCEPTANCE_URL" || -z "$SUPABASE_ACCEPTANCE_ANON_KEY" || -z "$SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY" ]]; then
-            echo "::error::Hosted acceptance test blocked. One or more dedicated SUPABASE_ACCEPTANCE_* repository secrets are missing. No credentials were printed and no Auth user was created."
+          if [[ -z "$SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY" ]]; then
+            echo "::error::Hosted acceptance test blocked. The dedicated SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY repository secret is missing. No credentials were printed and no Auth user was created."
             exit 1
           fi
-          echo "All three dedicated acceptance secrets are present; values remain masked."
+          echo "The acceptance project URL and publishable key are public; the dedicated service-role secret is present and remains masked."
 
       - name: Run authenticated GEA acceptance HTTP test and verify cleanup
         env:
-          SUPABASE_ACCEPTANCE_URL: ${{ secrets.SUPABASE_ACCEPTANCE_URL }}
-          SUPABASE_ACCEPTANCE_ANON_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_ANON_KEY }}
+          SUPABASE_ACCEPTANCE_URL: https://vtxgzbpywzfsxuqrbcfn.supabase.co
+          SUPABASE_ACCEPTANCE_ANON_KEY: sb_publishable_KbdIijEWPBe15TvDS0w8zA_tiC8ZnhT
           SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
         run: node scripts/test-r42-gea-acceptance-http.mjs
