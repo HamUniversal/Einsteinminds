@@ -118,6 +118,8 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/provider-resilience.mjs
       - name: Test Ask Einstein provider resilience
         run: deno test --no-check supabase/functions/_shared/provider-resilience.test.ts
+      - name: Test staging learner export ownership, completeness and preview safety gates
+        run: deno test --no-check supabase/functions/_shared/account-export-security.test.ts
       - name: Type-check Universal Personalization Engine helper
         run: deno check --no-config supabase/functions/_shared/universal-personalization.mjs
       - name: Test Universal Personalization Engine defaults and precedence
