@@ -519,11 +519,14 @@ jobs:
           cp "$archive_dir"/*.sql supabase/migrations/
           replay_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
           test "$replay_count" = "52"
-          supabase start --exclude studio,mail,realtime,functions,analytics,pooler --output-format json > /tmp/r42-clean-room-start.json
+          supabase start --exclude studio,mail,realtime,functions,analytics,pooler
           # Reset explicitly against the LOCAL stack only, then assert the final state.
           supabase db reset --no-seed
           supabase migration list
-          DB_URL="$(node -e "const s=require(process.argv[1]); const u=s.env?.DB_URL; if(typeof u!=='string'||!u.startsWith('postgres')) process.exit(2); process.stdout.write(u);" /tmp/r42-clean-room-start.json)"
+          DB_URL="${SUPABASE_LOCAL_DB_URL:-}"
+          EXPECTED_DB_URL="postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres"
+          test -n "$DB_URL"
+          test "$DB_URL" = "$EXPECTED_DB_URL"
           psql "$DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/r42-clean-room-replay-audit.sql
           echo 'R42_CLEAN_ROOM_REPLAY_WORKFLOW_PASS'
       - name: Stop isolated local Supabase stack
