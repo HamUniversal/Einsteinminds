@@ -33,6 +33,7 @@ function stripLeadingSqlComments(source) {
 const migrationFiles = fs.readdirSync(migrationDir)
   .filter(name => /^2026122411210[3-9]_r42_prod_.*\.sql$/.test(name)
     || /^20261224112110_r42_prod_.*\.sql$/.test(name))
+    || /^20261225143000_r42_account_export_snapshot_v2_gea\\.sql$/.test(name)
   .sort();
 assert.equal(migrationFiles.length, expected.length, "Exactly nine production GEA candidate migrations must exist.");
 
