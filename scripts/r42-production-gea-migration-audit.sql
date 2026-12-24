@@ -204,3 +204,42 @@ BEGIN
   RAISE NOTICE 'R42_PRODUCTION_GEA_MIGRATION_PASS: 17 required tables, RLS, consent binding, private/client ACLs, service RPC grants, zero seeded records';
 END;
 $audit$;
+
+SET ROLE service_role;
+DO $snapshot_audit$
+DECLARE
+  v_snapshot jsonb;
+  v_sources jsonb;
+  v_user_id uuid := 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+  v_collection text;
+BEGIN
+  v_snapshot := public.account_export_snapshot_v2(v_user_id);
+  v_sources := v_snapshot->'sources';
+
+  IF v_snapshot->'snapshot'->>'owner_subject' IS DISTINCT FROM v_user_id::text
+    OR v_snapshot->'snapshot'->>'consistency' IS DISTINCT FROM 'postgres_stable_function_statement_snapshot'
+    OR jsonb_typeof(v_sources->'tenant_relationships') <> 'object'
+    OR jsonb_typeof(v_sources->'learning_evidence_and_consent') <> 'object' THEN
+    RAISE EXCEPTION 'GEA export snapshot returned an invalid owner or snapshot envelope';
+  END IF;
+
+  FOREACH v_collection IN ARRAY ARRAY[
+    'principals', 'role_grants', 'learner_relationships'
+  ] LOOP
+    IF jsonb_typeof(v_sources->'tenant_relationships'->v_collection) IS DISTINCT FROM 'array' THEN
+      RAISE EXCEPTION 'GEA export tenant collection % is missing or malformed', v_collection;
+    END IF;
+  END LOOP;
+
+  FOREACH v_collection IN ARRAY ARRAY[
+    'evidence_events', 'consent_events', 'assessment_sessions',
+    'disclosure_events', 'identity_refs', 'tenant_projection_refs',
+    'tutor_policy_provenance'
+  ] LOOP
+    IF jsonb_typeof(v_sources->'learning_evidence_and_consent'->v_collection) IS DISTINCT FROM 'array' THEN
+      RAISE EXCEPTION 'GEA export evidence collection % is missing or malformed', v_collection;
+    END IF;
+  END LOOP;
+END;
+$snapshot_audit$;
+RESET ROLE;
