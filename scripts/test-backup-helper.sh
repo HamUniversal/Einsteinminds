@@ -68,7 +68,7 @@ fi
 backup_dir="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -print -quit)"
 [[ -n "$backup_dir" ]]
 [[ "$(wc -l < "$FAKE_SUPABASE_CALLS" | tr -d ' ')" == "4" ]]
-for file in roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs SHA256SUMS; do
+for file in roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs production-edge-functions-source-bundle.json SHA256SUMS; do
   [[ -f "$backup_dir/$file" ]] || { echo "Missing backup file: $file" >&2; exit 1; }
 done
 grep -Eq '^COPY auth[.]users[[:space:]]+[(]' "$backup_dir/data.sql"
@@ -84,6 +84,8 @@ grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/data.sql"
 [[ -f "$backup_dir/account-data-lifecycle-inventory-v1.mjs" ]]
 [[ "$(stat -c "%a" "$backup_dir/account-data-lifecycle-inventory-v1.mjs")" == "600" ]]
 grep -q "ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION" "$backup_dir/account-data-lifecycle-inventory-v1.mjs"
+[[ "$(stat -c "%a" "$backup_dir/production-edge-functions-source-bundle.json")" == "600" ]]
+grep -q '"functionCount": 12' "$backup_dir/production-edge-functions-source-bundle.json"
 grep -q "password hashes" "$backup_dir/BACKUP_SCOPE.txt"
 grep -q "Storage object bytes are NOT included" "$backup_dir/BACKUP_SCOPE.txt"
 grep -q "Do not replay the managed Auth/Storage schema wholesale" "$backup_dir/BACKUP_SCOPE.txt"
