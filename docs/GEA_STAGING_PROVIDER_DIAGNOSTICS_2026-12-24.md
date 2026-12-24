@@ -31,7 +31,16 @@ The entrypoint logs an allowlisted, bounded set of provider rate-limit response 
 
 The deployment was assembled from the currently deployed v13 bundle, replacing only these two reviewed files. The other nine bundle files were preserved. Post-deployment read-back confirmed version 14, ACTIVE status, JWT verification enabled, and exact content parity for the two changed files with this branch.
 
-The provider helper test suite passed, including tests for the header allowlist, missing/malformed responses, bounded values and the staging function-local helper. A post-deployment hosted Tutor smoke is the next verification step and is triggered by this evidence commit.
+The provider helper test suite passed, including tests for the header allowlist, missing/malformed responses, bounded values and the staging function-local helper.
+
+Post-deployment hosted Tutor smoke [#51529794619](https://github.com/HamUniversal/Einsteinminds/actions/runs/51529794619) completed successfully against v14:
+- All three GEA routes rejected missing JWTs (401).
+- An unseeded tenant received no approved disclosure (404); evidence preflight remained held without current consent/eligibility.
+- Singapore Primary 4 Mathematics, US Grade 4 Science and US Grade 2 English returned the expected curriculum contexts; unsupported Biology was rejected with 422.
+- The synthetic Auth learner was deleted and Auth Admin independently confirmed 404.
+- The smoke observed one Groq HTTP 429. The scripted 65-second cooldown/retry succeeded and all assertions passed.
+
+The v14 provider-failure log captured these response headers for the 429: `retry-after=34`; request limit 100 with 97 remaining and reset `43m12s`; token limit 8000 with 1652 remaining and reset `47.61s`. These headers narrow the investigation but do not prove which provider quota rule triggered this response. Do not interpret the event as confirmed request-rate exhaustion or token-rate exhaustion without the provider's error classification and account-level limits.
 
 ## Staging data boundary after the preceding smoke
 
