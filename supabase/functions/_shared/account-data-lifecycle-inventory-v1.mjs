@@ -68,7 +68,7 @@ const RECOVERY_COMPONENTS = Object.freeze([
   ["client_device_state","Device-local state is not covered by the server-side database backup","not_covered"],
   ["supabase_storage_metadata","Metadata can be included in logical dump; production readback reported zero buckets and objects","not_rehearsed"],
   ["supabase_storage_object_bytes","Object bytes are not backed up by the current logical dump","not_covered"],
-  ["supabase_edge_function_source","Source is versioned in Git; deployed bundle attestation not archived","not_rehearsed"],
+  ["supabase_edge_function_source","Exact source files for all 12 active production Edge Functions are archived at supabase/releases/production-edge-functions-2026-12-25/source-bundle.json with provider-returned versions and bundle SHA-256 fingerprints; restore/redeploy rehearsal not performed","source_archived_restore_not_rehearsed"],
   ["supabase_edge_function_configuration","Function configuration and restore procedure not verified","not_covered"],
   ["supabase_project_secrets","Secret values are excluded; secure re-provisioning inventory not verified","not_covered"],
   ["supabase_auth_provider_settings","Provider settings are not included in the database dump","not_covered"],

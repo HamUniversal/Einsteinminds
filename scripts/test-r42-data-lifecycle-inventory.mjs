@@ -49,6 +49,17 @@ assert.ok(backup.includes("account-data-lifecycle-inventory-v1.mjs"));
 assert.ok(backup.includes("Storage object bytes are NOT included"));
 assert.ok(backup.includes("This is NOT a complete platform backup"));
 assert.ok(backupTest.includes("account-data-lifecycle-inventory-v1.mjs"));
+const deployedArchive=JSON.parse(fs.readFileSync("supabase/releases/production-edge-functions-2026-12-25/source-bundle.json","utf8"));
+assert.equal(deployedArchive.projectRef,"fxxjainrhtdezyzbqynn");
+assert.equal(deployedArchive.functionCount,12);
+assert.equal(deployedArchive.distinctBundleCount,11);
+assert.equal(deployedArchive.restoreStatus,"source_archived_restore_not_rehearsed");
+assert.equal(deployedArchive.functions.find(x=>x.slug==="agent").bundleSha256,deployedArchive.functions.find(x=>x.slug==="agent-tutor-preview").bundleSha256);
+for(const fn of deployedArchive.functions){
+  assert.match(fn.bundleSha256,/^[a-f0-9]{64}$/);
+  assert.ok(deployedArchive.bundles[fn.bundleSha256],"Missing deployed bundle "+fn.bundleSha256);
+  for(const name of fn.files) assert.equal(typeof deployedArchive.bundles[fn.bundleSha256][name],"string","Missing archived source "+fn.slug+"/"+name);
+}
 const readiness=assessAccountDataLifecycleReadiness(inv);
 assert.equal(readiness.deletion.ready,false);
 for(const code of ["processor_disposition","log_disposition","backup_inventory","tombstone_publish"]) assert.ok(readiness.deletion.pendingAdapters.includes(code));

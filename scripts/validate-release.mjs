@@ -56,6 +56,7 @@ const required = [
   "supabase/r42/account_closure_tombstone_storage_bridge_v1.sql",
   "supabase/r42/account_closure_tombstone_receipt_null_hardening_v1.sql",
   "supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs",
+  "supabase/releases/production-edge-functions-2026-12-25/source-bundle.json",
   "scripts/test-r42-data-lifecycle-inventory.mjs",
   "scripts/test-r42-tombstone-storage-bridge.sql",
   "scripts/test-r42-tombstone-storage-bridge.mjs",
