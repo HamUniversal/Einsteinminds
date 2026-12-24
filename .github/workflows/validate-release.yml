@@ -15,6 +15,7 @@ on:
       - fix/ask-voice-playback-settings
       - feature/ai-readiness-improvements
       - architecture/gea-completion-control-plane-20261223
+      - engineering/r42-clean-room-migration-replay-20261224
       - main
   workflow_dispatch:
 
@@ -61,6 +62,8 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm ls node-forge --all
           node -e "const v = require('./node_modules/node-forge/package.json').version; console.log('node-forge:', v); if (v !== '1.4.5') process.exit(1);"
+      - name: Verify exact R42 migration archive and main-source parity
+        run: node scripts/test-r42-migration-replay-manifest.mjs
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -232,12 +235,12 @@ jobs:
         run: |
           psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/institutional-tenancy-postgres-validation.sql
       - name: Set up Supabase CLI
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224'))
         uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
       - name: Initialize isolated local Supabase and apply generated R42 preview migration
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224'))
         run: |
           set -euo pipefail
           CI=true supabase init
@@ -417,14 +420,14 @@ jobs:
             echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224'))
         run: |
           set -euo pipefail
           psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224'))
         run: |
           set -euo pipefail
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
@@ -501,6 +504,31 @@ jobs:
           SUPABASE_LOCAL_SERVICE_ROLE_KEY: ${{ env.SUPABASE_LOCAL_SERVICE_ROLE_KEY }}
           R42_LOCAL_NOTICE_SHA256: ${{ env.R42_LOCAL_NOTICE_SHA256 }}
           R42_LOCAL_NOTICE_TEXT: ${{ env.R42_LOCAL_NOTICE_TEXT }}
+      - name: Replay all 52 exact R42 staging SQL sources on a fresh local Supabase stack
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224'))
+        run: |
+          set -euo pipefail
+          export SUPABASE_TELEMETRY_DISABLED=true
+          # The preceding local Auth/JWT suite has already completed. Stop and
+          # recreate that disposable stack so the replay starts from an empty DB.
+          supabase stop --no-backup
+          archive_dir="$GITHUB_WORKSPACE/supabase/releases/r42-staging-2026-12-23/exact-migration-sources"
+          archive_count="$(find "$archive_dir" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+          test "$archive_count" = "52"
+          find supabase/migrations -maxdepth 1 -type f -name '*.sql' -delete
+          cp "$archive_dir"/*.sql supabase/migrations/
+          replay_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+          test "$replay_count" = "52"
+          supabase start --exclude studio,mail,realtime,functions,analytics,pooler
+          # Reset explicitly against the LOCAL stack only, then assert the final state.
+          supabase db reset --no-seed
+          supabase migration list
+          DB_URL="${SUPABASE_LOCAL_DB_URL:-}"
+          EXPECTED_DB_URL="postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres"
+          test -n "$DB_URL"
+          test "$DB_URL" = "$EXPECTED_DB_URL"
+          psql "$DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/r42-clean-room-replay-audit.sql
+          echo 'R42_CLEAN_ROOM_REPLAY_WORKFLOW_PASS'
       - name: Stop isolated local Supabase stack
-        if: always() && ((github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223'))
+        if: always() && ((github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224')))
         run: supabase stop --no-backup || true

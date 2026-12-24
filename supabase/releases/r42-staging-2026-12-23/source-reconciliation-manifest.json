@@ -328,18 +328,17 @@
   ],
   "sourceParity": {
     "status": "exact_staging_migration_source_set_recovered",
-    "completeOrderedReplayChain": false,
+    "completeOrderedReplayChain": true,
     "exactVersionedMigrationFilesPresentInMain": false,
     "initialStagingBootstrapMigrationsHaveExactSource": true,
     "notes": [
-      "All 52 exact applied staging SQL statement payloads were recovered read-only from supabase_migrations.schema_migrations.statements[1] in staging project ndbqwonnbxhrcgzhnulb. Each source is archived with its original version/name, Git blob SHA, byte size and character count.",
-      "The archive includes the first 17 R42 bootstrap/callback/workspace/deletion/eligibility versions and all 14 Global Curriculum staging migration SQL payloads.",
-      "These exact sources are in supabase/releases/r42-staging-2026-12-23/exact-migration-sources and deliberately outside supabase/migrations. They have not been replayed against hosted staging or production.",
-      "The full 52-version staging SQL source ledger is present in order. A clean-room replay against a fresh isolated Supabase baseline has not yet been performed; source recovery alone is not replay or promotion approval.",
-      "Exact content parity against current main migration files, staged Edge Function source checksums, dependency ordering, rollback review and production safety approval remain separate release gates.",
-      "At main commit b55fe998b6fb5bf44c554fbe5a159094c740548, exact Git blob comparison found 14 of 52 staging SQL sources already tracked byte-for-byte (13 Global Curriculum migration files plus supabase/r42/learning_evidence_events.sql).",
-      "global_curriculum_registry_v1 has a same-name main migration at supabase/migrations/20261221190000_global_curriculum_registry_v1.sql, but its Git blob differs from the recovered staging SQL. This requires content/schema-effect review.",
-      "The other 37 staging SQL sources have no exact content blob match anywhere in the current main tree. Their presence in the archive is source recovery only; they require dependency, schema effect, route and clean-room replay analysis."
+      "All 52 exact applied staging SQL statement payloads were recovered read-only from supabase_migrations.schema_migrations.statements[1] in staging project ndbqwonnbxhrcgzhnulb. Every archived source is pinned by original version/name, Git blob SHA, byte size and character count.",
+      "The exact 52-source ordered staging chain is preserved under supabase/releases/r42-staging-2026-12-23/exact-migration-sources, outside supabase/migrations. The archive itself is not a deployment instruction.",
+      "The one same-name/different-content item is global_curriculum_registry_v1. Its three-line delta has been reviewed: current main adds private-schema creation and revokes schema privileges from PUBLIC/anon/authenticated; production's applied SQL exactly matches the current canonical main file, not the weaker archived staging source.",
+      "The seven supabase/r42 support-module matches are source modules, not versioned entries in the production migration ledger. They do not establish that GEA schema is deployed in production.",
+      "The exact 52-source staging chain has now passed a clean-room replay in a disposable local Supabase database in GitHub Actions. The audit verified 52 ordered migrations, core tenancy/evidence/closure/restore objects, RLS, private-schema and privileged-function ACLs, and zero seeded tenant/learner/closure/restore operational records.",
+      "The successful replay run is recorded in cleanRoomReplayEvidence. It tested archived SQL against a disposable local database only; it did not apply migrations to hosted staging or production and did not validate hosted Edge Function parity or external provider deletion.",
+      "Production promotion remains unsafe: the live production ledger and schema differ from the staging source chain; the production curriculum registry has same-name/different-content source drift; export remains incomplete/non-deployable; closure adapters and receipts remain unproven; and full Auth/Storage recovery remains unproven."
     ],
     "productionPromotionSafe": false,
     "completeOrderedStagingMigrationSourceSet": true,
@@ -347,11 +346,22 @@
     "exactVersionedMigrationFilesPresentInBranch": true,
     "curriculumStagingMigrationsHaveExactSource": true,
     "canonicalMainContentParityReviewed": false,
-    "cleanRoomFullChainReplayValidated": false,
+    "cleanRoomFullChainReplayValidated": true,
     "canonicalMainBlobComparisonComplete": true,
-    "canonicalMainExactBlobMatchCount": 14,
+    "canonicalMainExactBlobMatchCount": 20,
     "canonicalMainSameNameDifferentContentCount": 1,
-    "canonicalMainNoExactBlobMatchCount": 37
+    "canonicalMainNoExactBlobMatchCount": 31,
+    "canonicalMainVersionedMigrationExactBlobMatchCount": 13,
+    "canonicalMainSupportModuleExactBlobMatchCount": 7,
+    "postMergeMainSnapshot": {
+      "commit": "8e6addd0c11946ef784d5d2e4581863c87a4088d",
+      "totalExactBlobMatches": 20,
+      "versionedMigrationMatches": 13,
+      "supportModuleMatches": 7,
+      "sameNameDifferentContent": 1,
+      "noExactMatch": 31,
+      "productionPromotionSafe": false
+    }
   },
   "archivedSqlArtifactCount": 77,
   "archivedTimestampedMigrationCandidateCount": 4,
@@ -1614,6 +1624,110 @@
       "stepsPassed": 98,
       "stepsFailed": 0,
       "url": "https://github.com/HamUniversal/Einsteinminds/actions/runs/51320221320"
+    }
+  },
+  "cleanRoomReplayEvidence": {
+    "status": "passed",
+    "workflow": "Validate Einstein Minds release",
+    "workflowRunId": 51562959859,
+    "workflowUrl": "https://github.com/HamUniversal/Einsteinminds/actions/runs/51562959859",
+    "validatedHead": "9dfafa860871f596e929bd81f59333c8d94a39b5",
+    "migrationCount": 52,
+    "stepsPassed": 104,
+    "stepsFailed": 0,
+    "stepsSkipped": 0,
+    "checks": [
+      "52 ordered archived migrations replayed in a fresh disposable local Supabase database",
+      "Required tenant, learner-evidence, consent, disclosure, account-closure, outbox, tombstone and restore-replay objects present",
+      "RLS enabled on every public/private application table",
+      "anon/authenticated denied private-schema usage and direct private-table access",
+      "GEA privileged functions not executable by anon/authenticated",
+      "No tenant, learner, closure, tombstone or restore operational records seeded"
+    ],
+    "hostedStagingModified": false,
+    "productionModified": false,
+    "note": "This run validates the replay implementation and SQL archive at the recorded head. A subsequent exact-head CI run validates this manifest update and its regression assertions."
+  },
+  "productionReconciliation": {
+    "snapshotDate": "2026-12-24",
+    "projectRef": "fxxjainrhtdezyzbqynn",
+    "readOnly": true,
+    "dataRowsRead": false,
+    "hostedDatabaseModified": false,
+    "appliedMigrationCount": 29,
+    "applicationTables": {
+      "public": 16,
+      "private": 8,
+      "total": 24,
+      "rlsEnabled": 24,
+      "rlsMissing": 0
+    },
+    "existingPublicTables": [
+      "institutional_access_requests",
+      "paypal_subscriptions",
+      "paypal_webhook_events",
+      "profiles",
+      "provider_directory_submissions",
+      "resource_categories",
+      "resource_category_links",
+      "resource_contribution_audit",
+      "resource_contribution_items",
+      "resource_contribution_submissions",
+      "resource_outbound_events",
+      "resource_sources",
+      "resource_verification_evidence",
+      "resources",
+      "user_entitlements",
+      "user_workspaces"
+    ],
+    "existingPrivateTables": [
+      "ask_usage_daily",
+      "curriculum_crosswalks",
+      "curriculum_ingestion_runs",
+      "curriculum_outcomes",
+      "curriculum_profiles",
+      "curriculum_progression_observations",
+      "curriculum_sources",
+      "curriculum_systems"
+    ],
+    "geaCoreSchema": {
+      "tenantRegistry": false,
+      "learnerPrincipalMap": false,
+      "learningEvidenceEvents": false,
+      "consentProvenance": false,
+      "accountClosure": false,
+      "closureOutbox": false,
+      "closureReceipts": false,
+      "tombstoneSidecars": false,
+      "restoreReplay": false
+    },
+    "matchingGeadomainFunctionsFound": 0,
+    "curriculumFunctionsPresent": [
+      "curriculum_catalogue_preview_v1",
+      "curriculum_catalogue_v1"
+    ],
+    "productionCurriculumMigrations": 14,
+    "notes": [
+      "Production already has 14 Global Curriculum migration ledger entries under production-specific timestamps; do not replay the 14 staging curriculum versions as a second independent chain.",
+      "The private.ask_usage_daily table exists with user_id, usage_date, prompts_used and updated_at; it is a dependency of the staged account-export work, not proof of complete account export.",
+      "All 24 existing public/private application tables have RLS enabled. This catalog result does not certify the correctness of each policy or application access path.",
+      "The production-applied global_curriculum_registry_v1 SQL (version 20261222084205) was compared by database-side MD5 and length against the current canonical main migration: both are 20,796 characters with MD5 27a9156bfe6015b18db8796c41395c6f. The archived staging source is 20,622 characters and lacks the private-schema bootstrap and client-role schema-revoke guard; retain the hardened production/main version."
+    ],
+    "curriculumRegistryParity": {
+      "productionMigrationVersion": "20261222084205",
+      "stagingMigrationVersion": "20261221092011",
+      "canonicalMainPath": "supabase/migrations/20261221190000_global_curriculum_registry_v1.sql",
+      "canonicalMainChars": 20796,
+      "productionAppliedSqlChars": 20796,
+      "canonicalMainMd5": "27a9156bfe6015b18db8796c41395c6f",
+      "productionAppliedSqlMd5": "27a9156bfe6015b18db8796c41395c6f",
+      "exactProductionToCanonicalMatch": true,
+      "stagingToCanonicalMatch": false,
+      "reviewedDifference": [
+        "create schema if not exists private;",
+        "revoke all on schema private from public, anon, authenticated;"
+      ],
+      "disposition": "Production already matches the hardened canonical main migration. Preserve it; never replay the staging registry payload over production."
     }
   }
 }

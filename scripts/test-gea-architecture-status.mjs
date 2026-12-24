@@ -63,7 +63,7 @@ assert.equal(migrationManifest.exactAppliedStagingMigrationSourceCount, 52);
 assert.equal(migrationManifest.exactAppliedStagingMigrationSources.length, 52);
 assert.equal(migrationManifest.sourceParity.completeOrderedStagingMigrationSourceSet, true);
 assert.equal(migrationManifest.sourceParity.exactVersionedMigrationFilesPresentInBranch, true);
-assert.equal(migrationManifest.sourceParity.cleanRoomFullChainReplayValidated, false);
+assert.equal(migrationManifest.sourceParity.cleanRoomFullChainReplayValidated, true);
 assert.equal(migrationManifest.canonicalMainComparison.commitSha, "b55fe998b6fb5bf44c554fbe5a159094c7405486");
 assert.equal(migrationManifest.canonicalMainComparison.exactBlobMatchCount, 14);
 assert.equal(migrationManifest.canonicalMainComparison.sameNameDifferentBlobCount, 1);
@@ -86,8 +86,28 @@ for (let i = 0; i < migrationManifest.stagingMigrationLedger.length; i++) {
   assert.equal(source.originalStatementCount, 1);
   assert.ok(!source.path.startsWith("supabase/migrations/"));
 }
-assert.equal(migrationManifest.sourceParity.completeOrderedReplayChain, false);
+assert.equal(migrationManifest.sourceParity.completeOrderedReplayChain, true);
 assert.equal(migrationManifest.sourceParity.productionPromotionSafe, false);
+const replayEvidence = migrationManifest.cleanRoomReplayEvidence;
+assert.equal(replayEvidence.status, "passed");
+assert.equal(replayEvidence.migrationCount, 52);
+assert.equal(replayEvidence.stepsPassed, 104);
+assert.equal(replayEvidence.stepsFailed, 0);
+assert.equal(replayEvidence.stepsSkipped, 0);
+assert.equal(replayEvidence.hostedStagingModified, false);
+assert.equal(replayEvidence.productionModified, false);
+assert.equal(migrationManifest.productionReconciliation.readOnly, true);
+assert.equal(migrationManifest.productionReconciliation.hostedDatabaseModified, false);
+assert.equal(migrationManifest.productionReconciliation.appliedMigrationCount, 29);
+assert.equal(migrationManifest.productionReconciliation.applicationTables.total, 24);
+assert.equal(migrationManifest.productionReconciliation.applicationTables.rlsEnabled, 24);
+assert.equal(migrationManifest.productionReconciliation.applicationTables.rlsMissing, 0);
+assert.equal(migrationManifest.productionReconciliation.geaCoreSchema.tenantRegistry, false);
+assert.equal(migrationManifest.productionReconciliation.geaCoreSchema.learningEvidenceEvents, false);
+assert.equal(migrationManifest.productionReconciliation.geaCoreSchema.accountClosure, false);
+assert.equal(migrationManifest.productionReconciliation.geaCoreSchema.restoreReplay, false);
+assert.equal(migrationManifest.productionReconciliation.curriculumRegistryParity.exactProductionToCanonicalMatch, true);
+assert.equal(migrationManifest.productionReconciliation.curriculumRegistryParity.canonicalMainMd5, migrationManifest.productionReconciliation.curriculumRegistryParity.productionAppliedSqlMd5);
 assert.equal(migrationManifest.stagingEdgeFunctionCount, 15);
 assert.equal(migrationManifest.stagingEdgeFunctionInventory.length, 15);
 assert.equal(migrationManifest.stagingEdgeFunctionSourceSnapshotCount, 10);
@@ -141,7 +161,7 @@ for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationMa
   const blobSha = createHash("sha1").update(gitObject).digest("hex");
   assert.equal(blobSha, source.gitBlobSha, `R42 SQL source snapshot changed: ${sourcePath}`);
 }
-console.log("PASS: 52 applied staging migrations are recorded without claiming a complete replay chain.");
+console.log("PASS: all 52 exact staging migrations completed clean-room replay in disposable local Supabase; hosted staging and production remain unchanged.");
 console.log("PASS: all 77 archived SQL artifacts, including all 52 exact staging migrations, match their recorded Git blob identities.");
 console.log("PASS: the complete ordered staging SQL source set remains outside deployable migrations.");
 console.log("PASS: all 15 GEA-related staging Edge Function bundles are inventoried; exact deployed source snapshots are hash-checked.");
