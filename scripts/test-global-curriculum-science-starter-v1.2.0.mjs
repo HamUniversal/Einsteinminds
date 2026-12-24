@@ -6,7 +6,7 @@ import {buildCurriculumTutorContext,resolveCurriculumSelection} from "../supabas
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const reg=JSON.parse(fs.readFileSync(path.join(root,"curriculum/global/initial-release-2026-12-21.v1.2.0.json"),"utf8"));
 const science=JSON.parse(fs.readFileSync(path.join(root,reg.scienceProgressionFile),"utf8"));
-const migration=fs.readFileSync(path.join(root,"supabase/migrations/20261222140000_global_curriculum_science_starter_v1_2_0.sql"),"utf8");
+const migration=fs.readFileSync(path.join(root,"supabase/migrations/20261222112124_global_curriculum_science_starter_v1_2_0.sql"),"utf8");
 const helper=fs.readFileSync(path.join(root,"supabase/functions/_shared/curriculum-context.mjs"),"utf8");
 const staging=fs.readFileSync(path.join(root,"supabase/functions/agent-tutor-curriculum-preview-staging/_shared/curriculum-context.mjs"),"utf8");
 const html=fs.readFileSync(path.join(root,"index.html"),"utf8"),app=fs.readFileSync(path.join(root,"einsteinminds-app.js"),"utf8");
