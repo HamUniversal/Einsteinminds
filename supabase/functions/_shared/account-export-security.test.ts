@@ -98,7 +98,7 @@ function snapshotSources(ownerSubject: string) {
         tenant_jurisdiction: "US-CA",
         role_key: "learner",
         scope_type: "tenant",
-        resource_refs: ["tenant:synthetic"],
+        scope_ref_count: 1,
         include_descendants: false,
         capabilities: ["learning.workspace.read.self"],
         status: "active",
@@ -113,8 +113,40 @@ function snapshotSources(ownerSubject: string) {
       learner_relationships: [],
     },
     learning_evidence_and_consent: {
-      evidence_events: [],
-      consent_events: [],
+      evidence_events: [{
+        owner_user_id: ownerSubject,
+        id: "synthetic-evidence-event",
+        consent_event_id: "synthetic-consent-event",
+        thread_id: "synthetic-thread",
+        subject_area: "mathematics",
+        concept_key: "fractions",
+        concept: "Fractions",
+        event_type: "check_assessed",
+        outcome: "correct",
+        independence: "independent",
+        independence_basis: "server_assessment_lifecycle",
+        support_level: "none",
+        assessment_key: "assessment-key",
+        context_key: "context-key",
+        attempt_key: "attempt-key",
+        occurred_at: GENERATED_AT,
+        source: "tutor_check",
+        schema_version: 1,
+        created_at: GENERATED_AT,
+      }],
+      consent_events: [{
+        owner_user_id: ownerSubject,
+        id: "synthetic-consent-event",
+        event_sequence: 1,
+        decision: "granted",
+        purpose: "longitudinal_learning_evidence",
+        consent_policy_version: "r42-learning-record-v1",
+        notice_sha256: "a".repeat(64),
+        eligibility_policy_version: "r42-eligibility-v1",
+        eligibility_reference_id: "synthetic-eligibility-ref",
+        schema_version: 1,
+        created_at: GENERATED_AT,
+      }],
       assessment_sessions: [],
       disclosure_events: [],
       identity_refs: [],
@@ -407,6 +439,18 @@ Deno.test("account export preview returns a checksummed incomplete archive and p
   assert(body.archive?.manifest?.status === "incomplete", "Unattested device state and partial workspace schema must keep the archive incomplete.");
   assert(body.archive?.manifest?.accountScope?.subjectRef === OWNER, "The archive owner must come from verified Auth.");
   assert(body.archive?.payload?.authIdentity?.subject === OWNER, "The payload identity must match verified Auth.");
+  assert(body.archive?.payload?.tenantRelationships?.roleGrants?.length === 1,
+    "The verified owner's GEA role grant must be included.");
+  assert(body.archive?.payload?.tenantRelationships?.roleGrants?.[0]?.scopeRefCount === 1,
+    "The archive must disclose scope size without exporting raw counterparty scope references.");
+  assert(body.archive?.payload?.learningEvidenceAndConsent?.evidenceEvents?.length === 1,
+    "The verified owner's learning evidence must be included.");
+  assert(body.archive?.payload?.learningEvidenceAndConsent?.consentEvents?.length === 1,
+    "The verified owner's consent history must be included.");
+  assert(body.archive?.manifest?.perSourceStatus?.find((item: Record<string, unknown>) => item.sourceId === "tenant_relationships")?.status === "completed",
+    "Tenant relationship coverage must be recorded in the manifest.");
+  assert(body.archive?.manifest?.perSourceStatus?.find((item: Record<string, unknown>) => item.sourceId === "learning_evidence_and_consent")?.status === "completed",
+    "Learning evidence and consent coverage must be recorded in the manifest.");
   assert(!Object.hasOwn(body.archive.payload.profile, "password_hash"), "Unmapped credential columns must not enter the single-record profile payload.");
   assert(body.executionReceipt?.snapshotConsistency === "postgres_stable_function_statement_snapshot",
     "The preview must disclose its database statement-snapshot consistency.");
