@@ -334,7 +334,7 @@
     "notes": [
       "All 52 exact applied staging SQL statement payloads were recovered read-only from supabase_migrations.schema_migrations.statements[1] in staging project ndbqwonnbxhrcgzhnulb. Every archived source is pinned by original version/name, Git blob SHA, byte size and character count.",
       "The exact 52-source ordered staging chain is preserved under supabase/releases/r42-staging-2026-12-23/exact-migration-sources, outside supabase/migrations. The archive itself is not a deployment instruction.",
-      "Post-merge comparison against canonical main commit 8e6addd0c11946ef784d5d2e4581863c87a4088d found 13 exact versioned-migration matches, seven exact reusable supabase/r42 support-module matches, one same-name/different-content migration (global_curriculum_registry_v1), and 31 sources with no exact content counterpart.",
+      "The one same-name/different-content item is global_curriculum_registry_v1. Its three-line delta has been reviewed: current main adds private-schema creation and revokes schema privileges from PUBLIC/anon/authenticated; production's applied SQL exactly matches the current canonical main file, not the weaker archived staging source.",
       "The seven supabase/r42 support-module matches are source modules, not versioned entries in the production migration ledger. They do not establish that GEA schema is deployed in production.",
       "The exact 52-source staging chain has now passed a clean-room replay in a disposable local Supabase database in GitHub Actions. The audit verified 52 ordered migrations, core tenancy/evidence/closure/restore objects, RLS, private-schema and privileged-function ACLs, and zero seeded tenant/learner/closure/restore operational records.",
       "The successful replay run is recorded in cleanRoomReplayEvidence. It tested archived SQL against a disposable local database only; it did not apply migrations to hosted staging or production and did not validate hosted Edge Function parity or external provider deletion.",
@@ -1709,9 +1709,25 @@
     "productionCurriculumMigrations": 14,
     "notes": [
       "Production already has 14 Global Curriculum migration ledger entries under production-specific timestamps; do not replay the 14 staging curriculum versions as a second independent chain.",
-      "The production curriculum registry migration has the same name as the staging registry migration but different SQL content; schema-effect review and canonical-source selection are required.",
       "The private.ask_usage_daily table exists with user_id, usage_date, prompts_used and updated_at; it is a dependency of the staged account-export work, not proof of complete account export.",
-      "All 24 existing public/private application tables have RLS enabled. This catalog result does not certify the correctness of each policy or application access path."
-    ]
+      "All 24 existing public/private application tables have RLS enabled. This catalog result does not certify the correctness of each policy or application access path.",
+      "The production-applied global_curriculum_registry_v1 SQL (version 20261222084205) was compared by database-side MD5 and length against the current canonical main migration: both are 20,796 characters with MD5 27a9156bfe6015b18db8796c41395c6f. The archived staging source is 20,622 characters and lacks the private-schema bootstrap and client-role schema-revoke guard; retain the hardened production/main version."
+    ],
+    "curriculumRegistryParity": {
+      "productionMigrationVersion": "20261222084205",
+      "stagingMigrationVersion": "20261221092011",
+      "canonicalMainPath": "supabase/migrations/20261221190000_global_curriculum_registry_v1.sql",
+      "canonicalMainChars": 20796,
+      "productionAppliedSqlChars": 20796,
+      "canonicalMainMd5": "27a9156bfe6015b18db8796c41395c6f",
+      "productionAppliedSqlMd5": "27a9156bfe6015b18db8796c41395c6f",
+      "exactProductionToCanonicalMatch": true,
+      "stagingToCanonicalMatch": false,
+      "reviewedDifference": [
+        "create schema if not exists private;",
+        "revoke all on schema private from public, anon, authenticated;"
+      ],
+      "disposition": "Production already matches the hardened canonical main migration. Preserve it; never replay the staging registry payload over production."
+    }
   }
 }
