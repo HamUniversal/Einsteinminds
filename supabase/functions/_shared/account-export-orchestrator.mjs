@@ -21,6 +21,7 @@ export const ACCOUNT_EXPORT_MAX_PAGES_PER_COLLECTION = 1000;
 const SOURCE_READS = Object.freeze([
   { sourceId: "profile", ownerField: "userId", collection: "records" },
   { sourceId: "cloud_workspace", ownerField: "userId", collection: "records" },
+  { sourceId: "saved_resource_metadata", ownerField: "userId", collection: "records" },
   { sourceId: "ask_usage", ownerField: "userId", collection: "records" },
   { sourceId: "entitlements", ownerField: "userId", collection: "records" },
   { sourceId: "paypal_subscription_metadata", ownerField: "userId", collection: "records" },

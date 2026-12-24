@@ -23,6 +23,7 @@ const SOURCE_IDS = Object.freeze([
   "auth_identity",
   "profile",
   "cloud_workspace",
+  "saved_resource_metadata",
   "parent_managed_device_state",
   "ordinary_device_preferences",
   "device_unscoped_resource_state",
@@ -422,6 +423,16 @@ export async function buildAccountExportArchive(input = {}) {
     cloudWorkspace ? 1 : 0, workspaceDisclosure
   ));
 
+  const savedResourceRead = readRows(sourceResults, "saved_resource_metadata");
+  const savedResources = savedResourceRead.ok
+    ? ownedRows(savedResourceRead.rows, "userId", subject)
+    : [];
+  payload.savedResources = savedResources;
+  statuses.set("saved_resource_metadata", savedResourceRead.ok
+    ? sourceStatus("saved_resource_metadata", "required_owner_data", "completed", savedResources.length)
+    : sourceStatus("saved_resource_metadata", "required_owner_data", resultStateToStatus(savedResourceRead.state), 0,
+      "Owner-scoped saved-resource catalogue records were not completely reconstructed from the authenticated account's saved IDs."));
+
   const askUsageRead = readRows(sourceResults, "ask_usage");
   const askUsage = askUsageRead.ok ? ownedRows(askUsageRead.rows, "userId", subject) : [];
   payload.askUsage = askUsage;
@@ -683,6 +694,7 @@ export async function buildAccountExportArchive(input = {}) {
     authIdentity: payload.authIdentity ? 1 : 0,
     profile: Array.isArray(payload.profile) ? payload.profile.length : payload.profile ? 1 : 0,
     workspace: payload.workspace.cloud ? 1 : 0,
+    savedResources: savedResources.length,
     parentManagedDeviceState: isRecord(payload.workspace.device)
       && isRecord(payload.workspace.device.parentLocalState) ? 1 : 0,
     currentDeviceWorkspaceState: isRecord(payload.workspace.device)

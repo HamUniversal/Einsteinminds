@@ -218,6 +218,7 @@ BEGIN
 
   IF v_snapshot->'snapshot'->>'owner_subject' IS DISTINCT FROM v_user_id::text
     OR v_snapshot->'snapshot'->>'consistency' IS DISTINCT FROM 'postgres_stable_function_statement_snapshot'
+    OR jsonb_typeof(v_sources->'saved_resource_metadata'->'records') IS DISTINCT FROM 'array'
     OR jsonb_typeof(v_sources->'tenant_relationships') <> 'object'
     OR jsonb_typeof(v_sources->'learning_evidence_and_consent') <> 'object' THEN
     RAISE EXCEPTION 'GEA export snapshot returned an invalid owner or snapshot envelope';

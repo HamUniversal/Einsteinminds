@@ -67,9 +67,21 @@ function snapshotSources(ownerSubject: string) {
     cloud_workspace: {
       records: [{
         user_id: ownerSubject,
-        state: { lang: "en", theme: "dark", route: "home" },
+        state: { lang: "en", theme: "dark", route: "home", user: { saved: ["saved-resource-owner"] } },
         created_at: GENERATED_AT,
         updated_at: GENERATED_AT,
+      }],
+    },
+    saved_resource_metadata: {
+      records: [{
+        owner_user_id: ownerSubject,
+        id: "saved-resource-owner",
+        canonical_url: "https://learn.example.invalid/",
+        official_domain: "learn.example.invalid",
+        name: "Synthetic Saved Resource",
+        resource_type: "website",
+        directory_description: "Synthetic account-scoped catalogue fixture",
+        is_published: true,
       }],
     },
     ask_usage: { records: [] },
@@ -252,6 +264,28 @@ Deno.test("account export source map enforces physical owner and allowlists fiel
   }), "owner_scope_violation");
 });
 
+Deno.test("saved-resource metadata must match the verified owner and is minimized", () => {
+  const projected = projectPostgresAccountExportRows({
+    sourceId: "saved_resource_metadata",
+    ownerSubject: OWNER,
+    rows: [{
+      owner_user_id: OWNER,
+      id: "saved-resource-owner",
+      canonical_url: "https://learn.example.invalid/",
+      name: "Owner saved resource",
+      api_key: "never-export",
+    }],
+  });
+  assertEquals(projected.length, 1, "The owner's saved catalogue row should be included.");
+  assertEquals(projected[0].userId, OWNER, "The row must stay bound to the authenticated owner.");
+  assert(!Object.hasOwn(projected[0], "apiKey"), "Unmapped catalogue fields must not enter the archive.");
+  assertThrows(() => projectPostgresAccountExportRows({
+    sourceId: "saved_resource_metadata",
+    ownerSubject: OWNER,
+    rows: [{ owner_user_id: OTHER, id: "foreign-saved-resource", name: "Foreign row" }],
+  }), "owner_scope_violation");
+});
+
 Deno.test("account export contribution children require owner-derived submission IDs", () => {
   const projected = projectPostgresAccountExportRows({
     sourceId: "resource_contribution_submission",
@@ -333,7 +367,9 @@ Deno.test("account export archive sanitizes credentials and detects post-build t
     },
   });
 
-  assert(ACCOUNT_EXPORT_SOURCE_IDS.length === 22, "The manifest must retain the exact versioned source catalog.");
+  assert(ACCOUNT_EXPORT_SOURCE_IDS.length === 23, "The manifest must retain the exact versioned source catalog.");
+  assert(archive.payload.savedResources?.length === 1, "Owner-scoped saved catalogue metadata must be included.");
+  assert(archive.payload.savedResources[0].id === "saved-resource-owner", "Saved catalogue metadata must match an ID in the owner workspace.");
   assert(archive.manifest.status === "incomplete", "Missing or unverified sources must never yield a complete archive.");
   assert(archive.payload.authIdentity.subject === OWNER, "The identity must match the server-verified subject.");
   assert(!Object.hasOwn(archive.payload.authIdentity, "password"), "Password fields must be removed.");

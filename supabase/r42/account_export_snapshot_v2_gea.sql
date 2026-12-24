@@ -7,6 +7,7 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_base jsonb;
+  v_saved_resources jsonb;
   v_tenant jsonb;
   v_learning jsonb;
   v_max_rows constant integer := 5000;
@@ -19,6 +20,45 @@ BEGIN
   -- Reuse the same stable statement snapshot; all owner predicates are applied
   -- in SQL from the server-verified subject, never from request fields.
   v_base := public.account_export_snapshot_v1(p_user_id);
+
+  -- Reconstruct saved resource metadata from the verified owner's saved IDs
+  -- inside the same stable database snapshot. Never read the shared browser cache.
+  SELECT COALESCE(jsonb_agg(to_jsonb(rows) ORDER BY rows.id), '[]'::jsonb)
+  INTO v_saved_resources
+  FROM (
+    SELECT
+      p_user_id AS owner_user_id,
+      r.id, r.canonical_url, r.official_domain, r.name, r.resource_type,
+      r.directory_description, r.provider_introduction, r.intro_status,
+      r.intro_source_url, r.intro_language, r.original_language,
+      r.supported_languages, r.country_or_region, r.cost_model, r.pricing_url,
+      r.accessibility_metadata, r.licensing_metadata, r.privacy_url,
+      r.evidence_status, r.source_status, r.editorial_status, r.learning_stages,
+      r.learning_stage_evidence_url, r.learning_stage_reviewed_at, r.is_published,
+      r.first_seen_at, r.last_checked_at, r.last_successful_link_check,
+      r.created_at, r.updated_at
+    FROM public.resources AS r
+    WHERE EXISTS (
+      SELECT 1
+      FROM jsonb_array_elements_text(
+        CASE
+          WHEN jsonb_typeof(
+            v_base->'sources'->'cloud_workspace'->'records'->0->'state'->'user'->'saved'
+          ) = 'array'
+            THEN v_base->'sources'->'cloud_workspace'->'records'->0->'state'->'user'->'saved'
+          ELSE '[]'::jsonb
+        END
+      ) AS saved_id(value)
+      WHERE saved_id.value = r.id::text
+    )
+    ORDER BY r.id
+    LIMIT v_max_rows + 1
+  ) AS rows;
+
+  IF jsonb_array_length(v_saved_resources) > v_max_rows THEN
+    RAISE EXCEPTION 'Saved-resource account export exceeds the per-collection row limit'
+      USING ERRCODE = '54000';
+  END IF;
 
   SELECT jsonb_build_object(
     'principals', COALESCE((
@@ -247,6 +287,7 @@ BEGIN
   RETURN jsonb_build_object(
     'snapshot', v_base->'snapshot',
     'sources', (v_base->'sources') || jsonb_build_object(
+      'saved_resource_metadata', jsonb_build_object('records', v_saved_resources),
       'tenant_relationships', v_tenant,
       'learning_evidence_and_consent', v_learning
     )
