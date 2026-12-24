@@ -120,8 +120,11 @@ async function invoke(slug, user, body, idempotencyKey) {
 async function createSyntheticUser(label, options = {}) {
   const idempotency = randomUUID();
   const operatorRole = options.operatorRole || null;
+  const eligibilityFixture = options.eligibilityFixture === true;
   assert.ok(operatorRole === null || ["provisioner", "verifier"].includes(operatorRole),
     "Only the two documented synthetic acceptance operator fixtures are supported.");
+  assert.ok(!eligibilityFixture || (operatorRole === null && label === "eligible-learner"),
+    "The synthetic eligibility fixture is restricted to the dedicated learner test identity.");
   const operatorLabel = operatorRole !== null;
   assert.ok(!operatorLabel || label === operatorRole,
     "Synthetic operator label must match its constrained role.");
@@ -131,6 +134,14 @@ async function createSyntheticUser(label, options = {}) {
   const appMetadata = operatorLabel ? {
     r42_gea_acceptance_test: "true",
     r42_gea_acceptance_role: operatorRole,
+  } : eligibilityFixture ? {
+    r42_gea_acceptance_test: "true",
+    r42_gea_acceptance_role: "eligible-learner",
+    account_type: "learner_minimum_age",
+    learning_record_eligibility_verified: true,
+    learning_record_eligibility_policy_version: "r42-eligibility-v1",
+    learning_record_eligibility_verified_at: new Date().toISOString(),
+    learning_record_eligibility_reference: randomUUID(),
   } : {};
   const created = await request("/auth/v1/admin/users", {
     method: "POST",
@@ -336,6 +347,33 @@ async function seedAcceptanceOperator(user, role) {
   console.log("PASS: reserved synthetic " + role + " operator seeded through the acceptance-only service-role fixture.");
 }
 
+async function testEligibleButCollectionDisabled(user) {
+  const status = await invoke("learning-record-consent", user, { action: "status" });
+  assertHttp(status, 200, "Server-verified synthetic learner consent status");
+  assert.equal(status.data?.eligibility_verified, true,
+    "A service-created synthetic test identity with complete server-side eligibility metadata must pass only the eligibility check.");
+  assert.equal(status.data?.enabled, false,
+    "Eligibility alone must never imply collection consent.");
+  assert.equal(status.data?.consent_available, false,
+    "The acceptance project must keep the consent workflow unavailable while collection remains disabled.");
+  assert.equal(status.data?.consent_notice_text, undefined,
+    "An unavailable consent flow must not expose a grantable notice.");
+  console.log("PASS: server-verified synthetic eligibility is recognized separately from disabled collection consent.");
+
+  const grant = await invoke("learning-record-consent", user, {
+    action: "grant",
+    confirmed: true,
+    policy_version: "r42-learning-record-v1",
+    notice_sha256: "a".repeat(64),
+  }, randomUUID());
+  assertHttp(grant, 503, "Consent grant while acceptance collection is disabled");
+  assert.equal(grant.data?.code, "CONSENT_ENROLLMENT_DISABLED",
+    "A server-eligible synthetic account must still be unable to grant consent when the acceptance workflow flag is off.");
+  assert.notEqual(grant.data?.enabled, true);
+  assert.notEqual(grant.data?.consent_recorded, true);
+  console.log("PASS: learner consent grant remains administratively disabled even for a server-eligible test identity.");
+}
+
 async function testPositiveTenantAuthority(learner, outsider) {
   const provisioner = await createSyntheticUser("provisioner", { operatorRole: "provisioner" });
   const verifier = await createSyntheticUser("verifier", { operatorRole: "verifier" });
@@ -526,6 +564,8 @@ try {
   console.log("PASS: two temporary unprivileged Auth identities received valid JWTs.");
   await testUser(learner, secondLearner, "learner");
   await testUser(secondLearner, learner, "second learner");
+  const eligibleLearner = await createSyntheticUser("eligible-learner", { eligibilityFixture: true });
+  await testEligibleButCollectionDisabled(eligibleLearner);
   await testPositiveTenantAuthority(learner, secondLearner);
 } catch (error) {
   primaryFailure = error;
@@ -540,11 +580,11 @@ if (cleanupFailed) {
   console.error("ACCEPTANCE HTTP TEST FAILED: " + (primaryFailure?.message || String(primaryFailure)));
   if (users.length) console.log("Cleanup independently verified for all created synthetic identities.");
   process.exitCode = 1;
-} else if (users.length === 4 && !syntheticTenantRef) {
-  console.log("RESULT: PASS — authenticated hosted GEA deny-by-default and positive tenant-authority journeys verified.");
-  console.log("CLEANUP: all four synthetic Auth identities were independently verified absent; the synthetic tenant and role grants were removed.");
+} else if (users.length === 5 && !syntheticTenantRef) {
+  console.log("RESULT: PASS — hosted GEA deny-by-default, server-verified eligibility separation, disabled-consent boundary and positive tenant-authority journeys verified.");
+  console.log("CLEANUP: all five synthetic Auth identities were independently verified absent; the synthetic tenant and role grants were removed.");
   console.log("SCOPE: append-only authority audit events remain; no consent, learner-evidence, disclosure or collection flags were enabled.");
 } else {
-  console.error("RESULT: INCOMPLETE — expected two learner identities and two synthetic operator identities, with tenant cleanup, were not all verified.");
+  console.error("RESULT: INCOMPLETE — expected three synthetic learner identities and two synthetic operator identities, with tenant cleanup, were not all verified.");
   process.exitCode = 1;
 }
