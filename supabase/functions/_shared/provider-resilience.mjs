@@ -41,3 +41,29 @@ export function hasLearnerFacingReply(providerText, cleanReply) {
     return false;
   }
 }
+
+const PROVIDER_RATE_LIMIT_HEADERS = Object.freeze([
+  "retry-after",
+  "x-ratelimit-limit-requests",
+  "x-ratelimit-remaining-requests",
+  "x-ratelimit-reset-requests",
+  "x-ratelimit-limit-tokens",
+  "x-ratelimit-remaining-tokens",
+  "x-ratelimit-reset-tokens",
+]);
+
+/**
+ * Read only Groq's documented rate-limit headers for controlled diagnostics.
+ * Values are bounded; request bodies, response bodies and credentials are never included.
+ */
+export function readProviderRateLimitMetadata(response) {
+  if (!response || typeof response.headers?.get !== "function") return null;
+  const metadata = {};
+  for (const header of PROVIDER_RATE_LIMIT_HEADERS) {
+    const value = response.headers.get(header);
+    if (typeof value === "string" && value.trim()) {
+      metadata[header] = value.trim().slice(0, 80);
+    }
+  }
+  return Object.keys(metadata).length ? metadata : null;
+}
