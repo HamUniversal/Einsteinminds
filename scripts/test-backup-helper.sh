@@ -83,6 +83,6 @@ grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/data.sql"
 [[ "$(stat -c '%a' "$backup_dir/auth-storage-schema.sql")" == "600" ]]
 grep -q "password hashes" "$backup_dir/BACKUP_SCOPE.txt"
 grep -q "Storage object bytes are NOT included" "$backup_dir/BACKUP_SCOPE.txt"
-grep -q "do NOT restore it wholesale" "$backup_dir/BACKUP_SCOPE.txt"
+grep -q "Do not replay the managed Auth/Storage schema wholesale" "$backup_dir/BACKUP_SCOPE.txt"
 
 echo "Free-tier backup helper test passed: 4 mocked dumps, Auth/Storage metadata checks, private permissions, scope disclosure, no credential echo, SHA-256 verified."
