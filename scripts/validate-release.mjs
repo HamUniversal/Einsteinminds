@@ -58,6 +58,8 @@ const required = [
   "supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs",
   "supabase/releases/production-edge-functions-2026-12-25/source-bundle.json",
   "supabase/releases/backup-evidence-2026-12-25.json",
+  "scripts/backup-supabase-storage.mjs",
+  "scripts/test-backup-supabase-storage.mjs",
   "scripts/test-r42-data-lifecycle-inventory.mjs",
   "scripts/test-r42-classic-saved-resource-snapshot.sql",
   "scripts/test-r42-tombstone-storage-bridge.sql",
@@ -172,7 +174,7 @@ function checkInlineScripts(file, html) {
 }
 if (root) checkInlineScripts("index.html", root);
 if (classic) checkInlineScripts("classic/index.html", classic);
-for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/universal-personalization.mjs", "upe-recommendations.js", "scripts/test-english-domain-pack.mjs", "scripts/test-gea-architecture-status.mjs", "supabase/functions/_shared/r42-universal-evidence-adapter.mjs", "scripts/test-r42-universal-evidence-adapter.mjs", "scripts/test-tenant-governance-contracts.mjs", "scripts/test-gea-tutor-policy-provenance.mjs", "scripts/test-universal-learning-contracts.mjs", "scripts/test-r42-tombstone-storage-bridge.mjs", "supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs", "scripts/test-r42-data-lifecycle-inventory.mjs"]) {
+for (const file of ["auth-route-guard.js", "ask-math-renderer.js", "einsteinminds-app.js", "einsteinminds-resource-network.js", "resource-network-core.js", "supabase/functions/_shared/universal-learning-contracts.mjs", "supabase/functions/_shared/universal-personalization.mjs", "upe-recommendations.js", "scripts/test-english-domain-pack.mjs", "scripts/test-gea-architecture-status.mjs", "supabase/functions/_shared/r42-universal-evidence-adapter.mjs", "scripts/test-r42-universal-evidence-adapter.mjs", "scripts/test-tenant-governance-contracts.mjs", "scripts/test-gea-tutor-policy-provenance.mjs", "scripts/test-universal-learning-contracts.mjs", "scripts/test-r42-tombstone-storage-bridge.mjs", "supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs", "scripts/test-r42-data-lifecycle-inventory.mjs", "scripts/backup-supabase-storage.mjs", "scripts/test-backup-supabase-storage.mjs"]) {
   if (!fs.existsSync(file)) continue;
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) fail.push(`JavaScript syntax failure in ${file}: ${result.stderr || result.stdout}`);
@@ -187,6 +189,7 @@ for (const [label, script] of [
   ["GEA Tutor/consent/policy provenance", "scripts/test-gea-tutor-policy-provenance.mjs"],
   ["R42 tombstone storage bridge security contract", "scripts/test-r42-tombstone-storage-bridge.mjs"],
   ["R42 shared account-data lifecycle inventory", "scripts/test-r42-data-lifecycle-inventory.mjs"],
+  ["Supabase Storage backup integrity contract", "scripts/test-backup-supabase-storage.mjs"],
 ]) {
   const result = spawnSync(process.execPath, [script], { encoding: "utf8" });
   if (result.status !== 0) fail.push(`${label} failed: ${result.stderr || result.stdout}`);

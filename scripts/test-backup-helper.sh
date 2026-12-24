@@ -11,6 +11,18 @@ cat > "$tmp/bin/docker" <<'STUB'
 [[ "${1:-}" == "info" ]]
 STUB
 
+cat > "$tmp/bin/node" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ "${1:-}" == *"backup-supabase-storage.mjs" ]] || exit 92
+[[ "${2:-}" != "--verify" ]] || exit 0
+out="${2:?missing output directory}"
+mkdir -p "$out"
+printf '{"schemaVersion":"1.0.0","complete":true,"bucketCount":0,"objectCount":0,"totalBytes":0,"buckets":[],"objects":[]}\n' > "$out/MANIFEST.json"
+printf 'All bucket listings and object downloads completed and verified.\n' > "$out/COMPLETE"
+chmod 600 "$out/MANIFEST.json" "$out/COMPLETE"
+STUB
+
 cat > "$tmp/bin/supabase" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -55,6 +67,8 @@ chmod +x "$tmp/bin/docker" "$tmp/bin/supabase"
 export PATH="$tmp/bin:$PATH"
 export BACKUP_ROOT="$tmp/backups"
 export SUPABASE_DB_URL="postgresql://example-user:example-secret@127.0.0.1:5432/example-db"
+export SUPABASE_URL="https://example-project.supabase.co"
+export SUPABASE_SERVICE_ROLE_KEY="example-service-role-key-not-printed"
 export FAKE_SUPABASE_CALLS="$tmp/calls.log"
 
 output="$(
@@ -68,7 +82,7 @@ fi
 backup_dir="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -print -quit)"
 [[ -n "$backup_dir" ]]
 [[ "$(wc -l < "$FAKE_SUPABASE_CALLS" | tr -d ' ')" == "4" ]]
-for file in roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs production-edge-functions-source-bundle.json SHA256SUMS; do
+for file in roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs production-edge-functions-source-bundle.json storage-objects/MANIFEST.json storage-objects/COMPLETE SHA256SUMS; do
   [[ -f "$backup_dir/$file" ]] || { echo "Missing backup file: $file" >&2; exit 1; }
 done
 grep -Eq '^COPY auth[.]users[[:space:]]+[(]' "$backup_dir/data.sql"
@@ -86,8 +100,11 @@ grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/data.sql"
 grep -q "ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION" "$backup_dir/account-data-lifecycle-inventory-v1.mjs"
 [[ "$(stat -c "%a" "$backup_dir/production-edge-functions-source-bundle.json")" == "600" ]]
 grep -q '"functionCount": 12' "$backup_dir/production-edge-functions-source-bundle.json"
+grep -q '"complete":true' "$backup_dir/storage-objects/MANIFEST.json"
+[[ "$(stat -c "%a" "$backup_dir/storage-objects/MANIFEST.json")" == "600" ]]
+[[ "$(stat -c "%a" "$backup_dir/storage-objects")" == "700" ]]
 grep -q "password hashes" "$backup_dir/BACKUP_SCOPE.txt"
-grep -q "Storage object bytes are NOT included" "$backup_dir/BACKUP_SCOPE.txt"
+grep -q "Storage object bytes are downloaded separately using the Storage API." "$backup_dir/BACKUP_SCOPE.txt"
 grep -q "Do not replay the managed Auth/Storage schema wholesale" "$backup_dir/BACKUP_SCOPE.txt"
 
-echo "Free-tier backup helper test passed: 4 mocked dumps, Auth/Storage metadata, lifecycle inventory, private permissions, scope disclosure, no credential echo, SHA-256 verified."
+echo "Free-tier backup helper test passed: 4 mocked dumps, Storage API byte-backup contract, lifecycle inventory, deployed Edge Function sources, private permissions, scope disclosure, no credential echo, SHA-256 verified."
