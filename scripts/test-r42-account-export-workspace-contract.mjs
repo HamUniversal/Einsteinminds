@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { inspectAccountExportWorkspaceV1 } from "../supabase/functions/_shared/account-export-workspace-schema-v1.mjs";
 
 const app = readFileSync(new URL("../einsteinminds-app.js", import.meta.url), "utf8");
 
@@ -53,3 +54,69 @@ assert(devicePrefs.includes("guestSaved: Array.isArray(state.guestSaved) ? state
   "Cloud hydration must preserve only the current device's guest-saved list, never a prior account's remote copy.");
 
 console.log("PASS: shared guest-saved state remains device-only across workspace save and account hydration.");
+
+
+const validWorkspace = {
+  personalization: {
+    version: 1, enabled: true, responseStyle: "adaptive",
+    explanationDetail: "balanced", exampleStyle: "mixed",
+  },
+  bookings: [{
+    id: "bk_test_0001", person: "Synthetic coach", role: "teacher",
+    service: 30, date: "2026-12-25", time: "09:30",
+    tz: "America/Los_Angeles", note: "", at: 1766640000000,
+  }],
+  audit: [{ at: 1766640000000, text: "Synthetic audit entry", kind: "info", by: "system" }],
+  queue: [{
+    id: "q_test_0001", fileName: "synthetic.csv", contributor: "Synthetic user",
+    email: "synthetic@example.invalid", at: 1766640000000, status: "pending",
+    priority: false, rows: [{
+      id: "math:0", domain: "math", name: "Synthetic resource",
+      url: "https://example.invalid/resource", desc: "", cats: ["MATH"],
+      access: "free", level: "all", search: "synthetic resource math",
+    }], note: "", linkHealth: "1/1",
+  }],
+  connections: {}, chats: {},
+};
+const validInspection = inspectAccountExportWorkspaceV1(validWorkspace);
+for (const path of ["personalization", "bookings", "audit", "queue", "connections", "chats"]) {
+  assert(validInspection.validatedPaths.includes(path),
+    "A writer-traced valid " + path + " section must receive validation credit.");
+}
+assert(!validInspection.invalidPaths.some(path => ["personalization", "bookings", "audit", "queue"].includes(path)),
+  "The synthetic valid sections must not be reported invalid.");
+
+const invalidPersonalization = inspectAccountExportWorkspaceV1({
+  personalization: {
+    version: 1, enabled: true, responseStyle: "unsafe",
+    explanationDetail: "balanced", exampleStyle: "mixed",
+  },
+});
+assert(invalidPersonalization.invalidPaths.includes("personalization"),
+  "Unknown personalization modes must fail closed.");
+
+const invalidBooking = inspectAccountExportWorkspaceV1({
+  bookings: [{
+    id: "bk_bad", person: "Synthetic coach", role: "teacher",
+    service: 45, date: "2026-12-25", time: "09:30",
+    tz: "America/Los_Angeles", note: "", at: 1766640000000,
+  }],
+});
+assert(invalidBooking.invalidPaths.includes("bookings"),
+  "Unexpected booking durations must fail closed.");
+
+const unresolvedThirdPartyState = inspectAccountExportWorkspaceV1({
+  space: {
+    autoTr: false,
+    groups: { community: { messages: [{ from: "other person", text: "private message" }] } },
+  },
+  guestSaved: [],
+});
+assert(unresolvedThirdPartyState.unverifiedPaths.includes("space"),
+  "Shared community messages must remain unverified until third-party export rights are defined.");
+assert(unresolvedThirdPartyState.unverifiedPaths.includes("guestSaved"),
+  "Device-only guest-saved state must not be silently claimed as account-exported.");
+assert(unresolvedThirdPartyState.complete === false,
+  "Any unverified workspace section must prevent a complete archive claim.");
+
+console.log("PASS: traced personalization, booking, audit and queue sections validate; malformed values and unresolved third-party/device state fail closed.");
