@@ -23,7 +23,7 @@ jobs:
       - name: Checkout exact candidate commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -66,12 +66,11 @@ jobs:
           if (copied.length !== 52) throw new Error('Expected 52 copied migrations, found ' + copied.length);
           console.log('Prepared isolated migration directory with ' + copied.length + ' exact archived SQL sources.');
           NODE
-          supabase start --exclude studio,mail,realtime,functions,analytics,pooler
+          supabase start --exclude studio,mail,realtime,functions,analytics,pooler --output-format json > "$TMP_PROJECT/supabase-start.json"
           # Explicitly reset the LOCAL stack so no state can pre-date this replay.
           supabase db reset --no-seed
           supabase migration list
-          supabase status --output-format json > "$TMP_PROJECT/supabase-status.json"
-          DB_URL="$(node -e "const s=require(process.argv[1]); const u=s.env?.DB_URL; if(typeof u!=='string'||!u.startsWith('postgres')) process.exit(2); process.stdout.write(u);" "$TMP_PROJECT/supabase-status.json")"
+          DB_URL="$(node -e "const s=require(process.argv[1]); const u=s.env?.DB_URL; if(typeof u!=='string'||!u.startsWith('postgres')) process.exit(2); process.stdout.write(u);" "$TMP_PROJECT/supabase-start.json")"
           psql "$DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file "$GITHUB_WORKSPACE/scripts/r42-clean-room-replay-audit.sql"
           echo 'R42_CLEAN_ROOM_REPLAY_WORKFLOW_PASS'
       - name: Stop disposable local Supabase stack
