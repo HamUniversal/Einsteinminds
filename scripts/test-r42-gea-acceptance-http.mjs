@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Hosted, acceptance-only authenticated HTTP smoke test for the four core GEA
+ * Hosted, acceptance-only authenticated HTTP smoke test for five learner-record/GEA
  * Edge Functions. Creates only temporary unprivileged Auth users. It does not
  * provision tenants, grant consent, write learner evidence, or enable flags.
  *
@@ -215,6 +215,21 @@ async function testUser(user, otherUser, label) {
     "Consent must remain unavailable for an ineligible test identity.");
   assert.equal(consentStatus.data?.enabled, false);
   console.log("PASS: consent status is ineligible, unavailable and disabled.");
+
+  for (const action of ["summary", "review_queue", "export"]) {
+    const recordRead = await invoke("learning-record", user, { action });
+    assertHttp(recordRead, 403, "Ineligible learning-record " + action);
+    assert.equal(recordRead.data?.code, "LEARNING_RECORD_NOT_ELIGIBLE");
+    console.log("PASS: learning-record " + action + " remains blocked for an ineligible synthetic account.");
+  }
+
+  const deleteGuard = await invoke("learning-record", user, {
+    action: "delete_record",
+    confirmed: false,
+  });
+  assertHttp(deleteGuard, 400, "Learning-record deletion confirmation guard");
+  assert.equal(deleteGuard.data?.code, "DELETE_CONFIRMATION_REQUIRED");
+  console.log("PASS: learning-record deletion does not start without explicit confirmation.");
 
   const grantKey = randomUUID();
   const grantAttempt = await invoke("learning-record-consent", user, {
