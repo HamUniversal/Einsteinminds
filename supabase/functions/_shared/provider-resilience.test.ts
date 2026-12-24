@@ -1,4 +1,5 @@
 import { hasLearnerFacingReply, parseProviderCompletion, readProviderRateLimitMetadata, requestProviderSafely } from "./provider-resilience.mjs";
+import { readProviderRateLimitMetadata as readStagingProviderRateLimitMetadata } from "../agent-tutor-curriculum-preview-staging/_shared/provider-resilience.mjs";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -124,4 +125,14 @@ Deno.test("provider rate-limit metadata bounds header values", () => {
   });
   const metadata = readProviderRateLimitMetadata(response);
   assert(metadata["x-ratelimit-reset-tokens"].length === 80, "Header values must be bounded.");
+});
+
+Deno.test("staging Tutor bundle exports the same bounded rate-limit metadata reader", () => {
+  const response = new Response("", {
+    status: 429,
+    headers: { "retry-after": "3", "x-ratelimit-remaining-requests": "0" },
+  });
+  const metadata = readStagingProviderRateLimitMetadata(response);
+  assert(metadata?.["retry-after"] === "3", "The staging bundle should expose Retry-After.");
+  assert(metadata?.["x-ratelimit-remaining-requests"] === "0", "The staging bundle should expose remaining requests.");
 });
