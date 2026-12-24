@@ -68,8 +68,8 @@ const POST_COMPLETION_ACTIONS = Object.freeze([
 ]);
 const RECOVERY_COMPONENTS = Object.freeze([
   ["repository_source_and_release_artifacts","Candidate source is versioned in Git; deployed artifact archive is not verified","not_rehearsed"],
-  ["hostinger_application_files","Whole-account snapshot exists 2026-12-24; no restore performed","not_rehearsed"],
-  ["hostinger_databases","Provider database snapshots exist 2026-12-24; no restore performed","not_rehearsed"],
+  ["hostinger_application_files","Hostinger Dec 24 2026 files snapshot 80f3524a (341,619,944 bytes) under archive b08eb537ffef13e790db1b9ddb5ceafb; restore history empty","not_rehearsed"],
+  ["hostinger_databases","Hostinger Dec 24 2026 database snapshots 2c9c9518 (23,699 bytes) and 46c66700 (1,420 bytes) under archive b08eb537ffef13e790db1b9ddb5ceafb; restore history empty","not_rehearsed"],
   ["supabase_database","Encrypted logical backup exists 2026-12-20; local partial replay only","local_partial_only"],
   ["supabase_auth_data","Auth rows included in logical dump; isolated full Auth restore not rehearsed","not_rehearsed"],
   ["client_device_state","Device-local state is not covered by the server-side database backup","not_covered"],
@@ -81,7 +81,7 @@ const RECOVERY_COMPONENTS = Object.freeze([
   ["supabase_auth_provider_settings","Provider settings are not included in the database dump","not_covered"],
   ["platform_runtime_logs","Provider log inventory and export not verified","not_covered"],
   ["external_processor_state","Provider state and reconciliation records are not backed up","not_covered"],
-  ["hosting_dns_domains_ssl","Hosting snapshot does not prove DNS/domain/SSL recovery","not_covered"],
+  ["hosting_dns_domains_ssl","Six Hostinger DNS snapshots available; newest 200439842 from 2026-11-28. Current readback: SSL active through 2027-02-11, HTTPS redirect/CDN/cache enabled. DNS/SSL restore not rehearsed.","not_rehearsed"],
   ["aws_recovery_infrastructure","Synthetic staging resources exist but are not integrated with the worker","staging_object_readback_only"],
   ["kms_encryption_keys_and_policy","Staging role/policy exists; key governance and restore are not proven","not_rehearsed"],
   ["full_platform_restore_rehearsal","No end-to-end app/Supabase/Storage/provider/DNS restore","not_performed"]
