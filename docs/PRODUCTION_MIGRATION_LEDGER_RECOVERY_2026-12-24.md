@@ -22,3 +22,9 @@ Before any future schema change, validate the complete migration chain against a
 ## Important distinction
 
 The staging project has a separate 54-entry ledger. Staging-only migrations, temporary support objects, and R42 preview extensions are intentionally not copied into this 29-entry production baseline.
+
+## Pre-ledger CI bootstrap
+
+A clean Supabase replay initially failed because the first tracked production migration grants privileges on `public.profiles`, a table that predates the 29-entry migration ledger. The live production catalog confirms this table has columns `id`, `display_name`, and `created_at`; an Auth foreign key; a display-name length constraint; and four owner-scoped policies.
+
+The fixture at `ci-bootstrap/preledger_profiles.sql` recreates only that empty schema and those policies in the disposable CI stack, before the first recorded migration. It does not copy production profile rows, does not enter the 29-file migration directory in Git, and is never applied to production. The manifest test checks the fixture's key safety requirements.

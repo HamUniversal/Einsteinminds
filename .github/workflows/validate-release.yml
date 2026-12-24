@@ -364,6 +364,10 @@ jobs:
           migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_acl_finalize.sql' -print -quit)"
           test -n "$migration_file"
           cat supabase/r42/privileged_function_execute_hardening.sql > "$migration_file"
+          # The first recorded production migration assumes a pre-ledger
+          # profiles table. Recreate only its empty schema/policies for CI;
+          # never copy its production rows or execute this fixture on production.
+          cat supabase/releases/production-migration-ledger-2026-12-24/ci-bootstrap/preledger_profiles.sql > supabase/migrations/20261101000000_ci_preledger_profiles.sql
           supabase start
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.

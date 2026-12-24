@@ -7,12 +7,18 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPath = path.join(root, "supabase/releases/production-migration-ledger-2026-12-24/manifest.json");
 const migrationsDir = path.join(root, "supabase/migrations");
+const bootstrapPath = path.join(root, "supabase/releases/production-migration-ledger-2026-12-24/ci-bootstrap/preledger_profiles.sql");
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 
 assert.equal(manifest.schema_version, "1.0.0");
 assert.equal(manifest.production_migration_count, 29);
 assert.equal(manifest.statement_count_per_migration, 1);
 assert.equal(manifest.entries.length, 29);
+
+const bootstrapSql = fs.readFileSync(bootstrapPath, "utf8");
+assert.match(bootstrapSql, /create table public\\.profiles/i, "CI bootstrap must define pre-ledger profiles");
+assert.match(bootstrapSql, /references auth\\.users\\(id\\) on delete cascade/i, "CI bootstrap must preserve the Auth foreign key");
+assert.equal((bootstrapSql.match(/create policy "/g) || []).length, 4, "CI bootstrap must preserve the four owner-scoped policies");
 
 const expectedFiles = manifest.entries.map(entry => path.basename(entry.path)).sort();
 const actualFiles = fs.readdirSync(migrationsDir).filter(name => name.endsWith(".sql")).sort();
