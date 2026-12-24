@@ -257,3 +257,10 @@ const classicSource = readFileSync(new URL("../classic/index.html", import.meta.
 assert(classicSource.includes("window.EinsteinmindsResourceNetwork.refresh()"),
   "Classic resource listings must refresh after account sign-in/sign-out state changes.");
 console.log("PASS: authenticated Classic resource saves use per-account CloudState; legacy global storage is excluded.");
+
+const snapshotSql = readFileSync(new URL("../supabase/r42/account_export_snapshot_v2_gea.sql", import.meta.url), "utf8");
+assert(snapshotSql.includes("state'->'user'->'saved'") && snapshotSql.includes("state'->'saved'"),
+  "The owner-scoped server snapshot must include both current-app and Classic workspace save arrays.");
+assert(snapshotSql.includes("legacy browser-wide") && snapshotSql.includes("guest-only"),
+  "The server snapshot must explicitly exclude browser-wide unscoped saves.");
+console.log("PASS: server export reads Classic resource saves only from the owner's cloud workspace.");

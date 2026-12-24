@@ -17,7 +17,7 @@ const expected = [
   ["20261224112108", "r42_prod_tenant_assigned_evidence_read_v1", "tenant_assigned_evidence_read.sql", "c95ed0c8ee9459fc7389806083c0e82a3a8c63f8"],
   ["20261224112109", "r42_prod_owner_requested_learning_record_deletion_v1", "owner_requested_learning_record_deletion.sql", "c0e894cd342b64a0f7bec8cc3063f7a65229bc76"],
   ["20261224112110", "r42_prod_privileged_function_execute_hardening_v1", "privileged_function_execute_hardening.sql", "ea85c7ac19801e67119b798620834a96b5903d71"],
-  ["20261225143000", "r42_account_export_snapshot_v2_gea", "account_export_snapshot_v2_gea.sql", "b78825128b151f54a70215f5e8d0b7eb0cce0588"],
+  ["20261225143000", "r42_account_export_snapshot_v2_gea", "account_export_snapshot_v2_gea.sql", "7063a187d1a06dfc36d9f695c239240df60b5815"],
   ["20261225150000", "r42_fk_supporting_indexes_v1", "fk_supporting_indexes_v1.sql", "a050108c33bfb404729c459cfef4f7f097c7f1c5"],
 ];
 

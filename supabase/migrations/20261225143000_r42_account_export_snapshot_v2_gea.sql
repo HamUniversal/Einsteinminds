@@ -1,6 +1,6 @@
 -- Production GEA candidate migration 20261225143000.
 -- Derived from reviewed source module: supabase/r42/account_export_snapshot_v2_gea.sql
--- Source Git blob SHA-1: b78825128b151f54a70215f5e8d0b7eb0cce0588
+-- Source Git blob SHA-1: 7063a187d1a06dfc36d9f695c239240df60b5815
 -- Adds owner-scoped snapshot reads for GEA tenancy and learner evidence.
 -- No client table access, no learner capture activation, and no provider deletion claims.
 -- Single-command, owner-scoped account-export preview snapshot.
@@ -202,8 +202,10 @@ BEGIN
   -- in SQL from the server-verified subject, never from request fields.
   v_base := public.account_export_snapshot_v1(p_user_id);
 
-  -- Reconstruct saved resource metadata from the verified owner's saved IDs
-  -- inside the same stable database snapshot. Never read the shared browser cache.
+  -- Reconstruct saved resource metadata from saved IDs in either authenticated
+  -- workspace writer shape: the current app stores state.user.saved; Classic
+  -- stores state.saved in the owner-scoped user_workspaces row. Never read the
+  -- legacy browser-wide or guest-only storage keys.
   SELECT COALESCE(jsonb_agg(to_jsonb(rows) ORDER BY rows.id), '[]'::jsonb)
   INTO v_saved_resources
   FROM (
@@ -222,13 +224,24 @@ BEGIN
     WHERE EXISTS (
       SELECT 1
       FROM jsonb_array_elements_text(
-        CASE
-          WHEN jsonb_typeof(
-            v_base->'sources'->'cloud_workspace'->'records'->0->'state'->'user'->'saved'
-          ) = 'array'
-            THEN v_base->'sources'->'cloud_workspace'->'records'->0->'state'->'user'->'saved'
-          ELSE '[]'::jsonb
-        END
+        (
+          CASE
+            WHEN jsonb_typeof(
+              v_base->'sources'->'cloud_workspace'->'records'->0->'state'->'user'->'saved'
+            ) = 'array'
+              THEN v_base->'sources'->'cloud_workspace'->'records'->0->'state'->'user'->'saved'
+            ELSE '[]'::jsonb
+          END
+        ) ||
+        (
+          CASE
+            WHEN jsonb_typeof(
+              v_base->'sources'->'cloud_workspace'->'records'->0->'state'->'saved'
+            ) = 'array'
+              THEN v_base->'sources'->'cloud_workspace'->'records'->0->'state'->'saved'
+            ELSE '[]'::jsonb
+          END
+        )
       ) AS saved_id(value)
       WHERE saved_id.value = r.id::text
     )
