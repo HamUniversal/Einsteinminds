@@ -338,15 +338,16 @@ jobs:
           cp supabase/migrations/2026122411210[3-9]_r42_prod_*.sql "$candidate_migrations_dir"/
           cp supabase/migrations/20261224112110_r42_prod_*.sql "$candidate_migrations_dir"/
           cp supabase/migrations/20261225143000_r42_account_export_snapshot_v2_gea.sql "$candidate_migrations_dir"/
+          cp supabase/migrations/20261225150000_r42_fk_supporting_indexes_v1.sql "$candidate_migrations_dir"/
           candidate_count="$(find "$candidate_migrations_dir" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$candidate_count" = "9"
+          test "$candidate_count" = "10"
           find supabase/migrations -maxdepth 1 -type f -name '*.sql' -delete
           cp supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/*.sql supabase/migrations/
           cp "$candidate_migrations_dir"/*.sql supabase/migrations/
           cp scripts/r42-production-pre-migration-profiles.sql supabase/migrations/20261114000000_ci_production_profiles_baseline.sql
           replay_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$replay_count" = "39"
-          echo "Prepared CI pre-migration profiles scaffold (1), exact production baseline (29), and candidate GEA migrations (9): $replay_count total"
+          test "$replay_count" = "40"
+          echo "Prepared CI pre-migration profiles scaffold (1), exact production baseline (29), and candidate GEA migrations (10): $replay_count total"
           supabase start
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
@@ -411,6 +412,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:\${SUPABASE_DB_PORT}/postgres" \\
+            --no-psqlrc --set ON_ERROR_STOP=1 \\
+            --file scripts/test-r42-gea-fk-indexes.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
         if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
         run: |
