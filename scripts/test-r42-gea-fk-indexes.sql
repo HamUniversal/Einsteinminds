@@ -48,7 +48,7 @@ BEGIN
   SELECT count(*) INTO v_missing_constraints
   FROM r42_expected_fk_indexes e
   LEFT JOIN LATERAL (
-    SELECT con.oid, array_agg(att.attname ORDER BY k.ord) AS fk_columns
+    SELECT con.oid, array_agg(att.attname::text ORDER BY k.ord) AS fk_columns
     FROM pg_constraint con
     JOIN pg_class tbl ON tbl.oid = con.conrelid
     JOIN pg_namespace ns ON ns.oid = tbl.relnamespace
