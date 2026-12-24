@@ -20,8 +20,8 @@ async function makePackage(root) {
     "BACKUP_SCOPE.txt":"Auth data contains credentials. Storage object bytes are downloaded separately using the Storage API.\n",
     "account-data-lifecycle-inventory-v1.mjs":"export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION='1.0.0';\n",
     "production-edge-functions-source-bundle.json":JSON.stringify({
-      projectRef:PRODUCTION_PROJECT_REF,functionCount:12,
-      functions:[{slug:"test",bundleSha256:"a".repeat(64),files:["index.ts"]}],
+      projectRef:PRODUCTION_PROJECT_REF,functionCount:12,distinctBundleCount:1,
+      functions:Array.from({length:12},(_,i)=>({slug:"synthetic-"+i,version:1,bundleSha256:"a".repeat(64),files:["index.ts"]})),
       bundles:{["a".repeat(64)]:{"index.ts":"export default {};"}}
     }),
     "storage-objects/MANIFEST.json":JSON.stringify({

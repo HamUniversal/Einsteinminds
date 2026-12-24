@@ -82,10 +82,19 @@ export async function verifySupabaseBackupPackage({
   }
 
   const edge = JSON.parse((await readRegularFile(root,"production-edge-functions-source-bundle.json")).toString("utf8"));
-  if (edge.projectRef !== PRODUCTION_PROJECT_REF || edge.functionCount !== 12 || !edge.bundles || typeof edge.bundles !== "object") {
+  if (edge.projectRef !== PRODUCTION_PROJECT_REF || edge.functionCount !== 12
+    || !Array.isArray(edge.functions) || edge.functions.length !== edge.functionCount
+    || !edge.bundles || typeof edge.bundles !== "object"
+    || Object.keys(edge.bundles).length !== edge.distinctBundleCount) {
     throw new Error("Production Edge Function source archive metadata is incomplete.");
   }
-  for (const fn of edge.functions || []) {
+  const seenFunctionSlugs = new Set();
+  for (const fn of edge.functions) {
+    if (typeof fn.slug !== "string" || !fn.slug || seenFunctionSlugs.has(fn.slug)
+      || !Number.isInteger(fn.version) || fn.version < 1 || !Array.isArray(fn.files) || fn.files.length === 0) {
+      throw new Error("Production Edge Function archive has an invalid or duplicate function entry.");
+    }
+    seenFunctionSlugs.add(fn.slug);
     if (!/^[a-f0-9]{64}$/.test(fn.bundleSha256 || "") || !edge.bundles[fn.bundleSha256]) {
       throw new Error("Edge Function bundle fingerprint is missing: " + fn.slug);
     }
