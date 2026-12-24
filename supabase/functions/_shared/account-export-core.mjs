@@ -626,10 +626,16 @@ export async function buildAccountExportArchive(input = {}) {
   const deviceWorkspaceSchema = isRecord(deviceWorkspaceState)
     ? inspectAccountExportWorkspaceV1(deviceWorkspaceState)
     : null;
+  // Workspace completeness is earned only when both the cloud snapshot and
+  // the separately supplied current-device snapshot pass the versioned schema.
+  // Missing device state, excluded mixed-scope sections or unknown fields keep
+  // the archive partial; this is not a provenance or source-read attestation.
+  const workspaceSchemaComplete = cloudWorkspaceSchema.complete === true
+    && deviceWorkspaceSchema?.complete === true;
   payload.workspace.schemaValidation = {
     schemaVersion: ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
-    status: "partial",
-    complete: false,
+    status: workspaceSchemaComplete ? "complete" : "partial",
+    complete: workspaceSchemaComplete,
     sources: {
       cloud: cloudWorkspaceSchema,
       device: deviceWorkspaceSchema || {
