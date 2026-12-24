@@ -35,9 +35,9 @@ jobs:
 
       - name: Check dedicated acceptance secrets (values never printed)
         env:
-          SUPABASE_ACCEPTANCE_URL: \${{ secrets.SUPABASE_ACCEPTANCE_URL }}
-          SUPABASE_ACCEPTANCE_ANON_KEY: \${{ secrets.SUPABASE_ACCEPTANCE_ANON_KEY }}
-          SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
+          SUPABASE_ACCEPTANCE_URL: ${{ secrets.SUPABASE_ACCEPTANCE_URL }}
+          SUPABASE_ACCEPTANCE_ANON_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_ANON_KEY }}
+          SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
         shell: bash
         run: |
           if [[ -z "$SUPABASE_ACCEPTANCE_URL" || -z "$SUPABASE_ACCEPTANCE_ANON_KEY" || -z "$SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY" ]]; then
@@ -48,7 +48,7 @@ jobs:
 
       - name: Run authenticated GEA acceptance HTTP test and verify cleanup
         env:
-          SUPABASE_ACCEPTANCE_URL: \${{ secrets.SUPABASE_ACCEPTANCE_URL }}
-          SUPABASE_ACCEPTANCE_ANON_KEY: \${{ secrets.SUPABASE_ACCEPTANCE_ANON_KEY }}
-          SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
+          SUPABASE_ACCEPTANCE_URL: ${{ secrets.SUPABASE_ACCEPTANCE_URL }}
+          SUPABASE_ACCEPTANCE_ANON_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_ANON_KEY }}
+          SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
         run: node scripts/test-r42-gea-acceptance-http.mjs
