@@ -339,7 +339,10 @@
       "Exact content parity against current main migration files, staged Edge Function source checksums, dependency ordering, rollback review and production safety approval remain separate release gates.",
       "At main commit b55fe998b6fb5bf44c554fbe5a159094c740548, exact Git blob comparison found 14 of 52 staging SQL sources already tracked byte-for-byte (13 Global Curriculum migration files plus supabase/r42/learning_evidence_events.sql).",
       "global_curriculum_registry_v1 has a same-name main migration at supabase/migrations/20261221190000_global_curriculum_registry_v1.sql, but its Git blob differs from the recovered staging SQL. This requires content/schema-effect review.",
-      "The other 37 staging SQL sources have no exact content blob match anywhere in the current main tree. Their presence in the archive is source recovery only; they require dependency, schema effect, route and clean-room replay analysis."
+      "The other 37 staging SQL sources have no exact content blob match anywhere in the current main tree. Their presence in the archive is source recovery only; they require dependency, schema effect, route and clean-room replay analysis.",
+      "Post-merge comparison at main commit 8e6addd0c11946ef784d5d2e4581863c87a4088d finds 20 exact blob matches in the current canonical source tree: 13 versioned migration files and seven reusable supabase/r42 support SQL modules. Six support-module matches were added by the GEA source-reconciliation merge after the earlier b55fe998 snapshot.",
+      "These seven supabase/r42 support-module matches (including learning_evidence_events.sql) are source modules, not versioned entries in the production migration ledger. They improve source reuse but do not establish that GEA schema is deployed in production.",
+      "Current post-merge parity is therefore 13 exact versioned migration matches, seven exact R42 support-module matches, one same-name/different-content migration (global_curriculum_registry_v1), and 31 staging SQL sources with no exact content counterpart in current main. The clean-room ordered replay is a separate gate."
     ],
     "productionPromotionSafe": false,
     "completeOrderedStagingMigrationSourceSet": true,
@@ -349,9 +352,20 @@
     "canonicalMainContentParityReviewed": false,
     "cleanRoomFullChainReplayValidated": false,
     "canonicalMainBlobComparisonComplete": true,
-    "canonicalMainExactBlobMatchCount": 14,
+    "canonicalMainExactBlobMatchCount": 20,
     "canonicalMainSameNameDifferentContentCount": 1,
-    "canonicalMainNoExactBlobMatchCount": 37
+    "canonicalMainNoExactBlobMatchCount": 31,
+    "canonicalMainVersionedMigrationExactBlobMatchCount": 13,
+    "canonicalMainSupportModuleExactBlobMatchCount": 7,
+    "postMergeMainSnapshot": {
+      "commit": "8e6addd0c11946ef784d5d2e4581863c87a4088d",
+      "totalExactBlobMatches": 20,
+      "versionedMigrationMatches": 13,
+      "supportModuleMatches": 7,
+      "sameNameDifferentContent": 1,
+      "noExactMatch": 31,
+      "productionPromotionSafe": false
+    }
   },
   "archivedSqlArtifactCount": 77,
   "archivedTimestampedMigrationCandidateCount": 4,
