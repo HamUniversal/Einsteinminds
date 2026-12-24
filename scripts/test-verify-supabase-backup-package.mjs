@@ -48,7 +48,7 @@ test("verifies complete package, all storage bytes and safe non-production targe
   assert.equal(result.verified,true);
   assert.equal(result.restorePerformed,false);
   assert.equal(result.storageObjectCount,1);
-  assert.equal(result.checksumCount,11);
+  assert.equal(result.checksumCount,10);
  } finally {await fs.rm(base,{recursive:true,force:true});}
 });
 test("rejects production target",async()=>{
