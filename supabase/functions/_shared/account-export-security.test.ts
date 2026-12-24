@@ -81,6 +81,46 @@ function snapshotSources(ownerSubject: string) {
       items: [],
       audit: [],
     },
+    tenant_relationships: {
+      principals: [{
+        owner_user_id: ownerSubject,
+        principal_ref: "principal:synthetic-owner",
+        status: "active",
+        created_at: GENERATED_AT,
+        updated_at: GENERATED_AT,
+      }],
+      role_grants: [{
+        owner_user_id: ownerSubject,
+        grant_id: "synthetic-grant",
+        tenant_ref: "tenant:synthetic",
+        tenant_type: "school",
+        tenant_display_name: "Synthetic School",
+        tenant_jurisdiction: "US-CA",
+        role_key: "learner",
+        scope_type: "tenant",
+        resource_refs: ["tenant:synthetic"],
+        include_descendants: false,
+        capabilities: ["learning.workspace.read.self"],
+        status: "active",
+        verification_status: "verified",
+        verification_method: "manual_review",
+        policy_version: "1.0.0",
+        issued_at: GENERATED_AT,
+        valid_from: GENERATED_AT,
+        expires_at: "2027-12-24T00:00:00.000Z",
+        revoked_at: null,
+      }],
+      learner_relationships: [],
+    },
+    learning_evidence_and_consent: {
+      evidence_events: [],
+      consent_events: [],
+      assessment_sessions: [],
+      disclosure_events: [],
+      identity_refs: [],
+      tenant_projection_refs: [],
+      tutor_policy_provenance: [],
+    },
   };
 }
 
@@ -120,7 +160,7 @@ function createPreviewHandler(options: {
           calls.rpc++;
           rpcOwner = args.p_user_id;
           if (options.onRpc) return options.onRpc(name, args);
-          assert(name === "account_export_snapshot_v1", "Preview must use the single read-only snapshot RPC.");
+          assert(name === "account_export_snapshot_v2", "Preview must use the single read-only snapshot RPC.");
           return {
             data: {
               snapshot: {
@@ -211,6 +251,34 @@ Deno.test("account export contribution children require owner-derived submission
     relatedSubmissionIds: ["submission-owned-by-owner", "submission-owned-by-owner"],
     rows: [],
   }), "invalid_submission_scope");
+});
+
+Deno.test("GEA export source map is owner-scoped and strips counterparty identity", () => {
+  const membership = projectPostgresAccountExportRows({
+    sourceId: "tenant_relationships",
+    collection: "role_grants",
+    ownerSubject: OWNER,
+    rows: [{
+      owner_user_id: OWNER,
+      grant_id: "grant-1",
+      tenant_ref: "tenant:school",
+      tenant_display_name: "Synthetic School",
+      role_key: "learner",
+      issuer_ref: "issuer-other-party",
+      verified_by_ref: "reviewer-other-party",
+    }],
+  });
+  assert(membership.length === 1, "A grant for the verified owner's principal should be exportable.");
+  assert(membership[0].userId === OWNER, "The owner must remain bound to the verified subject.");
+  assert(!Object.hasOwn(membership[0], "issuerRef"), "Third-party issuer identity must never enter the archive.");
+  assert(!Object.hasOwn(membership[0], "verifiedByRef"), "Third-party verifier identity must never enter the archive.");
+
+  assertThrows(() => projectPostgresAccountExportRows({
+    sourceId: "learning_evidence_and_consent",
+    collection: "evidence_events",
+    ownerSubject: OWNER,
+    rows: [{ owner_user_id: OTHER, id: "foreign-evidence" }],
+  }), "owner_scope_violation");
 });
 
 Deno.test("account export archive sanitizes credentials and detects post-build tampering", async () => {
