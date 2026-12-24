@@ -1,0 +1,351 @@
+import {
+  ACCOUNT_EXPORT_SOURCE_IDS,
+  buildAccountExportArchive,
+  verifyAccountExportArchive,
+} from "./account-export-core.mjs";
+import { buildAccountExportFromGateways } from "./account-export-orchestrator.mjs";
+import { projectPostgresAccountExportRows } from "./account-export-postgres-source-map.mjs";
+import { createAccountExportPreviewHandler } from "./account-export-preview-handler.mjs";
+
+const OWNER = "10000000-0000-4000-8000-000000000001";
+const OTHER = "20000000-0000-4000-8000-000000000002";
+const GENERATED_AT = "2026-12-24T00:00:00.000Z";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+function assertEquals(actual: unknown, expected: unknown, message: string) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(message + " Expected " + JSON.stringify(expected) + "; received " + JSON.stringify(actual));
+  }
+}
+
+function assertThrows(fn: () => unknown, expectedMessage: string) {
+  let caught: unknown;
+  try {
+    fn();
+  } catch (error) {
+    caught = error;
+  }
+  assert(caught instanceof Error, "Expected operation to throw.");
+  assert(caught.message.includes(expectedMessage), "Expected error containing " + expectedMessage + "; received " + caught.message);
+}
+
+function previewEnvironment(overrides: Record<string, string> = {}) {
+  return {
+    SUPABASE_URL: "https://ndbqwonnbxhrcgzhnulb.supabase.co",
+    SUPABASE_ANON_KEY: "test-publishable-key",
+    SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
+    ACCOUNT_EXPORT_PREVIEW_ENABLED: "true",
+    ...overrides,
+  };
+}
+
+function syntheticUser() {
+  return {
+    id: OWNER,
+    email: "synthetic-learner@example.invalid",
+    identities: [{ provider: "email" }],
+    app_metadata: {},
+    user_metadata: {},
+  };
+}
+
+function snapshotSources(ownerSubject: string) {
+  return {
+    profile: {
+      records: [{
+        id: ownerSubject,
+        display_name: "Synthetic Learner",
+        created_at: GENERATED_AT,
+        password_hash: "must-never-export",
+        reviewer_email: "third-party@example.invalid",
+      }],
+    },
+    cloud_workspace: {
+      records: [{
+        user_id: ownerSubject,
+        state: { lang: "en", theme: "dark", route: "home" },
+        created_at: GENERATED_AT,
+        updated_at: GENERATED_AT,
+      }],
+    },
+    ask_usage: { records: [] },
+    entitlements: { records: [] },
+    paypal_subscription_metadata: { records: [] },
+    institutional_access_request: { records: [] },
+    provider_directory_submission: { records: [] },
+    resource_contribution_submission: {
+      submissions: [],
+      items: [],
+      audit: [],
+    },
+  };
+}
+
+function createPreviewHandler(options: {
+  enabled?: boolean;
+  url?: string;
+  authUser?: Record<string, unknown> | null;
+  authError?: boolean;
+  onRpc?: (name: string, args: Record<string, unknown>) => unknown;
+} = {}) {
+  const envValues = previewEnvironment({
+    ...(options.enabled === false ? { ACCOUNT_EXPORT_PREVIEW_ENABLED: "false" } : {}),
+    ...(options.url ? { SUPABASE_URL: options.url } : {}),
+  });
+  const calls = { authClient: 0, adminClient: 0, getUser: 0, rpc: 0 };
+  let rpcOwner: unknown = null;
+
+  const handler = createAccountExportPreviewHandler({
+    env: (name: string) => envValues[name as keyof typeof envValues],
+    createAuthClient: () => {
+      calls.authClient++;
+      return {
+        auth: {
+          getUser: async (token: string) => {
+            calls.getUser++;
+            assert(token === "synthetic-access-token", "The verified bearer token must be passed to Auth.getUser().");
+            if (options.authError) return { data: { user: null }, error: new Error("invalid token") };
+            return { data: { user: options.authUser === null ? null : options.authUser || syntheticUser() }, error: null };
+          },
+        },
+      };
+    },
+    createAdminClient: () => {
+      calls.adminClient++;
+      return {
+        rpc: async (name: string, args: Record<string, unknown>) => {
+          calls.rpc++;
+          rpcOwner = args.p_user_id;
+          if (options.onRpc) return options.onRpc(name, args);
+          assert(name === "account_export_snapshot_v1", "Preview must use the single read-only snapshot RPC.");
+          return {
+            data: {
+              snapshot: {
+                owner_subject: OWNER,
+                captured_at: GENERATED_AT,
+                consistency: "postgres_stable_function_statement_snapshot",
+              },
+              sources: snapshotSources(OWNER),
+            },
+            error: null,
+          };
+        },
+      };
+    },
+    now: () => new Date(GENERATED_AT),
+    randomUUID: () => "synthetic-export-request-0001",
+  });
+
+  return { handler, calls, getRpcOwner: () => rpcOwner };
+}
+
+function makeRequest(body = "{}", origin = "https://www.einsteinminds.com") {
+  return new Request("https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/account-export-preview", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer synthetic-access-token",
+      "Content-Type": "application/json",
+      Origin: origin,
+    },
+    body,
+  });
+}
+
+Deno.test("account export source map enforces physical owner and allowlists fields", () => {
+  const projected = projectPostgresAccountExportRows({
+    sourceId: "profile",
+    rows: [{
+      id: OWNER,
+      display_name: "Synthetic Learner",
+      created_at: GENERATED_AT,
+      password_hash: "never-project",
+      reviewer_email: "third-party@example.invalid",
+    }],
+    ownerSubject: OWNER,
+  });
+  assertEquals(projected, [{
+    userId: OWNER,
+    displayName: "Synthetic Learner",
+    createdAt: GENERATED_AT,
+  }], "The profile projection must contain only owner-scoped allowlisted fields.");
+
+  assertThrows(() => projectPostgresAccountExportRows({
+    sourceId: "profile",
+    rows: [{ id: OTHER, display_name: "foreign row" }],
+    ownerSubject: OWNER,
+  }), "owner_scope_violation");
+});
+
+Deno.test("account export contribution children require owner-derived submission IDs", () => {
+  const projected = projectPostgresAccountExportRows({
+    sourceId: "resource_contribution_submission",
+    collection: "items",
+    ownerSubject: OWNER,
+    relatedSubmissionIds: ["submission-owned-by-owner"],
+    rows: [{
+      submission_id: "submission-owned-by-owner",
+      resource_id: "resource-1",
+      category_id: "category-1",
+      created_resource: true,
+      actor_id: OTHER,
+    }],
+  });
+  assert(projected.length === 1, "A child row under an owner-scoped parent should be included.");
+  assert(!Object.hasOwn(projected[0], "actorId"), "Third-party actor identity must not be projected.");
+  assert(!Object.hasOwn(projected[0], "actor_id"), "Unmapped physical columns must not be projected.");
+
+  assertThrows(() => projectPostgresAccountExportRows({
+    sourceId: "resource_contribution_submission",
+    collection: "items",
+    ownerSubject: OWNER,
+    relatedSubmissionIds: ["submission-owned-by-owner"],
+    rows: [{ submission_id: "foreign-submission", resource_id: "r", category_id: "c" }],
+  }), "submission_scope_violation");
+  assertThrows(() => projectPostgresAccountExportRows({
+    sourceId: "resource_contribution_submission",
+    collection: "items",
+    ownerSubject: OWNER,
+    relatedSubmissionIds: ["submission-owned-by-owner", "submission-owned-by-owner"],
+    rows: [],
+  }), "invalid_submission_scope");
+});
+
+Deno.test("account export archive sanitizes credentials and detects post-build tampering", async () => {
+  const archive = await buildAccountExportArchive({
+    authContext: { verified: true, subject: OWNER },
+    request: { exportRequestId: "synthetic-export-1", generatedAt: GENERATED_AT },
+    sourceResults: {
+      auth_identity: {
+        state: "loaded",
+        records: [{
+          subject: OWNER,
+          email: "synthetic-learner@example.invalid",
+          linkedProviders: ["email"],
+          password: "never-export",
+          accessToken: "never-export",
+          reviewerEmail: "third-party@example.invalid",
+        }],
+      },
+    },
+  });
+
+  assert(ACCOUNT_EXPORT_SOURCE_IDS.length === 22, "The manifest must retain the exact versioned source catalog.");
+  assert(archive.manifest.status === "incomplete", "Missing or unverified sources must never yield a complete archive.");
+  assert(archive.payload.authIdentity.subject === OWNER, "The identity must match the server-verified subject.");
+  assert(!Object.hasOwn(archive.payload.authIdentity, "password"), "Password fields must be removed.");
+  assert(!Object.hasOwn(archive.payload.authIdentity, "accessToken"), "Token fields must be removed.");
+  assert(!Object.hasOwn(archive.payload.authIdentity, "reviewerEmail"), "Third-party identity fields must be removed.");
+  assert(await verifyAccountExportArchive(archive), "The manifest checksums should verify before mutation.");
+
+  archive.payload.authIdentity.email = "tampered@example.invalid";
+  assert(!(await verifyAccountExportArchive(archive)), "A modified payload must fail checksum verification.");
+});
+
+Deno.test("account export discards all pages when a later page violates owner scope", async () => {
+  const sourceGateway = {
+    async readPage(query: Record<string, unknown>) {
+      if (query.sourceId === "profile") {
+        if (query.cursor === null) {
+          return {
+            records: [{ userId: OWNER, displayName: "first page", id: "profile-1" }],
+            nextCursor: "1",
+          };
+        }
+        return {
+          records: [{ userId: OTHER, displayName: "foreign second page", id: "profile-2" }],
+          nextCursor: null,
+        };
+      }
+      if (query.sourceId === "cloud_workspace") {
+        return {
+          records: [{ userId: OWNER, state: {}, revision: "workspace-1" }],
+          nextCursor: null,
+        };
+      }
+      return { records: [], nextCursor: null };
+    },
+  };
+  const result = await buildAccountExportFromGateways({
+    authGateway: { getVerifiedUser: async () => syntheticUser() },
+    sourceGateway,
+    deviceGateway: {
+      readCurrentDeviceState: async ({ ownerSubject }: { ownerSubject: string }) => ({
+        ownerSubject,
+        kind: "standard",
+        currentWorkspaceState: {},
+        ordinaryPreferences: { lang: "en" },
+        revision: "device-1",
+      }),
+    },
+    request: { exportRequestId: "synthetic-export-2", generatedAt: GENERATED_AT },
+  });
+
+  const profileReceipt = result.executionReceipt.sourceReads.find((item: Record<string, unknown>) =>
+    item.sourceId === "profile" && item.collection === "records"
+  );
+  assert(profileReceipt?.status === "failed", "The source receipt must fail closed after a later-page owner violation.");
+  assert(profileReceipt?.partialDataDiscarded === true, "Earlier pages must be discarded after any later-page failure.");
+  assert(profileReceipt?.itemCount === 0, "A failed source receipt must report zero exported rows.");
+  assertEquals(result.archive.payload.profile, [], "No partial profile records may remain in the archive.");
+  assert(result.archive.manifest.status === "incomplete", "The resulting archive must remain incomplete.");
+});
+
+Deno.test("account export preview is default-off before Auth or service-role clients are created", async () => {
+  const { handler, calls } = createPreviewHandler({ enabled: false });
+  const response = await handler(makeRequest());
+  assert(response.status === 404, "An unset/false preview gate must return 404.");
+  assertEquals(calls, { authClient: 0, adminClient: 0, getUser: 0, rpc: 0 }, "The disabled route must perform no Auth or database work.");
+});
+
+Deno.test("account export preview rejects production project URLs even when its flag is enabled", async () => {
+  const { handler, calls } = createPreviewHandler({
+    enabled: true,
+    url: "https://fxxjainrhtdezyzbqynn.supabase.co",
+  });
+  const response = await handler(makeRequest());
+  assert(response.status === 404, "The preview must be staging-only.");
+  assert(calls.authClient === 0 && calls.adminClient === 0 && calls.rpc === 0,
+    "A production URL must be rejected before creating any client.");
+});
+
+Deno.test("account export preview does not create service-role clients after failed Auth verification", async () => {
+  const { handler, calls } = createPreviewHandler({ enabled: true, authError: true });
+  const response = await handler(makeRequest());
+  assert(response.status === 401, "Invalid bearer tokens must be rejected.");
+  assert(calls.authClient === 1 && calls.getUser === 1, "The bearer token must be verified through Supabase Auth.");
+  assert(calls.adminClient === 0 && calls.rpc === 0, "Failed Auth must never create or use a service-role client.");
+});
+
+Deno.test("account export preview rejects caller-supplied identity before creating service-role client", async () => {
+  const { handler, calls } = createPreviewHandler({ enabled: true });
+  const response = await handler(makeRequest(JSON.stringify({ userId: OTHER })));
+  const body = await response.json();
+  assert(response.status === 400, "Caller-supplied account identity must be rejected.");
+  assert(body.code === "unsupported_request_fields", "The request should identify the unsupported identity field.");
+  assert(calls.authClient === 1 && calls.getUser === 1, "Auth must be verified before parsing account snapshot input.");
+  assert(calls.adminClient === 0 && calls.rpc === 0, "Rejected request input must not reach the service-role client.");
+});
+
+Deno.test("account export preview returns a checksummed incomplete archive and performs read-only snapshot RPC only", async () => {
+  const { handler, calls, getRpcOwner } = createPreviewHandler({ enabled: true });
+  const response = await handler(makeRequest());
+  const body = await response.json();
+
+  assert(response.status === 200, "The staging preview should return a synthetic preview response.");
+  assert(body.preview === true && body.deployable === false, "The response must remain preview-only and non-deployable.");
+  assert(body.archive?.manifest?.status === "incomplete", "Unattested device state and partial workspace schema must keep the archive incomplete.");
+  assert(body.archive?.manifest?.accountScope?.subjectRef === OWNER, "The archive owner must come from verified Auth.");
+  assert(body.archive?.payload?.authIdentity?.subject === OWNER, "The payload identity must match verified Auth.");
+  assert(!Object.hasOwn(body.archive.payload.profile[0], "password_hash"), "Unmapped credential columns must not enter the payload.");
+  assert(body.executionReceipt?.snapshotConsistency === "postgres_stable_function_statement_snapshot",
+    "The preview must disclose its database statement-snapshot consistency.");
+  assert(body.executionReceipt?.deviceSnapshotAttestation === "not_cryptographically_attested",
+    "The current-device provenance limitation must be explicit.");
+  assert(body.notice.includes("No data was written or deleted."), "The notice must make the no-write/no-delete boundary explicit.");
+  assertEquals(calls, { authClient: 1, adminClient: 1, getUser: 1, rpc: 1 },
+    "A preview request should perform only Auth verification and one read-only snapshot RPC.");
+  assert(getRpcOwner() === OWNER, "The snapshot RPC owner must be derived from verified Auth, never request input.");
+});
