@@ -597,7 +597,7 @@ export function inspectAccountExportWorkspaceV1(value) {
           && isString(booking.role, 120, 1)
           && (booking.service === 30 || booking.service === 60)
           && isDateKey(booking.date)
-          && typeof booking.time === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(booking.time)
+          && typeof booking.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(booking.time)
           && isString(booking.tz, 80, 1)
           && isString(booking.note, 300)
           && isTimestamp(booking.at));
@@ -681,7 +681,7 @@ export function inspectAccountExportWorkspaceV1(value) {
           && isBool(entry.priority)
           && rowsValid
           && isString(entry.note, 12000)
-          && /^\\d{1,5}\\/\\d{1,5}$/.test(entry.linkHealth)
+          && /^\d{1,5}\/\d{1,5}$/.test(entry.linkHealth)
           && optional(entry, "decidedAt", isTimestamp);
       });
     if (queueValid) markValidated("queue");
@@ -1438,8 +1438,8 @@ export function inspectAccountExportWorkspaceV1(value) {
     unverifiedPaths.add("user");
   }
 
-  // These sections have no complete v1 nested contract yet. Keep them explicitly
-  // unverified instead of treating a successful top-level type check as coverage.
+  // Guest-saved resources are device-only and are intentionally excluded from
+  // authenticated workspace exports until a device-side export handoff exists.
   if (Object.hasOwn(value, "guestSaved")) unverifiedPaths.add("guestSaved");
   const finalUnverifiedPaths = [...unverifiedPaths].sort();
   const complete = finalUnverifiedPaths.length === 0
