@@ -30,7 +30,36 @@ if (manifest.stagingMigrationCount !== expected.total || entries.length !== expe
   fail("The manifest does not declare the complete 52-source staging migration set.");
 }
 if (manifest.sourceParity?.productionPromotionSafe !== false) fail("Manifest promotion safety flag must remain false.");
-if (manifest.sourceParity?.completeOrderedReplayChain !== false) fail("Manifest must not overstate a completed replay chain.");
+if (manifest.sourceParity?.completeOrderedReplayChain !== true) fail("Manifest must record the completed clean-room replay.");
+if (manifest.sourceParity?.cleanRoomFullChainReplayValidated !== true) fail("Manifest must record clean-room full-chain validation.");
+
+const replayEvidence = manifest.cleanRoomReplayEvidence;
+if (replayEvidence?.status !== "passed" || replayEvidence?.migrationCount !== expected.total) {
+  fail("Clean-room replay evidence is missing or does not cover all 52 migrations.");
+}
+if (!Number.isInteger(replayEvidence?.workflowRunId) || replayEvidence?.stepsFailed !== 0) {
+  fail("Clean-room replay workflow evidence is incomplete or records failures.");
+}
+if (replayEvidence?.hostedStagingModified !== false || replayEvidence?.productionModified !== false) {
+  fail("Clean-room replay evidence must confirm hosted environments were not modified.");
+}
+
+const production = manifest.productionReconciliation;
+if (production?.readOnly !== true || production?.hostedDatabaseModified !== false) {
+  fail("Production reconciliation must remain explicitly read-only.");
+}
+if (production?.appliedMigrationCount !== 29 || production?.applicationTables?.total !== 24) {
+  fail("Production reconciliation snapshot no longer matches the verified migration/table inventory.");
+}
+if (production?.applicationTables?.rlsEnabled !== 24 || production?.applicationTables?.rlsMissing !== 0) {
+  fail("Production reconciliation must retain the verified RLS coverage snapshot.");
+}
+if (production?.geaCoreSchema?.tenantRegistry !== false
+  || production?.geaCoreSchema?.learningEvidenceEvents !== false
+  || production?.geaCoreSchema?.accountClosure !== false
+  || production?.geaCoreSchema?.restoreReplay !== false) {
+  fail("Production reconciliation must not overstate GEA schema deployment.");
+}
 
 const versions = entries.map((entry) => entry.version);
 if (new Set(versions).size !== versions.length) fail("Duplicate staging migration versions found.");
