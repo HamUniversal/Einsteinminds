@@ -4,10 +4,8 @@
  * Edge Functions. Creates only temporary unprivileged Auth users. It does not
  * provision tenants, grant consent, write learner evidence, or enable flags.
  *
- * Required GitHub Actions secrets:
- *   SUPABASE_ACCEPTANCE_URL
- *   SUPABASE_ACCEPTANCE_ANON_KEY
- *   SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY
+ * The URL and publishable key are pinned in the workflow; only the legacy
+ * service_role JWT is stored as SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY.
  */
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
