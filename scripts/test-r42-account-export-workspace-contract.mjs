@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { inspectAccountExportWorkspaceV1 } from "../supabase/functions/_shared/account-export-workspace-schema-v1.mjs";
+import { ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1, inspectAccountExportWorkspaceV1 } from "../supabase/functions/_shared/account-export-workspace-schema-v1.mjs";
+assert.equal(ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1, "1.1.0", "The expanded writer-traced workspace contract must have a new schema version.");
 
 const app = readFileSync(new URL("../einsteinminds-app.js", import.meta.url), "utf8");
 
@@ -104,6 +105,20 @@ const invalidBooking = inspectAccountExportWorkspaceV1({
 });
 assert(invalidBooking.invalidPaths.includes("bookings"),
   "Unexpected booking durations must fail closed.");
+
+const invalidQueue = inspectAccountExportWorkspaceV1({
+  queue: [{
+    id: "q_bad", fileName: "bad.csv", contributor: "Synthetic user",
+    email: "synthetic@example.invalid", at: 1766640000000, status: "pending",
+    priority: false, rows: [{
+      id: "math:0", domain: "math", name: "Synthetic resource",
+      url: "javascript:alert(1)", desc: "", cats: ["MATH"],
+      access: "free", level: "all", search: "synthetic resource math",
+    }], note: "", linkHealth: "1/1",
+  }],
+});
+assert(invalidQueue.invalidPaths.includes("queue"),
+  "Unsafe resource URLs in contribution queues must fail closed.");
 
 const unresolvedThirdPartyState = inspectAccountExportWorkspaceV1({
   space: {
