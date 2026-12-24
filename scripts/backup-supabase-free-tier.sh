@@ -36,17 +36,16 @@ fi
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 backup_root="${BACKUP_ROOT:-$HOME/Einsteinminds-backups}"
 backup_dir="$backup_root/$stamp"
+cleanup() {
+  unset SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY
+}
+trap cleanup EXIT
 mkdir -p "$backup_dir"
 chmod 700 "$backup_root" "$backup_dir"
 cp "$inventory_source" "$backup_dir/account-data-lifecycle-inventory-v1.mjs"
 cp "$edge_archive_source" "$backup_dir/production-edge-functions-source-bundle.json"
 chmod 600 "$backup_dir/account-data-lifecycle-inventory-v1.mjs" "$backup_dir/production-edge-functions-source-bundle.json"
 node "$storage_backup_script" "$backup_dir/storage-objects"
-
-cleanup() {
-  unset SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY
-}
-trap cleanup EXIT
 
 echo "Creating protected logical backup in: $backup_dir"
 supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/roles.sql" --role-only

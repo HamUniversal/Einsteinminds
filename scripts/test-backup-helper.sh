@@ -74,8 +74,8 @@ export FAKE_SUPABASE_CALLS="$tmp/calls.log"
 output="$(
   bash "$repo_root/scripts/backup-supabase-free-tier.sh"
 )"
-if grep -q "example-secret" <<< "$output"; then
-  echo "Backup helper leaked the database password to stdout." >&2
+if grep -q "example-secret" <<< "$output" || grep -q "example-service-role-key-not-printed" <<< "$output"; then
+  echo "Backup helper leaked a supplied credential to stdout." >&2
   exit 1
 fi
 
