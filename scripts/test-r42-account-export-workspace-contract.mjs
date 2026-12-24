@@ -224,7 +224,7 @@ for (const [sourceName, state] of [
   ["cloud", bookingArchive.payload.workspace.cloud.state],
   ["device", bookingArchive.payload.workspace.device.currentWorkspaceState],
 ]) {
-  assertEquals(state.bookings, [ownerBooking], sourceName + " export must preserve owner-created bookings, including cancellation state.");
+  assert.deepEqual(state.bookings, [ownerBooking], sourceName + " export must preserve owner-created bookings, including cancellation state.");
   assert(!Object.hasOwn(state, "audit"), sourceName + " export must not include the mixed-scope audit trail.");
   assert(!Object.hasOwn(state, "queue"), sourceName + " export must not include the cross-contributor admin queue.");
 }
