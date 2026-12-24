@@ -32,7 +32,7 @@ done
 [[ -n "$outfile" ]] || exit 91
 mkdir -p "$(dirname "$outfile")"
 if [[ "$role_only" == true ]]; then
-  printf '%s\\n' '-- mocked role dump' > "$outfile"
+  printf '%s\n' '-- mocked role dump' > "$outfile"
 elif [[ "$data_only" == true ]]; then
   cat > "$outfile" <<'DATA'
 COPY auth.users (id, encrypted_password) FROM stdin;
@@ -44,11 +44,11 @@ COPY storage.objects (id, bucket_id, name) FROM stdin;
 \\.
 DATA
 elif [[ "$schema" == "auth,storage" ]]; then
-  printf '%s\\n' '-- mocked auth/storage custom policy and trigger dump' > "$outfile"
+  printf '%s\n' '-- mocked auth/storage custom policy and trigger dump' > "$outfile"
 else
-  printf '%s\\n' '-- mocked application schema dump' > "$outfile"
+  printf '%s\n' '-- mocked application schema dump' > "$outfile"
 fi
-printf 'called\\n' >> "$FAKE_SUPABASE_CALLS"
+printf 'called\n' >> "$FAKE_SUPABASE_CALLS"
 STUB
 
 chmod +x "$tmp/bin/docker" "$tmp/bin/supabase"
@@ -71,9 +71,9 @@ backup_dir="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -print -quit)"
 for file in roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt SHA256SUMS; do
   [[ -f "$backup_dir/$file" ]] || { echo "Missing backup file: $file" >&2; exit 1; }
 done
-grep -Eq '^COPY auth\\.users[[:space:]]+\\(' "$backup_dir/data.sql"
-grep -Eq '^COPY storage\\.buckets[[:space:]]+\\(' "$backup_dir/data.sql"
-grep -Eq '^COPY storage\\.objects[[:space:]]+\\(' "$backup_dir/data.sql"
+grep -Eq '^COPY auth[.]users[[:space:]]+[(]' "$backup_dir/data.sql"
+grep -Eq '^COPY storage[.]buckets[[:space:]]+[(]' "$backup_dir/data.sql"
+grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/data.sql"
 (
   cd "$backup_dir"
   shasum -a 256 -c SHA256SUMS
