@@ -540,10 +540,11 @@ if (cleanupFailed) {
   console.error("ACCEPTANCE HTTP TEST FAILED: " + (primaryFailure?.message || String(primaryFailure)));
   if (users.length) console.log("Cleanup independently verified for all created synthetic identities.");
   process.exitCode = 1;
-} else if (users.length === 2) {
+} else if (users.length === 4 && !syntheticTenantRef) {
   console.log("RESULT: PASS — authenticated hosted GEA deny-by-default and positive tenant-authority journeys verified.");
-  console.log("SCOPE: synthetic tenant/grants were removed; append-only authority audit events remain; no consent, learner-evidence, disclosure or collection flags were enabled.");
+  console.log("CLEANUP: all four synthetic Auth identities were independently verified absent; the synthetic tenant and role grants were removed.");
+  console.log("SCOPE: append-only authority audit events remain; no consent, learner-evidence, disclosure or collection flags were enabled.");
 } else {
-  console.error("RESULT: INCOMPLETE — expected two synthetic identities were not exercised.");
+  console.error("RESULT: INCOMPLETE — expected two learner identities and two synthetic operator identities, with tenant cleanup, were not all verified.");
   process.exitCode = 1;
 }
