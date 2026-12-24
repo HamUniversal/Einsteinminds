@@ -1,3 +1,4 @@
+import { cancelPayPalSandboxSubscription } from "./paypal-sandbox-cancellation.mjs";
 /**
  * Staging-only account-closure outbox executor.
  *
@@ -95,6 +96,7 @@ function isUserNotFound(error) {
 export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
   const env = typeof dependencies.env === "function" ? dependencies.env : () => undefined;
   const createAdminClient = dependencies.createAdminClient;
+  const fetchImpl = typeof dependencies.fetchImpl === "function" ? dependencies.fetchImpl : globalThis.fetch;
 
   return async function handleAccountClosureOutboxWorker(request) {
     if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
@@ -297,12 +299,14 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
       if (task.destination === "paypal_subscription_cancel") {
         const ctx = await context();
         if (!ctx.auth_user_id) throw new Error("synthetic_auth_user_id_unavailable");
+        await verifySyntheticAuthUser(ctx.auth_user_id);
+
         const lookup = await admin.from("paypal_subscriptions")
-          .select("id")
+          .select("paypal_subscription_id,plan_key,paypal_plan_id,status")
           .eq("user_id", ctx.auth_user_id)
-          .limit(1);
-        if (lookup?.error) {
-          await recordEvidence(task, "paypal_lookup_failed", {
+          .limit(26);
+        if (lookup?.error || !Array.isArray(lookup?.data)) {
+          const evidence = await recordEvidence(task, "paypal_lookup_failed", {
             adapter: "paypal_subscriptions",
             lookupSucceeded: false,
             sideEffectAttempted: false,
@@ -312,23 +316,129 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
           summary.blockedCodes.push("paypal_subscription_lookup_failed");
           return;
         }
-        if (Array.isArray(lookup?.data) && lookup.data.length > 0) {
-          await recordEvidence(task, "paypal_adapter_unavailable", {
-            subscriptionRecordFound: true,
-            cancellationAttempted: false,
-            reason: "paypal_sandbox_cancellation_adapter_not_configured",
+
+        const subscriptions = lookup.data;
+        if (subscriptions.length === 0) {
+          const evidence = await recordEvidence(task, "paypal_not_applicable", {
+            subscriptionRecordFound: false,
+            lookupSucceeded: true,
+            sideEffectAttempted: false,
+            outcome: "not_applicable",
             scope: "synthetic-staging-only",
           });
-          await settle(task, "retryable_failure", "paypal_adapter_not_configured", 900);
-          summary.blockedCodes.push("paypal_adapter_not_configured");
+          const current = rows(await rpc("get_account_closure_disposition_v1", {
+            p_closure_id: closureId,
+            p_category_key: "paypal_subscription_metadata",
+          }))[0];
+          if (!current) throw new Error("paypal_disposition_missing");
+          if (current.status === "pending") {
+            await rpc("set_account_closure_disposition_v1", {
+              p_closure_id: closureId,
+              p_category_key: "paypal_subscription_metadata",
+              p_expected_revision: Number(current.revision),
+              p_event_id: "evt_" + crypto.randomUUID().replaceAll("-", ""),
+              p_status: "not_applicable",
+              p_actor_ref: actorRef,
+              p_evidence_ref: evidence.evidence_ref,
+              p_retention_basis_code: null,
+              p_retention_until: null,
+            });
+          } else if (current.status !== "not_applicable" && current.status !== "completed") {
+            throw new Error("paypal_disposition_not_resolvable");
+          }
+          await settle(task, "processed");
+          summary.paypalCancellation = "not_applicable";
           return;
         }
-        const evidence = await recordEvidence(task, "paypal_not_applicable", {
-          subscriptionRecordFound: false,
-          lookupSucceeded: true,
-          sideEffectAttempted: false,
-          outcome: "not_applicable",
+
+        // The bounded lookup fails closed rather than silently omitting older
+        // subscriptions if the account has more rows than this adapter can audit.
+        if (subscriptions.length > 25) {
+          const evidence = await recordEvidence(task, "paypal_adapter_blocked", {
+            reason: "subscription_record_limit_exceeded",
+            maximumSubscriptionRecords: 25,
+            returnedSubscriptionRecords: subscriptions.length,
+            sideEffectAttempted: false,
+            scope: "synthetic-staging-only",
+          });
+          await settle(task, "retryable_failure", "paypal_subscription_record_limit_exceeded", 900);
+          summary.blockedCodes.push("paypal_subscription_record_limit_exceeded");
+          return;
+        }
+
+        const seenSubscriptionIds = new Set();
+        for (const row of subscriptions) {
+          const subscriptionId = row?.paypal_subscription_id;
+          const planKey = row?.plan_key;
+          const configuredPlanId = planKey === "monthly"
+            ? env("PAYPAL_PLAN_MONTHLY_ID") || ""
+            : planKey === "yearly"
+              ? env("PAYPAL_PLAN_YEARLY_ID") || ""
+              : "";
+          if (typeof subscriptionId !== "string" || !/^I-[A-Z0-9]+$/i.test(subscriptionId)
+            || !["monthly", "yearly"].includes(planKey)
+            || !/^P-[A-Z0-9]+$/i.test(configuredPlanId)
+            || row.paypal_plan_id !== configuredPlanId
+            || seenSubscriptionIds.has(subscriptionId)) {
+            const evidence = await recordEvidence(task, "paypal_adapter_blocked", {
+              reason: "local_subscription_reference_or_plan_invalid",
+              subscriptionRecords: subscriptions.length,
+              sideEffectAttempted: false,
+              scope: "synthetic-staging-only",
+            });
+            await settle(task, "retryable_failure", "paypal_subscription_reference_invalid", 900);
+            summary.blockedCodes.push("paypal_subscription_reference_invalid");
+            return;
+          }
+          seenSubscriptionIds.add(subscriptionId);
+        }
+
+        const verifiedCancellations = [];
+        for (const row of subscriptions) {
+          const cancellation = await cancelPayPalSandboxSubscription({
+            env,
+            subscriptionId: row.paypal_subscription_id,
+            ownerUserId: ctx.auth_user_id,
+            planKey: row.plan_key,
+            fetchImpl,
+          });
+          if (!cancellation.ok) {
+            const evidence = await recordEvidence(task,
+              verifiedCancellations.length > 0 ? "paypal_cancellation_partial_verified" : "paypal_cancellation_blocked",
+              {
+                provider: "paypal-sandbox",
+                scope: "synthetic-staging-only",
+                subscriptionRecords: subscriptions.length,
+                verifiedCancellations,
+                blockedCode: cancellation.code,
+                cancellationAccepted: cancellation.cancellationAccepted === true,
+                sideEffectAttempted: verifiedCancellations.some(item => item.cancelAttempted)
+                  || cancellation.cancelAttempted === true,
+              });
+            const retryCode = cancellation.code || "paypal_cancellation_unverified";
+            await settle(task, "retryable_failure", retryCode, 900);
+            summary.blockedCodes.push(retryCode);
+            summary.paypalCancellation = "retryable_failure";
+            return;
+          }
+          verifiedCancellations.push({
+            subscriptionSha256: cancellation.subscriptionSha256,
+            planSha256: cancellation.planSha256,
+            planKey: cancellation.planKey,
+            statusBefore: cancellation.statusBefore,
+            statusAfter: cancellation.statusAfter,
+            cancelAttempted: cancellation.cancelAttempted,
+            alreadyInactive: cancellation.alreadyInactive,
+          });
+        }
+
+        const evidence = await recordEvidence(task, "paypal_subscriptions_cancelled_verified", {
+          provider: "paypal-sandbox",
           scope: "synthetic-staging-only",
+          subscriptionRecords: subscriptions.length,
+          verifiedCancellations,
+          allProviderStatusesVerified: true,
+          sideEffectAttempted: verifiedCancellations.some(item => item.cancelAttempted),
         });
         const current = rows(await rpc("get_account_closure_disposition_v1", {
           p_closure_id: closureId,
@@ -341,17 +451,17 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
             p_category_key: "paypal_subscription_metadata",
             p_expected_revision: Number(current.revision),
             p_event_id: "evt_" + crypto.randomUUID().replaceAll("-", ""),
-            p_status: "not_applicable",
+            p_status: "completed",
             p_actor_ref: actorRef,
             p_evidence_ref: evidence.evidence_ref,
             p_retention_basis_code: null,
             p_retention_until: null,
           });
-        } else if (current.status !== "not_applicable" &&
-          current.status !== "completed") {
+        } else if (current.status !== "completed") {
           throw new Error("paypal_disposition_not_resolvable");
         }
         await settle(task, "processed");
+        summary.paypalCancellation = "sandbox_cancellation_verified";
         return;
       }
 
