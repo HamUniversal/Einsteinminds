@@ -244,3 +244,16 @@ assert(invalidCancellationState.invalidPaths.includes("bookings"),
   "Malformed booking cancellation state must fail closed.");
 
 console.log("PASS: owner-created bookings survive sanitized cloud/device export; admin queue and mixed-scope audit remain excluded; cancellation state is validated.");
+
+
+const resourceNetwork = readFileSync(new URL("../einsteinminds-resource-network.js", import.meta.url), "utf8");
+assert(resourceNetwork.includes("Auth.signedIn === true") && resourceNetwork.includes("S.saved"),
+  "Authenticated Classic resource saves must use the active owner-scoped workspace state.");
+assert(resourceNetwork.includes("if (typeof persist === 'function') persist();"),
+  "Authenticated Classic resource saves must flow through account-local persistence and CloudState sync.");
+assert(resourceNetwork.includes("GUEST_SAVED_KEY") && !resourceNetwork.includes("localStorage.getItem(SAVED_KEY)"),
+  "Only anonymous saves may use the separate guest key; the legacy browser-wide key must not be read into an account.");
+const classicSource = readFileSync(new URL("../classic/index.html", import.meta.url), "utf8");
+assert(classicSource.includes("window.EinsteinmindsResourceNetwork.refresh()"),
+  "Classic resource listings must refresh after account sign-in/sign-out state changes.");
+console.log("PASS: authenticated Classic resource saves use per-account CloudState; legacy global storage is excluded.");
