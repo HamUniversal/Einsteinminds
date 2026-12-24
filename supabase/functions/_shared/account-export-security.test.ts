@@ -368,12 +368,16 @@ Deno.test("account export archive sanitizes credentials and detects post-build t
   });
 
   assert(ACCOUNT_EXPORT_SOURCE_IDS.length === 23, "The manifest must retain the exact versioned source catalog.");
+  assert(archive.manifest.schemaVersion === "1.1.0", "Lifecycle source coverage must use the versioned export schema.");
   assert(archive.manifest.status === "incomplete", "Missing or unverified sources must never yield a complete archive.");
+  assert(archive.manifest.lifecycleExportCoverage.some((source: Record<string, unknown>) => source.sourceId === "runtime_logs" && source.status !== "completed"), "Unverified external sources must remain visible in the completeness receipt.");
   assert(archive.payload.authIdentity.subject === OWNER, "The identity must match the server-verified subject.");
   assert(!Object.hasOwn(archive.payload.authIdentity, "password"), "Password fields must be removed.");
   assert(!Object.hasOwn(archive.payload.authIdentity, "accessToken"), "Token fields must be removed.");
   assert(!Object.hasOwn(archive.payload.authIdentity, "reviewerEmail"), "Third-party identity fields must be removed.");
   assert(await verifyAccountExportArchive(archive), "The manifest checksums should verify before mutation.");
+  const falselyComplete = { ...archive, manifest: { ...archive.manifest, status: "complete" } };
+  assert(!(await verifyAccountExportArchive(falselyComplete)), "An archive with unverified required sources must not pass verification when labelled complete.");
 
   archive.payload.authIdentity.email = "tampered@example.invalid";
   assert(!(await verifyAccountExportArchive(archive)), "A modified payload must fail checksum verification.");

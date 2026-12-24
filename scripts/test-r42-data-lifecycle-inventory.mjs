@@ -7,8 +7,26 @@ import {
   ACCOUNT_EXPORT_SOURCE_IDS as INVENTORY_SOURCE_IDS,
   assessAccountDataLifecycleReadiness,
 } from "../supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs";
-import { ACCOUNT_EXPORT_SOURCE_IDS } from "../supabase/functions/_shared/account-export-core.mjs";
+import { ACCOUNT_EXPORT_SOURCE_IDS, buildAccountExportArchive, verifyAccountExportArchive } from "../supabase/functions/_shared/account-export-core.mjs";
 import { ACCOUNT_EXPORT_POSTGRES_READ_SPECS } from "../supabase/functions/_shared/account-export-postgres-source-map.mjs";
+
+const minimalArchive = await buildAccountExportArchive({
+  authContext: { verified: true, subject: "10000000-0000-4000-8000-000000000001" },
+  request: { exportRequestId: "synthetic-lifecycle-gate", generatedAt: "2026-12-25T00:00:00.000Z" },
+  sourceResults: {
+    auth_identity: {
+      state: "loaded",
+      records: [{ subject: "10000000-0000-4000-8000-000000000001", email: "learner@example.invalid", linkedProviders: ["email"] }],
+    },
+  },
+});
+assert.equal(minimalArchive.manifest.schemaVersion,"1.1.0");
+assert.equal(minimalArchive.manifest.status,"incomplete");
+assert.ok(minimalArchive.manifest.lifecycleExportCoverage.some(x=>x.sourceId==="runtime_logs"&&x.status!=="completed"));
+assert.equal(await verifyAccountExportArchive(minimalArchive),true);
+const forgedCompleteArchive={...minimalArchive,manifest:{...minimalArchive.manifest,status:"complete"}};
+assert.equal(await verifyAccountExportArchive(forgedCompleteArchive),false,
+  "The verifier must reject a complete label while any required lifecycle source is incomplete.");
 
 const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
 assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.0.0");
@@ -98,7 +116,7 @@ assert.ok(core.includes("const lifecycleExportCoverage = ACCOUNT_DATA_LIFECYCLE_
 assert.ok(core.includes("&& lifecycleExportComplete &&"));
 assert.ok(core.includes("source.readiness === \"complete\" && source.status === \"completed\""));
 assert.ok(core.includes("item?.readiness !== \"complete\" || item?.status !== \"completed\""));
-assert.ok(core.includes("manifest.lifecycleExportCoverage.some(item => item?.status !== \"completed\")"));
+assert.ok(core.includes("manifest.lifecycleExportCoverage.some(item => item?.readiness !== \"complete\" || item?.status !== \"completed\")"));
 assert.ok(fs.readFileSync("scripts/validate-release.mjs","utf8").includes("scripts/test-r42-data-lifecycle-inventory.mjs"));
 console.log("PASS: 23 export sources map to 22 deletion categories and declared recovery components.");
 console.log("PASS: deletion remains closed on four real adapters; PayPal/Auth remain synthetic staging-only.");
