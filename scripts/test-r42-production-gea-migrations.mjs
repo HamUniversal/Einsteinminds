@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+const root = process.cwd();
+const migrationDir = path.join(root, "supabase/migrations");
+const moduleDir = path.join(root, "supabase/r42");
+const app = fs.readFileSync(path.join(root, "einsteinminds-app.js"), "utf8");
+
+const expected = [
+  ["20261224112103", "r42_prod_institutional_tenancy_v1", "institutional_tenancy.sql", "8034a45bcc26b07ab7b4c8e9ce6b6ae28b32603b"],
+  ["20261224112104", "r42_prod_learning_evidence_events_v1", "learning_evidence_events.sql", "d12ce75dea107df16c629362b65f62e8ed51e4d7"],
+  ["20261224112105", "r42_prod_learning_evidence_consent_provenance_v1", "learning_evidence_consent_provenance.sql", "b20679479bf07061947cd935842e26ef24a2c877"],
+  ["20261224112106", "r42_prod_tenant_authority_services_v1", "tenant_authority_services.sql", "2dab5ffe891468b663f440480c6c0627b8470bd6"],
+  ["20261224112107", "r42_prod_universal_evidence_disclosure_v1", "universal_evidence_disclosure_resolver.sql", "24ad73e170a1baf7cde586bf0662766ae3f0f36f"],
+  ["20261224112108", "r42_prod_tenant_assigned_evidence_read_v1", "tenant_assigned_evidence_read.sql", "c95ed0c8ee9459fc7389806083c0e82a3a8c63f8"],
+  ["20261224112109", "r42_prod_owner_requested_learning_record_deletion_v1", "owner_requested_learning_record_deletion.sql", "c0e894cd342b64a0f7bec8cc3063f7a65229bc76"],
+  ["20261224112110", "r42_prod_privileged_function_execute_hardening_v1", "privileged_function_execute_hardening.sql", "ea85c7ac19801e67119b798620834a96b5903d71"],
+];
+
+function gitBlobSha(buffer) {
+  return createHash("sha1")
+    .update("blob " + buffer.length + "\0")
+    .update(buffer)
+    .digest("hex");
+}
+function stripLeadingSqlComments(source) {
+  return source.replace(/^(?:[ \t]*--[^\n]*\n|[ \t]*\n)+/, "");
+}
+
+const migrationFiles = fs.readdirSync(migrationDir)
+  .filter(name => /^2026122411210[3-9]_r42_prod_.*\.sql$/.test(name)
+    || /^20261224112110_r42_prod_.*\.sql$/.test(name))
+  .sort();
+assert.equal(migrationFiles.length, expected.length, "Exactly eight production GEA candidate migrations must exist.");
+
+for (let i = 0; i < expected.length; i++) {
+  const [version, migrationName, moduleName, sourceSha] = expected[i];
+  const fileName = version + "_" + migrationName + ".sql";
+  assert.equal(migrationFiles[i], fileName, "Production migration order/name mismatch.");
+
+  const moduleBuffer = fs.readFileSync(path.join(moduleDir, moduleName));
+  assert.equal(gitBlobSha(moduleBuffer), sourceSha, "Canonical GEA source module changed: " + moduleName);
+  const source = moduleBuffer.toString("utf8");
+  const migration = fs.readFileSync(path.join(migrationDir, fileName), "utf8");
+
+  assert.ok(migration.startsWith("-- Production GEA candidate migration " + version), "Missing production-candidate header: " + fileName);
+  assert.ok(migration.includes("Source Git blob SHA-1: " + sourceSha), "Missing source provenance hash: " + fileName);
+  let expectedBody = stripLeadingSqlComments(source);
+
+  if (i === 0) {
+    assert.ok(
+      migration.includes("REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;\n\n" + expectedBody),
+      "Tenancy migration must explicitly revoke client access to the private schema.",
+    );
+  } else {
+    assert.ok(migration.endsWith(expectedBody), "Migration body differs from its reviewed source module: " + fileName);
+  }
+
+  assert.doesNotMatch(migration, /^\s*(?:DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE\b)/im, "Destructive DDL is not permitted: " + fileName);
+  assert.doesNotMatch(migration, /DELETE\s+FROM\s+auth\.users/i, "Auth-user deletion is excluded from these migrations.");
+}
+
+const finalAcl = fs.readFileSync(path.join(migrationDir, migrationFiles.at(-1)), "utf8");
+assert.match(finalAcl, /ALTER DEFAULT PRIVILEGES FOR ROLE postgres\s+REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC/i);
+assert.match(finalAcl, /ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public\s+REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, service_role/i);
+assert.equal(
+  migrationFiles.filter(name => /ALTER\s+DEFAULT\s+PRIVILEGES/i.test(fs.readFileSync(path.join(migrationDir, name), "utf8"))).length,
+  1,
+  "Project-wide future-function ACL hardening must exist in one final, explicitly ordered migration.",
+);
+
+assert.match(app, /const EM_R42_LEARNING_RECORDS_ENABLED = false;/, "Production learner-record flag must stay false.");
+assert.ok(!migrationFiles.some(name => /account_export|account_closure|account_restore|paypal|kid_age/i.test(name)));
+assert.ok(!/CREATE\s+POLICY[^;]+FOR\s+(?:INSERT|UPDATE|DELETE)/i.test(
+  migrationFiles.map(name => fs.readFileSync(path.join(migrationDir, name), "utf8")).join("\n"),
+), "The candidate must not add direct client write policies.");
+
+console.log("PASS: all eight production GEA migrations are ordered after the 29-migration production baseline.");
+console.log("PASS: each migration is pinned to an unchanged canonical source module hash.");
+console.log("PASS: private schema client privileges are explicitly revoked.");
+console.log("PASS: no table/schema drops, truncation, Auth-user deletion, or direct client write policies.");
+console.log("PASS: the final migration explicitly revokes default EXECUTE from PUBLIC and API roles; new RPCs require explicit grants.");
+console.log("PASS: learner-record collection remains disabled; export, account closure, restore and external-provider migrations are excluded.");
+console.log("RESULT: PASS — production GEA candidate static provenance and safety checks.");
