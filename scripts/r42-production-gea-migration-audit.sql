@@ -161,6 +161,13 @@ BEGIN
     RAISE EXCEPTION 'service_role is missing required GEA service RPC execution';
   END IF;
 
+  IF to_regprocedure('public.account_export_snapshot_v2(uuid)') IS NULL
+     OR has_function_privilege('anon', 'public.account_export_snapshot_v2(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.account_export_snapshot_v2(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.account_export_snapshot_v2(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'GEA account export snapshot must exist and be service-role-only';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema='public' AND table_name='learning_evidence_events'
