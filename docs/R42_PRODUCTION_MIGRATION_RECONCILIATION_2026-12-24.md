@@ -51,14 +51,14 @@ This is proof of SQL replay in an isolated local environment. It is **not** host
 
 ## Production curriculum must be treated separately
 
-Production already records 14 Global Curriculum migrations under production-specific timestamps. The staging chain also contains 14 curriculum migrations, but its registry migration has same-name/different-content source drift.
+Production already records 14 Global Curriculum migrations under production-specific timestamps. The staging chain also contains 14 curriculum migrations. Its registry migration differs from current main by three lines: current main adds `create schema if not exists private;` and revokes `USAGE` on the private schema from `PUBLIC`, `anon`, and `authenticated`. The production-applied registry statement (version `20261222084205`) was compared database-side against the canonical main migration: both are 20,796 characters and both have MD5 `27a9156bfe6015b18db8796c41395c6f`. This proves the production-applied SQL matches the current canonical main migration exactly; the archived staging variant is the less-hardened variant.
 
 Therefore:
 
 1. Do not apply the staging curriculum migrations as a second chain.
-2. Compare the live production curriculum tables, constraints, indexes, seed records, and RPC definitions against the canonical main migration set.
-3. Select one canonical registry migration only after the schema/data-effect diff is reviewed.
-4. Preserve the production curriculum migration ledger; do not rewrite historical versions to imitate staging.
+2. Keep the production-applied, hardened current-main registry migration as canonical; do not copy the weaker archived staging payload.
+3. Preserve the production curriculum migration ledger; do not rewrite historical versions to imitate staging.
+4. Continue reviewing the live curriculum table constraints, seed records, and RPC behavior independently of migration-source parity.
 
 The current production catalogue functions observed by the function inventory are `curriculum_catalogue_preview_v1` and `curriculum_catalogue_v1`.
 
