@@ -17,6 +17,7 @@ const expected = [
   ["20261224112108", "r42_prod_tenant_assigned_evidence_read_v1", "tenant_assigned_evidence_read.sql", "c95ed0c8ee9459fc7389806083c0e82a3a8c63f8"],
   ["20261224112109", "r42_prod_owner_requested_learning_record_deletion_v1", "owner_requested_learning_record_deletion.sql", "c0e894cd342b64a0f7bec8cc3063f7a65229bc76"],
   ["20261224112110", "r42_prod_privileged_function_execute_hardening_v1", "privileged_function_execute_hardening.sql", "ea85c7ac19801e67119b798620834a96b5903d71"],
+  ["20261225143000", "r42_account_export_snapshot_v2_gea", "account_export_snapshot_v2_gea.sql", "bf06cf65436037786143e25b700c168cc301e209"],
 ];
 
 function gitBlobSha(buffer) {
@@ -33,7 +34,7 @@ const migrationFiles = fs.readdirSync(migrationDir)
   .filter(name => /^2026122411210[3-9]_r42_prod_.*\.sql$/.test(name)
     || /^20261224112110_r42_prod_.*\.sql$/.test(name))
   .sort();
-assert.equal(migrationFiles.length, expected.length, "Exactly eight production GEA candidate migrations must exist.");
+assert.equal(migrationFiles.length, expected.length, "Exactly nine production GEA candidate migrations must exist.");
 
 for (let i = 0; i < expected.length; i++) {
   const [version, migrationName, moduleName, sourceSha] = expected[i];
@@ -62,7 +63,9 @@ for (let i = 0; i < expected.length; i++) {
   assert.doesNotMatch(migration, /DELETE\s+FROM\s+auth\.users/i, "Auth-user deletion is excluded from these migrations.");
 }
 
-const finalAcl = fs.readFileSync(path.join(migrationDir, migrationFiles.at(-1)), "utf8");
+const finalAclName = migrationFiles.find(name => name.startsWith("20261224112110_r42_prod_privileged_function_execute_hardening_v1"));
+assert.ok(finalAclName, "The final function ACL migration must remain in the production GEA chain.");
+const finalAcl = fs.readFileSync(path.join(migrationDir, finalAclName), "utf8");
 assert.match(finalAcl, /ALTER DEFAULT PRIVILEGES FOR ROLE postgres\s+REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC/i);
 assert.match(finalAcl, /ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public\s+REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, service_role/i);
 assert.equal(
@@ -72,15 +75,16 @@ assert.equal(
 );
 
 assert.match(app, /const EM_R42_LEARNING_RECORDS_ENABLED = false;/, "Production learner-record flag must stay false.");
-assert.ok(!migrationFiles.some(name => /account_export|account_closure|account_restore|paypal|kid_age/i.test(name)));
+assert.ok(!migrationFiles.some(name => /account_closure|account_restore|paypal|kid_age/i.test(name)));
 assert.ok(!/CREATE\s+POLICY[^;]+FOR\s+(?:INSERT|UPDATE|DELETE)/i.test(
   migrationFiles.map(name => fs.readFileSync(path.join(migrationDir, name), "utf8")).join("\n"),
 ), "The candidate must not add direct client write policies.");
 
-console.log("PASS: all eight production GEA migrations are ordered after the 29-migration production baseline.");
+console.log("PASS: all nine production GEA migrations are ordered after the 29-migration production baseline.");
 console.log("PASS: each migration is pinned to an unchanged canonical source module hash.");
 console.log("PASS: private schema client privileges are explicitly revoked.");
 console.log("PASS: no table/schema drops, truncation, Auth-user deletion, or direct client write policies.");
 console.log("PASS: the final migration explicitly revokes default EXECUTE from PUBLIC and API roles; new RPCs require explicit grants.");
-console.log("PASS: learner-record collection remains disabled; export, account closure, restore and external-provider migrations are excluded.");
+console.log("PASS: GEA account export snapshot v2 is server-only and owner-scoped; learner-record collection remains disabled.");
+console.log("PASS: whole-account closure, restore and external-provider deletion migrations remain excluded.");
 console.log("RESULT: PASS — production GEA candidate static provenance and safety checks.");
