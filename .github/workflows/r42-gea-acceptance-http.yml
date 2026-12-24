@@ -14,6 +14,7 @@ on:
   push:
     branches:
       - engineering/r42-production-gea-migrations-20261224
+      - engineering/r42-gea-export-completeness-20261225
   workflow_dispatch:
 
 permissions:
@@ -21,7 +22,7 @@ permissions:
 
 jobs:
   acceptance-http:
-    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224')
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225')
     name: Authenticated acceptance HTTP and cleanup
     runs-on: ubuntu-latest
     timeout-minutes: 10
