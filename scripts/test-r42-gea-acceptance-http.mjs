@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Hosted, acceptance-only authenticated HTTP smoke test for five learner-record/GEA
- * Edge Functions. Creates only temporary unprivileged Auth users. It does not
- * provision tenants, grant consent, write learner evidence, or enable flags.
+ * Hosted, acceptance-only authenticated HTTP and positive tenant-authority test
+ * for five learner-record/GEA Edge Functions. It creates only reserved synthetic
+ * Auth users and a short-lived synthetic tenant, then removes operational rows.
+ * Append-only authority audit events are retained; consent/evidence flags stay off.
  *
  * The URL and publishable key are pinned in the workflow. The protected admin
  * credential may be either the legacy service_role JWT or the newer sb_secret
@@ -51,6 +52,7 @@ const functions = [
   "learning-evidence-disclosure",
 ];
 const users = [];
+let syntheticTenantRef = null;
 let primaryFailure = null;
 let cleanupFailed = false;
 
@@ -115,10 +117,21 @@ async function invoke(slug, user, body, idempotencyKey) {
   });
 }
 
-async function createSyntheticUser(label) {
+async function createSyntheticUser(label, options = {}) {
   const idempotency = randomUUID();
-  const email = "r42-gea-acceptance-" + label + "-" + idempotency + "@example.test";
+  const operatorRole = options.operatorRole || null;
+  assert.ok(operatorRole === null || ["provisioner", "verifier"].includes(operatorRole),
+    "Only the two documented synthetic acceptance operator fixtures are supported.");
+  const operatorLabel = operatorRole !== null;
+  assert.ok(!operatorLabel || label === operatorRole,
+    "Synthetic operator label must match its constrained role.");
+  const emailDomain = operatorLabel ? "synthetic.invalid" : "example.test";
+  const email = "r42-gea-acceptance-" + label + "-" + idempotency + "@" + emailDomain;
   const password = "R42-Acceptance-" + randomBytes(24).toString("hex") + "aA1!";
+  const appMetadata = operatorLabel ? {
+    r42_gea_acceptance_test: "true",
+    r42_gea_acceptance_role: operatorRole,
+  } : {};
   const created = await request("/auth/v1/admin/users", {
     method: "POST",
     headers: adminHeaders(),
@@ -126,7 +139,7 @@ async function createSyntheticUser(label) {
       email,
       password,
       email_confirm: true,
-      app_metadata: {},
+      app_metadata: appMetadata,
       user_metadata: {},
     }),
   });
@@ -312,7 +325,177 @@ async function testUser(user, otherUser, label) {
   console.log("PASS: second identity cannot read evidence from the first identity's unseeded tenant scope.");
 }
 
+async function seedAcceptanceOperator(user, role) {
+  const seeded = await request("/rest/v1/rpc/acceptance_seed_synthetic_operator_v1", {
+    method: "POST",
+    headers: adminHeaders(),
+    body: JSON.stringify({ p_user_id: user.id, p_role: role }),
+  });
+  assertHttp(seeded, 200, "Service-only synthetic acceptance operator seed");
+  assert.equal(seeded.data?.ok, true);
+  console.log("PASS: reserved synthetic " + role + " operator seeded through the acceptance-only service-role fixture.");
+}
+
+async function testPositiveTenantAuthority(learner, outsider) {
+  const provisioner = await createSyntheticUser("provisioner", { operatorRole: "provisioner" });
+  const verifier = await createSyntheticUser("verifier", { operatorRole: "verifier" });
+  await seedAcceptanceOperator(provisioner, "provisioner");
+  await seedAcceptanceOperator(verifier, "verifier");
+
+  const provisionBody = {
+    action: "provision_tenant",
+    tenant_type: "school",
+    display_name: "Synthetic Acceptance - " + randomUUID(),
+    jurisdiction: "US-CA",
+    policy_version: "1.0.0",
+    idempotency_key: randomUUID(),
+  };
+  const provisioned = await invoke("tenant-authority", provisioner, provisionBody);
+  assertHttp(provisioned, 201, "Hosted synthetic tenant provision");
+  assert.equal(provisioned.data?.ok, true);
+  assert.equal(provisioned.data?.status, "pending_verification");
+  assert.ok(typeof provisioned.data?.tenant_ref === "string");
+  syntheticTenantRef = provisioned.data.tenant_ref;
+
+  const replay = await invoke("tenant-authority", provisioner, provisionBody);
+  assertHttp(replay, 201, "Hosted tenant provisioning idempotent replay");
+  assert.equal(replay.data?.tenant_ref, syntheticTenantRef);
+  assert.equal(replay.data?.replayed, true);
+  console.log("PASS: hosted synthetic tenant provision and idempotent replay.");
+
+  const selfVerification = await invoke("tenant-authority", provisioner, {
+    action: "verify_tenant",
+    tenant_ref: syntheticTenantRef,
+    verification_method: "manual_review",
+    verification_ref: "verification:acceptance-self-check",
+  });
+  assertHttp(selfVerification, 403, "Hosted dual-control self-verification guard");
+  assert.equal(selfVerification.data?.reason_code, "dual_control_required");
+
+  const verified = await invoke("tenant-authority", verifier, {
+    action: "verify_tenant",
+    tenant_ref: syntheticTenantRef,
+    verification_method: "manual_review",
+    verification_ref: "verification:acceptance-independent-review",
+  });
+  assertHttp(verified, 200, "Hosted independent tenant verification");
+  assert.equal(verified.data?.ok, true);
+  assert.equal(verified.data?.status, "active");
+  console.log("PASS: hosted tenant requires independent dual-control verification.");
+
+  const classRef = "class:acceptance-grade-5-a";
+  const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const grantBody = {
+    action: "issue_role_grant",
+    target_user_id: learner.id,
+    tenant_ref: syntheticTenantRef,
+    role_key: "educator",
+    scope_type: "class",
+    resource_refs: [classRef],
+    capabilities: ["class.roster.read.assigned", "learning.work.review.assigned"],
+    verification_ref: "verification:acceptance-educator-assignment",
+    idempotency_key: randomUUID(),
+    expires_at: expiry,
+  };
+  const issued = await invoke("tenant-authority", verifier, grantBody);
+  assertHttp(issued, 201, "Hosted scoped educator grant");
+  assert.equal(issued.data?.ok, true);
+  assert.equal(issued.data?.status, "active");
+  assert.ok(issued.data?.grant_id);
+  assert.ok(issued.data?.principal_ref?.startsWith("principal:"));
+  assert.equal(JSON.stringify(issued.data).includes(learner.id), false,
+    "Grant response must not disclose raw Auth UUID.");
+  const grantId = issued.data.grant_id;
+
+  const grantReplay = await invoke("tenant-authority", verifier, grantBody);
+  assertHttp(grantReplay, 201, "Hosted role grant idempotent replay");
+  assert.equal(grantReplay.data?.grant_id, grantId);
+  assert.equal(grantReplay.data?.replayed, true);
+
+  const allowed = await invoke("tenant-authority", learner, {
+    action: "authorize",
+    tenant_ref: syntheticTenantRef,
+    capability: "class.roster.read.assigned",
+    scope_type: "class",
+    resource_ref: classRef,
+  });
+  assertHttp(allowed, 200, "Hosted in-scope capability authorization");
+  assert.equal(allowed.data?.allowed, true);
+  assert.equal(allowed.data?.role_key, "educator");
+
+  const outOfScope = await invoke("tenant-authority", learner, {
+    action: "authorize",
+    tenant_ref: syntheticTenantRef,
+    capability: "class.roster.read.assigned",
+    scope_type: "class",
+    resource_ref: "class:acceptance-other-class",
+  });
+  assertHttp(outOfScope, 200, "Hosted out-of-scope capability denial");
+  assert.equal(outOfScope.data?.allowed, false);
+  assert.equal(outOfScope.data?.reason_code, "capability_not_granted");
+
+  const unmapped = await invoke("tenant-authority", outsider, {
+    action: "authorize",
+    tenant_ref: syntheticTenantRef,
+    capability: "class.roster.read.assigned",
+    scope_type: "class",
+    resource_ref: classRef,
+  });
+  assertHttp(unmapped, 200, "Hosted unmapped-principal denial");
+  assert.equal(unmapped.data?.allowed, false);
+  assert.equal(unmapped.data?.reason_code, "principal_not_active");
+
+  const invalidCapabilities = await invoke("tenant-authority", verifier, {
+    ...grantBody,
+    role_key: "learner",
+    capabilities: ["learning.work.review.assigned"],
+    idempotency_key: randomUUID(),
+  });
+  assertHttp(invalidCapabilities, 409, "Hosted role/capability mismatch");
+
+  const revoked = await invoke("tenant-authority", verifier, {
+    action: "revoke_role_grant",
+    tenant_ref: syntheticTenantRef,
+    grant_id: grantId,
+  });
+  assertHttp(revoked, 200, "Hosted educator grant revocation");
+  assert.equal(revoked.data?.ok, true);
+  assert.equal(revoked.data?.status, "revoked");
+
+  const afterRevocation = await invoke("tenant-authority", learner, {
+    action: "authorize",
+    tenant_ref: syntheticTenantRef,
+    capability: "class.roster.read.assigned",
+    scope_type: "class",
+    resource_ref: classRef,
+  });
+  assertHttp(afterRevocation, 200, "Hosted revoked-grant authorization denial");
+  assert.equal(afterRevocation.data?.allowed, false);
+  assert.equal(afterRevocation.data?.reason_code, "capability_not_granted");
+  console.log("PASS: hosted scoped educator grant, exact-scope authorization, out-of-scope/unmapped denial, capability mismatch rejection and revocation.");
+}
+
+async function cleanupSyntheticTenant() {
+  if (!syntheticTenantRef) return;
+  try {
+    const cleaned = await request("/rest/v1/rpc/acceptance_cleanup_synthetic_tenant_v1", {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify({ p_tenant_ref: syntheticTenantRef }),
+    });
+    assertHttp(cleaned, 200, "Synthetic acceptance tenant operational-row cleanup");
+    assert.equal(cleaned.data?.ok, true);
+    assert.equal(cleaned.data?.deleted_tenants, 1);
+    console.log("PASS: hosted synthetic tenant and role grants removed; append-only authority audit retained.");
+    syntheticTenantRef = null;
+  } catch (error) {
+    cleanupFailed = true;
+    console.error("CLEANUP FAILURE for synthetic acceptance tenant: " + (error?.message || String(error)));
+  }
+}
+
 async function cleanup() {
+  await cleanupSyntheticTenant();
   for (const user of users) {
     try {
       const removed = await request("/auth/v1/admin/users/" + encodeURIComponent(user.id), {
@@ -343,6 +526,7 @@ try {
   console.log("PASS: two temporary unprivileged Auth identities received valid JWTs.");
   await testUser(learner, secondLearner, "learner");
   await testUser(secondLearner, learner, "second learner");
+  await testPositiveTenantAuthority(learner, secondLearner);
 } catch (error) {
   primaryFailure = error;
 } finally {
@@ -357,8 +541,8 @@ if (cleanupFailed) {
   if (users.length) console.log("Cleanup independently verified for all created synthetic identities.");
   process.exitCode = 1;
 } else if (users.length === 2) {
-  console.log("RESULT: PASS — authenticated GEA deny-by-default HTTP checks and synthetic Auth cleanup verified.");
-  console.log("SCOPE: no tenant, consent, learner-evidence, disclosure or collection-flag records were created.");
+  console.log("RESULT: PASS — authenticated hosted GEA deny-by-default and positive tenant-authority journeys verified.");
+  console.log("SCOPE: synthetic tenant/grants were removed; append-only authority audit events remain; no consent, learner-evidence, disclosure or collection flags were enabled.");
 } else {
   console.error("RESULT: INCOMPLETE — expected two synthetic identities were not exercised.");
   process.exitCode = 1;
