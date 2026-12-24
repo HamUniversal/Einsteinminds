@@ -25,7 +25,6 @@ INSERT INTO r42_expected_fk_indexes VALUES
   ('private','learning_evidence_tenant_event_refs','learning_evidence_tenant_event_refs_user_id_fkey',ARRAY['user_id']),
   ('private','learning_evidence_tenant_event_refs','learning_evidence_tenant_source_fkey',ARRAY['source_event_id','user_id']),
   ('private','learning_evidence_tutor_policy_provenance','learning_evidence_tutor_policy_event_user_fkey',ARRAY['event_id','user_id']),
-  ('public','learning_record_eligibility_events','learning_record_eligibility_events_reviewer_user_id_fkey',ARRAY['reviewer_user_id']),
   ('public','provider_directory_submissions','provider_directory_submissions_owner_id_fkey',ARRAY['owner_id']),
   ('public','provider_directory_submissions','provider_directory_submissions_reviewed_by_fkey',ARRAY['reviewed_by']),
   ('public','resource_contribution_audit','resource_contribution_audit_actor_id_fkey',ARRAY['actor_id']),
@@ -42,7 +41,7 @@ DECLARE
   v_missing_indexes integer;
 BEGIN
   SELECT count(*) INTO v_expected FROM r42_expected_fk_indexes;
-  IF v_expected <> 25 THEN
+  IF v_expected <> 24 THEN
     RAISE EXCEPTION 'r42_fk_index_expected_fixture_count_invalid: %', v_expected;
   END IF;
 
@@ -97,7 +96,7 @@ BEGIN
     RAISE EXCEPTION 'r42_fk_index_coverage_missing: %', v_missing_indexes;
   END IF;
 
-  RAISE NOTICE 'R42_GEA_FK_INDEX_AUDIT_PASS: all 25 production-baseline and GEA foreign keys have valid leading-column btree coverage';
+  RAISE NOTICE 'R42_GEA_FK_INDEX_AUDIT_PASS: all 24 production-baseline and GEA foreign keys have valid leading-column btree coverage';
 END;
 $r42_fk_index_audit$;
 ROLLBACK;

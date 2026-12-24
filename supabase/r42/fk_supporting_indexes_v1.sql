@@ -37,8 +37,6 @@ CREATE INDEX IF NOT EXISTS r42_fk_learning_evidence_tenant_event_refs_source_eve
   ON private.learning_evidence_tenant_event_refs (source_event_id, user_id);
 CREATE INDEX IF NOT EXISTS r42_fk_learning_evidence_tutor_policy_provenance_event_user_id_idx
   ON private.learning_evidence_tutor_policy_provenance (event_id, user_id);
-CREATE INDEX IF NOT EXISTS r42_fk_learning_record_eligibility_events_reviewer_user_id_idx
-  ON public.learning_record_eligibility_events (reviewer_user_id);
 
 CREATE INDEX IF NOT EXISTS r42_fk_provider_directory_submissions_owner_id_idx
   ON public.provider_directory_submissions (owner_id);

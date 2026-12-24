@@ -331,7 +331,7 @@ jobs:
           print(f"Configured per-run Supabase DB port {port}; disabled unused Studio and Inbucket services")
           PY
           # Replay the exact 29 SQL sources recorded in production's migration
-          # ledger, then append the nine additive GEA candidate migrations.
+          # ledger, then append the ten additive GEA candidate migrations.
           # This replaces the repository's curriculum-only local migration proxy.
           candidate_migrations_dir=/tmp/r42-production-candidate-migrations
           mkdir -p "$candidate_migrations_dir"

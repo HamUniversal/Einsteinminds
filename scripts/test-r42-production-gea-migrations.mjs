@@ -18,7 +18,7 @@ const expected = [
   ["20261224112109", "r42_prod_owner_requested_learning_record_deletion_v1", "owner_requested_learning_record_deletion.sql", "c0e894cd342b64a0f7bec8cc3063f7a65229bc76"],
   ["20261224112110", "r42_prod_privileged_function_execute_hardening_v1", "privileged_function_execute_hardening.sql", "ea85c7ac19801e67119b798620834a96b5903d71"],
   ["20261225143000", "r42_account_export_snapshot_v2_gea", "account_export_snapshot_v2_gea.sql", "bf06cf65436037786143e25b700c168cc301e209"],
-  ["20261225150000", "r42_fk_supporting_indexes_v1", "fk_supporting_indexes_v1.sql", "ec92239df363ef1b76502c0d5dff0447818964f3"],
+  ["20261225150000", "r42_fk_supporting_indexes_v1", "fk_supporting_indexes_v1.sql", "a050108c33bfb404729c459cfef4f7f097c7f1c5"],
 ];
 
 function gitBlobSha(buffer) {
@@ -79,7 +79,7 @@ assert.equal(
 
 const fkIndexMigration = fs.readFileSync(path.join(migrationDir, "20261225150000_r42_fk_supporting_indexes_v1.sql"), "utf8");
 const fkIndexNames = Array.from(fkIndexMigration.matchAll(/CREATE INDEX IF NOT EXISTS\s+([a-z0-9_]+)/gi), match => match[1]);
-assert.equal(fkIndexNames.length, 25, "The additive FK-index migration must create exactly 25 supporting indexes.");
+assert.equal(fkIndexNames.length, 24, "The additive FK-index migration must create exactly 24 supporting indexes.");
 assert.equal(new Set(fkIndexNames).size, 25, "Supporting FK index names must be unique.");
 assert.ok(fkIndexNames.includes("user_entitlements_created_by_idx"), "The migration must reuse the established user_entitlements index name.");
 
@@ -95,6 +95,6 @@ console.log("PASS: private schema client privileges are explicitly revoked.");
 console.log("PASS: no table/schema drops, truncation, Auth-user deletion, or direct client write policies.");
 console.log("PASS: the final migration explicitly revokes default EXECUTE from PUBLIC and API roles; new RPCs require explicit grants.");
 console.log("PASS: GEA account export snapshot v2 is server-only and owner-scoped; learner-record collection remains disabled.");
-console.log("PASS: exactly 25 additive FK-supporting indexes are included; staging-only closure and restore tables remain excluded.");
+console.log("PASS: exactly 24 additive FK-supporting indexes are included; non-candidate eligibility, closure and restore tables remain excluded.");
 console.log("PASS: whole-account closure, restore and external-provider deletion migrations remain excluded.");
 console.log("RESULT: PASS — production GEA candidate static provenance and safety checks.");
