@@ -1,8 +1,8 @@
--- GEA-aware account export snapshot v2.
--- Extends the existing owner-scoped application snapshot with the GEA tenant,
--- relationship, consent and learning-evidence sources. No provider credentials,
--- third-party identities, assessment lease tokens, or raw counterparty refs are
--- exported. All source reads share one STABLE statement snapshot.
+-- Production GEA candidate migration 20261225143000.
+-- Derived from reviewed source module: supabase/r42/account_export_snapshot_v2_gea.sql
+-- Source Git blob SHA-1: bf06cf65436037786143e25b700c168cc301e209
+-- Adds owner-scoped snapshot reads for GEA tenancy and learner evidence.
+-- No client table access, no learner capture activation, and no provider deletion claims.
 -- Single-command, owner-scoped account-export preview snapshot.
 -- SECURITY INVOKER requires the caller to hold the narrow grants for these tables.
 -- STABLE makes all internal SELECTs use the calling command's MVCC snapshot.
