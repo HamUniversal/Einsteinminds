@@ -63,7 +63,7 @@ fi
 printf 'called\n' >> "$FAKE_SUPABASE_CALLS"
 STUB
 
-chmod +x "$tmp/bin/docker" "$tmp/bin/supabase"
+chmod +x "$tmp/bin/docker" "$tmp/bin/node" "$tmp/bin/supabase"
 export PATH="$tmp/bin:$PATH"
 export BACKUP_ROOT="$tmp/backups"
 export SUPABASE_DB_URL="postgresql://example-user:example-secret@127.0.0.1:5432/example-db"
