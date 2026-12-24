@@ -5,12 +5,12 @@ on:
   pull_request:
     branches: [main]
     paths:
- - "scripts/test-r42-gea-acceptance-http.mjs"
- - ".github/workflows/r42-gea-acceptance-http.yml"
- - "supabase/functions/tenant-authority/**"
- - "supabase/functions/learning-record-consent/**"
- - "supabase/functions/tenant-learning-evidence/**"
- - "supabase/functions/learning-evidence-disclosure/**"
+      - "scripts/test-r42-gea-acceptance-http.mjs"
+      - ".github/workflows/r42-gea-acceptance-http.yml"
+      - "supabase/functions/tenant-authority/**"
+      - "supabase/functions/learning-record-consent/**"
+      - "supabase/functions/tenant-learning-evidence/**"
+      - "supabase/functions/learning-evidence-disclosure/**"
   push:
     branches:
       - engineering/r42-production-gea-migrations-20261224
