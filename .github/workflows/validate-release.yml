@@ -206,6 +206,8 @@ jobs:
         run: node scripts/test-global-curriculum-production-integration.mjs
       - name: Test Hostinger production web-root privacy policy
         run: node scripts/test-production-webroot-privacy.mjs
+      - name: Verify recovered production migration ledger source manifest
+        run: node scripts/test-production-migration-ledger-manifest.mjs
       - name: Validate AI crawler, Markdown, WebMCP and MCP discovery
         run: node scripts/test-ai-visibility.mjs
       - name: Validate production release files and JavaScript
@@ -232,12 +234,12 @@ jobs:
         run: |
           psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/institutional-tenancy-postgres-validation.sql
       - name: Set up Supabase CLI
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'fix/production-migration-ledger-recovery-20261224'))
         uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
       - name: Initialize isolated local Supabase and apply generated R42 preview migration
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'fix/production-migration-ledger-recovery-20261224'))
         run: |
           set -euo pipefail
           CI=true supabase init
@@ -362,6 +364,10 @@ jobs:
           migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_acl_finalize.sql' -print -quit)"
           test -n "$migration_file"
           cat supabase/r42/privileged_function_execute_hardening.sql > "$migration_file"
+          # The first recorded production migration assumes a pre-ledger
+          # profiles table. Recreate only its empty schema/policies for CI;
+          # never copy its production rows or execute this fixture on production.
+          cat supabase/releases/production-migration-ledger-2026-12-24/ci-bootstrap/preledger_profiles.sql > supabase/migrations/20261101000000_ci_preledger_profiles.sql
           supabase start
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
@@ -417,14 +423,14 @@ jobs:
             echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'fix/production-migration-ledger-recovery-20261224'))
         run: |
           set -euo pipefail
           psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'fix/production-migration-ledger-recovery-20261224'))
         run: |
           set -euo pipefail
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
@@ -502,5 +508,5 @@ jobs:
           R42_LOCAL_NOTICE_SHA256: ${{ env.R42_LOCAL_NOTICE_SHA256 }}
           R42_LOCAL_NOTICE_TEXT: ${{ env.R42_LOCAL_NOTICE_TEXT }}
       - name: Stop isolated local Supabase stack
-        if: always() && ((github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223'))
+        if: always() && ((github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'fix/production-migration-ledger-recovery-20261224')))
         run: supabase stop --no-backup || true

@@ -1,0 +1,272 @@
+{
+  "schema_version": "1.0.0",
+  "title": "Einstein Minds production migration source recovery",
+  "recovered_on": "2026-12-24",
+  "source": "Read-only extraction of supabase_migrations.schema_migrations.statements[1] from the live production database.",
+  "production_migration_count": 29,
+  "statement_count_per_migration": 1,
+  "purpose": "Reproducible source history only. Does not apply or change database schema.",
+  "entries": [
+    {
+      "version": "20261115022622",
+      "name": "resource_network_v1",
+      "statement_chars": 13824,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261115022622_resource_network_v1.sql",
+      "git_blob_sha": "562b3d37b4da49331fbb302121008911f9e35831",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261115022922",
+      "name": "resource_policy_performance_hardening",
+      "statement_chars": 4408,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261115022922_resource_policy_performance_hardening.sql",
+      "git_blob_sha": "e25b59e19b899858cb34a4a120d9931c43117939",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261115023213",
+      "name": "resource_category_counts_rpc",
+      "statement_chars": 623,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261115023213_resource_category_counts_rpc.sql",
+      "git_blob_sha": "d2beefb8daf097e9191431c48215fad7810adbd2",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261115025852",
+      "name": "resource_category_admin_and_count_fix",
+      "statement_chars": 1509,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261115025852_resource_category_admin_and_count_fix.sql",
+      "git_blob_sha": "a5570ce08219498ded1f4f0104f17a3e6e273139",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261115180822",
+      "name": "auth_least_privilege_grants",
+      "statement_chars": 1762,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261115180822_auth_least_privilege_grants.sql",
+      "git_blob_sha": "bf7a6b27e8170e9472dd5117e6490cefc6b4281a",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261115180838",
+      "name": "grant_authenticated_evidence_review",
+      "statement_chars": 77,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261115180838_grant_authenticated_evidence_review.sql",
+      "git_blob_sha": "2f860fe72c4f04fdf87c54839681efd8d5ce5752",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261116153025",
+      "name": "paypal_subscription_billing",
+      "statement_chars": 1830,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261116153025_paypal_subscription_billing.sql",
+      "git_blob_sha": "d300899644bb6e5b835da82ee30655b5eb89d903",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261117053941",
+      "name": "user_workspace_and_institutional_requests",
+      "statement_chars": 3790,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261117053941_user_workspace_and_institutional_requests.sql",
+      "git_blob_sha": "0b89cdb45c9882fd54a67bc08ba8fc56cadfd6d8",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261121203419",
+      "name": "pure_release_server_quota_contributions",
+      "statement_chars": 6264,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261121203419_pure_release_server_quota_contributions.sql",
+      "git_blob_sha": "3167a2439c32e4ef59deed626403cb34688f9326",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261121203622",
+      "name": "pure_release_quota_read_and_atomic_contribution_merge",
+      "statement_chars": 5486,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261121203622_pure_release_quota_read_and_atomic_contribution_merge.sql",
+      "git_blob_sha": "704b9f7f7817f790974ae8e7d8715ec57b67c753",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261121212302",
+      "name": "preserve_import_source_metadata_in_contribution_merge",
+      "statement_chars": 5625,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261121212302_preserve_import_source_metadata_in_contribution_merge.sql",
+      "git_blob_sha": "19c3dc909f587c305f537bfc299b82dd366c9ba9",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261121212803",
+      "name": "secure_contribution_undo_ledger",
+      "statement_chars": 10572,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261121212803_secure_contribution_undo_ledger.sql",
+      "git_blob_sha": "f0dd7f67e3cb8334bbf848be54a44ddd666e83c1",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261121212841",
+      "name": "contribution_undo_returns_withdrawn_resource_ids",
+      "statement_chars": 3090,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261121212841_contribution_undo_returns_withdrawn_resource_ids.sql",
+      "git_blob_sha": "f2a0d1a362b981ce070a5e5b04bf893c1d86e203",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261121212924",
+      "name": "fix_undo_shared_submission_references",
+      "statement_chars": 3515,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261121212924_fix_undo_shared_submission_references.sql",
+      "git_blob_sha": "2dc34d9c1a2d18aebfc1db5ef31f35d566ca3fa7",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261121213015",
+      "name": "require_undo_ownership_ledger",
+      "statement_chars": 3435,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261121213015_require_undo_ownership_ledger.sql",
+      "git_blob_sha": "185dc029da870fbd33edb843b8ac9b29674f9c36",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222084205",
+      "name": "global_curriculum_registry_v1",
+      "statement_chars": 20796,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222084205_global_curriculum_registry_v1.sql",
+      "git_blob_sha": "fc0af59348b9706a1e0557cc88956541704d3888",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222084217",
+      "name": "global_curriculum_progression_v1",
+      "statement_chars": 16962,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222084217_global_curriculum_progression_v1.sql",
+      "git_blob_sha": "68ce22e37b3b1cda8f1a8e3c18b5fbc9693e23e1",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222084220",
+      "name": "global_curriculum_locale_expansion_v1",
+      "statement_chars": 26360,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222084220_global_curriculum_locale_expansion_v1.sql",
+      "git_blob_sha": "fd5250b18d27d86accd18e88cfc51910589215d9",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222084222",
+      "name": "spain_primary_math_cycle2_fractions_v1",
+      "statement_chars": 5307,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222084222_spain_primary_math_cycle2_fractions_v1.sql",
+      "git_blob_sha": "8b5c773bb5391e1bb6f0516e537593c2aadc4b51",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222084224",
+      "name": "france_cycle3_fractions_v1",
+      "statement_chars": 10812,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222084224_france_cycle3_fractions_v1.sql",
+      "git_blob_sha": "895d7e62666802131b718c3de7b8e1781130292b",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222084226",
+      "name": "germany_primary_simple_fractions_v1",
+      "statement_chars": 6702,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222084226_germany_primary_simple_fractions_v1.sql",
+      "git_blob_sha": "bd07e29bb8ea9541c14f461842a897310aafd89e",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222084228",
+      "name": "japan_elementary_fractions_v1",
+      "statement_chars": 14439,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222084228_japan_elementary_fractions_v1.sql",
+      "git_blob_sha": "c657ab031469130e2abb2b2c8aaa8702559a1e78",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222084230",
+      "name": "global_curriculum_production_catalogue_v1",
+      "statement_chars": 2829,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222084230_global_curriculum_production_catalogue_v1.sql",
+      "git_blob_sha": "13bea0b9157a7e64fda464d3135deb6f48b599f5",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222091017",
+      "name": "global_curriculum_math_expansion_v0_8_0",
+      "statement_chars": 12565,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222091017_global_curriculum_math_expansion_v0_8_0.sql",
+      "git_blob_sha": "3df734ab790f65b96429c6526271db53d7ee0ea0",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222093049",
+      "name": "global_curriculum_math_strands_v0_9_0",
+      "statement_chars": 30913,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222093049_global_curriculum_math_strands_v0_9_0.sql",
+      "git_blob_sha": "0c2099bdc8fe1ff44fa980d839f8bf06a4c84449",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222101513",
+      "name": "global_curriculum_math_strands_v1_0_0",
+      "statement_chars": 24048,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222101513_global_curriculum_math_strands_v1_0_0.sql",
+      "git_blob_sha": "972c50684ff133fc2220d28e44f91e3d62101690",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222103325",
+      "name": "global_curriculum_math_strands_v1_1_0",
+      "statement_chars": 20011,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222103325_global_curriculum_math_strands_v1_1_0.sql",
+      "git_blob_sha": "bece1fa42f33137e12bf45195af7596fb251784d",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222112124",
+      "name": "global_curriculum_science_starter_v1_2_0",
+      "statement_chars": 17413,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222112124_global_curriculum_science_starter_v1_2_0.sql",
+      "git_blob_sha": "2e0bdfb501c0a843684b83e2d38e895544dd5baa",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    },
+    {
+      "version": "20261222115255",
+      "name": "global_curriculum_science_english_v1_3_0",
+      "statement_chars": 24095,
+      "statement_count": 1,
+      "path": "supabase/migrations/20261222115255_global_curriculum_science_english_v1_3_0.sql",
+      "git_blob_sha": "86a3ec248d777feb2df889cd848cf9a50120c5a2",
+      "source": "supabase_migrations.schema_migrations.statements[1]"
+    }
+  ]
+}
