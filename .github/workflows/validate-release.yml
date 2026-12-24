@@ -1,7 +1,7 @@
 name: Validate Einstein Minds release
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, engineering/r42-production-gea-migrations-20261224]
   push:
     branches:
       - hardening/r42-function-execute-defaults
