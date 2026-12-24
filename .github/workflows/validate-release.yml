@@ -224,12 +224,12 @@ jobs:
         run: |
           psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/institutional-tenancy-postgres-validation.sql
       - name: Set up Supabase CLI
-        if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
         uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
       - name: Initialize isolated local Supabase and apply generated R42 preview migration
-        if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
         run: |
           set -euo pipefail
           CI=true supabase init
@@ -409,14 +409,14 @@ jobs:
             echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
-        if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
         run: |
           set -euo pipefail
           psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
-        if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
         run: |
           set -euo pipefail
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
@@ -494,5 +494,5 @@ jobs:
           R42_LOCAL_NOTICE_SHA256: ${{ env.R42_LOCAL_NOTICE_SHA256 }}
           R42_LOCAL_NOTICE_TEXT: ${{ env.R42_LOCAL_NOTICE_TEXT }}
       - name: Stop isolated local Supabase stack
-        if: always() && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223'))
+        if: always() && ((github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223'))
         run: supabase stop --no-backup || true
