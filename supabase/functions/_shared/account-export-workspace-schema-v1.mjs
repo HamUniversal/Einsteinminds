@@ -6,7 +6,7 @@
  * Unknown and malformed content remains in the preview payload and is reported
  * so the caller can keep the archive incomplete. It is not a full allowlist.
  */
-export const ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1 = "1.0.0";
+export const ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1 = "1.1.0";
 
 const DOMAIN_IDS = new Set([
   "agri", "arts", "biz", "culinary", "design", "early", "emerging", "eng",
