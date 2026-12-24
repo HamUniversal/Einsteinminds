@@ -16,8 +16,8 @@ assert.equal(manifest.statement_count_per_migration, 1);
 assert.equal(manifest.entries.length, 29);
 
 const bootstrapSql = fs.readFileSync(bootstrapPath, "utf8");
-assert.match(bootstrapSql, /create table public\\.profiles/i, "CI bootstrap must define pre-ledger profiles");
-assert.match(bootstrapSql, /references auth\\.users\\(id\\) on delete cascade/i, "CI bootstrap must preserve the Auth foreign key");
+assert.ok(bootstrapSql.toLowerCase().includes("create table public.profiles"), "CI bootstrap must define pre-ledger profiles");
+assert.ok(bootstrapSql.toLowerCase().includes("references auth.users(id) on delete cascade"), "CI bootstrap must preserve the Auth foreign key");
 assert.equal((bootstrapSql.match(/create policy "/g) || []).length, 4, "CI bootstrap must preserve the four owner-scoped policies");
 
 const expectedFiles = manifest.entries.map(entry => path.basename(entry.path)).sort();
