@@ -77,7 +77,7 @@ export async function verifySupabaseBackupPackage({
   if (!scope.includes("Storage object bytes are downloaded separately")) throw new Error("Backup scope does not attest Storage object download.");
 
   const sql = (await readRegularFile(root,"data.sql")).toString("utf8");
-  for (const pattern of [/^COPY auth[.]users[[:space:]]+[(]/m,/^COPY storage[.]buckets[[:space:]]+[(]/m,/^COPY storage[.]objects[[:space:]]+[(]/m]) {
+  for (const pattern of [/^COPY auth[.]users\\s*\\(/m,/^COPY storage[.]buckets\\s*\\(/m,/^COPY storage[.]objects\\s*\\(/m]) {
     if (!pattern.test(sql)) throw new Error("Database dump is missing required Auth/Storage metadata COPY section.");
   }
 
