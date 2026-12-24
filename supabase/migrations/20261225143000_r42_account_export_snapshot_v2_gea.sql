@@ -223,7 +223,7 @@ BEGIN
         'tenant_jurisdiction', t.jurisdiction,
         'role_key', g.role_key,
         'scope_type', g.scope_type,
-        'resource_refs', g.resource_refs,
+        'scope_ref_count', cardinality(g.resource_refs),
         'include_descendants', g.include_descendants,
         'capabilities', g.capabilities,
         'status', g.status,
