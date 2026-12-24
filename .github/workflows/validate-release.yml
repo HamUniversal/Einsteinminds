@@ -412,8 +412,8 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
-          psql "postgresql://postgres:postgres@127.0.0.1:\${SUPABASE_DB_PORT}/postgres" \\
-            --no-psqlrc --set ON_ERROR_STOP=1 \\
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-gea-fk-indexes.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
         if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
