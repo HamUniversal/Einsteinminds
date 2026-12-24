@@ -5,6 +5,7 @@ import {
 } from "./account-export-core.mjs";
 import { buildAccountExportFromGateways } from "./account-export-orchestrator.mjs";
 import { projectPostgresAccountExportRows } from "./account-export-postgres-source-map.mjs";
+import { inspectAccountExportWorkspaceV1 } from "./account-export-workspace-schema-v1.mjs";
 import { createAccountExportPreviewHandler } from "./account-export-preview-handler.mjs";
 
 const OWNER = "10000000-0000-4000-8000-000000000001";
@@ -460,4 +461,30 @@ Deno.test("account export preview returns a checksummed incomplete archive and p
   assertEquals(calls, { authClient: 1, adminClient: 1, getUser: 1, rpc: 1 },
     "A preview request should perform only Auth verification and one read-only snapshot RPC.");
   assert(getRpcOwner() === OWNER, "The snapshot RPC owner must be derived from verified Auth, never request input.");
+});
+
+
+Deno.test("workspace schema validates account-owned domain progress and generated notification history", () => {
+  const report = inspectAccountExportWorkspaceV1({
+    domains: ["math", "eng"],
+    chat: [],
+    accounts: {},
+    notifications: [
+      { id: "nt_synthetic_0001", type: "focus", text: "Focus session completed", at: 1798070400000, read: false },
+      { id: "nt_synthetic_0002", type: "quota", text: "Daily usage updated", at: 1798070400001, read: true },
+    ],
+  });
+  assert(report.validatedPaths.includes("domains"), "Known learning-domain progress must be covered by the v1 contract.");
+  assert(report.validatedPaths.includes("notifications"), "The app-generated notification ledger must be covered by the v1 contract.");
+  assert(report.validatedPaths.includes("chat"), "The app's deliberately empty transient chat buffer must be validated as empty.");
+  assert(report.validatedPaths.includes("accounts"), "The app's deliberately cleared local account cache must be validated as empty.");
+  assert(!report.unverifiedPaths.includes("notifications"), "Valid notification history must no longer force an unverified source status.");
+
+  const invalid = inspectAccountExportWorkspaceV1({
+    notifications: [
+      { id: "nt_synthetic_0001", type: "unknown-provider-event", text: "x", at: 1798070400000, read: false },
+    ],
+  });
+  assert(invalid.invalidPaths.includes("notifications"), "Unknown notification event types must fail closed.");
+  assert(invalid.unverifiedPaths.includes("notifications"), "Invalid notification history must remain explicitly unverified.");
 });

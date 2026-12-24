@@ -113,7 +113,6 @@ const MIXED_SCOPE_WORKSPACE_KEYS = Object.freeze([
   "chats",
   "connections",
   "guestSaved",
-  "notifications",
   "queue",
   "referral.ledger",
   "referral.pending",

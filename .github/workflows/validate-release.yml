@@ -129,6 +129,8 @@ jobs:
         run: deno test --no-check supabase/functions/_shared/provider-resilience.test.ts
       - name: Test staging learner export ownership, completeness and preview safety gates
         run: deno test --no-check supabase/functions/_shared/account-export-security.test.ts
+      - name: Verify authenticated workspace writer keeps guest state device-only
+        run: node scripts/test-r42-account-export-workspace-contract.mjs
       - name: Type-check staging PayPal sandbox cancellation adapter
         run: deno check --no-config supabase/functions/account-closure-outbox-worker-staging/_shared/paypal-sandbox-cancellation.mjs
       - name: Type-check staging account-closure outbox worker

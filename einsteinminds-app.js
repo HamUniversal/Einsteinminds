@@ -2270,6 +2270,7 @@ function emStoreParentLocalState() {
   if (!u || !u.userId || u.accountType !== "parent_managed_child") return;
   try {
     const copy = JSON.parse(JSON.stringify(state));
+    delete copy.guestSaved;
     copy.accounts = {};
     if (copy.provider) copy.provider.key = "";
     if (copy.user) {
@@ -2297,6 +2298,7 @@ function emWorkspacePayload() {
   askSyncActiveThread();
   const copy = JSON.parse(JSON.stringify(state));
   copy.chat = [];
+  delete copy.guestSaved;
   copy.tutor = askTutorCopy({ active: false });
   copy.accounts = {};
   if (copy.provider) copy.provider.key = "";
@@ -2413,7 +2415,7 @@ async function emApplySession(session, options = {}) {
   try {
     const summary = await emPlatform("summary");    const cloud = summary.workspace && typeof summary.workspace === "object" ? summary.workspace : null;
     if (cloud) {
-      const devicePrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, uiDefaultsVersion: state.uiDefaultsVersion, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
+      const devicePrefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, uiDefaultsVersion: state.uiDefaultsVersion, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true, guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved : [] };
       const merged = Object.assign({}, state, cloud, devicePrefs);
       merged.accounts = {};
       localStorage.setItem(STORE_KEY, JSON.stringify(merged));

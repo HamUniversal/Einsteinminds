@@ -39,7 +39,7 @@ const TOP_LEVEL_KEYS = new Set([
 
 const KNOWN_UNVERIFIED_TOP_LEVEL = new Set([
   "user", "guestSaved", "chat", "askThreads", "activeAskThreadId", "tutor",
-  "domains", "assess", "queue", "audit", "notifications", "accounts", "referral",
+  "domains", "assess", "queue", "audit", "accounts", "referral",
   "connections", "chats", "space", "spell", "provider", "bookings",
 ]);
 
@@ -537,6 +537,50 @@ export function inspectAccountExportWorkspaceV1(value) {
   // Top-level billing is the pricing-page cycle selector, not the
   // authoritative account entitlement (the duplicated user.billing field is
   // removed by the core and represented by the separate entitlement source).
+  if (Object.hasOwn(value, "notifications")) {
+    const notificationTypes = new Set([
+      "welcome", "sync", "import", "importSubmitted", "importAccepted",
+      "importChanges", "plan", "assess", "learn", "focus", "quota",
+    ]);
+    const ids = new Set();
+    const valid = Array.isArray(value.notifications)
+      && value.notifications.length <= 50
+      && value.notifications.every((item, index) => {
+        const path = "notifications[" + index + "]";
+        if (!isRecord(item)
+          || !hasOnlyKeys(item, new Set(["id", "type", "text", "at", "read"]), path, unknown)
+          || !isString(item.id, 180, 1)
+          || ids.has(item.id)
+          || !notificationTypes.has(item.type)
+          || !isString(item.text, 2000, 1)
+          || !isTimestamp(item.at)
+          || !isBool(item.read)) return false;
+        ids.add(item.id);
+        return true;
+      });
+    if (valid) markValidated("notifications");
+    else {
+      invalid("notifications");
+      unverifiedPaths.add("notifications");
+    }
+  }
+
+  if (Object.hasOwn(value, "chat")) {
+    if (Array.isArray(value.chat) && value.chat.length === 0) markValidated("chat");
+    else {
+      invalid("chat");
+      unverifiedPaths.add("chat");
+    }
+  }
+
+  if (Object.hasOwn(value, "accounts")) {
+    if (isRecord(value.accounts) && Object.keys(value.accounts).length === 0) markValidated("accounts");
+    else {
+      invalid("accounts");
+      unverifiedPaths.add("accounts");
+    }
+  }
+
   if (Object.hasOwn(value, "billing")) {
     if (value.billing === "monthly" || value.billing === "yearly") {
       markValidated("billing");
@@ -1270,9 +1314,7 @@ export function inspectAccountExportWorkspaceV1(value) {
 
   // These sections have no complete v1 nested contract yet. Keep them explicitly
   // unverified instead of treating a successful top-level type check as coverage.
-  for (const path of [
-    "guestSaved", "notifications",
-  ]) unverifiedPaths.add(path);
+  if (Object.hasOwn(value, "guestSaved")) unverifiedPaths.add("guestSaved");
   return {
     schemaVersion: ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
     status: "partial",
