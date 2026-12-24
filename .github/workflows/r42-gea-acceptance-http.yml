@@ -26,18 +26,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
- - name: Check out release candidate
+      - name: Check out release candidate
         uses: actions/checkout@v4
 
- - name: Set up Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
- - name: Syntax-check hosted GEA acceptance test
+      - name: Syntax-check hosted GEA acceptance test
         run: node --check scripts/test-r42-gea-acceptance-http.mjs
 
- - name: Check dedicated acceptance secrets (values never printed)
+      - name: Check dedicated acceptance secrets (values never printed)
         env:
           SUPABASE_ACCEPTANCE_URL: https://vtxgzbpywzfsxuqrbcfn.supabase.co
           SUPABASE_ACCEPTANCE_ANON_KEY: sb_publishable_KbdIijEWPBe15TvDS0w8zA_tiC8ZnhT
@@ -50,7 +50,7 @@ jobs:
           fi
           echo "The acceptance project URL and publishable key are public; the dedicated service-role secret is present and remains masked."
 
- - name: Run authenticated GEA acceptance HTTP test and verify cleanup
+      - name: Run authenticated GEA acceptance HTTP test and verify cleanup
         env:
           SUPABASE_ACCEPTANCE_URL: https://vtxgzbpywzfsxuqrbcfn.supabase.co
           SUPABASE_ACCEPTANCE_ANON_KEY: sb_publishable_KbdIijEWPBe15TvDS0w8zA_tiC8ZnhT
