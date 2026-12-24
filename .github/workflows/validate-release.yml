@@ -61,6 +61,8 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm ls node-forge --all
           node -e "const v = require('./node_modules/node-forge/package.json').version; console.log('node-forge:', v); if (v !== '1.4.5') process.exit(1);"
+      - name: Verify exact R42 migration archive and main-source parity
+        run: node scripts/test-r42-migration-replay-manifest.mjs
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -501,6 +503,28 @@ jobs:
           SUPABASE_LOCAL_SERVICE_ROLE_KEY: ${{ env.SUPABASE_LOCAL_SERVICE_ROLE_KEY }}
           R42_LOCAL_NOTICE_SHA256: ${{ env.R42_LOCAL_NOTICE_SHA256 }}
           R42_LOCAL_NOTICE_TEXT: ${{ env.R42_LOCAL_NOTICE_TEXT }}
+      - name: Replay all 52 exact R42 staging SQL sources on a fresh local Supabase stack
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223')
+        run: |
+          set -euo pipefail
+          export SUPABASE_TELEMETRY_DISABLED=true
+          # The preceding local Auth/JWT suite has already completed. Stop and
+          # recreate that disposable stack so the replay starts from an empty DB.
+          supabase stop --no-backup
+          archive_dir="$GITHUB_WORKSPACE/supabase/releases/r42-staging-2026-12-23/exact-migration-sources"
+          archive_count="$(find "$archive_dir" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+          test "$archive_count" = "52"
+          find supabase/migrations -maxdepth 1 -type f -name '*.sql' -delete
+          cp "$archive_dir"/*.sql supabase/migrations/
+          replay_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+          test "$replay_count" = "52"
+          supabase start --exclude studio,mail,realtime,functions,analytics,pooler --output-format json > /tmp/r42-clean-room-start.json
+          # Reset explicitly against the LOCAL stack only, then assert the final state.
+          supabase db reset --no-seed
+          supabase migration list
+          DB_URL="$(node -e "const s=require(process.argv[1]); const u=s.env?.DB_URL; if(typeof u!=='string'||!u.startsWith('postgres')) process.exit(2); process.stdout.write(u);" /tmp/r42-clean-room-start.json)"
+          psql "$DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/r42-clean-room-replay-audit.sql
+          echo 'R42_CLEAN_ROOM_REPLAY_WORKFLOW_PASS'
       - name: Stop isolated local Supabase stack
         if: always() && ((github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223'))
         run: supabase stop --no-backup || true
