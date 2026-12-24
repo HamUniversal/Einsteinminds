@@ -30,7 +30,8 @@ const SOURCE_ROWS = [
   ["external_ai_processors","disclosed_exclusion",true,"processor_data_coverage_unverified","external_ai_processors","request_provider_deletion_and_verify_receipt","external_processor_state"],
   ["storage_and_backups","disclosed_exclusion",true,"backup_inventory_unverified","storage_and_backups","inventory_snapshots_disclose_expiry_publish_verified_tombstone","supabase_storage_object_bytes"]
 ].map(([sourceId,classification,requiredForExport,exportReadiness,deletionCategory,deletionDisposition,recoveryComponent]) => Object.freeze({
-  sourceId,classification,requiredForExport,exportReadiness,deletionCategory,deletionDisposition,recoveryComponent
+  sourceId,classification,requiredForExport,exportReadiness,deletionCategory,deletionDisposition,recoveryComponent,
+  exportEvidence:null
 }));
 
 const CATEGORY_SCOPES = [
@@ -46,18 +47,18 @@ const CATEGORY_SCOPES = [
   ["tenant_relationships","staging_only"]
 ];
 const CLOSURE_CATEGORIES = Object.freeze(CATEGORY_SCOPES.map(([categoryKey,environmentScope]) => Object.freeze({
-  categoryKey,environmentScope,required:true,dispositionStatus:"not_verified"
+  categoryKey,environmentScope,required:true,dispositionStatus:"not_verified",evidence:null
 })));
 
 export const ACCOUNT_CLOSURE_DESTINATIONS = Object.freeze([
-  Object.freeze({destination:"paypal_subscription_cancel",categoryKey:"paypal_subscription_metadata",readiness:"sandbox_synthetic_only",productionReady:false,blockedCode:"paypal_production_adapter_not_configured"}),
-  Object.freeze({destination:"processor_disposition",categoryKey:"external_ai_processors",readiness:"not_configured",productionReady:false,blockedCode:"processor_deletion_adapter_not_configured"}),
-  Object.freeze({destination:"log_disposition",categoryKey:"runtime_logs",readiness:"not_configured",productionReady:false,blockedCode:"log_deletion_adapter_not_configured"}),
-  Object.freeze({destination:"backup_inventory",categoryKey:"storage_and_backups",readiness:"not_configured",productionReady:false,blockedCode:"backup_inventory_adapter_not_configured"}),
-  Object.freeze({destination:"tombstone_publish",categoryKey:"auth_identity",readiness:"not_configured",productionReady:false,blockedCode:"tombstone_storage_adapter_not_configured"})
+  Object.freeze({destination:"paypal_subscription_cancel",categoryKey:"paypal_subscription_metadata",readiness:"sandbox_synthetic_only",productionReady:false,blockedCode:"paypal_production_adapter_not_configured",evidence:null}),
+  Object.freeze({destination:"processor_disposition",categoryKey:"external_ai_processors",readiness:"not_configured",productionReady:false,blockedCode:"processor_deletion_adapter_not_configured",evidence:null}),
+  Object.freeze({destination:"log_disposition",categoryKey:"runtime_logs",readiness:"not_configured",productionReady:false,blockedCode:"log_deletion_adapter_not_configured",evidence:null}),
+  Object.freeze({destination:"backup_inventory",categoryKey:"storage_and_backups",readiness:"not_configured",productionReady:false,blockedCode:"backup_inventory_adapter_not_configured",evidence:null}),
+  Object.freeze({destination:"tombstone_publish",categoryKey:"auth_identity",readiness:"not_configured",productionReady:false,blockedCode:"tombstone_storage_adapter_not_configured",evidence:null})
 ]);
 const POST_COMPLETION_ACTIONS = Object.freeze([
-  Object.freeze({action:"auth_identity_delete",readiness:"synthetic_staging_only_after_receipt",productionReady:false})
+  Object.freeze({action:"auth_identity_delete",readiness:"synthetic_staging_only_after_receipt",productionReady:false,evidence:null})
 ]);
 const RECOVERY_COMPONENTS = Object.freeze([
   ["repository_source_and_release_artifacts","Candidate source is versioned in Git; deployed artifact archive is not verified","not_rehearsed"],
@@ -78,7 +79,7 @@ const RECOVERY_COMPONENTS = Object.freeze([
   ["aws_recovery_infrastructure","Synthetic staging resources exist but are not integrated with the worker","staging_object_readback_only"],
   ["kms_encryption_keys_and_policy","Staging role/policy exists; key governance and restore are not proven","not_rehearsed"],
   ["full_platform_restore_rehearsal","No end-to-end app/Supabase/Storage/provider/DNS restore","not_performed"]
-].map(([component,currentCoverage,restoreProofStatus]) => Object.freeze({component,currentCoverage,restoreProofStatus})));
+].map(([component,currentCoverage,restoreProofStatus]) => Object.freeze({component,currentCoverage,restoreProofStatus,restoreEvidence:null})));
 
 export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1 = Object.freeze({
   schemaVersion:ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
@@ -92,12 +93,23 @@ export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1 = Object.freeze({
 });
 export const ACCOUNT_EXPORT_SOURCE_IDS = Object.freeze(SOURCE_ROWS.map(source => source.sourceId));
 
+function hasIndependentEvidence(evidence, environment, allowedResults = null) {
+  if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) return false;
+  if (evidence.verified !== true || evidence.independentlyVerified !== true) return false;
+  if (evidence.environment !== environment) return false;
+  if (typeof evidence.reference !== "string" || !evidence.reference.trim()) return false;
+  if (!/^[a-f0-9]{64}$/.test(evidence.sha256 || "")) return false;
+  if (typeof evidence.verifiedAt !== "string" || !Number.isFinite(Date.parse(evidence.verifiedAt))) return false;
+  if (allowedResults && !allowedResults.includes(evidence.result)) return false;
+  return true;
+}
+
 export function assessAccountDataLifecycleReadiness(inventory = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1) {
-  const pendingCategories = inventory.closureCategories.filter(x => x.required && x.dispositionStatus !== "verified").map(x => x.categoryKey);
-  const pendingAdapters = inventory.closureDestinations.filter(x => x.productionReady !== true).map(x => x.destination);
-  const pendingFinalizers = inventory.postCompletionActions.filter(x => x.productionReady !== true).map(x => x.action);
-  const pendingSources = inventory.accountSources.filter(x => x.requiredForExport && x.exportReadiness !== "complete").map(x => x.sourceId);
-  const pendingComponents = inventory.recoveryComponents.filter(x => x.restoreProofStatus !== "verified").map(x => x.component);
+  const pendingCategories = inventory.closureCategories.filter(x => x.required && (x.dispositionStatus !== "verified" || !hasIndependentEvidence(x.evidence,"production",["deleted","retained","not_applicable"]))).map(x => x.categoryKey);
+  const pendingAdapters = inventory.closureDestinations.filter(x => x.productionReady !== true || !hasIndependentEvidence(x.evidence,"production",["completed","not_applicable"])).map(x => x.destination);
+  const pendingFinalizers = inventory.postCompletionActions.filter(x => x.productionReady !== true || !hasIndependentEvidence(x.evidence,"production",["deleted_and_absence_verified"])).map(x => x.action);
+  const pendingSources = inventory.accountSources.filter(x => x.requiredForExport && (x.exportReadiness !== "complete" || !hasIndependentEvidence(x.exportEvidence,"acceptance",["source_scope_verified"]))).map(x => x.sourceId);
+  const pendingComponents = inventory.recoveryComponents.filter(x => x.restoreProofStatus !== "verified" || !hasIndependentEvidence(x.restoreEvidence,"isolated_recovery",["restore_verified"])).map(x => x.component);
   return {
     deletion:{ready:pendingCategories.length===0 && pendingAdapters.length===0 && pendingFinalizers.length===0,pendingCategories,pendingAdapters,pendingFinalizers},
     export:{ready:pendingSources.length===0,pendingSources},
