@@ -33,6 +33,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Syntax-check hosted GEA acceptance test
+        run: node --check scripts/test-r42-gea-acceptance-http.mjs
+
       - name: Check dedicated acceptance secrets (values never printed)
         env:
           SUPABASE_ACCEPTANCE_URL: ${{ secrets.SUPABASE_ACCEPTANCE_URL }}
