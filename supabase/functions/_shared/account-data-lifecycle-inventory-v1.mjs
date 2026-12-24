@@ -57,6 +57,12 @@ export const ACCOUNT_CLOSURE_DESTINATIONS = Object.freeze([
   Object.freeze({destination:"backup_inventory",categoryKey:"storage_and_backups",readiness:"not_configured",productionReady:false,blockedCode:"backup_inventory_adapter_not_configured",evidence:null}),
   Object.freeze({destination:"tombstone_publish",categoryKey:"auth_identity",readiness:"not_configured",productionReady:false,blockedCode:"tombstone_storage_adapter_not_configured",evidence:null})
 ]);
+export const PROCESSOR_DISPOSITION_TARGETS = Object.freeze([
+  Object.freeze({providerKey:"groq",providerName:"Groq",endpointHost:"api.groq.com",dataCategory:"Tutor prompts and generated completions sent for inference",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null}),
+  Object.freeze({providerKey:"cloudflare_workers_ai",providerName:"Cloudflare Workers AI",endpointHost:"api.cloudflare.com",dataCategory:"Tutor model prompts/completions and voice synthesis requests",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null}),
+  Object.freeze({providerKey:"openai_realtime",providerName:"OpenAI Realtime API",endpointHost:"api.openai.com",dataCategory:"Realtime voice session payloads and outputs",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null})
+]);
+
 const POST_COMPLETION_ACTIONS = Object.freeze([
   Object.freeze({action:"auth_identity_delete",readiness:"synthetic_staging_only_after_receipt",productionReady:false,evidence:null})
 ]);
@@ -88,6 +94,7 @@ export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1 = Object.freeze({
   accountSources:Object.freeze(SOURCE_ROWS),
   closureCategories:CLOSURE_CATEGORIES,
   closureDestinations:ACCOUNT_CLOSURE_DESTINATIONS,
+  processorDispositionTargets:PROCESSOR_DISPOSITION_TARGETS,
   postCompletionActions:POST_COMPLETION_ACTIONS,
   recoveryComponents:RECOVERY_COMPONENTS
 });
@@ -107,11 +114,12 @@ function hasIndependentEvidence(evidence, environment, allowedResults = null) {
 export function assessAccountDataLifecycleReadiness(inventory = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1) {
   const pendingCategories = inventory.closureCategories.filter(x => x.required && (x.dispositionStatus !== "verified" || !hasIndependentEvidence(x.evidence,"production",["deleted","retained","not_applicable"]))).map(x => x.categoryKey);
   const pendingAdapters = inventory.closureDestinations.filter(x => x.productionReady !== true || !hasIndependentEvidence(x.evidence,"production",["completed","not_applicable"])).map(x => x.destination);
+  const pendingProcessors = inventory.processorDispositionTargets.filter(x => x.productionReady !== true || !hasIndependentEvidence(x.evidence,"production",["deleted","retained","not_applicable","non_retention_verified"])).map(x => x.providerKey);
   const pendingFinalizers = inventory.postCompletionActions.filter(x => x.productionReady !== true || !hasIndependentEvidence(x.evidence,"production",["deleted_and_absence_verified"])).map(x => x.action);
   const pendingSources = inventory.accountSources.filter(x => x.requiredForExport && (x.exportReadiness !== "complete" || !hasIndependentEvidence(x.exportEvidence,"acceptance",["source_scope_verified"]))).map(x => x.sourceId);
   const pendingComponents = inventory.recoveryComponents.filter(x => x.restoreProofStatus !== "verified" || !hasIndependentEvidence(x.restoreEvidence,"isolated_recovery",["restore_verified"])).map(x => x.component);
   return {
-    deletion:{ready:pendingCategories.length===0 && pendingAdapters.length===0 && pendingFinalizers.length===0,pendingCategories,pendingAdapters,pendingFinalizers},
+    deletion:{ready:pendingCategories.length===0 && pendingAdapters.length===0 && pendingProcessors.length===0 && pendingFinalizers.length===0,pendingCategories,pendingAdapters,pendingProcessors,pendingFinalizers},
     export:{ready:pendingSources.length===0,pendingSources},
     recovery:{ready:pendingComponents.length===0,pendingComponents}
   };
