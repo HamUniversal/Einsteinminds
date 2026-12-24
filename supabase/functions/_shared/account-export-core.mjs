@@ -756,7 +756,7 @@ export async function verifyAccountExportArchive(archive) {
   if (manifest.schemaVersion !== "1.0.0"
     || manifest.lifecycleInventoryVersion !== ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION
     || manifest.accountScope?.identitySource !== "verified_auth_context_only"
-    || !Array.isArray(manifest.lifecycleExportCoverage))
+    || !Array.isArray(manifest.lifecycleExportCoverage)
     || manifest.accountScope?.completenessScope !== "application_controlled_account_data"
     || !Array.isArray(manifest.perSourceStatus)
     || !isRecord(manifest.sha256Checksums)) return false;
