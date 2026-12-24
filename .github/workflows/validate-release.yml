@@ -113,6 +113,8 @@ jobs:
         run: node scripts/test-ai-provider-wiring.mjs
       - name: Type-check Ask Einstein consent Edge Function
         run: deno check --no-config supabase/functions/learning-record-consent/index.ts
+      - name: Test trusted learner eligibility and consent ledger invariants
+        run: deno test --no-check supabase/functions/_shared/learning-evidence.test.ts
       - name: Check trusted Agent admin authorization helper
         run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
       - name: Type-check explicit-emotion Tutor response guard
