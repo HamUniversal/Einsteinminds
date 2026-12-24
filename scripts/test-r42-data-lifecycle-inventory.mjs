@@ -57,6 +57,8 @@ assert.ok(worker.includes('const STAGING_PROJECT_REF = "ndbqwonnbxhrcgzhnulb";')
 assert.ok(worker.includes('endsWith("@example.invalid")'));
 assert.ok(worker.includes("ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION"));
 assert.ok(worker.includes("adapterReadiness: ACCOUNT_CLOSURE_DESTINATIONS.map"));
+assert.ok(worker.includes("processorDispositionTargets: PROCESSOR_DISPOSITION_TARGETS.map"));
+for(const provider of ["groq","cloudflare_workers_ai","openai_realtime"]) assert.ok(worker.includes("providerKey: target.providerKey"));
 for(const a of ACCOUNT_CLOSURE_DESTINATIONS){
   assert.equal(a.productionReady,false);
   assert.ok(worker.includes(a.destination));
