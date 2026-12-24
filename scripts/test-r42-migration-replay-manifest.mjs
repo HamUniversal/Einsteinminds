@@ -61,6 +61,14 @@ if (production?.geaCoreSchema?.tenantRegistry !== false
   fail("Production reconciliation must not overstate GEA schema deployment.");
 }
 
+const registryParity = production?.curriculumRegistryParity;
+if (registryParity?.exactProductionToCanonicalMatch !== true
+  || registryParity?.stagingToCanonicalMatch !== false
+  || registryParity?.canonicalMainMd5 !== registryParity?.productionAppliedSqlMd5
+  || registryParity?.canonicalMainChars !== registryParity?.productionAppliedSqlChars) {
+  fail("Production curriculum registry SQL must match the recorded canonical main migration, not the staging variant.");
+}
+
 const versions = entries.map((entry) => entry.version);
 if (new Set(versions).size !== versions.length) fail("Duplicate staging migration versions found.");
 if (versions.some((value, index) => index > 0 && value <= versions[index - 1])) {
