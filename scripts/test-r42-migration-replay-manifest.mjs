@@ -6,7 +6,7 @@ const root = process.cwd();
 const manifestPath = path.join(root, "supabase/releases/r42-staging-2026-12-23/source-reconciliation-manifest.json");
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 const entries = manifest.exactAppliedStagingMigrationSources;
-const expected = { total: 52, exactMainMatches: 14, sameNameDifferentContent: 1, noExactMatch: 37 };
+const expected = { total: 52, versionedMigrationMatches: 13, supportModuleMatches: 7, sameNameDifferentContent: 1, noExactMatch: 31 };
 const errors = [];
 const fail = (message) => errors.push(message);
 
@@ -69,17 +69,27 @@ const canonical = canonicalFiles.map((fullPath) => {
     name: path.basename(fullPath).replace(/^\d{14}_/, "").replace(/\.sql$/i, ""),
   };
 });
-const canonicalHashes = new Set(canonical.map((item) => item.sha));
 const canonicalMigrationNames = new Set(
   canonical.filter((item) => item.path.startsWith("supabase/migrations/")).map((item) => item.name),
 );
-const exactMatches = entries.filter((entry) => canonicalHashes.has(entry.gitBlobSha));
-const remaining = entries.filter((entry) => !canonicalHashes.has(entry.gitBlobSha));
-const sameNameDifferentContent = remaining.filter((entry) => canonicalMigrationNames.has(entry.name));
-const noExactMatch = remaining.filter((entry) => !canonicalMigrationNames.has(entry.name));
+const matchesFor = (entry) => canonical.filter((item) => item.sha === entry.gitBlobSha);
+const exactEntries = entries.map((entry) => ({ entry, matches: matchesFor(entry) }));
+const versionedMigrationMatches = exactEntries.filter((item) =>
+  item.matches.some((match) => match.path.startsWith("supabase/migrations/")),
+);
+const supportModuleMatches = exactEntries.filter((item) =>
+  !item.matches.some((match) => match.path.startsWith("supabase/migrations/"))
+  && item.matches.some((match) => match.path.startsWith("supabase/r42/")),
+);
+const remaining = exactEntries.filter((item) => item.matches.length === 0);
+const sameNameDifferentContent = remaining.filter((item) => canonicalMigrationNames.has(item.entry.name));
+const noExactMatch = remaining.filter((item) => !canonicalMigrationNames.has(item.entry.name));
 
-if (exactMatches.length !== expected.exactMainMatches) {
-  fail("Current-main exact blob match count changed: expected " + expected.exactMainMatches + ", found " + exactMatches.length + ".");
+if (versionedMigrationMatches.length !== expected.versionedMigrationMatches) {
+  fail("Versioned migration exact-match count changed: expected " + expected.versionedMigrationMatches + ", found " + versionedMigrationMatches.length + ".");
+}
+if (supportModuleMatches.length !== expected.supportModuleMatches) {
+  fail("R42 support-module exact-match count changed: expected " + expected.supportModuleMatches + ", found " + supportModuleMatches.length + ".");
 }
 if (sameNameDifferentContent.length !== expected.sameNameDifferentContent) {
   fail("Same-name/different-content count changed: expected " + expected.sameNameDifferentContent + ", found " + sameNameDifferentContent.length + ".");
@@ -96,8 +106,17 @@ const report = {
   orderedVersions: versions.length,
   archiveHashesVerified: errors.filter((item) => item.includes("SHA mismatch")).length === 0,
   currentMainComparison: {
-    exactBlobMatches: exactMatches.length,
-    sameNameDifferentContent: sameNameDifferentContent.map((item) => ({ version: item.version, name: item.name })),
+    versionedMigrationExactMatches: versionedMigrationMatches.map((item) => ({
+      version: item.entry.version,
+      name: item.entry.name,
+      currentPaths: item.matches.map((match) => match.path),
+    })),
+    supportModuleExactMatches: supportModuleMatches.map((item) => ({
+      version: item.entry.version,
+      name: item.entry.name,
+      currentPaths: item.matches.map((match) => match.path),
+    })),
+    sameNameDifferentContent: sameNameDifferentContent.map((item) => ({ version: item.entry.version, name: item.entry.name })),
     noExactMatch: noExactMatch.length,
   },
   errors,
