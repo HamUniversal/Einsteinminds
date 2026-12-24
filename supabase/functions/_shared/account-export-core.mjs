@@ -50,8 +50,6 @@ const CONDITIONAL_DEVICE_SOURCES = new Set([
 ]);
 
 const STATIC_SOURCE_SCOPES = Object.freeze({
-  tenant_relationships: "staging_only",
-  learning_evidence_and_consent: "staging_only",
   age_assurance_records: "staging_only",
   shared_catalogue: "shared_nonpersonal",
   outbound_events: "shared_nonpersonal",
@@ -488,6 +486,73 @@ export async function buildAccountExportArchive(input = {}) {
       resultStateToStatus(contributionReadStatus), 0,
       "Complete owner-scoped contribution submissions, items and audit records were not all available."));
 
+  function readGeaCollections(sourceId, collectionNames) {
+    const result = sourceResults[sourceId];
+    if (!isRecord(result) || result.state !== "loaded") {
+      return { ok: false, collections: Object.fromEntries(collectionNames.map(name => [name, []])) };
+    }
+    const collections = {};
+    for (const name of collectionNames) {
+      if (!Array.isArray(result[name])) {
+        return { ok: false, collections: Object.fromEntries(collectionNames.map(key => [key, []])) };
+      }
+      const rows = result[name];
+      if (rows.some(row => !isRecord(row) || row.userId !== subject)) {
+        return { ok: false, collections: Object.fromEntries(collectionNames.map(key => [key, []])) };
+      }
+      collections[name] = rows.map(row => sanitize(row));
+    }
+    return { ok: true, collections };
+  }
+
+  const tenantExport = readGeaCollections("tenant_relationships", [
+    "principals", "role_grants", "learner_relationships",
+  ]);
+  payload.tenantRelationships = tenantExport.ok ? {
+    principals: tenantExport.collections.principals,
+    roleGrants: tenantExport.collections.role_grants,
+    learnerRelationships: tenantExport.collections.learner_relationships,
+  } : {
+    principals: [], roleGrants: [], learnerRelationships: [],
+  };
+  const tenantCount = tenantExport.ok
+    ? tenantExport.collections.principals.length
+      + tenantExport.collections.role_grants.length
+      + tenantExport.collections.learner_relationships.length
+    : 0;
+  statuses.set("tenant_relationships", sourceStatus(
+    "tenant_relationships", "required_owner_data",
+    tenantExport.ok ? "completed" : "failed", tenantCount,
+    tenantExport.ok ? "" : "Owner-scoped GEA principal, role-grant or learner-relationship sources were not completely read."
+  ));
+
+  const evidenceExport = readGeaCollections("learning_evidence_and_consent", [
+    "evidence_events", "consent_events", "assessment_sessions",
+    "disclosure_events", "identity_refs", "tenant_projection_refs",
+    "tutor_policy_provenance",
+  ]);
+  payload.learningEvidenceAndConsent = evidenceExport.ok ? {
+    evidenceEvents: evidenceExport.collections.evidence_events,
+    consentEvents: evidenceExport.collections.consent_events,
+    assessmentSessions: evidenceExport.collections.assessment_sessions,
+    disclosureEvents: evidenceExport.collections.disclosure_events,
+    identityRefs: evidenceExport.collections.identity_refs,
+    tenantProjectionRefs: evidenceExport.collections.tenant_projection_refs,
+    tutorPolicyProvenance: evidenceExport.collections.tutor_policy_provenance,
+  } : {
+    evidenceEvents: [], consentEvents: [], assessmentSessions: [],
+    disclosureEvents: [], identityRefs: [], tenantProjectionRefs: [],
+    tutorPolicyProvenance: [],
+  };
+  const evidenceCount = evidenceExport.ok
+    ? Object.values(evidenceExport.collections).reduce((total, rows) => total + rows.length, 0)
+    : 0;
+  statuses.set("learning_evidence_and_consent", sourceStatus(
+    "learning_evidence_and_consent", "required_owner_data",
+    evidenceExport.ok ? "completed" : "failed", evidenceCount,
+    evidenceExport.ok ? "" : "Owner-scoped learning evidence, consent, assessment or disclosure sources were not completely read."
+  ));
+
   const deviceResult = sourceResults.parent_managed_device_state;
   const deviceRead = readRows(sourceResults, "parent_managed_device_state");
   const deviceRecords = deviceRead.ok
@@ -625,6 +690,8 @@ export async function buildAccountExportArchive(input = {}) {
     institutionalRequests: payload.institutionalRequests.length,
     providerSubmissions: payload.providerSubmissions.length,
     resourceContributions: contributionCount,
+    tenantRelationships: tenantCount,
+    learningEvidenceAndConsent: evidenceCount,
   };
 
   const sha256Checksums = {};
