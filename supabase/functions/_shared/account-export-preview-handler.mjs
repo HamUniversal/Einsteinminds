@@ -216,7 +216,7 @@ function createPostgresSourceGateway(adminClient) {
     if (!snapshotPromise) {
       snapshotOwner = ownerSubject;
       snapshotPromise = (async () => {
-        const { data, error } = await adminClient.rpc("account_export_snapshot_v1", {
+        const { data, error } = await adminClient.rpc("account_export_snapshot_v2", {
           p_user_id: ownerSubject,
         });
         if (error || !isRecord(data) || !isRecord(data.snapshot) || !isRecord(data.sources)) {
@@ -278,9 +278,7 @@ function createPostgresSourceGateway(adminClient) {
       const snapshot = await getSnapshot(query.ownerSubject);
       const source = snapshot[query.sourceId];
       if (!isRecord(source)) throw new Error("snapshot_source_missing");
-      const rows = query.sourceId === "resource_contribution_submission"
-        ? source[query.collection]
-        : source.records;
+      const rows = source[query.collection] ?? source.records;
       if (!Array.isArray(rows)) throw new Error("snapshot_collection_missing");
       if (rows.length > 5000) throw new Error("snapshot_collection_limit_exceeded");
 
