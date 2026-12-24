@@ -288,7 +288,7 @@ function staticSourceStatus(sourceId) {
   const scope = classifyStaticSource(sourceId);
   if (sourceId === "device_unscoped_resource_state") {
     return sourceStatus(sourceId, scope, "unverified", 0,
-      "The main app persists resource metadata in the browser-wide localStorage key `einsteinminds.saved-resource-cache.v1` (bounded to 400 entries), while the separate Classic resource-directory module stores saved resource UUIDs in `einsteinminds.resource-directory.saved.v1`. Neither key is scoped to or verified against an authenticated account; a shared device may contain guest or other-account activity. Exclude both keys and disclose their status as not verified. Do not attribute either to this account until per-user storage and shared-device isolation are implemented and tested.");
+      "The browser-wide `einsteinminds.saved-resource-cache.v1` and Classic `einsteinminds.resource-directory.saved.v1` localStorage keys remain excluded because they are not account-scoped and may contain guest or other-account activity. Main-app saved IDs from the authenticated cloud workspace are exported separately with catalogue metadata reconstructed from the same owner-bound database snapshot; no browser-cache record is attributed to this account. Classic device-only saved state remains unverified until it is moved to per-user storage and shared-device isolation is tested.");
   }
   if (scope === "credential_exclusion") {
     return sourceStatus(sourceId, scope, "retained", 0,
@@ -424,8 +424,13 @@ export async function buildAccountExportArchive(input = {}) {
   ));
 
   const savedResourceRead = readRows(sourceResults, "saved_resource_metadata");
+  const savedWorkspaceIds = new Set(
+    isRecord(cloudWorkspace?.state?.user) && Array.isArray(cloudWorkspace.state.user.saved)
+      ? cloudWorkspace.state.user.saved.filter(id => typeof id === "string")
+      : []
+  );
   const savedResources = savedResourceRead.ok
-    ? ownedRows(savedResourceRead.rows, "userId", subject)
+    ? ownedRows(savedResourceRead.rows, "userId", subject).filter(row => savedWorkspaceIds.has(row.id))
     : [];
   payload.savedResources = savedResources;
   statuses.set("saved_resource_metadata", savedResourceRead.ok

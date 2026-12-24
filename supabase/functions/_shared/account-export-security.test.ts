@@ -368,8 +368,6 @@ Deno.test("account export archive sanitizes credentials and detects post-build t
   });
 
   assert(ACCOUNT_EXPORT_SOURCE_IDS.length === 23, "The manifest must retain the exact versioned source catalog.");
-  assert(archive.payload.savedResources?.length === 1, "Owner-scoped saved catalogue metadata must be included.");
-  assert(archive.payload.savedResources[0].id === "saved-resource-owner", "Saved catalogue metadata must match an ID in the owner workspace.");
   assert(archive.manifest.status === "incomplete", "Missing or unverified sources must never yield a complete archive.");
   assert(archive.payload.authIdentity.subject === OWNER, "The identity must match the server-verified subject.");
   assert(!Object.hasOwn(archive.payload.authIdentity, "password"), "Password fields must be removed.");
@@ -379,6 +377,45 @@ Deno.test("account export archive sanitizes credentials and detects post-build t
 
   archive.payload.authIdentity.email = "tampered@example.invalid";
   assert(!(await verifyAccountExportArchive(archive)), "A modified payload must fail checksum verification.");
+});
+
+Deno.test("account export includes only catalogue records selected by the owner's saved IDs", async () => {
+  const archive = await buildAccountExportArchive({
+    authContext: { verified: true, subject: OWNER },
+    request: { exportRequestId: "synthetic-saved-resource-export", generatedAt: GENERATED_AT },
+    sourceResults: {
+      auth_identity: {
+        state: "loaded",
+        records: [{ subject: OWNER, email: "owner@example.invalid", linkedProviders: ["email"] }],
+      },
+      cloud_workspace: {
+        state: "loaded",
+        records: [{
+          userId: OWNER,
+          state: { user: { saved: ["saved-resource-owner"] } },
+          revision: "cloud-saved-resource-r1",
+        }],
+      },
+      saved_resource_metadata: {
+        state: "loaded",
+        records: [
+          { userId: OWNER, id: "saved-resource-owner", name: "Owner saved resource" },
+          { userId: OWNER, id: "not-in-owner-saved-list", name: "Unselected resource" },
+          { userId: OTHER, id: "other-account-resource", name: "Other account resource" },
+        ],
+      },
+    },
+  });
+
+  assertEquals(
+    archive.payload.savedResources.map((row: Record<string, unknown>) => row.id),
+    ["saved-resource-owner"],
+    "Only catalogue metadata for the authenticated owner's saved IDs may be exported.",
+  );
+  const sourceStatus = archive.manifest.perSourceStatus.find(
+    (row: Record<string, unknown>) => row.sourceId === "saved_resource_metadata",
+  );
+  assert(sourceStatus?.status === "completed", "The owner-scoped catalogue source should have a completed read receipt.");
 });
 
 Deno.test("account export discards all pages when a later page violates owner scope", async () => {
