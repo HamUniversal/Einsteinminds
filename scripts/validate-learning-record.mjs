@@ -569,7 +569,10 @@ assert.ok(evidenceSource.includes("learning_record_consent_blocked !== true"), "
 assert.ok(consentFunction.includes("CONSENT_WITHDRAWAL_AUDIT_FAILED"), "If the withdrawal event insert fails after blocking access, the response reports the blocked state.");
 assert.ok(agentSource.includes("const threadId=text(body?.thread_id,128)"), "Assessment provenance is scoped to the application thread ID.");
 assert.ok(agentSource.includes('.from("learning_assessment_sessions")'), "Tutor checks use the server-owned assessment session.");
-assert.ok(agentSource.includes('rpc("issue_learning_assessment"'), "New checks are issued through the atomic, consent-checked RPC.");
+assert.ok(agentSource.includes('rpc("issue_learning_assessment_v2"'), "New checks are issued through the atomic, consent-checked Tutor-provenance RPC.");
+assert.ok(agentSource.includes("p_tutor_policy_version:TUTOR_POLICY_PROVENANCE_VERSION"), "Assessment issuance stamps the exact Tutor policy version.");
+assert.ok(agentSource.includes("p_tutor_policy_ref:TUTOR_POLICY_PROVENANCE_REF"), "Assessment issuance stamps the exact Tutor policy reference.");
+assert.ok(agentSource.includes("p_tutor_execution_ref:requestId"), "Assessment issuance binds the exact Tutor execution reference.");
 assert.ok(agentSource.includes('rpc("complete_learning_assessment"'), "Evidence is appended only through atomic assessment completion.");
 assert.ok(agentSource.includes("isExplicitTutorSupportRequest(prompt)"), "Explicit hint/solution requests cannot be counted as independent.");
 assert.ok(agentSource.includes("priorAssessmentQuestionVerified"), "The prior assistant check must match the server-held keyed question fingerprint.");
@@ -605,6 +608,35 @@ assert.ok(frontendSource.includes("max-height:min(70vh,620px);overflow:auto;"), 
 assert.ok(frontendSource.includes(".ask-mastery-panel summary{padding:.62rem .1rem;border-radius:0;font-size:.8rem}"), "Learning tool accordions use minimalist text rows.");
 
 assert.ok(recordFunction.includes("db.auth.getUser(token)"));
+
+const learnerDeletionStart = recordFunction.indexOf('if (action === "delete_record")');
+const learnerDeletionEnd = recordFunction.indexOf('if (!hasTrustedLearningRecordEligibility(user))', learnerDeletionStart);
+const learnerDeletionBlock = learnerDeletionStart >= 0 && learnerDeletionEnd > learnerDeletionStart
+  ? recordFunction.slice(learnerDeletionStart, learnerDeletionEnd)
+  : "";
+assert.ok(learnerDeletionBlock.includes('"DELETE MY LEARNING RECORD"'), "Owner deletion requires the exact learner confirmation phrase.");
+assert.ok(learnerDeletionBlock.includes('req.headers.get("Idempotency-Key")'), "Owner deletion requires an idempotency key.");
+assert.ok(learnerDeletionBlock.includes("auth.admin.getUserById(user.id)"), "Owner deletion re-fetches the current Auth account before changing the block marker.");
+assert.ok(learnerDeletionBlock.includes("learning_record_consent_blocked: true"), "Owner deletion blocks future learning-record collection first.");
+assert.ok(learnerDeletionBlock.indexOf("auth.admin.updateUserById") < learnerDeletionBlock.indexOf('rpc("delete_learning_record"'), "The collection block must succeed before the deletion RPC is called.");
+assert.ok(learnerDeletionBlock.includes("consent_audit_retained"), "Deletion returns whether the minimal consent audit was retained.");
+assert.ok(learnerDeletionBlock.includes("future_collection_disabled: true"), "Deletion confirms that future learning-record capture is disabled.");
+assert.ok(!learnerDeletionBlock.includes("auth.admin.deleteUser"), "Learner-record deletion must not delete the Auth account.");
+const learnerDeletionSql = fs.readFileSync("supabase/r42/owner_requested_learning_record_deletion.sql", "utf8");
+assert.ok(learnerDeletionSql.includes("create or replace function public.delete_learning_record"), "Owner deletion uses a dedicated transactional RPC.");
+assert.ok(learnerDeletionSql.indexOf("from public.learning_assessment_sessions") < learnerDeletionSql.indexOf("from auth.users"), "Assessment sessions are locked before the Auth row to preserve the established lock order.");
+assert.ok(learnerDeletionSql.includes("learning_record_consent_blocked"), "The deletion RPC verifies the Auth-side collection block.");
+assert.ok(learnerDeletionSql.includes("v_latest.decision = 'granted'") && learnerDeletionSql.includes("p_user_id, p_user_id, 'self', 'withdrawn'"), "The deletion RPC appends one same-learner owner withdrawal when consent is still granted.");
+assert.ok(learnerDeletionSql.includes("delete from public.learning_assessment_sessions"), "The deletion RPC removes the learner's pending assessment sessions.");
+assert.ok(learnerDeletionSql.includes("delete from public.learning_evidence_events"), "The deletion RPC removes the learner's evidence.");
+assert.ok(learnerDeletionSql.includes("revoke all on function public.delete_learning_record(uuid, uuid)"), "The deletion RPC is not callable by browser roles.");
+assert.ok(learnerDeletionSql.includes("to service_role;"), "Only the server role can execute the deletion RPC.");
+assert.ok(workflowSource.includes("owner_requested_learning_record_deletion.sql"), "The disposable local Supabase stack applies the owner-deletion SQL before integration testing.");
+assert.ok(workflowSource.includes("for slug in learning-record-consent learning-record"), "CI verifies that the learner-record Edge Function starts before the local deletion lifecycle test.");
+assert.ok(localIntegration.includes("DELETE MY LEARNING RECORD"), "Local Auth/JWT integration tests the exact owner deletion confirmation.");
+assert.ok(localIntegration.includes("Idempotent learner-record deletion retry"), "Local Auth/JWT integration tests deletion retry semantics.");
+assert.ok(localIntegration.includes("The grant and one immutable withdrawal must remain in the consent audit."), "Local integration verifies the consent audit remains append-only and retained.");
+
 assert.ok(evidenceSource.includes('.eq("user_id", userId)'));
 assert.ok(recordFunction.includes("fetchProjectionHistory(db, user.id)"));
 assert.ok(recordFunction.includes("projectConcepts(history.rows)"));

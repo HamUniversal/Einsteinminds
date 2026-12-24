@@ -1,0 +1,1030 @@
+-- R42.3 source-only proposal: tenant-specific learner disclosure and
+-- loss-aware Universal Learning Evidence preflight.
+-- Applied only in disposable local CI until separately reviewed for staging.
+-- This migration creates no tenants, identities, grants, policies, packs or mappings.
+
+begin;
+
+-- Only an explicit learner-scope capability can authorize institutional disclosure.
+alter table private.tenant_role_grants
+  drop constraint if exists tenant_role_grant_capability_allowlist;
+alter table private.tenant_role_grants
+  add constraint tenant_role_grant_capability_allowlist check (
+    case role_key
+      when 'learner' then capabilities <@ array[
+        'learner.profile.read.self',
+        'learning.workspace.read.self',
+        'learning.workspace.write.self',
+        'learning.evidence.read.self',
+        'learning.evidence.export.self',
+        'learning.evidence.delete.request.self',
+        'learning.consent.manage.self',
+        'learning.evidence.disclose.tenant'
+      ]::text[]
+      when 'educator' then capabilities <@ array[
+        'class.roster.read.assigned',
+        'class.assignment.manage.assigned',
+        'learning.activity.assign.assigned',
+        'learning.work.review.assigned',
+        'learning.evidence.read.assigned'
+      ]::text[]
+      when 'tenant_admin' then capabilities <@ array[
+        'tenant.membership.read',
+        'tenant.membership.manage',
+        'tenant.policy.read',
+        'tenant.integration.read',
+        'tenant.integration.manage',
+        'tenant.audit.read.metadata'
+      ]::text[]
+      when 'integration_admin' then capabilities <@ array[
+        'tenant.integration.read',
+        'tenant.integration.manage'
+      ]::text[]
+      when 'records_steward' then capabilities <@ array[
+        'learning.record.export.approve',
+        'learning.record.disclosure.review',
+        'learning.record.correction.process',
+        'learning.record.deletion.process'
+      ]::text[]
+      else false
+    end
+  );
+
+-- Purpose-specific pseudonyms are independent from the platform's general principal ref.
+-- Multiple retired key versions may be retained; only one can be active per learner.
+create table if not exists private.learning_evidence_identity_refs (
+  mapping_ref text primary key default (
+    'evidence-map:' || replace(gen_random_uuid()::text, '-', '')
+  ),
+  auth_user_id uuid not null references auth.users(id) on delete cascade,
+  tenant_ref text not null references private.tenant_registry(tenant_ref),
+  purpose_id text not null
+    check (purpose_id = 'universal-learning-evidence'),
+  learner_ref text not null unique
+    check (learner_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'),
+  key_version text not null
+    check (key_version ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'),
+  status text not null default 'active'
+    check (status in ('active','suspended','retired')),
+  created_by_ref text not null
+    check (created_by_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'),
+  created_at timestamptz not null default clock_timestamp(),
+  updated_at timestamptz not null default clock_timestamp(),
+  constraint learning_evidence_identity_refs_map_ref_opaque
+    check (mapping_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$')
+);
+create index if not exists learning_evidence_identity_refs_status_idx
+  on private.learning_evidence_identity_refs(status, purpose_id);
+create unique index if not exists learning_evidence_identity_refs_one_active_per_user_tenant_idx
+  on private.learning_evidence_identity_refs(auth_user_id, tenant_ref, purpose_id)
+  where status = 'active';
+
+-- Collection consent and tenant disclosure are separate, append-only ledgers.
+create table if not exists private.learning_evidence_disclosure_events (
+  event_id uuid primary key default gen_random_uuid(),
+  event_sequence bigint generated always as identity unique,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tenant_ref text not null references private.tenant_registry(tenant_ref),
+  actor_user_id uuid not null references auth.users(id) on delete cascade,
+  actor_type text not null check (actor_type = 'self'),
+  decision text not null check (decision in ('granted','withdrawn')),
+  purpose_id text not null
+    check (purpose_id = 'institutional-learning-evidence-disclosure'),
+  source_policy_ref text not null
+    check (source_policy_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'),
+  policy_version text not null
+    check (policy_version ~ '^[0-9]+[.][0-9]+[.][0-9]+$'),
+  notice_sha256 text not null
+    check (notice_sha256 ~ '^[0-9a-f]{64}$'),
+  idempotency_key uuid not null,
+  created_at timestamptz not null default clock_timestamp(),
+  constraint learning_evidence_disclosure_actor_is_owner
+    check (actor_user_id = user_id),
+  constraint learning_evidence_disclosure_id_user_tenant_unique
+    unique (event_id, user_id, tenant_ref),
+  constraint learning_evidence_disclosure_idempotency_unique
+    unique (user_id, tenant_ref, idempotency_key)
+);
+create index if not exists learning_evidence_disclosure_latest_idx
+  on private.learning_evidence_disclosure_events(user_id, tenant_ref, event_sequence desc);
+
+-- A pack is usable only when explicitly published and effective at the evidence time.
+create table if not exists private.learning_evidence_domain_packs (
+  pack_id text not null
+    check (pack_id ~ '^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$'),
+  pack_version text not null
+    check (pack_version ~ '^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$'),
+  pack_manifest jsonb not null
+    check (jsonb_typeof(pack_manifest) = 'object'),
+  manifest_sha256 text not null
+    check (manifest_sha256 ~ '^[0-9a-f]{64}$'),
+  status text not null default 'draft'
+    check (status in ('draft','published','withdrawn')),
+  review_ref text
+    check (review_ref is null or review_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'),
+  approved_at timestamptz,
+  published_at timestamptz,
+  created_at timestamptz not null default clock_timestamp(),
+  updated_at timestamptz not null default clock_timestamp(),
+  primary key (pack_id, pack_version),
+  constraint learning_evidence_pack_manifest_identity
+    check (
+      pack_manifest->>'packId' = pack_id
+      and pack_manifest->>'packVersion' = pack_version
+    ),
+  constraint learning_evidence_pack_published_review
+    check (
+      status <> 'published'
+      or (review_ref is not null and approved_at is not null and published_at is not null)
+    )
+);
+create index if not exists learning_evidence_domain_packs_status_idx
+  on private.learning_evidence_domain_packs(status, pack_id, pack_version);
+
+-- Crosswalks are explicit, reviewed, versioned and tied to a released pack.
+create table if not exists private.learning_evidence_competency_crosswalks (
+  crosswalk_id uuid primary key default gen_random_uuid(),
+  source_subject_area text not null check (source_subject_area in (
+    'mathematics','physics','chemistry','biology','earth-science','computer-science',
+    'robotics-engineering','languages','history-civics','literature','social-sciences',
+    'arts-design','economics-business','health-education','law-finance','vocational',
+    'reading-literacy','interdisciplinary','unspecified'
+  )),
+  source_concept_key text not null
+    check (char_length(source_concept_key) between 1 and 160),
+  pack_id text not null,
+  pack_version text not null,
+  competency_id text not null
+    check (competency_id ~ '^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$'),
+  framework_id text not null
+    check (char_length(framework_id) between 1 and 120),
+  framework_version text not null
+    check (framework_version ~ '^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$'),
+  framework_competency_id text not null
+    check (char_length(framework_competency_id) between 1 and 160),
+  mapping_confidence text not null
+    check (mapping_confidence in ('high','medium','low','unreviewed')),
+  status text not null default 'pending_review'
+    check (status in ('pending_review','approved','revoked')),
+  review_ref text
+    check (review_ref is null or review_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'),
+  approved_at timestamptz,
+  effective_from timestamptz,
+  created_at timestamptz not null default clock_timestamp(),
+  updated_at timestamptz not null default clock_timestamp(),
+  constraint learning_evidence_crosswalk_pack_fkey
+    foreign key (pack_id, pack_version)
+    references private.learning_evidence_domain_packs(pack_id, pack_version),
+  constraint learning_evidence_crosswalk_approval_complete
+    check (
+      status <> 'approved'
+      or (
+        mapping_confidence in ('high','medium')
+        and review_ref is not null
+        and approved_at is not null
+        and effective_from is not null
+      )
+    ),
+  constraint learning_evidence_crosswalk_identity_unique
+    unique (
+      source_subject_area, source_concept_key, pack_id, pack_version,
+      competency_id, framework_id, framework_version, framework_competency_id
+    )
+);
+create index if not exists learning_evidence_crosswalk_lookup_idx
+  on private.learning_evidence_competency_crosswalks(
+    source_subject_area, source_concept_key, status, effective_from
+  );
+
+-- The exact approved notice is retrievable for presentation before a learner grants disclosure.
+create table if not exists private.learning_evidence_purpose_policy_mappings (
+  source_policy_ref text primary key
+    check (source_policy_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'),
+  tenant_ref text not null references private.tenant_registry(tenant_ref),
+  purpose_id text not null
+    check (purpose_id = 'institutional-learning-evidence-disclosure'),
+  policy_version text not null
+    check (policy_version ~ '^[0-9]+[.][0-9]+[.][0-9]+$'),
+  notice_sha256 text not null
+    check (notice_sha256 ~ '^[0-9a-f]{64}$'),
+  notice_text text not null
+    check (
+      char_length(notice_text) between 1 and 20000
+      and char_length(btrim(notice_text)) between 1 and 20000
+    ),
+  status text not null default 'pending_review'
+    check (status in ('pending_review','approved','withdrawn')),
+  review_ref text
+    check (review_ref is null or review_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'),
+  approved_at timestamptz,
+  effective_from timestamptz,
+  created_at timestamptz not null default clock_timestamp(),
+  updated_at timestamptz not null default clock_timestamp(),
+  constraint learning_evidence_purpose_policy_approval_complete
+    check (
+      status <> 'approved'
+      or (review_ref is not null and approved_at is not null and effective_from is not null)
+    )
+);
+
+-- Add event-to-user uniqueness for provenance and disclosure integrity.
+do $migration$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.learning_evidence_events'::regclass
+      and conname = 'learning_evidence_events_id_user_unique'
+  ) then
+    alter table public.learning_evidence_events
+      add constraint learning_evidence_events_id_user_unique unique (id, user_id);
+  end if;
+end
+$migration$;
+
+-- Stable event references are pseudonymous per institution. The raw source UUID
+-- remains private and the same source event receives a different UUID in each tenant.
+create table if not exists private.learning_evidence_tenant_event_refs (
+  projection_event_id uuid primary key default gen_random_uuid(),
+  projection_execution_ref uuid not null default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tenant_ref text not null references private.tenant_registry(tenant_ref) on delete cascade,
+  source_event_id uuid not null,
+  created_at timestamptz not null default clock_timestamp(),
+  constraint learning_evidence_tenant_event_source_fkey
+    foreign key (source_event_id, user_id)
+    references public.learning_evidence_events(id, user_id)
+    on delete cascade,
+  constraint learning_evidence_tenant_event_unique
+    unique (tenant_ref, source_event_id)
+);
+create index if not exists learning_evidence_tenant_event_refs_user_idx
+  on private.learning_evidence_tenant_event_refs(tenant_ref, user_id, created_at desc);
+
+-- Exact Tutor policy snapshot attached to the active assessment and copied to the event atomically.
+create table if not exists private.learning_evidence_tutor_policy_provenance (
+  event_id uuid primary key,
+  user_id uuid not null,
+  policy_version text not null
+    check (policy_version ~ '^[0-9]+\.[0-9]+\.[0-9]+$'),
+  policy_ref text not null
+    check (policy_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'),
+  execution_ref text not null
+    check (execution_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'),
+  captured_at timestamptz not null default clock_timestamp(),
+  constraint learning_evidence_tutor_policy_event_user_fkey
+    foreign key (event_id, user_id)
+    references public.learning_evidence_events(id, user_id)
+    on delete cascade
+);
+
+alter table public.learning_assessment_sessions
+  add column if not exists tutor_policy_version text,
+  add column if not exists tutor_policy_ref text,
+  add column if not exists tutor_execution_ref text;
+
+do $migration$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.learning_assessment_sessions'::regclass
+      and conname = 'learning_assessment_sessions_tutor_policy_pair'
+  ) then
+    alter table public.learning_assessment_sessions
+      add constraint learning_assessment_sessions_tutor_policy_pair check (
+        (
+          tutor_policy_version is null
+          and tutor_policy_ref is null
+          and tutor_execution_ref is null
+        )
+        or (
+          tutor_policy_version ~ '^[0-9]+\.[0-9]+\.[0-9]+$'
+          and tutor_policy_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
+          and tutor_execution_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
+        )
+      );
+  end if;
+end
+$migration$;
+
+create or replace function private.clear_tutor_policy_on_assessment_reissue()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if new.assessment_id is distinct from old.assessment_id
+    or new.consent_event_id is distinct from old.consent_event_id
+    or new.issued_at is distinct from old.issued_at then
+    new.tutor_policy_version := null;
+    new.tutor_policy_ref := null;
+    new.tutor_execution_ref := null;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists learning_assessment_clear_tutor_policy
+  on public.learning_assessment_sessions;
+create trigger learning_assessment_clear_tutor_policy
+before update on public.learning_assessment_sessions
+for each row
+execute function private.clear_tutor_policy_on_assessment_reissue();
+
+create or replace function public.issue_learning_assessment_v2(
+  p_user_id uuid,
+  p_thread_id text,
+  p_assessment_id uuid,
+  p_consent_event_id uuid,
+  p_subject_area text,
+  p_concept_key text,
+  p_concept text,
+  p_path_id text,
+  p_question_sha256 text,
+  p_assessment_key text,
+  p_context_key text,
+  p_support_seen boolean,
+  p_supersedes_assessment_id uuid,
+  p_tutor_policy_version text,
+  p_tutor_policy_ref text,
+  p_tutor_execution_ref text
+)
+returns table(issued boolean, assessment_id uuid)
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_issued boolean;
+  v_assessment_id uuid;
+begin
+  if p_tutor_policy_version is null
+    or p_tutor_policy_version !~ '^[0-9]+\.[0-9]+\.[0-9]+$'
+    or p_tutor_policy_ref is null
+    or p_tutor_policy_ref !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
+    or p_tutor_execution_ref is null
+    or p_tutor_execution_ref !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$' then
+    raise exception using errcode = '22023', message = 'Invalid Tutor policy provenance';
+  end if;
+
+  select issued_result.issued, issued_result.assessment_id
+    into v_issued, v_assessment_id
+  from public.issue_learning_assessment(
+    p_user_id, p_thread_id, p_assessment_id, p_consent_event_id,
+    p_subject_area, p_concept_key, p_concept, p_path_id,
+    p_question_sha256, p_assessment_key, p_context_key,
+    p_support_seen, p_supersedes_assessment_id
+  ) as issued_result;
+
+  if coalesce(v_issued, false) is false then
+    return query select false, null::uuid;
+    return;
+  end if;
+
+  update public.learning_assessment_sessions as session_row
+  set tutor_policy_version = p_tutor_policy_version,
+      tutor_policy_ref = p_tutor_policy_ref,
+      tutor_execution_ref = p_tutor_execution_ref
+  where session_row.user_id = p_user_id
+    and session_row.thread_id = p_thread_id
+    and session_row.assessment_id = p_assessment_id
+    and session_row.status = 'active';
+
+  if not found then
+    raise exception using errcode = '40001',
+      message = 'Assessment policy provenance could not be attached';
+  end if;
+
+  return query select true, p_assessment_id;
+end;
+$function$;
+
+revoke all on function public.issue_learning_assessment_v2(
+  uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid,text,text,text
+) from public, anon, authenticated;
+grant execute on function public.issue_learning_assessment_v2(
+  uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid,text,text,text
+) to service_role;
+
+create or replace function private.capture_tutor_policy_provenance()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  v_session public.learning_assessment_sessions%rowtype;
+begin
+  select * into v_session
+  from public.learning_assessment_sessions
+  where user_id = new.user_id
+    and thread_id = new.thread_id
+    and consent_event_id = new.consent_event_id
+    and status = 'active';
+
+  if found
+    and v_session.tutor_policy_version is not null
+    and v_session.tutor_policy_ref is not null
+    and v_session.tutor_execution_ref is not null then
+    insert into private.learning_evidence_tutor_policy_provenance(
+      event_id, user_id, policy_version, policy_ref, execution_ref
+    ) values (
+      new.id, new.user_id, v_session.tutor_policy_version,
+      v_session.tutor_policy_ref, v_session.tutor_execution_ref
+    );
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists learning_evidence_capture_tutor_policy
+  on public.learning_evidence_events;
+create trigger learning_evidence_capture_tutor_policy
+after insert on public.learning_evidence_events
+for each row
+execute function private.capture_tutor_policy_provenance();
+
+-- Trigger functions are not callable through browser roles.
+revoke all on function private.clear_tutor_policy_on_assessment_reissue()
+  from public, anon, authenticated;
+revoke all on function private.capture_tutor_policy_provenance()
+  from public, anon, authenticated;
+grant execute on function private.clear_tutor_policy_on_assessment_reissue()
+  to service_role;
+grant execute on function private.capture_tutor_policy_provenance()
+  to service_role;
+
+alter table private.learning_evidence_identity_refs enable row level security;
+alter table private.learning_evidence_tenant_event_refs enable row level security;
+alter table private.learning_evidence_disclosure_events enable row level security;
+alter table private.learning_evidence_domain_packs enable row level security;
+alter table private.learning_evidence_competency_crosswalks enable row level security;
+alter table private.learning_evidence_purpose_policy_mappings enable row level security;
+alter table private.learning_evidence_tutor_policy_provenance enable row level security;
+
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to service_role;
+revoke all on private.learning_evidence_identity_refs from public, anon, authenticated;
+revoke all on private.learning_evidence_tenant_event_refs from public, anon, authenticated;
+revoke all on private.learning_evidence_disclosure_events from public, anon, authenticated;
+revoke all on private.learning_evidence_domain_packs from public, anon, authenticated;
+revoke all on private.learning_evidence_competency_crosswalks from public, anon, authenticated;
+revoke all on private.learning_evidence_purpose_policy_mappings from public, anon, authenticated;
+revoke all on private.learning_evidence_tutor_policy_provenance from public, anon, authenticated;
+
+grant select, insert, update on private.learning_evidence_identity_refs to service_role;
+grant select, insert on private.learning_evidence_tenant_event_refs to service_role;
+grant select, insert on private.learning_evidence_disclosure_events to service_role;
+grant select, insert, update on private.learning_evidence_domain_packs to service_role;
+grant select, insert, update on private.learning_evidence_competency_crosswalks to service_role;
+grant select, insert, update on private.learning_evidence_purpose_policy_mappings to service_role;
+grant select, insert on private.learning_evidence_tutor_policy_provenance to service_role;
+
+revoke update, delete, truncate, references, trigger on private.learning_evidence_tenant_event_refs from service_role;
+ revoke update, delete, truncate, references, trigger on private.learning_evidence_tenant_event_refs from service_role;
+revoke update, delete, truncate, references, trigger on private.learning_evidence_disclosure_events from service_role;
+revoke update, delete, truncate, references, trigger on private.learning_evidence_tutor_policy_provenance from service_role;
+grant usage, select on sequence private.learning_evidence_disclosure_events_event_sequence_seq to service_role;
+
+create or replace function public.append_learning_evidence_disclosure_decision_v1(
+  p_user_id uuid,
+  p_tenant_ref text,
+  p_decision text,
+  p_policy_ref text,
+  p_policy_version text,
+  p_notice_sha256 text,
+  p_idempotency_key uuid,
+  p_correlation_ref text
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_existing private.learning_evidence_disclosure_events%rowtype;
+  v_latest private.learning_evidence_disclosure_events%rowtype;
+  v_policy private.learning_evidence_purpose_policy_mappings%rowtype;
+  v_identity private.learning_evidence_identity_refs%rowtype;
+  v_tenant private.tenant_registry%rowtype;
+  v_collection public.learning_record_consent_events%rowtype;
+  v_authority jsonb;
+  v_new_id uuid;
+  v_has_latest boolean := false;
+begin
+  if p_user_id is null
+    or p_tenant_ref is null
+    or p_tenant_ref !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$'
+    or p_decision is null or p_decision not in ('granted','withdrawn')
+    or p_idempotency_key is null
+    or p_correlation_ref is null
+    or p_correlation_ref !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$' then
+    return jsonb_build_object('ok', false, 'reason_code', 'invalid_request');
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_user_id::text || '|' || p_tenant_ref, 0)
+  );
+
+  select * into v_existing
+  from private.learning_evidence_disclosure_events
+  where user_id = p_user_id and tenant_ref = p_tenant_ref
+    and idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.decision is distinct from p_decision
+      or (p_decision = 'granted' and (
+        v_existing.source_policy_ref is distinct from p_policy_ref
+        or v_existing.policy_version is distinct from p_policy_version
+        or v_existing.notice_sha256 is distinct from p_notice_sha256
+      )) then
+      return jsonb_build_object('ok', false, 'reason_code', 'idempotency_key_reused');
+    end if;
+    return jsonb_build_object(
+      'ok', true, 'decision_ref', v_existing.event_id,
+      'decision', v_existing.decision, 'replayed', true
+    );
+  end if;
+
+  select * into v_latest
+  from private.learning_evidence_disclosure_events
+  where user_id = p_user_id and tenant_ref = p_tenant_ref
+  order by event_sequence desc limit 1;
+  v_has_latest := found;
+
+  if p_decision = 'withdrawn' then
+    if not v_has_latest or v_latest.decision <> 'granted' then
+      return jsonb_build_object('ok', false, 'reason_code', 'no_active_disclosure_grant');
+    end if;
+    insert into private.learning_evidence_disclosure_events(
+      user_id, tenant_ref, actor_user_id, actor_type, decision, purpose_id,
+      source_policy_ref, policy_version, notice_sha256, idempotency_key
+    ) values (
+      p_user_id, p_tenant_ref, p_user_id, 'self', 'withdrawn',
+      'institutional-learning-evidence-disclosure',
+      v_latest.source_policy_ref, v_latest.policy_version,
+      v_latest.notice_sha256, p_idempotency_key
+    ) returning event_id into v_new_id;
+    return jsonb_build_object(
+      'ok', true, 'decision_ref', v_new_id, 'decision', 'withdrawn', 'replayed', false
+    );
+  end if;
+
+  select * into v_policy
+  from private.learning_evidence_purpose_policy_mappings
+  where source_policy_ref = p_policy_ref
+    and tenant_ref = p_tenant_ref
+    and purpose_id = 'institutional-learning-evidence-disclosure'
+    and policy_version = p_policy_version
+    and notice_sha256 = p_notice_sha256
+    and status = 'approved'
+    and approved_at <= clock_timestamp()
+    and effective_from <= clock_timestamp();
+  if not found then
+    return jsonb_build_object('ok', false, 'reason_code', 'disclosure_policy_not_approved');
+  end if;
+
+  select * into v_tenant
+  from private.tenant_registry
+  where tenant_ref = p_tenant_ref and status = 'active' and verification_status = 'verified';
+  if not found then
+    return jsonb_build_object('ok', false, 'reason_code', 'tenant_not_active');
+  end if;
+
+  select * into v_identity
+  from private.learning_evidence_identity_refs
+  where auth_user_id = p_user_id
+    and tenant_ref = p_tenant_ref
+    and purpose_id = 'universal-learning-evidence' and status = 'active';
+  if not found then
+    return jsonb_build_object('ok', false, 'reason_code', 'learner_identity_mapping_missing');
+  end if;
+
+  -- Auth eligibility is verified from a fresh Auth admin lookup at the Edge boundary.
+  -- This function independently rechecks the append-only current collection ledger.
+  select * into v_collection
+  from public.learning_record_consent_events
+  where user_id = p_user_id
+  order by event_sequence desc limit 1;
+  if not found
+    or v_collection.actor_user_id <> p_user_id
+    or v_collection.actor_type <> 'self'
+    or v_collection.decision <> 'granted'
+    or v_collection.purpose <> 'longitudinal_learning_evidence'
+    or v_collection.consent_policy_version <> 'r42-learning-record-v1'
+    or v_collection.eligibility_policy_version <> 'r42-eligibility-v1'
+    or v_collection.eligibility_reference_id is null
+    or v_collection.schema_version <> 1
+    or v_collection.notice_sha256 !~ '^[0-9a-fA-F]{64}$'
+    or v_collection.created_at > clock_timestamp() then
+    return jsonb_build_object('ok', false, 'reason_code', 'collection_consent_not_current');
+  end if;
+
+  v_authority := public.authorize_tenant_capability_v1(
+    p_user_id, p_tenant_ref, 'learning.evidence.disclose.tenant',
+    'learner', v_identity.learner_ref, p_correlation_ref
+  );
+  if coalesce((v_authority->>'allowed')::boolean, false) is false then
+    return jsonb_build_object(
+      'ok', false, 'reason_code', 'tenant_disclosure_capability_denied',
+      'authority_reason_code', v_authority->>'reason_code'
+    );
+  end if;
+
+  if v_has_latest and v_latest.decision = 'granted'
+    and v_latest.source_policy_ref = p_policy_ref
+    and v_latest.policy_version = p_policy_version
+    and v_latest.notice_sha256 = p_notice_sha256 then
+    return jsonb_build_object(
+      'ok', true, 'decision_ref', v_latest.event_id,
+      'decision', 'granted', 'already_granted', true
+    );
+  end if;
+
+  insert into private.learning_evidence_disclosure_events(
+    user_id, tenant_ref, actor_user_id, actor_type, decision, purpose_id,
+    source_policy_ref, policy_version, notice_sha256, idempotency_key
+  ) values (
+    p_user_id, p_tenant_ref, p_user_id, 'self', 'granted',
+    'institutional-learning-evidence-disclosure',
+    p_policy_ref, p_policy_version, p_notice_sha256, p_idempotency_key
+  ) returning event_id into v_new_id;
+
+  return jsonb_build_object(
+    'ok', true, 'decision_ref', v_new_id, 'decision', 'granted', 'replayed', false
+  );
+end;
+$function$;
+
+create or replace function public.get_learning_evidence_disclosure_status_v1(
+  p_user_id uuid,
+  p_tenant_ref text
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select coalesce(
+    (
+      select jsonb_build_object(
+        'ok', true, 'decision_ref', d.event_id,
+        'decision', d.decision, 'purpose_id', d.purpose_id,
+        'created_at', d.created_at
+      )
+      from private.learning_evidence_disclosure_events d
+      where d.user_id = p_user_id and d.tenant_ref = p_tenant_ref
+      order by d.event_sequence desc limit 1
+    ),
+    jsonb_build_object('ok', true, 'decision', 'none')
+  );
+$function$;
+
+create or replace function public.get_learning_evidence_disclosure_notice_v1(
+  p_tenant_ref text
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select coalesce(
+    (
+      select jsonb_build_object(
+        'ok', true, 'sourcePolicyRef', m.source_policy_ref,
+        'tenantRef', m.tenant_ref, 'purposeId', m.purpose_id, 'policyVersion', m.policy_version,
+        'noticeSha256', m.notice_sha256, 'noticeText', m.notice_text,
+        'reviewRef', m.review_ref, 'approvedAt', m.approved_at,
+        'effectiveFrom', m.effective_from
+      )
+      from private.learning_evidence_purpose_policy_mappings m
+      join private.tenant_registry t
+        on t.tenant_ref = p_tenant_ref
+       and t.status = 'active' and t.verification_status = 'verified'
+      where m.tenant_ref = p_tenant_ref
+        and m.purpose_id = 'institutional-learning-evidence-disclosure'
+        and m.status = 'approved'
+        and m.approved_at <= clock_timestamp()
+        and m.effective_from <= clock_timestamp()
+      order by m.effective_from desc, m.approved_at desc, m.source_policy_ref
+      limit 1
+    ),
+    jsonb_build_object('ok', false, 'reason_code', 'no_approved_disclosure_notice')
+  );
+$function$;
+
+create or replace function public.resolve_r42_universal_evidence_inputs_v1(
+  p_user_id uuid,
+  p_event_id uuid,
+  p_tenant_ref text
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_event public.learning_evidence_events%rowtype;
+  v_consent jsonb;
+  v_identity jsonb;
+  v_disclosure jsonb;
+  v_pack jsonb;
+  v_pack_hash text;
+  v_crosswalk jsonb;
+  v_policy jsonb;
+  v_tutor jsonb;
+  v_authority jsonb;
+  v_projection_event_id uuid;
+  v_projection_execution_ref uuid;
+  v_projection_checks jsonb;
+  v_crosswalk_count integer;
+begin
+  if p_user_id is null or p_event_id is null
+    or p_tenant_ref is null
+    or p_tenant_ref !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,159}$' then
+    return jsonb_build_object('ok', false, 'found', false, 'reason_code', 'invalid_request');
+  end if;
+
+  select * into v_event
+  from public.learning_evidence_events
+  where id = p_event_id and user_id = p_user_id;
+  if not found then
+    return jsonb_build_object('ok', true, 'found', false);
+  end if;
+
+  select jsonb_build_object(
+    'id', c.id, 'user_id', c.user_id, 'actor_type', c.actor_type,
+    'decision', c.decision, 'purpose', c.purpose,
+    'consent_policy_version', c.consent_policy_version,
+    'created_at', c.created_at,
+    'isLatest', c.event_sequence = (
+      select max(latest.event_sequence)
+      from public.learning_record_consent_events latest
+      where latest.user_id = c.user_id
+    )
+  )
+  into v_consent
+  from public.learning_record_consent_events c
+  where c.id = v_event.consent_event_id and c.user_id = p_user_id;
+
+  select jsonb_build_object(
+    'userId', i.auth_user_id, 'tenantRef', i.tenant_ref, 'status', i.status, 'purpose', i.purpose_id,
+    'learnerRef', i.learner_ref, 'mappingRef', i.mapping_ref, 'keyVersion', i.key_version
+  )
+  into v_identity
+  from private.learning_evidence_identity_refs i
+  where i.auth_user_id = p_user_id
+    and i.tenant_ref = p_tenant_ref
+    and i.purpose_id = 'universal-learning-evidence';
+
+  select jsonb_build_object(
+    'id', d.event_id, 'user_id', d.user_id, 'tenant_ref', d.tenant_ref,
+    'actor_user_id', d.actor_user_id, 'actor_type', d.actor_type,
+    'decision', d.decision, 'purpose', d.purpose_id,
+    'policy_ref', d.source_policy_ref, 'policy_version', d.policy_version,
+    'notice_sha256', d.notice_sha256, 'created_at', d.created_at,
+    'isLatest', d.event_sequence = (
+      select max(latest.event_sequence)
+      from private.learning_evidence_disclosure_events latest
+      where latest.user_id = d.user_id and latest.tenant_ref = d.tenant_ref
+    )
+  )
+  into v_disclosure
+  from private.learning_evidence_disclosure_events d
+  where d.user_id = p_user_id and d.tenant_ref = p_tenant_ref
+  order by d.event_sequence desc limit 1;
+
+  if coalesce(v_disclosure->>'decision', '') <> 'granted'
+    or coalesce((v_disclosure->>'isLatest')::boolean, false) is false
+    or (v_disclosure->>'created_at')::timestamptz > v_event.occurred_at
+    or v_disclosure->>'purpose' <> 'institutional-learning-evidence-disclosure' then
+    v_disclosure := null;
+  end if;
+
+  if v_identity is not null and v_disclosure is not null then
+    v_authority := public.authorize_tenant_capability_v1(
+      p_user_id, p_tenant_ref, 'learning.evidence.disclose.tenant',
+      'learner', v_identity->>'learnerRef', p_event_id::text
+    );
+  else
+    v_authority := jsonb_build_object('allowed', false, 'reason_code', 'disclosure_or_identity_missing');
+  end if;
+
+  if coalesce((v_authority->>'allowed')::boolean, false) is true
+    and v_disclosure is not null then
+    v_authority := jsonb_build_object(
+      'subjectUserId', p_user_id, 'learnerRef', v_identity->>'learnerRef',
+      'decision', 'allowed', 'current', true, 'tenantRef', p_tenant_ref,
+      'decisionRef', v_disclosure->>'id',
+      'authorityRef', 'tenant-grant:' || (v_authority->>'grant_id')
+    );
+  else
+    v_authority := jsonb_build_object(
+      'subjectUserId', p_user_id,
+      'learnerRef', coalesce(v_identity->>'learnerRef', ''),
+      'decision', 'denied', 'current', false, 'tenantRef', p_tenant_ref,
+      'decisionRef', coalesce(v_disclosure->>'id', 'disclosure-missing'),
+      'authorityRef', coalesce('tenant-grant:' || (v_authority->>'grant_id'), 'authority-denied')
+    );
+  end if;
+
+  select count(*) into v_crosswalk_count
+  from private.learning_evidence_competency_crosswalks x
+  join private.learning_evidence_domain_packs p
+    on p.pack_id = x.pack_id and p.pack_version = x.pack_version
+  where x.source_subject_area = v_event.subject_area
+    and x.source_concept_key = v_event.concept_key
+    and x.status = 'approved'
+    and x.mapping_confidence in ('high','medium')
+    and x.approved_at <= v_event.occurred_at
+    and x.effective_from <= v_event.occurred_at
+    and p.status = 'published'
+    and p.published_at <= v_event.occurred_at
+    and p.pack_manifest->>'lifecycle' in ('pilot','production')
+    and exists (
+      select 1
+      from jsonb_array_elements(
+        case when jsonb_typeof(p.pack_manifest->'competencies') = 'array'
+          then p.pack_manifest->'competencies' else '[]'::jsonb end
+      ) competency
+      cross join lateral jsonb_array_elements(
+        case when jsonb_typeof(competency->'frameworkMappings') = 'array'
+          then competency->'frameworkMappings' else '[]'::jsonb end
+      ) framework_mapping
+      where competency->>'competencyId' = x.competency_id
+        and framework_mapping->>'frameworkId' = x.framework_id
+        and framework_mapping->>'frameworkVersion' = x.framework_version
+        and framework_mapping->>'competencyId' = x.framework_competency_id
+        and framework_mapping->>'mappingConfidence' in ('high','medium')
+    );
+
+  if v_crosswalk_count = 1 then
+    select p.pack_manifest, p.manifest_sha256,
+      jsonb_build_object(
+        'status', x.status, 'sourceSubjectArea', x.source_subject_area,
+        'sourceConceptKey', x.source_concept_key, 'packId', x.pack_id,
+        'packVersion', x.pack_version, 'competencyId', x.competency_id,
+        'frameworkId', x.framework_id, 'frameworkVersion', x.framework_version,
+        'frameworkCompetencyId', x.framework_competency_id,
+        'mappingConfidence', x.mapping_confidence, 'reviewRef', x.review_ref,
+        'approvedAt', x.approved_at, 'effectiveFrom', x.effective_from
+      )
+    into v_pack, v_pack_hash, v_crosswalk
+    from private.learning_evidence_competency_crosswalks x
+    join private.learning_evidence_domain_packs p
+      on p.pack_id = x.pack_id and p.pack_version = x.pack_version
+    where x.source_subject_area = v_event.subject_area
+      and x.source_concept_key = v_event.concept_key
+      and x.status = 'approved'
+      and x.mapping_confidence in ('high','medium')
+      and x.approved_at <= v_event.occurred_at
+      and x.effective_from <= v_event.occurred_at
+      and p.status = 'published'
+      and p.published_at <= v_event.occurred_at
+      and p.pack_manifest->>'lifecycle' in ('pilot','production')
+      and exists (
+        select 1
+        from jsonb_array_elements(
+          case when jsonb_typeof(p.pack_manifest->'competencies') = 'array'
+            then p.pack_manifest->'competencies' else '[]'::jsonb end
+        ) competency
+        cross join lateral jsonb_array_elements(
+          case when jsonb_typeof(competency->'frameworkMappings') = 'array'
+            then competency->'frameworkMappings' else '[]'::jsonb end
+        ) framework_mapping
+        where competency->>'competencyId' = x.competency_id
+          and framework_mapping->>'frameworkId' = x.framework_id
+          and framework_mapping->>'frameworkVersion' = x.framework_version
+          and framework_mapping->>'competencyId' = x.framework_competency_id
+          and framework_mapping->>'mappingConfidence' in ('high','medium')
+      );
+  end if;
+
+  select jsonb_build_object(
+    'status', m.status, 'sourcePolicyRef', m.source_policy_ref,
+    'tenantRef', m.tenant_ref, 'purposeId', m.purpose_id, 'policyVersion', m.policy_version,
+    'noticeSha256', m.notice_sha256, 'noticeText', m.notice_text,
+    'reviewRef', m.review_ref, 'approvedAt', m.approved_at, 'effectiveFrom', m.effective_from
+  )
+  into v_policy
+  from private.learning_evidence_purpose_policy_mappings m
+  where m.source_policy_ref = v_disclosure->>'policy_ref'
+    and m.tenant_ref = p_tenant_ref
+    and m.purpose_id = 'institutional-learning-evidence-disclosure'
+    and m.policy_version = v_disclosure->>'policy_version'
+    and m.notice_sha256 = v_disclosure->>'notice_sha256'
+    and m.status = 'approved'
+    and m.approved_at <= (v_disclosure->>'created_at')::timestamptz
+    and m.effective_from <= (v_disclosure->>'created_at')::timestamptz;
+
+  select jsonb_build_object(
+    'verified', true, 'source', 'tutor',
+    'policyVersion', t.policy_version, 'policyRef', t.policy_ref,
+    'executionRef', t.execution_ref
+  )
+  into v_tutor
+  from private.learning_evidence_tutor_policy_provenance t
+  where t.event_id = v_event.id and t.user_id = p_user_id;
+
+  -- Capture individual fail-closed proof checks for internal diagnostics.
+  -- These fields are returned only to the service-role Edge Function and are
+  -- never serialized into learner or educator responses.
+  v_projection_checks := jsonb_build_object(
+    'consentLatest', coalesce((v_consent->>'isLatest')::boolean, false),
+    'consentSelf', v_consent->>'actor_type' = 'self',
+    'consentGranted', v_consent->>'decision' = 'granted',
+    'consentPurpose', v_consent->>'purpose' = 'longitudinal_learning_evidence',
+    'consentPolicy', v_consent->>'consent_policy_version' = 'r42-learning-record-v1',
+    'consentPrecedesEvent', coalesce(
+      (v_consent->>'created_at')::timestamptz <= v_event.occurred_at, false
+    ),
+    'disclosureLatest', coalesce((v_disclosure->>'isLatest')::boolean, false),
+    'disclosureGranted', v_disclosure->>'decision' = 'granted',
+    'authorityAllowed', v_authority->>'decision' = 'allowed',
+    'authorityCurrent', coalesce((v_authority->>'current')::boolean, false),
+    'identityActive', v_identity->>'status' = 'active',
+    'domainPackPresent', v_pack is not null,
+    'crosswalkPresent', v_crosswalk is not null,
+    'purposePolicyPresent', v_policy is not null,
+    'tutorProvenancePresent', v_tutor is not null
+  );
+
+  -- Generate/read a stable random event reference only when every independent
+  -- sharing, authority, curriculum and Tutor-provenance proof is present.
+  if coalesce((v_projection_checks->>'consentLatest')::boolean, false)
+    and coalesce((v_projection_checks->>'consentSelf')::boolean, false)
+    and coalesce((v_projection_checks->>'consentGranted')::boolean, false)
+    and coalesce((v_projection_checks->>'consentPurpose')::boolean, false)
+    and coalesce((v_projection_checks->>'consentPolicy')::boolean, false)
+    and coalesce((v_projection_checks->>'consentPrecedesEvent')::boolean, false)
+    and coalesce((v_projection_checks->>'disclosureLatest')::boolean, false)
+    and coalesce((v_projection_checks->>'disclosureGranted')::boolean, false)
+    and coalesce((v_projection_checks->>'authorityAllowed')::boolean, false)
+    and coalesce((v_projection_checks->>'authorityCurrent')::boolean, false)
+    and coalesce((v_projection_checks->>'identityActive')::boolean, false)
+    and coalesce((v_projection_checks->>'domainPackPresent')::boolean, false)
+    and coalesce((v_projection_checks->>'crosswalkPresent')::boolean, false)
+    and coalesce((v_projection_checks->>'purposePolicyPresent')::boolean, false)
+    and coalesce((v_projection_checks->>'tutorProvenancePresent')::boolean, false) then
+    insert into private.learning_evidence_tenant_event_refs(
+      user_id, tenant_ref, source_event_id
+    ) values (
+      p_user_id, p_tenant_ref, p_event_id
+    )
+    on conflict (tenant_ref, source_event_id) do nothing;
+
+    select r.projection_event_id, r.projection_execution_ref
+      into v_projection_event_id, v_projection_execution_ref
+    from private.learning_evidence_tenant_event_refs r
+    where r.user_id = p_user_id
+      and r.tenant_ref = p_tenant_ref
+      and r.source_event_id = p_event_id;
+
+    -- Keep the Tutor policy version/reference, but replace its global execution
+    -- trace with a stable pseudonym that is unique to this institution.
+    v_tutor := jsonb_build_object(
+      'verified', true,
+      'source', 'tutor',
+      'policyVersion', v_tutor->>'policyVersion',
+      'policyRef', v_tutor->>'policyRef',
+      'executionRef', v_projection_execution_ref::text
+    );
+  end if;
+
+  return jsonb_build_object(
+    'ok', true, 'found', true,
+    'sourceEvent', to_jsonb(v_event),
+    'projectionEventId', v_projection_event_id,
+    'projectionChecks', v_projection_checks,
+    'consentDecision', v_consent,
+    'identityMapping', v_identity,
+    'tenantDisclosure', v_disclosure,
+    'tenantAuthority', v_authority,
+    'domainPack', v_pack,
+    'domainPackSha256', v_pack_hash,
+    'competencyMapping', v_crosswalk,
+    'crosswalkAmbiguous', v_crosswalk_count > 1,
+    'purposePolicyMapping', v_policy,
+    'tutorProvenance', v_tutor
+  );
+end;
+$function$;
+
+revoke all on function public.append_learning_evidence_disclosure_decision_v1(
+  uuid,text,text,text,text,text,uuid,text
+) from public, anon, authenticated;
+revoke all on function public.get_learning_evidence_disclosure_status_v1(uuid,text)
+  from public, anon, authenticated;
+revoke all on function public.get_learning_evidence_disclosure_notice_v1(text)
+  from public, anon, authenticated;
+revoke all on function public.resolve_r42_universal_evidence_inputs_v1(uuid,uuid,text)
+  from public, anon, authenticated;
+
+grant execute on function public.append_learning_evidence_disclosure_decision_v1(
+  uuid,text,text,text,text,text,uuid,text
+) to service_role;
+grant execute on function public.get_learning_evidence_disclosure_status_v1(uuid,text)
+  to service_role;
+grant execute on function public.get_learning_evidence_disclosure_notice_v1(text)
+  to service_role;
+grant execute on function public.resolve_r42_universal_evidence_inputs_v1(uuid,uuid,text)
+  to service_role;
+
+commit;

@@ -107,6 +107,60 @@ try {
   assert.ok(learnerJwt, "Auth did not issue a learner JWT.");
   console.log("PASS: temporary learner JWT issued.");
 
+  // Live GEA fail-closed checks: no tenant or consent is seeded. All three
+  // GEA routes must reject requests without a learner JWT before handler work.
+  for (const slug of ["tenant-authority", "learning-evidence-disclosure", "tenant-learning-evidence"]) {
+    const unauthenticated = await request("/functions/v1/" + slug, {
+      method: "POST",
+      headers: { apikey: anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "status" })
+    });
+    assert.equal(unauthenticated.response.status, 401,
+      slug + " must reject a missing JWT (got " + unauthenticated.response.status + ").");
+    assert.ok(["AUTH_REQUIRED", "UNAUTHORIZED_NO_AUTH_HEADER"].includes(unauthenticated.data?.code),
+      slug + " must return a recognized 401 auth rejection.");
+    console.log("PASS: " + slug + " rejects a missing learner JWT (401).");
+  }
+
+  // The synthetic learner has no eligibility or consent and the tenant
+  // reference is deliberately unseeded. These are read-only service calls.
+  const unseededTenantRef = "staging-no-tenant-" + nonce;
+  const disclosureNotice = await request("/functions/v1/learning-evidence-disclosure", {
+    method: "POST",
+    headers: headers(learnerJwt),
+    body: JSON.stringify({ action: "notice", tenant_ref: unseededTenantRef })
+  });
+  assert.equal(disclosureNotice.response.status, 404,
+    "An unverified/unseeded tenant must not receive an approved disclosure notice.");
+  assert.equal(disclosureNotice.data?.reason_code, "no_approved_disclosure_notice");
+  console.log("PASS: no approved disclosure notice is returned for an unseeded tenant (404).");
+
+  const disclosureStatus = await request("/functions/v1/learning-evidence-disclosure", {
+    method: "POST",
+    headers: headers(learnerJwt),
+    body: JSON.stringify({ action: "status", tenant_ref: unseededTenantRef })
+  });
+  assert.equal(disclosureStatus.response.status, 200,
+    "Disclosure status lookup must return a bounded empty status.");
+  assert.equal(disclosureStatus.data?.disclosure?.decision, "none");
+  console.log("PASS: unseeded tenant disclosure status remains none.");
+
+  const heldProjection = await request("/functions/v1/learning-evidence-disclosure", {
+    method: "POST",
+    headers: headers(learnerJwt),
+    body: JSON.stringify({
+      action: "prepare",
+      tenant_ref: unseededTenantRef,
+      event_id: randomUUID()
+    })
+  });
+  assert.equal(heldProjection.response.status, 200,
+    "Evidence preflight should return a safe held response, not disclose.");
+  assert.equal(heldProjection.data?.status, "held");
+  assert.equal(heldProjection.data?.event, null);
+  assert.ok(heldProjection.data?.reasonCodes?.includes("collection_consent_or_eligibility_not_current"));
+  console.log("PASS: evidence preflight remains held without consent/eligibility; no event is projected.");
+
   const math = await tutorTurn(learnerJwt,
     "STAGING-SMOKE-SGP-P4: Teach one small fraction idea.",
     { systemCode: "SGP", subjectArea: "mathematics", gradeLevel: "Primary 4", teachingLanguage: "en" });

@@ -4,7 +4,7 @@ import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
 import { buildEinsteinGpuChatRequest, isEinsteinGpuPilotCommand, resolveEinsteinGpuConfig, shouldUseEinsteinGpu } from "../_shared/einstein-gpu.mjs";
 import { EINSTEIN_GPU_R2_CASES, evaluateEinsteinGpuR2Response, isEinsteinGpuR2BenchmarkCommand, summarizeEinsteinGpuR2Provider } from "../_shared/einstein-gpu-benchmark-r2.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
-import { hasLearnerFacingReply, parseProviderCompletion, requestProviderSafely } from "../_shared/provider-resilience.mjs";
+import { hasLearnerFacingReply, parseProviderCompletion, readProviderRateLimitMetadata, requestProviderSafely } from "../_shared/provider-resilience.mjs";
 import { getPrimaryProviderHostname, resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";
 import { hasConsistentSubtractionDirection } from "../_shared/math-integrity.mjs";
 import { buildCurriculumTutorContext, resolveCurriculumSelection } from "../_shared/curriculum-context.mjs";
@@ -1152,7 +1152,7 @@ Deno.serve(async(req:Request)=>{
     if(!response || !response.ok){
       const providerStatus=response?.status||0;
       const detail=providerErrorDetail || (response ? await response.text().catch(()=>"") : "");
-      console.error("Ask Einstein provider request failed",{requestId,provider:activeProvider,providerStatus:providerStatus||null,model:modelUsed,reason:providerStatus?"http_error":"network_error"});
+      console.error("Ask Einstein provider request failed",{requestId,provider:activeProvider,providerStatus:providerStatus||null,model:modelUsed,reason:providerStatus?"http_error":"network_error",rateLimit:readProviderRateLimitMetadata(response)});
       const status=providerStatus===429?429:providerStatus>=500?503:502;
       const error=providerStatus===401||providerStatus===403
         ?"The AI provider rejected its server-side credentials. The administrator needs to check the Groq API key."

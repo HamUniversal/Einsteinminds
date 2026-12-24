@@ -1,0 +1,1 @@
+create policy "r42_staging_callback_delete_once" on storage.objects for delete to anon using (bucket_id='r42-staging-callback' and name='index.html');

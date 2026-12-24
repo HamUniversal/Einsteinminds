@@ -95,6 +95,7 @@ async function consent(user, action, idempotencyKey, suppliedNoticeHash = notice
 }
 
 async function insertEvidence(userId, {
+  consentEventId,
   concept,
   outcome = "correct",
   independence = "independent",
@@ -103,8 +104,10 @@ async function insertEvidence(userId, {
   question,
 }) {
   const assessmentKey = createHash("sha256").update(question).digest("hex");
+  assert.ok(consentEventId, "Every synthetic evidence fixture must carry a same-user consent event ID.");
   const event = {
     user_id: userId,
+    consent_event_id: consentEventId,
     thread_id: "ci-" + randomUUID(),
     subject_area: "mathematics",
     concept_key: "mathematics:" + concept.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
@@ -134,6 +137,20 @@ async function insertEvidence(userId, {
   assert.ok(result.response.status === 201 || result.response.status === 204,
     "Service-role evidence append failed: " + JSON.stringify(result.data));
   return event;
+}
+
+async function currentConsentEventId(userId) {
+  const result = await jsonRequest(
+    "/rest/v1/learning_record_consent_events?select=id,decision&user_id=eq."
+      + encodeURIComponent(userId) + "&order=event_sequence.desc&limit=1",
+    { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+  );
+  assert.equal(result.response.status, 200,
+    "Service role must resolve current consent provenance: " + JSON.stringify(result.data));
+  assert.equal(result.data?.[0]?.decision, "granted",
+    "Synthetic evidence must use the exact current consent grant.");
+  assert.ok(result.data?.[0]?.id, "Current consent grant must expose an event ID.");
+  return result.data[0].id;
 }
 
 async function learnerRecord(user, action) {
@@ -214,12 +231,22 @@ assertHttp(replayedGrant, 200, "Consent grant idempotency replay");
 assert.equal(replayedGrant.data.replayed, true);
 assert.equal(replayedGrant.data.enabled, true);
 
+// Grant the second synthetic account before inserting its evidence. Every
+// row carries the immutable same-user consent event ID; the database enforces
+// that provenance with a composite foreign key.
+const otherGranted = await consent(other, "grant", randomUUID());
+assertHttp(otherGranted, 200, "Second user's consent grant");
+assert.equal(otherGranted.data.enabled, true);
+
+const ownerConsentEventId = await currentConsentEventId(owner.id);
+const otherConsentEventId = await currentConsentEventId(other.id);
+
 // Insert evidence for two different users. The reader must use the caller JWT/RLS scope.
-await insertEvidence(owner.id, { concept: "Addition", question: "5 plus 7", outcome: "correct", independence: "independent", supportLevel: "none" });
-await insertEvidence(owner.id, { concept: "Addition", question: "8 plus 9", outcome: "correct", independence: "independent", supportLevel: "none" });
-await insertEvidence(owner.id, { concept: "Multiplication", question: "3 times 4", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: 48 });
-await insertEvidence(owner.id, { concept: "Division", question: "12 divided by 3", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: -12 });
-await insertEvidence(other.id, { concept: "Fractions", question: "one half plus one quarter", outcome: "correct", independence: "independent", supportLevel: "none" });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Addition", question: "5 plus 7", outcome: "correct", independence: "independent", supportLevel: "none" });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Addition", question: "8 plus 9", outcome: "correct", independence: "independent", supportLevel: "none" });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Multiplication", question: "3 times 4", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: 48 });
+await insertEvidence(owner.id, { consentEventId: ownerConsentEventId, concept: "Division", question: "12 divided by 3", outcome: "incorrect", independence: "unknown", supportLevel: "unknown", ageHours: -12 });
+await insertEvidence(other.id, { consentEventId: otherConsentEventId, concept: "Fractions", question: "one half plus one quarter", outcome: "correct", independence: "independent", supportLevel: "none" });
 
 const ownerSummary = await learnerRecord(owner, "summary");
 assertHttp(ownerSummary, 200, "Owner summary");
@@ -228,9 +255,6 @@ assert.equal(ownerSummary.data.history_complete, true);
 assert.equal(ownerSummary.data.concepts.find(item => item.concept === "Addition")?.status, "secure",
   "Two distinct independent correct checks should secure the exact concept.");
 
-const otherGranted = await consent(other, "grant", randomUUID());
-assertHttp(otherGranted, 200, "Second user's consent grant");
-assert.equal(otherGranted.data.enabled, true);
 const otherSummary = await learnerRecord(other, "summary");
 assertHttp(otherSummary, 200, "Other-user summary");
 assert.equal(otherSummary.data.evidence_count, 1);
@@ -695,4 +719,96 @@ assert.equal(concurrentEvidence.length, 1, "Concurrent replay must append at mos
 assert.equal(concurrentEvidence[0].independence, "independent");
 assert.equal(concurrentEvidence[0].independence_basis, "server_assessment_lifecycle");
 
-console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, consent withdrawal during model generation, RLS, append-only evidence, atomic RPCs, actual production and preview Agent HTTP integration, first-turn support, exact-question support carry-forward, new-question independence, forged AI independence claims and concurrent request leasing.");
+
+// Owner-requested learner-record deletion: confirm, block future capture, retain
+// the consent audit, delete evidence and active assessment sessions, and retry safely.
+const deleteOwner = await createTestUser("delete-record", { admin: true });
+const deleteGrant = await consent(deleteOwner, "grant", randomUUID());
+assertHttp(deleteGrant, 200, "Learning-record deletion consent grant");
+assert.equal(deleteGrant.data.enabled, true);
+const deleteThread = "agent-delete-record-" + randomUUID();
+const deleteIssue = await agentTurnFor(deleteOwner, deleteThread, "R42-CHECK-START");
+assertHttp(deleteIssue, 200, "Delete-record Tutor assessment issuance");
+const deleteSessionBefore = await readAgentSession(deleteThread, deleteOwner);
+assert.equal(deleteSessionBefore.status, "active");
+const deleteConsentEventId = await currentConsentEventId(deleteOwner.id);
+await insertEvidence(deleteOwner.id, {
+  consentEventId: deleteConsentEventId,
+  concept: "Deletion",
+  question: "9 plus 1",
+  outcome: "correct",
+  independence: "unknown",
+  supportLevel: "unknown",
+});
+const deleteEvidenceBefore = await jsonRequest(
+  "/rest/v1/learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(deleteOwner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assert.equal(deleteEvidenceBefore.response.status, 200);
+assert.ok(deleteEvidenceBefore.data.length >= 1);
+
+// Missing/incorrect confirmation cannot change account flags or delete data.
+const unconfirmedDelete = await invoke("learning-record", deleteOwner, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE",
+}, randomUUID());
+assertHttp(unconfirmedDelete, 400, "Unconfirmed learner-record deletion");
+assert.equal(unconfirmedDelete.data.code, "DELETE_CONFIRMATION_REQUIRED");
+const stillPresent = await jsonRequest(
+  "/rest/v1/learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(deleteOwner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assert.equal(stillPresent.response.status, 200);
+assert.ok(stillPresent.data.length >= 1, "Rejected deletion must leave evidence unchanged.");
+
+const deleteIdempotencyKey = randomUUID();
+const deletion = await invoke("learning-record", deleteOwner, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE MY LEARNING RECORD",
+}, deleteIdempotencyKey);
+assertHttp(deletion, 200, "Owner-requested learner-record deletion");
+assert.equal(deletion.data.ok, true);
+assert.ok(deletion.data.deleted_evidence_events >= 1);
+assert.ok(deletion.data.deleted_assessment_sessions >= 1);
+assert.equal(deletion.data.consent_audit_retained, true);
+assert.equal(deletion.data.future_collection_disabled, true);
+
+const deletedEvidence = await jsonRequest(
+  "/rest/v1/learning_evidence_events?select=id&user_id=eq." + encodeURIComponent(deleteOwner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+const deletedSessions = await jsonRequest(
+  "/rest/v1/learning_assessment_sessions?select=assessment_id&user_id=eq." + encodeURIComponent(deleteOwner.id),
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assert.equal(deletedEvidence.response.status, 200);
+assert.equal(deletedSessions.response.status, 200);
+assert.equal(deletedEvidence.data.length, 0, "All learner evidence must be deleted.");
+assert.equal(deletedSessions.data.length, 0, "All active learner assessment sessions must be deleted.");
+const disabledAfterDelete = await consent(deleteOwner, "status");
+assertHttp(disabledAfterDelete, 200, "Consent status after learner-record deletion");
+assert.equal(disabledAfterDelete.data.enabled, false);
+assert.equal(disabledAfterDelete.data.decision, "withdrawn");
+
+const deleteRetry = await invoke("learning-record", deleteOwner, {
+  action: "delete_record",
+  confirmed: true,
+  confirmation_phrase: "DELETE MY LEARNING RECORD",
+}, deleteIdempotencyKey);
+assertHttp(deleteRetry, 200, "Idempotent learner-record deletion retry");
+assert.equal(deleteRetry.data.deleted_evidence_events, 0);
+assert.equal(deleteRetry.data.deleted_assessment_sessions, 0);
+assert.equal(deleteRetry.data.consent_audit_retained, true);
+const retainedConsentEvents = await jsonRequest(
+  "/rest/v1/learning_record_consent_events?select=id,decision,idempotency_key&user_id=eq."
+    + encodeURIComponent(deleteOwner.id) + "&order=event_sequence.asc",
+  { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } },
+);
+assert.equal(retainedConsentEvents.response.status, 200);
+assert.equal(retainedConsentEvents.data.length, 2, "The grant and one immutable withdrawal must remain in the consent audit.");
+assert.equal(retainedConsentEvents.data[1].decision, "withdrawn");
+assert.equal(retainedConsentEvents.data[1].idempotency_key, deleteIdempotencyKey);
+
+console.log("R42 local Supabase integration passed: Auth/JWT, trusted eligibility, consent withdrawal during model generation, RLS, append-only evidence, atomic RPCs, actual production and preview Agent HTTP integration, first-turn support, exact-question support carry-forward, new-question independence, forged AI independence claims concurrent request leasing, and owner-requested learner-record deletion.");

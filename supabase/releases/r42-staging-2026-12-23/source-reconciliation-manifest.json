@@ -1,0 +1,1619 @@
+{
+  "schemaVersion": "1.0.0",
+  "snapshotDate": "2026-12-23",
+  "environment": {
+    "stagingProjectRef": "ndbqwonnbxhrcgzhnulb",
+    "productionProjectRef": "fxxjainrhtdezyzbqynn"
+  },
+  "stagingMigrationCount": 52,
+  "sourceSnapshotRef": "a94b880522681df33d38afaa5ae4625f4daffc33",
+  "sourceSnapshotBranch": "architecture/account-closure-guardrails-20261218",
+  "archivedR42SqlSourceCount": 21,
+  "archivedR42SqlSources": [
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_closure_auth_deletion_evidence_binding_v2.sql",
+      "gitBlobSha": "d9e3292066b6cb5e0a22126f0cf3053ec1371cbe",
+      "bytes": 4617
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_closure_auth_deletion_idempotent_retry_v3.sql",
+      "gitBlobSha": "981ac0511dbe4af97c97fc990d7aece77ccd6379",
+      "bytes": 7502
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_closure_auth_deletion_prepare_resume_v4.sql",
+      "gitBlobSha": "c47702aee9ccfeb44a2b51cb67cfcc8d369af5c7",
+      "bytes": 4108
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_closure_auth_user_verification_grant_v1.sql",
+      "gitBlobSha": "8819d2b484e3282b7d59cf8f52932e00175a6b52",
+      "bytes": 186
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_closure_execution_evidence_lease_v2.sql",
+      "gitBlobSha": "b6ca0522d1aef6bd9cf014c993ab76f6f1be1724",
+      "bytes": 6498
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_closure_outbox_claim_scoped_v1.sql",
+      "gitBlobSha": "9e0e37fd55d7975641777c12944e4537e0bd16cf",
+      "bytes": 2114
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_closure_outbox_executor_v1.sql",
+      "gitBlobSha": "852d46a9986587fb4e9acfb9d73b745e30543d8f",
+      "bytes": 20342
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_closure_outbox_payload_binding_v2.sql",
+      "gitBlobSha": "3eb4b052b5c3bb1cc82c428d2047600559917ed3",
+      "bytes": 2989
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_closure_persistence_v1.sql",
+      "gitBlobSha": "ff8bf6d0a923ebf6a1bbdee3bc7c4f944a5b18bb",
+      "bytes": 48034
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_export_private_ask_usage_rpc.sql",
+      "gitBlobSha": "aabc3ba8df00f3d0a5be661a7f1b2a00120cc16a",
+      "bytes": 1649
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_export_snapshot_v1.sql",
+      "gitBlobSha": "427f30d8dba085246ed9de3318c8f2e24594a869",
+      "bytes": 7465
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_export_staging_source_parity.sql",
+      "gitBlobSha": "ef119869c4b307101ccc9077abbe84f580b80021",
+      "bytes": 16338
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_restore_replay_v2.sql",
+      "gitBlobSha": "bc69bc354bd093bbb1db3515c380535c6188d26d",
+      "bytes": 31257
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_restore_replay_v2_legacy_rpc_cleanup.sql",
+      "gitBlobSha": "def10afeaf93ac62a782d9bf90787630cebda23d",
+      "bytes": 378
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_restore_replay_v2_receipt_acl_cleanup.sql",
+      "gitBlobSha": "af147fb12aaf4400d52087e9059477dd55e73e05",
+      "bytes": 252
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/institutional_tenancy.sql",
+      "gitBlobSha": "8034a45bcc26b07ab7b4c8e9ce6b6ae28b32603b",
+      "bytes": 21657
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/learning_evidence_consent_provenance.sql",
+      "gitBlobSha": "b20679479bf07061947cd935842e26ef24a2c877",
+      "bytes": 11402
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/learning_evidence_events.sql",
+      "gitBlobSha": "6c2364840cdf55fb84bf3c137adafa8b37669f77",
+      "bytes": 23635
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/learning_record_deletion.sql",
+      "gitBlobSha": "fa361a8c94979b9e1fa399b4d35c4476dc3e61d9",
+      "bytes": 3906
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/privileged_function_execute_hardening.sql",
+      "gitBlobSha": "ea85c7ac19801e67119b798620834a96b5903d71",
+      "bytes": 1907
+    },
+    {
+      "path": "supabase/releases/r42-staging-2026-12-23/migration-sources/tenant_authority_services.sql",
+      "gitBlobSha": "2dab5ffe891468b663f440480c6c0627b8470bd6",
+      "bytes": 23619
+    }
+  ],
+  "stagingMigrationLedger": [
+    {
+      "version": "20261201110649",
+      "name": "r42_staging_agent_baseline"
+    },
+    {
+      "version": "20261201110654",
+      "name": "r42_learning_evidence_provenance"
+    },
+    {
+      "version": "20261201110816",
+      "name": "r42_staging_foreign_key_indexes"
+    },
+    {
+      "version": "20261201130444",
+      "name": "r42_staging_temporary_http_test_support"
+    },
+    {
+      "version": "20261201131741",
+      "name": "r42_staging_temporary_http_test_support_cleanup"
+    },
+    {
+      "version": "20261201145707",
+      "name": "r42_staging_static_callback_hosting"
+    },
+    {
+      "version": "20261201145822",
+      "name": "r42_staging_callback_delete_policy"
+    },
+    {
+      "version": "20261201145831",
+      "name": "r42_staging_callback_delete_select_policy"
+    },
+    {
+      "version": "20261201145901",
+      "name": "secure_and_cleanup_r42_callback_storage_attempt"
+    },
+    {
+      "version": "20261202085929",
+      "name": "r42_staging_app_profile_workspace_support"
+    },
+    {
+      "version": "20261202090022",
+      "name": "r42_staging_app_rls_grants_hardening"
+    },
+    {
+      "version": "20261202181023",
+      "name": "r42_privileged_function_execute_hardening"
+    },
+    {
+      "version": "20261204044715",
+      "name": "r42_owner_requested_learning_record_deletion"
+    },
+    {
+      "version": "20261204075803",
+      "name": "r42_trusted_eligibility_review"
+    },
+    {
+      "version": "20261204100049",
+      "name": "r42_kid_age_assurance"
+    },
+    {
+      "version": "20261204100051",
+      "name": "r42_provider_verified_eligibility_events"
+    },
+    {
+      "version": "20261204102055",
+      "name": "r42_kid_verification_revocation_mapping"
+    },
+    {
+      "version": "20261213034410",
+      "name": "r42_institutional_tenancy_v1"
+    },
+    {
+      "version": "20261213042441",
+      "name": "r42_evidence_consent_provenance_v1"
+    },
+    {
+      "version": "20261213052109",
+      "name": "r42_tenant_authority_services_v1"
+    },
+    {
+      "version": "20261213191622",
+      "name": "r42_account_export_staging_source_parity"
+    },
+    {
+      "version": "20261213191623",
+      "name": "r42_account_export_private_ask_usage_rpc"
+    },
+    {
+      "version": "20261213191625",
+      "name": "r42_account_export_snapshot_v1"
+    },
+    {
+      "version": "20261213200044",
+      "name": "r42_account_export_snapshot_v1_exclude_internal_entitlement_note"
+    },
+    {
+      "version": "20261218191725",
+      "name": "r42_universal_evidence_disclosure_resolver_v1"
+    },
+    {
+      "version": "20261218191726",
+      "name": "r42_tenant_assigned_evidence_read_v1"
+    },
+    {
+      "version": "20261218193846",
+      "name": "r42_account_closure_persistence_v1"
+    },
+    {
+      "version": "20261220140658",
+      "name": "account_restore_replay_v2"
+    },
+    {
+      "version": "20261220140829",
+      "name": "account_restore_replay_v2_legacy_rpc_cleanup"
+    },
+    {
+      "version": "20261220140857",
+      "name": "account_restore_replay_v2_receipt_acl_cleanup"
+    },
+    {
+      "version": "20261221070044",
+      "name": "r42_account_closure_outbox_executor_v1"
+    },
+    {
+      "version": "20261221070118",
+      "name": "r42_account_closure_auth_user_verification_grant_v1"
+    },
+    {
+      "version": "20261221070402",
+      "name": "r42_account_closure_outbox_claim_scoped_v1"
+    },
+    {
+      "version": "20261221080032",
+      "name": "r42_account_closure_auth_deletion_evidence_binding_v2"
+    },
+    {
+      "version": "20261221080116",
+      "name": "r42_account_closure_outbox_payload_binding_v2"
+    },
+    {
+      "version": "20261221080317",
+      "name": "r42_account_closure_execution_evidence_lease_v2"
+    },
+    {
+      "version": "20261221080641",
+      "name": "r42_account_closure_auth_deletion_idempotent_retry_v3"
+    },
+    {
+      "version": "20261221083257",
+      "name": "r42_account_closure_auth_deletion_prepare_resume_v4"
+    },
+    {
+      "version": "20261221092011",
+      "name": "global_curriculum_registry_v1"
+    },
+    {
+      "version": "20261221094919",
+      "name": "global_curriculum_progression_v1"
+    },
+    {
+      "version": "20261221102506",
+      "name": "global_curriculum_locale_expansion_v1"
+    },
+    {
+      "version": "20261221103709",
+      "name": "spain_primary_math_cycle2_fractions_v1"
+    },
+    {
+      "version": "20261221105002",
+      "name": "france_cycle3_fractions_v1"
+    },
+    {
+      "version": "20261221111236",
+      "name": "germany_primary_simple_fractions_v1"
+    },
+    {
+      "version": "20261221133201",
+      "name": "japan_elementary_fractions_v1"
+    },
+    {
+      "version": "20261222083321",
+      "name": "global_curriculum_production_catalogue_v1"
+    },
+    {
+      "version": "20261222110819",
+      "name": "global_curriculum_math_strands_v1_1_0"
+    },
+    {
+      "version": "20261222111138",
+      "name": "global_curriculum_math_expansion_v0_8_0"
+    },
+    {
+      "version": "20261222111140",
+      "name": "global_curriculum_math_strands_v0_9_0"
+    },
+    {
+      "version": "20261222111142",
+      "name": "global_curriculum_math_strands_v1_0_0"
+    },
+    {
+      "version": "20261222111301",
+      "name": "global_curriculum_science_starter_v1_2_0"
+    },
+    {
+      "version": "20261222115050",
+      "name": "global_curriculum_science_english_v1_3_0"
+    }
+  ],
+  "sourceParity": {
+    "status": "exact_staging_migration_source_set_recovered",
+    "completeOrderedReplayChain": false,
+    "exactVersionedMigrationFilesPresentInMain": false,
+    "initialStagingBootstrapMigrationsHaveExactSource": true,
+    "notes": [
+      "All 52 exact applied staging SQL statement payloads were recovered read-only from supabase_migrations.schema_migrations.statements[1] in staging project ndbqwonnbxhrcgzhnulb. Each source is archived with its original version/name, Git blob SHA, byte size and character count.",
+      "The archive includes the first 17 R42 bootstrap/callback/workspace/deletion/eligibility versions and all 14 Global Curriculum staging migration SQL payloads.",
+      "These exact sources are in supabase/releases/r42-staging-2026-12-23/exact-migration-sources and deliberately outside supabase/migrations. They have not been replayed against hosted staging or production.",
+      "The full 52-version staging SQL source ledger is present in order. A clean-room replay against a fresh isolated Supabase baseline has not yet been performed; source recovery alone is not replay or promotion approval.",
+      "Exact content parity against current main migration files, staged Edge Function source checksums, dependency ordering, rollback review and production safety approval remain separate release gates.",
+      "At main commit b55fe998b6fb5bf44c554fbe5a159094c740548, exact Git blob comparison found 14 of 52 staging SQL sources already tracked byte-for-byte (13 Global Curriculum migration files plus supabase/r42/learning_evidence_events.sql).",
+      "global_curriculum_registry_v1 has a same-name main migration at supabase/migrations/20261221190000_global_curriculum_registry_v1.sql, but its Git blob differs from the recovered staging SQL. This requires content/schema-effect review.",
+      "The other 37 staging SQL sources have no exact content blob match anywhere in the current main tree. Their presence in the archive is source recovery only; they require dependency, schema effect, route and clean-room replay analysis."
+    ],
+    "productionPromotionSafe": false,
+    "completeOrderedStagingMigrationSourceSet": true,
+    "exactAppliedStagingSqlStatementPayloadsRecovered": true,
+    "exactVersionedMigrationFilesPresentInBranch": true,
+    "curriculumStagingMigrationsHaveExactSource": true,
+    "canonicalMainContentParityReviewed": false,
+    "cleanRoomFullChainReplayValidated": false,
+    "canonicalMainBlobComparisonComplete": true,
+    "canonicalMainExactBlobMatchCount": 14,
+    "canonicalMainSameNameDifferentContentCount": 1,
+    "canonicalMainNoExactBlobMatchCount": 37
+  },
+  "archivedSqlArtifactCount": 77,
+  "archivedTimestampedMigrationCandidateCount": 4,
+  "timestampedMigrationSourceCandidates": [
+    {
+      "stagingVersion": "20261204075803",
+      "stagingName": "r42_trusted_eligibility_review",
+      "sourceRef": "staging/r42-kid-age-assurance-20261204",
+      "sourcePath": "supabase/releases/r42-staging-2026-12-23/migration-sources/20261204180000_r42_trusted_eligibility_review.sql",
+      "gitBlobSha": "b5c473a4e2ed8284b3a2b1ea2ef8a660b6fa3768",
+      "bytes": 2666,
+      "timestampMatchesStagingLedger": false,
+      "parityStatus": "candidate_only_exact_content_review_required"
+    },
+    {
+      "stagingVersion": "20261204100049",
+      "stagingName": "r42_kid_age_assurance",
+      "sourceRef": "staging/r42-kid-age-assurance-20261204",
+      "sourcePath": "supabase/releases/r42-staging-2026-12-23/migration-sources/20261204200000_r42_kid_age_assurance.sql",
+      "gitBlobSha": "7b2faa815654612f1eb48da4bf43a47a1d88ee97",
+      "bytes": 3421,
+      "timestampMatchesStagingLedger": false,
+      "parityStatus": "candidate_only_exact_content_review_required"
+    },
+    {
+      "stagingVersion": "20261204100051",
+      "stagingName": "r42_provider_verified_eligibility_events",
+      "sourceRef": "staging/r42-kid-age-assurance-20261204",
+      "sourcePath": "supabase/releases/r42-staging-2026-12-23/migration-sources/20261204210000_r42_provider_verified_eligibility_events.sql",
+      "gitBlobSha": "3aa9852b013037a92f71c5ea6bb72b41483dfe6d",
+      "bytes": 2142,
+      "timestampMatchesStagingLedger": false,
+      "parityStatus": "candidate_only_exact_content_review_required"
+    },
+    {
+      "stagingVersion": "20261204102055",
+      "stagingName": "r42_kid_verification_revocation_mapping",
+      "sourceRef": "staging/r42-privacy-ui-preview-20261204",
+      "sourcePath": "supabase/releases/r42-staging-2026-12-23/migration-sources/20261204220000_r42_kid_verification_revocation_mapping.sql",
+      "gitBlobSha": "b6c6ac2ee5c7f288f9423de7c9f610995ae4afd5",
+      "bytes": 2876,
+      "timestampMatchesStagingLedger": false,
+      "parityStatus": "candidate_only_exact_content_review_required"
+    }
+  ],
+  "exactAppliedStagingMigrationSourceCount": 52,
+  "exactAppliedStagingMigrationSources": [
+    {
+      "version": "20261201110649",
+      "name": "r42_staging_agent_baseline",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261201110649_r42_staging_agent_baseline.sql",
+      "gitBlobSha": "371824ed4dd1fc78ff80877382950c471272ce9a",
+      "bytes": 4606,
+      "characterCount": 4606,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261201110654",
+      "name": "r42_learning_evidence_provenance",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261201110654_r42_learning_evidence_provenance.sql",
+      "gitBlobSha": "d12ce75dea107df16c629362b65f62e8ed51e4d7",
+      "bytes": 22777,
+      "characterCount": 22777,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261201110816",
+      "name": "r42_staging_foreign_key_indexes",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261201110816_r42_staging_foreign_key_indexes.sql",
+      "gitBlobSha": "cb6fbf3ff472c3b84f985ccb15f646f7113ff007",
+      "bytes": 373,
+      "characterCount": 373,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261201130444",
+      "name": "r42_staging_temporary_http_test_support",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261201130444_r42_staging_temporary_http_test_support.sql",
+      "gitBlobSha": "273a3045fbf9d6b6a007807b5de1050fc58254ed",
+      "bytes": 59,
+      "characterCount": 59,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261201131741",
+      "name": "r42_staging_temporary_http_test_support_cleanup",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261201131741_r42_staging_temporary_http_test_support_cleanup.sql",
+      "gitBlobSha": "72fb420f1a930bbbc4ea2bea1af84b575af34402",
+      "bytes": 142,
+      "characterCount": 142,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261201145707",
+      "name": "r42_staging_static_callback_hosting",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261201145707_r42_staging_static_callback_hosting.sql",
+      "gitBlobSha": "2beec71478382d7aed9352f80fc9d387c1ed7eba",
+      "bytes": 528,
+      "characterCount": 528,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261201145822",
+      "name": "r42_staging_callback_delete_policy",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261201145822_r42_staging_callback_delete_policy.sql",
+      "gitBlobSha": "2564ad76be46445e7ea9cd4bd05d87f43719d20a",
+      "bytes": 150,
+      "characterCount": 150,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261201145831",
+      "name": "r42_staging_callback_delete_select_policy",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261201145831_r42_staging_callback_delete_select_policy.sql",
+      "gitBlobSha": "b7125a3286b90b1a88c579d667a4e000e9a3aa7e",
+      "bytes": 150,
+      "characterCount": 150,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261201145901",
+      "name": "secure_and_cleanup_r42_callback_storage_attempt",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261201145901_secure_and_cleanup_r42_callback_storage_attempt.sql",
+      "gitBlobSha": "84d59e3436ccc771a44f49e980b9916c9e56889c",
+      "bytes": 389,
+      "characterCount": 389,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261202085929",
+      "name": "r42_staging_app_profile_workspace_support",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261202085929_r42_staging_app_profile_workspace_support.sql",
+      "gitBlobSha": "b6c86ecdea305e0c843054c7c31b237200a79a4d",
+      "bytes": 2297,
+      "characterCount": 2297,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261202090022",
+      "name": "r42_staging_app_rls_grants_hardening",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261202090022_r42_staging_app_rls_grants_hardening.sql",
+      "gitBlobSha": "662d8c47a0f00bcda37ac6bb2357381e531ec01c",
+      "bytes": 384,
+      "characterCount": 384,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261202181023",
+      "name": "r42_privileged_function_execute_hardening",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261202181023_r42_privileged_function_execute_hardening.sql",
+      "gitBlobSha": "d9aa228137e9b6861e93fe798b3be0b5ed10a716",
+      "bytes": 1906,
+      "characterCount": 1906,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261204044715",
+      "name": "r42_owner_requested_learning_record_deletion",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261204044715_r42_owner_requested_learning_record_deletion.sql",
+      "gitBlobSha": "c0e894cd342b64a0f7bec8cc3063f7a65229bc76",
+      "bytes": 3170,
+      "characterCount": 3170,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261204075803",
+      "name": "r42_trusted_eligibility_review",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261204075803_r42_trusted_eligibility_review.sql",
+      "gitBlobSha": "93aa2183e62974302065686ead3547667c2cc9e4",
+      "bytes": 2498,
+      "characterCount": 2498,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261204100049",
+      "name": "r42_kid_age_assurance",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261204100049_r42_kid_age_assurance.sql",
+      "gitBlobSha": "7b2faa815654612f1eb48da4bf43a47a1d88ee97",
+      "bytes": 3421,
+      "characterCount": 3421,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261204100051",
+      "name": "r42_provider_verified_eligibility_events",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261204100051_r42_provider_verified_eligibility_events.sql",
+      "gitBlobSha": "3aa9852b013037a92f71c5ea6bb72b41483dfe6d",
+      "bytes": 2142,
+      "characterCount": 2142,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261204102055",
+      "name": "r42_kid_verification_revocation_mapping",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261204102055_r42_kid_verification_revocation_mapping.sql",
+      "gitBlobSha": "b6c6ac2ee5c7f288f9423de7c9f610995ae4afd5",
+      "bytes": 2876,
+      "characterCount": 2876,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261213034410",
+      "name": "r42_institutional_tenancy_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261213034410_r42_institutional_tenancy_v1.sql",
+      "gitBlobSha": "8034a45bcc26b07ab7b4c8e9ce6b6ae28b32603b",
+      "bytes": 21657,
+      "characterCount": 21657,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261213042441",
+      "name": "r42_evidence_consent_provenance_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261213042441_r42_evidence_consent_provenance_v1.sql",
+      "gitBlobSha": "b20679479bf07061947cd935842e26ef24a2c877",
+      "bytes": 11402,
+      "characterCount": 11402,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261213052109",
+      "name": "r42_tenant_authority_services_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261213052109_r42_tenant_authority_services_v1.sql",
+      "gitBlobSha": "2dab5ffe891468b663f440480c6c0627b8470bd6",
+      "bytes": 23619,
+      "characterCount": 23619,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261213191622",
+      "name": "r42_account_export_staging_source_parity",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261213191622_r42_account_export_staging_source_parity.sql",
+      "gitBlobSha": "ef119869c4b307101ccc9077abbe84f580b80021",
+      "bytes": 16338,
+      "characterCount": 16338,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261213191623",
+      "name": "r42_account_export_private_ask_usage_rpc",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261213191623_r42_account_export_private_ask_usage_rpc.sql",
+      "gitBlobSha": "aabc3ba8df00f3d0a5be661a7f1b2a00120cc16a",
+      "bytes": 1649,
+      "characterCount": 1649,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261213191625",
+      "name": "r42_account_export_snapshot_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261213191625_r42_account_export_snapshot_v1.sql",
+      "gitBlobSha": "7e019321fda652763469b2ed0949b3d0a7a0c060",
+      "bytes": 7471,
+      "characterCount": 7471,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261213200044",
+      "name": "r42_account_export_snapshot_v1_exclude_internal_entitlement_note",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261213200044_r42_account_export_snapshot_v1_exclude_internal_entitlement_note.sql",
+      "gitBlobSha": "427f30d8dba085246ed9de3318c8f2e24594a869",
+      "bytes": 7465,
+      "characterCount": 7465,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261218191725",
+      "name": "r42_universal_evidence_disclosure_resolver_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261218191725_r42_universal_evidence_disclosure_resolver_v1.sql",
+      "gitBlobSha": "24ad73e170a1baf7cde586bf0662766ae3f0f36f",
+      "bytes": 43717,
+      "characterCount": 43717,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261218191726",
+      "name": "r42_tenant_assigned_evidence_read_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261218191726_r42_tenant_assigned_evidence_read_v1.sql",
+      "gitBlobSha": "c95ed0c8ee9459fc7389806083c0e82a3a8c63f8",
+      "bytes": 2788,
+      "characterCount": 2788,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261218193846",
+      "name": "r42_account_closure_persistence_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261218193846_r42_account_closure_persistence_v1.sql",
+      "gitBlobSha": "085d6fe2ab8abad3b85a9ac7fea6ad1849d544d6",
+      "bytes": 51590,
+      "characterCount": 51590,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261220140658",
+      "name": "account_restore_replay_v2",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261220140658_account_restore_replay_v2.sql",
+      "gitBlobSha": "bc69bc354bd093bbb1db3515c380535c6188d26d",
+      "bytes": 31257,
+      "characterCount": 31257,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261220140829",
+      "name": "account_restore_replay_v2_legacy_rpc_cleanup",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261220140829_account_restore_replay_v2_legacy_rpc_cleanup.sql",
+      "gitBlobSha": "def10afeaf93ac62a782d9bf90787630cebda23d",
+      "bytes": 378,
+      "characterCount": 378,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261220140857",
+      "name": "account_restore_replay_v2_receipt_acl_cleanup",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261220140857_account_restore_replay_v2_receipt_acl_cleanup.sql",
+      "gitBlobSha": "af147fb12aaf4400d52087e9059477dd55e73e05",
+      "bytes": 252,
+      "characterCount": 252,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221070044",
+      "name": "r42_account_closure_outbox_executor_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221070044_r42_account_closure_outbox_executor_v1.sql",
+      "gitBlobSha": "852d46a9986587fb4e9acfb9d73b745e30543d8f",
+      "bytes": 20342,
+      "characterCount": 20342,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221070118",
+      "name": "r42_account_closure_auth_user_verification_grant_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221070118_r42_account_closure_auth_user_verification_grant_v1.sql",
+      "gitBlobSha": "8819d2b484e3282b7d59cf8f52932e00175a6b52",
+      "bytes": 186,
+      "characterCount": 186,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221070402",
+      "name": "r42_account_closure_outbox_claim_scoped_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221070402_r42_account_closure_outbox_claim_scoped_v1.sql",
+      "gitBlobSha": "9e0e37fd55d7975641777c12944e4537e0bd16cf",
+      "bytes": 2114,
+      "characterCount": 2114,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221080032",
+      "name": "r42_account_closure_auth_deletion_evidence_binding_v2",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221080032_r42_account_closure_auth_deletion_evidence_binding_v2.sql",
+      "gitBlobSha": "d9e3292066b6cb5e0a22126f0cf3053ec1371cbe",
+      "bytes": 4617,
+      "characterCount": 4617,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221080116",
+      "name": "r42_account_closure_outbox_payload_binding_v2",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221080116_r42_account_closure_outbox_payload_binding_v2.sql",
+      "gitBlobSha": "3eb4b052b5c3bb1cc82c428d2047600559917ed3",
+      "bytes": 2989,
+      "characterCount": 2989,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221080317",
+      "name": "r42_account_closure_execution_evidence_lease_v2",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221080317_r42_account_closure_execution_evidence_lease_v2.sql",
+      "gitBlobSha": "b6ca0522d1aef6bd9cf014c993ab76f6f1be1724",
+      "bytes": 6498,
+      "characterCount": 6498,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221080641",
+      "name": "r42_account_closure_auth_deletion_idempotent_retry_v3",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221080641_r42_account_closure_auth_deletion_idempotent_retry_v3.sql",
+      "gitBlobSha": "981ac0511dbe4af97c97fc990d7aece77ccd6379",
+      "bytes": 7502,
+      "characterCount": 7502,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221083257",
+      "name": "r42_account_closure_auth_deletion_prepare_resume_v4",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221083257_r42_account_closure_auth_deletion_prepare_resume_v4.sql",
+      "gitBlobSha": "c47702aee9ccfeb44a2b51cb67cfcc8d369af5c7",
+      "bytes": 4108,
+      "characterCount": 4108,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221092011",
+      "name": "global_curriculum_registry_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221092011_global_curriculum_registry_v1.sql",
+      "gitBlobSha": "9cdeddb5f8087f50ff8344420b3a3687b0fd3f5b",
+      "bytes": 20680,
+      "characterCount": 20622,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221094919",
+      "name": "global_curriculum_progression_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221094919_global_curriculum_progression_v1.sql",
+      "gitBlobSha": "68ce22e37b3b1cda8f1a8e3c18b5fbc9693e23e1",
+      "bytes": 17053,
+      "characterCount": 16962,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221102506",
+      "name": "global_curriculum_locale_expansion_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221102506_global_curriculum_locale_expansion_v1.sql",
+      "gitBlobSha": "fd5250b18d27d86accd18e88cfc51910589215d9",
+      "bytes": 26569,
+      "characterCount": 26360,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221103709",
+      "name": "spain_primary_math_cycle2_fractions_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221103709_spain_primary_math_cycle2_fractions_v1.sql",
+      "gitBlobSha": "8b5c773bb5391e1bb6f0516e537593c2aadc4b51",
+      "bytes": 5337,
+      "characterCount": 5307,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221105002",
+      "name": "france_cycle3_fractions_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221105002_france_cycle3_fractions_v1.sql",
+      "gitBlobSha": "895d7e62666802131b718c3de7b8e1781130292b",
+      "bytes": 10901,
+      "characterCount": 10812,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221111236",
+      "name": "germany_primary_simple_fractions_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221111236_germany_primary_simple_fractions_v1.sql",
+      "gitBlobSha": "bd07e29bb8ea9541c14f461842a897310aafd89e",
+      "bytes": 6730,
+      "characterCount": 6702,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261221133201",
+      "name": "japan_elementary_fractions_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221133201_japan_elementary_fractions_v1.sql",
+      "gitBlobSha": "c657ab031469130e2abb2b2c8aaa8702559a1e78",
+      "bytes": 15089,
+      "characterCount": 14439,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261222083321",
+      "name": "global_curriculum_production_catalogue_v1",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261222083321_global_curriculum_production_catalogue_v1.sql",
+      "gitBlobSha": "13bea0b9157a7e64fda464d3135deb6f48b599f5",
+      "bytes": 2829,
+      "characterCount": 2829,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261222110819",
+      "name": "global_curriculum_math_strands_v1_1_0",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261222110819_global_curriculum_math_strands_v1_1_0.sql",
+      "gitBlobSha": "bece1fa42f33137e12bf45195af7596fb251784d",
+      "bytes": 20169,
+      "characterCount": 20011,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261222111138",
+      "name": "global_curriculum_math_expansion_v0_8_0",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261222111138_global_curriculum_math_expansion_v0_8_0.sql",
+      "gitBlobSha": "3df734ab790f65b96429c6526271db53d7ee0ea0",
+      "bytes": 12635,
+      "characterCount": 12565,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261222111140",
+      "name": "global_curriculum_math_strands_v0_9_0",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261222111140_global_curriculum_math_strands_v0_9_0.sql",
+      "gitBlobSha": "0c2099bdc8fe1ff44fa980d839f8bf06a4c84449",
+      "bytes": 31287,
+      "characterCount": 30913,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261222111142",
+      "name": "global_curriculum_math_strands_v1_0_0",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261222111142_global_curriculum_math_strands_v1_0_0.sql",
+      "gitBlobSha": "972c50684ff133fc2220d28e44f91e3d62101690",
+      "bytes": 24339,
+      "characterCount": 24048,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261222111301",
+      "name": "global_curriculum_science_starter_v1_2_0",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261222111301_global_curriculum_science_starter_v1_2_0.sql",
+      "gitBlobSha": "2e0bdfb501c0a843684b83e2d38e895544dd5baa",
+      "bytes": 17515,
+      "characterCount": 17413,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    },
+    {
+      "version": "20261222115050",
+      "name": "global_curriculum_science_english_v1_3_0",
+      "path": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261222115050_global_curriculum_science_english_v1_3_0.sql",
+      "gitBlobSha": "86a3ec248d777feb2df889cd848cf9a50120c5a2",
+      "bytes": 24389,
+      "characterCount": 24095,
+      "originalStatementCount": 1,
+      "sourceTable": "supabase_migrations.schema_migrations",
+      "sourceColumn": "statements[1]"
+    }
+  ],
+  "sourceRecovery": {
+    "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+    "sourceTable": "supabase_migrations.schema_migrations",
+    "sourceColumn": "statements[1]",
+    "retrieval": "read-only SQL query on 2026-12-23",
+    "retrievedRows": 52,
+    "originalSqlStatementsRecovered": 52,
+    "statementArrayElementsPerVersion": 1,
+    "credentialPatternScan": "no credential-like assignments, common API-key tokens or private-key blocks detected"
+  },
+  "canonicalMainComparison": {
+    "branch": "main",
+    "commitSha": "b55fe998b6fb5bf44c554fbe5a159094c7405486",
+    "snapshotDate": "2026-12-23",
+    "trackedFileCount": 245,
+    "sqlFileCount": 20,
+    "exactBlobMatchCount": 14,
+    "exactBlobMatches": [
+      {
+        "name": "r42_learning_evidence_provenance",
+        "path": "supabase/r42/learning_evidence_events.sql",
+        "gitBlobSha": "d12ce75dea107df16c629362b65f62e8ed51e4d7"
+      },
+      {
+        "name": "global_curriculum_progression_v1",
+        "path": "supabase/migrations/20261221191500_global_curriculum_progression_v1.sql",
+        "gitBlobSha": "68ce22e37b3b1cda8f1a8e3c18b5fbc9693e23e1"
+      },
+      {
+        "name": "global_curriculum_locale_expansion_v1",
+        "path": "supabase/migrations/20261221193000_global_curriculum_locale_expansion_v1.sql",
+        "gitBlobSha": "fd5250b18d27d86accd18e88cfc51910589215d9"
+      },
+      {
+        "name": "spain_primary_math_cycle2_fractions_v1",
+        "path": "supabase/migrations/20261221194000_spain_primary_math_cycle2_fractions_v1.sql",
+        "gitBlobSha": "8b5c773bb5391e1bb6f0516e537593c2aadc4b51"
+      },
+      {
+        "name": "france_cycle3_fractions_v1",
+        "path": "supabase/migrations/20261221195000_france_cycle3_fractions_v1.sql",
+        "gitBlobSha": "895d7e62666802131b718c3de7b8e1781130292"
+      },
+      {
+        "name": "germany_primary_simple_fractions_v1",
+        "path": "supabase/migrations/20261221196000_germany_primary_simple_fractions_v1.sql",
+        "gitBlobSha": "bd07e29bb8ea9541c14f461842a897310aafd89e"
+      },
+      {
+        "name": "japan_elementary_fractions_v1",
+        "path": "supabase/migrations/20261221197000_japan_elementary_fractions_v1.sql",
+        "gitBlobSha": "c657ab031469130e2abb2b2c8aaa8702559a1e78"
+      },
+      {
+        "name": "global_curriculum_production_catalogue_v1",
+        "path": "supabase/migrations/20261222083321_global_curriculum_production_catalogue_v1.sql",
+        "gitBlobSha": "13bea0b9157a7e64fda464d3135deb6f48b599f5"
+      },
+      {
+        "name": "global_curriculum_math_strands_v1_1_0",
+        "path": "supabase/migrations/20261222123000_global_curriculum_math_strands_v1_1_0.sql",
+        "gitBlobSha": "bece1fa42f33137e12bf45195af7596fb251784d"
+      },
+      {
+        "name": "global_curriculum_math_expansion_v0_8_0",
+        "path": "supabase/migrations/20261222100000_global_curriculum_math_expansion_v0_8_0.sql",
+        "gitBlobSha": "3df734ab790f65b96429c6526271db53d7ee0ea0"
+      },
+      {
+        "name": "global_curriculum_math_strands_v0_9_0",
+        "path": "supabase/migrations/20261222101500_global_curriculum_math_strands_v0_9_0.sql",
+        "gitBlobSha": "0c2099bdc8fe1ff44fa980d839f8bf06a4c84449"
+      },
+      {
+        "name": "global_curriculum_math_strands_v1_0_0",
+        "path": "supabase/migrations/20261222110000_global_curriculum_math_strands_v1_0_0.sql",
+        "gitBlobSha": "972c50684ff133fc2220d28e44f91e3d62101690"
+      },
+      {
+        "name": "global_curriculum_science_starter_v1_2_0",
+        "path": "supabase/migrations/20261222140000_global_curriculum_science_starter_v1_2_0.sql",
+        "gitBlobSha": "2e0bdfb501c0a843684b83e2d38e895544dd5baa"
+      },
+      {
+        "name": "global_curriculum_science_english_v1_3_0",
+        "path": "supabase/migrations/20261222180000_global_curriculum_science_english_v1_3_0.sql",
+        "gitBlobSha": "86a3ec248d777feb2df889cd848cf9a50120c5a2"
+      }
+    ],
+    "sameNameDifferentBlobCount": 1,
+    "sameNameDifferentBlob": [
+      {
+        "name": "global_curriculum_registry_v1",
+        "stagingVersion": "20261221092011",
+        "stagingPath": "supabase/releases/r42-staging-2026-12-23/exact-migration-sources/20261221092011_global_curriculum_registry_v1.sql",
+        "stagingGitBlobSha": "9cdeddb5f8087f50ff8344420b3a3687b0fd3f5b",
+        "mainPath": "supabase/migrations/20261221190000_global_curriculum_registry_v1.sql",
+        "mainGitBlobSha": "fc0af59348b9706a1e0557cc88956541704d3888",
+        "lineNormalizedComparison": "all non-comment staging SQL lines match the main SQL body after whitespace normalization",
+        "stagingOnlyNormalizedStatements": [],
+        "mainOnlyNormalizedStatements": [
+          "create schema if not exists private;",
+          "revoke all on schema private from public, anon, authenticated;"
+        ],
+        "reason": "The staging environment had already created the private schema in its earlier R42 baseline; current main adds explicit private-schema creation and revokes public/anon/authenticated access so the curriculum migration is safer when replayed on a clean baseline."
+      }
+    ],
+    "noExactBlobMatchCount": 37,
+    "interpretation": "13 Global Curriculum migrations plus the consent-provenance SQL module match exact tracked content in main; the curriculum registry has a same-name but different SQL counterpart; 37 other staging sources have no exact blob match in the current main tree."
+  },
+  "stagingEdgeFunctionCount": 15,
+  "stagingEdgeFunctionInventory": [
+    {
+      "slug": "tenant-authority",
+      "version": 1,
+      "verifyJwt": true,
+      "bundleSha256": "44444e25f4dd34474522f84b9b7dbbbb488ce15578efa028fae35a8e692715f5",
+      "fileCount": 1,
+      "exactFiles": 1,
+      "status": "exact_current_branch",
+      "paths": [
+        "supabase/functions/tenant-authority/index.ts"
+      ]
+    },
+    {
+      "slug": "tenant-learning-evidence",
+      "version": 1,
+      "verifyJwt": true,
+      "bundleSha256": "af4cbe7732f1db62fe934572a489d18f85cd3af5a84be36e2bd495ae294c2e49",
+      "fileCount": 4,
+      "exactFiles": 4,
+      "status": "exact_current_branch",
+      "paths": [
+        "supabase/functions/tenant-learning-evidence/index.ts",
+        "supabase/functions/_shared/learning-evidence.js",
+        "supabase/functions/_shared/r42-universal-evidence-adapter.mjs",
+        "supabase/functions/_shared/universal-learning-contracts.mjs"
+      ]
+    },
+    {
+      "slug": "learning-evidence-disclosure",
+      "version": 1,
+      "verifyJwt": true,
+      "bundleSha256": "3380cf878b7203ef948ea4e4969dc3096a059c8264b9314a7344c4b94de68396",
+      "fileCount": 4,
+      "exactFiles": 4,
+      "status": "exact_current_branch",
+      "paths": [
+        "supabase/functions/learning-evidence-disclosure/index.ts",
+        "supabase/functions/_shared/learning-evidence.js",
+        "supabase/functions/_shared/r42-universal-evidence-adapter.mjs",
+        "supabase/functions/_shared/universal-learning-contracts.mjs"
+      ]
+    },
+    {
+      "slug": "curriculum-catalogue-preview-staging",
+      "version": 3,
+      "verifyJwt": true,
+      "bundleSha256": "29ebbbdbf5c203db1fec212dac83f039adbf83c0f35dfcb7e5adc26c2d94f225",
+      "fileCount": 1,
+      "exactFiles": 1,
+      "status": "exact_current_branch",
+      "paths": [
+        "supabase/functions/curriculum-catalogue-preview-staging/index.ts"
+      ]
+    },
+    {
+      "slug": "account-export-preview",
+      "version": 3,
+      "verifyJwt": true,
+      "bundleSha256": "97ad4d493c2734ff35dd052f89653b4e3a411fd78bce8819ff9531c37d98016b",
+      "fileCount": 6,
+      "exactFiles": 6,
+      "status": "exact_current_branch_source_imported_from_pr116",
+      "paths": [
+        "supabase/functions/account-export-preview/index.ts",
+        "supabase/functions/_shared/account-export-preview-handler.mjs",
+        "supabase/functions/_shared/account-export-orchestrator.mjs",
+        "supabase/functions/_shared/account-export-core.mjs",
+        "supabase/functions/_shared/account-export-workspace-schema-v1.mjs",
+        "supabase/functions/_shared/account-export-postgres-source-map.mjs"
+      ]
+    },
+    {
+      "slug": "account-closure-request-staging",
+      "version": 5,
+      "verifyJwt": true,
+      "bundleSha256": "c7c63b614eade29113208d6e7b2319c7babbe8a63d8a65572a15295d8634c510",
+      "fileCount": 2,
+      "exactFiles": 2,
+      "status": "exact_current_branch_source_imported_from_pr144",
+      "paths": [
+        "supabase/functions/account-closure-request-staging/index.ts",
+        "supabase/functions/account-closure-request-staging/_shared/account-closure-staging-request-handler.mjs"
+      ]
+    },
+    {
+      "slug": "account-closure-outbox-worker-staging",
+      "version": 3,
+      "verifyJwt": true,
+      "bundleSha256": "025b358835bf405f2a0aaa3301a23147cd90662a8ef101beb3993f3b98962c6a",
+      "fileCount": 2,
+      "exactFiles": 2,
+      "status": "exact_current_branch_source_imported_from_pr144",
+      "paths": [
+        "supabase/functions/account-closure-outbox-worker-staging/index.ts",
+        "supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker.mjs"
+      ]
+    },
+    {
+      "slug": "agent",
+      "version": 39,
+      "verifyJwt": true,
+      "bundleSha256": "7ae4f67496a20d813cabaf6bc04e7ff74e2b437b3b640222803a9111d57da835",
+      "fileCount": 8,
+      "exactFiles": 6,
+      "status": "branch_upgrades_tutor_r52_provenance_not_yet_deployed",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/index.ts",
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/_shared/tutor-interaction.mjs"
+      ],
+      "paths": [
+        "supabase/functions/agent/index.ts",
+        "supabase/functions/_shared/tutor-interaction.mjs"
+      ]
+    },
+    {
+      "slug": "agent-tutor-preview",
+      "version": 34,
+      "verifyJwt": true,
+      "bundleSha256": "7ae4f67496a20d813cabaf6bc04e7ff74e2b437b3b640222803a9111d57da835",
+      "fileCount": 8,
+      "exactFiles": 6,
+      "status": "branch_upgrades_tutor_r52_provenance_not_yet_deployed",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/index.ts",
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/_shared/tutor-interaction.mjs"
+      ],
+      "paths": [
+        "supabase/functions/agent-tutor-preview/index.ts",
+        "supabase/functions/_shared/tutor-interaction.mjs"
+      ]
+    },
+    {
+      "slug": "agent-tutor-curriculum-preview-staging",
+      "version": 13,
+      "verifyJwt": true,
+      "bundleSha256": "e5050536de33d8a1c8526408c4c3afd3177367d04567480a2623c32269fc20e1",
+      "fileCount": 11,
+      "exactFiles": 10,
+      "status": "one_local_kong_hostname_allowlist_delta",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent-tutor-curriculum-preview-staging/v13/_shared/einstein-mcp-client.mjs"
+      ],
+      "paths": [
+        "supabase/functions/agent-tutor-curriculum-preview-staging/source/index.ts",
+        "supabase/functions/agent-tutor-curriculum-preview-staging/_shared/einstein-mcp-client.mjs"
+      ]
+    },
+    {
+      "slug": "learning-record",
+      "version": 18,
+      "verifyJwt": true,
+      "bundleSha256": "6ada42a24bb65540f9d33cc2912c6ccc086cdd34751fd4f94d80af3da7323c03",
+      "fileCount": 2,
+      "exactFiles": 1,
+      "status": "entrypoint_updated_in_branch_netlify_origin_removed",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record/v18/index.ts"
+      ],
+      "paths": [
+        "supabase/functions/learning-record/index.ts",
+        "supabase/functions/_shared/learning-evidence.js"
+      ]
+    },
+    {
+      "slug": "learning-record-consent",
+      "version": 16,
+      "verifyJwt": true,
+      "bundleSha256": "46348a1fd88e9282c3e7b27ac4b75fc70afecf4462d7d582d9f7ce2305c6a5a2",
+      "fileCount": 2,
+      "exactFiles": 0,
+      "status": "branch_adds_event_level_consent_provenance_and_removes_netlify_origin",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-consent/v16/index.ts",
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-consent/v16/_shared/learning-evidence.js"
+      ],
+      "paths": [
+        "supabase/functions/learning-record-consent/index.ts",
+        "supabase/functions/_shared/learning-evidence.js"
+      ]
+    },
+    {
+      "slug": "learning-record-eligibility",
+      "version": 3,
+      "verifyJwt": true,
+      "bundleSha256": "6acdf172f1dd810118a91781365901167a8f26ceaede2f797fe6941881e41356",
+      "fileCount": 1,
+      "exactFiles": 0,
+      "status": "deployed_source_archived_only",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-eligibility/v3/index.ts"
+      ],
+      "paths": []
+    },
+    {
+      "slug": "kid-age-assurance",
+      "version": 4,
+      "verifyJwt": false,
+      "bundleSha256": "b37e52ee5af5b17ef883523c608f3ab6dce19459c1a9ff74493e84505ae14cf8",
+      "fileCount": 2,
+      "exactFiles": 1,
+      "status": "candidate_source_added_netlify_origin_removed_not_deployed",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/kid-age-assurance/v4/index.ts",
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/kid-age-assurance/v4/user_fn_ndbqwonnbxhrcgzhnulb_8d2cc635-4996-42ab-bb8c-91f895eb9403_4/_shared/kid-age-assurance.mjs"
+      ],
+      "paths": [
+        "supabase/functions/kid-age-assurance/index.ts",
+        "supabase/functions/_shared/kid-age-assurance.mjs"
+      ],
+      "candidateNotes": [
+        "Candidate index removes the abandoned Netlify Preview origin from the CORS allowlist; keeps the existing staging Hostinger origin and localhost.",
+        "Shared HMAC/eligibility helper is byte-identical to the archived deployed v4 helper. Candidate remains source-only."
+      ]
+    },
+    {
+      "slug": "r42-auth-callback",
+      "version": 9,
+      "verifyJwt": false,
+      "bundleSha256": "ad500d166f357d6622120ab751a6251cf02734ddba05230b4a8369a7860ea3c3",
+      "fileCount": 1,
+      "exactFiles": 0,
+      "status": "candidate_source_added_pkce_query_preserving_redirect_not_deployed",
+      "snapshotPaths": [
+        "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/r42-auth-callback/v9/index.ts"
+      ],
+      "paths": [
+        "supabase/functions/r42-auth-callback/index.ts",
+        "supabase/functions/_shared/r42-auth-callback-redirect.mjs"
+      ],
+      "candidateNotes": [
+        "Candidate callback uses a fixed staging target and forwards only bounded code/state/type/token_hash/error query keys; arbitrary redirect_to and access_token query parameters are not forwarded.",
+        "Duplicate keys, control characters and oversized callback URLs are rejected. Candidate remains source-only and needs route/PKCE acceptance against the actual staging app."
+      ]
+    }
+  ],
+  "stagingEdgeFunctionSourceSnapshotCount": 10,
+  "deployedEdgeFunctionSourceSnapshots": [
+    {
+      "slug": "agent",
+      "version": 39,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/index.ts",
+      "gitBlobSha": "403ce2ccc4a6e3834a6bb4203cb6c64c0fab35cb",
+      "characterCount": 373526,
+      "file": "source/index.ts",
+      "bundleSha256": "7ae4f67496a20d813cabaf6bc04e7ff74e2b437b3b640222803a9111d57da835",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "agent",
+      "version": 39,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent/v39/_shared/tutor-interaction.mjs",
+      "gitBlobSha": "4e14cc5f4efe792ee8298122c8eeaa33c4afdf90",
+      "characterCount": 14094,
+      "file": "_shared/tutor-interaction.mjs",
+      "bundleSha256": "7ae4f67496a20d813cabaf6bc04e7ff74e2b437b3b640222803a9111d57da835",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "learning-record",
+      "version": 18,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record/v18/index.ts",
+      "gitBlobSha": "d69a0d4f7b8cdb1beb219d35612f6bbecabd05aa",
+      "characterCount": 14032,
+      "file": "source/index.ts",
+      "bundleSha256": "6ada42a24bb65540f9d33cc2912c6ccc086cdd34751fd4f94d80af3da7323c03",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "learning-record-consent",
+      "version": 16,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-consent/v16/index.ts",
+      "gitBlobSha": "27efdd6226037198571c02bab70e0d271cdad951",
+      "characterCount": 17529,
+      "file": "source/index.ts",
+      "bundleSha256": "46348a1fd88e9282c3e7b27ac4b75fc70afecf4462d7d582d9f7ce2305c6a5a2",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "learning-record-consent",
+      "version": 16,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-consent/v16/_shared/learning-evidence.js",
+      "gitBlobSha": "56c9c279a777f948751d8341afcb593d7d8f3075",
+      "characterCount": 21777,
+      "file": "_shared/learning-evidence.js",
+      "bundleSha256": "46348a1fd88e9282c3e7b27ac4b75fc70afecf4462d7d582d9f7ce2305c6a5a2",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "agent-tutor-curriculum-preview-staging",
+      "version": 13,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/agent-tutor-curriculum-preview-staging/v13/_shared/einstein-mcp-client.mjs",
+      "gitBlobSha": "7881bd2534c35b630948453fde36884fb8df9010",
+      "characterCount": 4850,
+      "file": "_shared/einstein-mcp-client.mjs",
+      "bundleSha256": "e5050536de33d8a1c8526408c4c3afd3177367d04567480a2623c32269fc20e1",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "learning-record-eligibility",
+      "version": 3,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/learning-record-eligibility/v3/index.ts",
+      "gitBlobSha": "d2a05e38f3935a965352d3b9fa94e2575d7e1a8a",
+      "characterCount": 21269,
+      "file": "index.ts",
+      "bundleSha256": "6acdf172f1dd810118a91781365901167a8f26ceaede2f797fe6941881e41356",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "kid-age-assurance",
+      "version": 4,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/kid-age-assurance/v4/index.ts",
+      "gitBlobSha": "b9fb96e0125fcafde12f0d2833ccec5ef8a6ac00",
+      "characterCount": 37469,
+      "file": "source/index.ts",
+      "bundleSha256": "b37e52ee5af5b17ef883523c608f3ab6dce19459c1a9ff74493e84505ae14cf8",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "kid-age-assurance",
+      "version": 4,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/kid-age-assurance/v4/user_fn_ndbqwonnbxhrcgzhnulb_8d2cc635-4996-42ab-bb8c-91f895eb9403_4/_shared/kid-age-assurance.mjs",
+      "gitBlobSha": "56ab6dfdcaac68b699c8cb552e2403928282cc82",
+      "characterCount": 4630,
+      "file": "_shared/kid-age-assurance.mjs",
+      "bundleSha256": "b37e52ee5af5b17ef883523c608f3ab6dce19459c1a9ff74493e84505ae14cf8",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    },
+    {
+      "slug": "r42-auth-callback",
+      "version": 9,
+      "path": "supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/r42-auth-callback/v9/index.ts",
+      "gitBlobSha": "cc60f3a49b68f92401a014dbdc77ebdcf0d5082f",
+      "characterCount": 1367,
+      "file": "index.ts",
+      "bundleSha256": "ad500d166f357d6622120ab751a6251cf02734ddba05230b4a8369a7860ea3c3",
+      "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+      "capturedReadOnly": true,
+      "snapshotDate": "2026-12-23"
+    }
+  ],
+  "edgeFunctionParity": {
+    "snapshotDate": "2026-12-23",
+    "sourceProjectRef": "ndbqwonnbxhrcgzhnulb",
+    "totalRelevantStagingBundles": 15,
+    "exactBundleMatchesOnCurrentBranch": 7,
+    "branchFilesCompared": 58,
+    "exactBranchFileMatches": 44,
+    "deployedChangedOrMissingFilesArchived": 10,
+    "exactDeployedSourceSnapshotsComplete": true,
+    "agentAndTutorPreviewShareSameDeployedBundleSha256": true,
+    "releaseParityComplete": false,
+    "outstanding": [
+      "Agent and Agent Tutor Preview source on the branch adds Tutor policy/execution provenance R52; staging remains at versions 39/34. Staging rollout stays gated by migration/source release approval.",
+      "Learning-record branch source removes the abandoned Netlify preview origin; the prior deployed version 18 source entrypoint is archived separately.",
+      "Learning-record-consent branch source adds consent_event_id provenance to evidence; deployed version 16 source/helper is archived.",
+      "Agent Tutor curriculum preview has one local-only code delta: branch allows the Supabase Kong hostname for CI-only MCP testing; deployed staging v13 does not. Never deploy this local-only hostname allowance to hosted staging/production.",
+      "The kid-age-assurance candidate removes the abandoned Netlify origin while preserving the exact deployed HMAC/eligibility helper. The staging v4 function is not changed; verify provider mode/secrets for staging before rollout.",
+      "The Auth callback candidate preserves bounded PKCE/email-verification parameters and prevents open redirects. The staging v9 snapshot remains unchanged; test the target route and real PKCE flow before any staging deployment."
+    ],
+    "falseVerifyJwtReview": {
+      "reviewed": true,
+      "functions": [
+        {
+          "slug": "kid-age-assurance",
+          "version": 4,
+          "verifyJwt": false,
+          "disposition": "alternative_authentication_reviewed_source_only_not_release_approved"
+        },
+        {
+          "slug": "r42-auth-callback",
+          "version": 9,
+          "verifyJwt": false,
+          "disposition": "redirect_only_jwt_exception_reviewed_functional_callback_validation_open"
+        }
+      ],
+      "releaseApproved": false,
+      "note": "The two false-JWT configurations have explicit alternative request handling; they are not approved for production promotion. The age-assurance origin allowlist and callback PKCE query handling remain open."
+    },
+    "candidateStagingSourceBundlesAdded": 2
+  },
+  "verifyJwtExceptions": [
+    {
+      "slug": "kid-age-assurance",
+      "version": 4,
+      "verifyJwt": false,
+      "reason": "Interactive learner actions validate the Bearer token with Supabase Auth getUser(token). Provider webhook requests use a separate signed raw-body HMAC path.",
+      "sourceReview": {
+        "bearerAuthOnInteractiveActions": true,
+        "supabaseAuthGetUser": true,
+        "webhookRequiresSecret": true,
+        "webhookHmacSha256": true,
+        "signedRawBody": true,
+        "timestampHeader": "X-Signature-Timestamp",
+        "signatureHeader": "X-Signature-Hmac-Sha256",
+        "timestampSkewSeconds": 300,
+        "constantTimeSignatureCompare": true,
+        "onlyPostForApplicationRequests": true
+      },
+      "remainingReview": [
+        "Deployed staging version 4 still contains the abandoned Netlify Preview origin. The branch candidate removes that origin and retains the recorded staging Hostinger origin; it has not been deployed.",
+        "Confirm KID_API_MODE is explicitly set to intended staging/test mode and KID_API_KEY/KID_WEBHOOK_SECRET are provisioned for staging without exposing values.",
+        "Keep verify_jwt=false only while manual bearer validation and HMAC webhook verification remain regression-tested."
+      ],
+      "disposition": "alternative_authentication_reviewed_source_only_not_release_approved",
+      "candidateDisposition": "stale_origin_removed_in_candidate_static_and_local_tests_passed_not_deployed"
+    },
+    {
+      "slug": "r42-auth-callback",
+      "version": 9,
+      "verifyJwt": false,
+      "reason": "Staging-only GET redirect bridge for Auth callback navigation; it performs no data reads/mutations or privileged database access and is intentionally callable before a browser session is established.",
+      "sourceReview": {
+        "methodsAllowed": [
+          "GET"
+        ],
+        "fixedRedirect": "https://einsteinminds.com/r42-staging-app/",
+        "cacheControl": "no-store",
+        "referrerPolicy": "no-referrer",
+        "contentTypeOptions": "nosniff",
+        "databaseAccess": false,
+        "authStateMutation": false
+      },
+      "remainingReview": [
+        "Deployed staging version 9 does not preserve query parameters, so a PKCE code can be lost. The branch candidate now forwards bounded code/state/type/token_hash/error fields and rejects duplicate/oversized values; CI passes, but a real staging PKCE round-trip remains pending.",
+        "The fixed redirect target is staging-only and must never be deployed as a production callback.",
+        "Verify the staging target route is currently deployed and reachable before any staging callback rollout."
+      ],
+      "disposition": "redirect_only_jwt_exception_reviewed_functional_callback_validation_open",
+      "candidateDisposition": "bounded_pkce_query_forwarding_candidate_static_and_local_tests_passed_not_deployed"
+    }
+  ],
+  "candidateStagingSourceFiles": [
+    {
+      "path": "supabase/functions/kid-age-assurance/index.ts",
+      "gitBlobSha": "587965c84f4fbe365b2f2aa3c2fb25d3dc2791fb",
+      "characterCount": 37411,
+      "candidateOnly": true,
+      "notDeployed": true
+    },
+    {
+      "path": "supabase/functions/_shared/kid-age-assurance.mjs",
+      "gitBlobSha": "56ab6dfdcaac68b699c8cb552e2403928282cc82",
+      "characterCount": 4630,
+      "candidateOnly": true,
+      "notDeployed": true
+    },
+    {
+      "path": "supabase/functions/r42-auth-callback/index.ts",
+      "gitBlobSha": "57a70fcdc18009cff22f2e320536d5146b97caa9",
+      "characterCount": 1255,
+      "candidateOnly": true,
+      "notDeployed": true
+    },
+    {
+      "path": "supabase/functions/_shared/r42-auth-callback-redirect.mjs",
+      "gitBlobSha": "341326f66306a7cae28c4b10cd0bb50a72a6b42f",
+      "characterCount": 1453,
+      "candidateOnly": true,
+      "notDeployed": true
+    },
+    {
+      "path": "scripts/test-kid-age-assurance-security.mjs",
+      "gitBlobSha": "cf7ec8cd96042633fa05fc1338ebca7704796a76",
+      "characterCount": 2698,
+      "candidateOnly": true,
+      "notDeployed": true
+    },
+    {
+      "path": "scripts/test-r42-auth-callback-redirect.mjs",
+      "gitBlobSha": "fa05a3d3e385033ed02dc6f01f172f8ceb0f984e",
+      "characterCount": 1815,
+      "candidateOnly": true,
+      "notDeployed": true
+    }
+  ],
+  "candidateStagingValidation": {
+    "prValidation": {
+      "runId": 51319190459,
+      "result": "success",
+      "stepsPassed": 98,
+      "stepsFailed": 0,
+      "url": "https://github.com/HamUniversal/Einsteinminds/actions/runs/51319190459"
+    },
+    "localSupabaseIntegration": {
+      "runId": 51319184397,
+      "result": "success",
+      "stepsPassed": 98,
+      "stepsFailed": 0,
+      "url": "https://github.com/HamUniversal/Einsteinminds/actions/runs/51319184397"
+    },
+    "coverage": [
+      "Deno type-check for both staging candidate Edge Functions",
+      "HMAC signature freshness/raw-body integrity and Auth Bearer validation tests",
+      "bounded PKCE/email-verification query allowlist, duplicate/oversize rejection and open-redirect prevention"
+    ],
+    "hostedStagingDeployment": "not performed",
+    "realStagingPkceRoundTrip": "not performed",
+    "candidateSourceHead": "695777a507f754152d5aece574ba0b5a5626d84e",
+    "latestReleaseRecordHead": "a83a2fc63db4ce6693d4f8709120d05e7101237f",
+    "latestExactHeadPrValidation": {
+      "runId": 51320234829,
+      "result": "success",
+      "stepsPassed": 98,
+      "stepsFailed": 0,
+      "url": "https://github.com/HamUniversal/Einsteinminds/actions/runs/51320234829"
+    },
+    "latestFullLocalIntegration": {
+      "runId": 51320221320,
+      "result": "success",
+      "stepsPassed": 98,
+      "stepsFailed": 0,
+      "url": "https://github.com/HamUniversal/Einsteinminds/actions/runs/51320221320"
+    }
+  }
+}

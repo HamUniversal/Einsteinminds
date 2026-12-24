@@ -8,15 +8,16 @@ BEGIN
   FOR fn IN
     SELECT unnest(ARRAY[
       'public.complete_learning_assessment(uuid,text,uuid,uuid,text,text)'::regprocedure,
+      'public.delete_learning_record(uuid,uuid)'::regprocedure,
       'public.consume_ask_quota(uuid,date,integer)'::regprocedure,
       'public.issue_learning_assessment(uuid,text,uuid,uuid,text,text,text,text,text,text,text,boolean,uuid)'::regprocedure
     ])
   LOOP
     IF has_function_privilege('anon', fn, 'EXECUTE') THEN
-      RAISE EXCEPTION 'anon can execute %', fn;
+      RAISE EXCEPTION 'anon can execute %; owner=%; ACL=%', fn, pg_get_userbyid((SELECT p.proowner FROM pg_proc p WHERE p.oid = fn)), (SELECT COALESCE(p.proacl, acldefault('f', p.proowner))::text FROM pg_proc p WHERE p.oid = fn);
     END IF;
     IF has_function_privilege('authenticated', fn, 'EXECUTE') THEN
-      RAISE EXCEPTION 'authenticated can execute %', fn;
+      RAISE EXCEPTION 'authenticated can execute %; owner=%; ACL=%', fn, pg_get_userbyid((SELECT p.proowner FROM pg_proc p WHERE p.oid = fn)), (SELECT COALESCE(p.proacl, acldefault('f', p.proowner))::text FROM pg_proc p WHERE p.oid = fn);
     END IF;
     IF NOT has_function_privilege('service_role', fn, 'EXECUTE') THEN
       RAISE EXCEPTION 'service_role cannot execute %', fn;
