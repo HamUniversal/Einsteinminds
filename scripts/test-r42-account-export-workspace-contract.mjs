@@ -18,6 +18,19 @@ const parentState = bodyBetween(
 assert(parentState.includes("delete copy.guestSaved;"),
   "Shared guest-saved resources must not be copied into a parent-managed account cache.");
 
+const parentRestore = bodyBetween(
+  "function emRestoreParentLocalState(userId, authenticatedUser) {",
+  "function emWorkspacePayload()",
+  "parent-managed device workspace hydration",
+);
+const restorePrefsAt = parentRestore.indexOf("const prefs = {");
+const restoreMergeAt = parentRestore.indexOf("state = Object.assign({}, state, cached, prefs);");
+assert(restorePrefsAt >= 0 && restoreMergeAt > restorePrefsAt,
+  "Parent-managed hydration must apply device preferences after cached account data.");
+const restorePrefs = parentRestore.slice(restorePrefsAt, parentRestore.indexOf(";", restorePrefsAt));
+assert(restorePrefs.includes("guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved : []"),
+  "Older parent-local cache entries must not overwrite this device's shared guest-saved list.");
+
 const cloudPayload = bodyBetween(
   "function emWorkspacePayload() {",
   "function emWorkspacePayloadBytes",

@@ -2286,7 +2286,7 @@ function emRestoreParentLocalState(userId, authenticatedUser) {
     if (!raw) return;
     const cached = JSON.parse(raw);
     if (!cached || typeof cached !== "object") return;
-    const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, uiDefaultsVersion: state.uiDefaultsVersion, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true };
+    const prefs = { lang: state.lang, theme: state.theme, tsize: state.tsize, sbMin: state.sbMin, uiDefaultsVersion: state.uiDefaultsVersion, sound: state.sound === true, notificationsEnabled: state.notificationsEnabled !== false, notificationSound: state.notificationSound === true, guestSaved: Array.isArray(state.guestSaved) ? state.guestSaved : [] };
     const currentUser = authenticatedUser || state.user;
     state = Object.assign({}, state, cached, prefs);
     state.accounts = {};
