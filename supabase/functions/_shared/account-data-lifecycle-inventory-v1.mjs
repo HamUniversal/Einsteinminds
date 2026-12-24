@@ -114,7 +114,18 @@ function hasIndependentEvidence(evidence, environment, allowedResults = null) {
 export function assessAccountDataLifecycleReadiness(inventory = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1) {
   const pendingCategories = inventory.closureCategories.filter(x => x.required && (x.dispositionStatus !== "verified" || !hasIndependentEvidence(x.evidence,"production",["deleted","retained","not_applicable"]))).map(x => x.categoryKey);
   const pendingAdapters = inventory.closureDestinations.filter(x => x.productionReady !== true || !hasIndependentEvidence(x.evidence,"production",["completed","not_applicable"])).map(x => x.destination);
-  const pendingProcessors = inventory.processorDispositionTargets.filter(x => x.productionReady !== true || !hasIndependentEvidence(x.evidence,"production",["deleted","retained","not_applicable","non_retention_verified"])).map(x => x.providerKey);
+  const pendingProcessors = inventory.processorDispositionTargets.filter(target => {
+    const evidence = target.evidence;
+    const valid = hasIndependentEvidence(evidence,"production",["deleted","retained","not_applicable","non_retention_verified"])
+      && evidence.providerKey === target.providerKey
+      && evidence.providerName === target.providerName
+      && evidence.dataCategory === target.dataCategory
+      && typeof evidence.providerRequestId === "string"
+      && evidence.providerRequestId.trim().length > 0
+      && evidence.disposition === evidence.result
+      && (evidence.result !== "retained" || (typeof evidence.retentionExpiryAt === "string" && Number.isFinite(Date.parse(evidence.retentionExpiryAt))));
+    return target.productionReady !== true || !valid;
+  }).map(target => target.providerKey);
   const pendingFinalizers = inventory.postCompletionActions.filter(x => x.productionReady !== true || !hasIndependentEvidence(x.evidence,"production",["deleted_and_absence_verified"])).map(x => x.action);
   const pendingSources = inventory.accountSources.filter(x => x.requiredForExport && (x.exportReadiness !== "complete" || !hasIndependentEvidence(x.exportEvidence,"acceptance",["source_scope_verified"]))).map(x => x.sourceId);
   const pendingComponents = inventory.recoveryComponents.filter(x => x.restoreProofStatus !== "verified" || !hasIndependentEvidence(x.restoreEvidence,"isolated_recovery",["restore_verified"])).map(x => x.component);

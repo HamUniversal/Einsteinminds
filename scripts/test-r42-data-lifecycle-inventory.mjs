@@ -106,12 +106,36 @@ const fixture=JSON.parse(JSON.stringify(inv));
 const proof=(environment,reference,result)=>({verified:true,independentlyVerified:true,environment,reference,sha256:"a".repeat(64),verifiedAt:"2026-12-25T00:00:00.000Z",result});
 fixture.closureCategories.forEach(x=>{x.dispositionStatus="verified";x.evidence=proof("production","provider-receipt:"+x.categoryKey,"deleted");});
 fixture.closureDestinations.forEach(x=>{x.productionReady=true;x.evidence=proof("production","adapter-receipt:"+x.destination,"completed");});
-fixture.processorDispositionTargets.forEach(x=>{x.productionReady=true;x.evidence=proof("production","processor-receipt:"+x.providerKey,"non_retention_verified");});
+fixture.processorDispositionTargets.forEach(x=>{
+  x.productionReady=true;
+  x.evidence={
+    ...proof("production","processor-receipt:"+x.providerKey,"non_retention_verified"),
+    providerKey:x.providerKey,
+    providerName:x.providerName,
+    dataCategory:x.dataCategory,
+    providerRequestId:"synthetic-provider-request:"+x.providerKey,
+    disposition:"non_retention_verified"
+  };
+});
 fixture.postCompletionActions.forEach(x=>{x.productionReady=true;x.evidence=proof("production","auth-delete-receipt:"+x.action,"deleted_and_absence_verified");});
 fixture.accountSources.filter(x=>x.requiredForExport).forEach(x=>{x.exportReadiness="complete";x.exportEvidence=proof("acceptance","export-test:"+x.sourceId,"source_scope_verified");});
 fixture.recoveryComponents.forEach(x=>{x.restoreProofStatus="verified";x.restoreEvidence=proof("isolated_recovery","restore-test:"+x.component,"restore_verified");});
 const positive=assessAccountDataLifecycleReadiness(fixture);
 assert.equal(positive.deletion.ready,true);
+const swappedProviderReceipt=JSON.parse(JSON.stringify(fixture));
+swappedProviderReceipt.processorDispositionTargets[0].evidence.providerKey="cloudflare_workers_ai";
+const rejectedProviderReceipt=assessAccountDataLifecycleReadiness(swappedProviderReceipt);
+assert.equal(rejectedProviderReceipt.deletion.ready,false,"A provider receipt must identify the exact provider target.");
+const providerWithoutRequestId=JSON.parse(JSON.stringify(fixture));
+providerWithoutRequestId.processorDispositionTargets[0].evidence.providerRequestId="";
+assert.equal(assessAccountDataLifecycleReadiness(providerWithoutRequestId).deletion.ready,false,
+  "A provider receipt without a request ID must not close the deletion gate.");
+const retainedWithoutExpiry=JSON.parse(JSON.stringify(fixture));
+retainedWithoutExpiry.processorDispositionTargets[0].evidence.result="retained";
+retainedWithoutExpiry.processorDispositionTargets[0].evidence.disposition="retained";
+retainedWithoutExpiry.processorDispositionTargets[0].evidence.retentionExpiryAt=null;
+assert.equal(assessAccountDataLifecycleReadiness(retainedWithoutExpiry).deletion.ready,false,
+  "A retained processor record must carry its retention expiry.");
 assert.equal(positive.export.ready,true);
 assert.equal(positive.recovery.ready,true);
 const flagsWithoutEvidence=JSON.parse(JSON.stringify(fixture));
