@@ -72,6 +72,9 @@ const core=fs.readFileSync("supabase/functions/_shared/account-export-core.mjs",
 assert.ok(core.includes('from "./account-data-lifecycle-inventory-v1.mjs"'));
 assert.ok(core.includes("lifecycleInventoryVersion: ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION"));
 assert.ok(core.includes("manifest.lifecycleInventoryVersion !== ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION"));
+assert.ok(core.includes("const lifecycleExportCoverage = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources"));
+assert.ok(core.includes("&& lifecycleExportComplete &&"));
+assert.ok(core.includes("manifest.lifecycleExportCoverage.some(item => item?.status !== \"completed\")"));
 assert.ok(fs.readFileSync("scripts/validate-release.mjs","utf8").includes("scripts/test-r42-data-lifecycle-inventory.mjs"));
 console.log("PASS: 23 export sources map to 22 deletion categories and declared recovery components.");
 console.log("PASS: deletion remains closed on four real adapters; PayPal/Auth remain synthetic staging-only.");

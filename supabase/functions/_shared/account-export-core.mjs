@@ -4,6 +4,7 @@ import {
 } from "./account-export-workspace-schema-v1.mjs";
 import {
   ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
+  ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1,
   ACCOUNT_EXPORT_SOURCE_IDS as LIFECYCLE_EXPORT_SOURCE_IDS,
 } from "./account-data-lifecycle-inventory-v1.mjs";
 
@@ -671,9 +672,23 @@ export async function buildAccountExportArchive(input = {}) {
   const requiredComplete = perSourceStatus
     .filter(item => item.scope === "required_owner_data")
     .every(item => item.status === "completed");
+  // A complete archive must satisfy every source classified as required by the
+  // canonical lifecycle inventory, not only the subset currently tagged as
+  // required_owner_data by the preview adapter. This keeps unverified device,
+  // external processor, log and backup sources from being silently waived.
+  const lifecycleExportCoverage = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources
+    .filter(source => source.requiredForExport)
+    .map(source => ({
+      sourceId: source.sourceId,
+      readiness: source.exportReadiness,
+      status: statuses.get(source.sourceId)?.status || "missing",
+    }));
+  const lifecycleExportComplete = lifecycleExportCoverage.length > 0
+    && lifecycleExportCoverage.every(source => source.status === "completed");
   const deviceComplete = deviceWorkspacePresent && (!parentManaged || deviceStatus.status === "completed");
   const workspaceWithinLimit = workspaceStatus === "completed";
-  const status = requiredComplete && deviceComplete && workspaceWithinLimit ? "complete" : "incomplete";
+  const status = requiredComplete && lifecycleExportComplete && deviceComplete && workspaceWithinLimit
+    ? "complete" : "incomplete";
 
   const itemCounts = {
     authIdentity: payload.authIdentity ? 1 : 0,
@@ -718,6 +733,7 @@ export async function buildAccountExportArchive(input = {}) {
       completenessScope: "application_controlled_account_data",
     },
     status,
+    lifecycleExportCoverage,
     includedCategories: Object.keys(payload),
     excludedCategories,
     perSourceStatus,
@@ -740,9 +756,19 @@ export async function verifyAccountExportArchive(archive) {
   if (manifest.schemaVersion !== "1.0.0"
     || manifest.lifecycleInventoryVersion !== ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION
     || manifest.accountScope?.identitySource !== "verified_auth_context_only"
+    || !Array.isArray(manifest.lifecycleExportCoverage))
     || manifest.accountScope?.completenessScope !== "application_controlled_account_data"
     || !Array.isArray(manifest.perSourceStatus)
     || !isRecord(manifest.sha256Checksums)) return false;
+
+  const expectedRequiredSources = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources
+    .filter(source => source.requiredForExport).map(source => source.sourceId);
+  const coverageIds = manifest.lifecycleExportCoverage.map(item => item?.sourceId);
+  if (coverageIds.length !== expectedRequiredSources.length
+    || new Set(coverageIds).size !== coverageIds.length
+    || expectedRequiredSources.some(sourceId => !coverageIds.includes(sourceId))) return false;
+  if (manifest.status === "complete"
+    && manifest.lifecycleExportCoverage.some(item => item?.status !== "completed")) return false;
 
   const sourceIds = manifest.perSourceStatus.map(item => item?.sourceId);
   if (sourceIds.length !== SOURCE_IDS.length
