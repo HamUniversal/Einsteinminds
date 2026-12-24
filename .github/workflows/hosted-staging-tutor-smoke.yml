@@ -8,6 +8,10 @@ on:
       - feature/einstein-mcp-readonly-v1-ci
   workflow_dispatch:
 
+concurrency:
+  group: hosted-staging-tutor-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
