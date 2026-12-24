@@ -4,8 +4,9 @@
  * Edge Functions. Creates only temporary unprivileged Auth users. It does not
  * provision tenants, grant consent, write learner evidence, or enable flags.
  *
- * The URL and publishable key are pinned in the workflow; only the legacy
- * service_role JWT is stored as SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY.
+ * The URL and publishable key are pinned in the workflow. The protected admin
+ * credential may be either the legacy service_role JWT or the newer sb_secret
+ * API key; both are stored as SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY and never logged.
  */
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -23,18 +24,22 @@ assert.equal(parsed.protocol, "https:", "Refusing non-HTTPS Supabase URL.");
 assert.equal(parsed.hostname, TARGET_REF + ".supabase.co",
   "SAFETY STOP: this test is locked to Einsteinminds-R42-Acceptance.");
 
-const jwtParts = serviceKey.split(".");
-assert.equal(jwtParts.length, 3, "Expected the acceptance service-role JWT.");
-let claims;
-try {
-  claims = JSON.parse(Buffer.from(jwtParts[1], "base64url").toString("utf8"));
-} catch {
-  throw new Error("Acceptance service-role credential is not a valid JWT.");
+const isSecretApiKey = serviceKey.startsWith("sb_secret_");
+assert.ok(isSecretApiKey || serviceKey.split(".").length === 3,
+  "Expected either a Supabase secret API key or a legacy service_role JWT.");
+if (!isSecretApiKey) {
+  const jwtParts = serviceKey.split(".");
+  let claims;
+  try {
+    claims = JSON.parse(Buffer.from(jwtParts[1], "base64url").toString("utf8"));
+  } catch {
+    throw new Error("Acceptance service-role credential is not a valid JWT.");
+  }
+  assert.equal(claims.ref, TARGET_REF,
+    "SAFETY STOP: service-role credential belongs to a different Supabase project.");
+  assert.equal(claims.role, "service_role",
+    "Acceptance admin credential is not a service_role JWT.");
 }
-assert.equal(claims.ref, TARGET_REF,
-  "SAFETY STOP: service-role credential belongs to a different Supabase project.");
-assert.equal(claims.role, "service_role",
-  "Acceptance admin credential is not a service_role JWT.");
 assert.notEqual(anonKey, serviceKey, "Public and admin credentials must be distinct.");
 
 const apiBase = parsed.origin;
@@ -72,6 +77,27 @@ function headers(token = anonKey) {
   };
 }
 
+function adminHeaders() {
+  if (isSecretApiKey) {
+    // Supabase's new secret API keys belong in apikey only, never Bearer.
+    return {
+      apikey: serviceKey,
+      "Content-Type": "application/json",
+    };
+  }
+  // Legacy service_role JWTs use the public apikey plus admin Bearer JWT.
+  return headers(serviceKey);
+}
+
+async function verifyAdminCredential() {
+  const probe = await request(
+    "/auth/v1/admin/users/00000000-0000-4000-8000-000000000000",
+    { headers: adminHeaders() },
+  );
+  assertHttp(probe, 404, "Acceptance Auth Admin credential preflight");
+  console.log("PASS: admin credential authenticated against the pinned acceptance project.");
+}
+
 function assertHttp(result, status, label) {
   assert.equal(result.response.status, status,
     label + " expected HTTP " + status + " but received " + result.response.status
@@ -94,7 +120,7 @@ async function createSyntheticUser(label) {
   const password = "R42-Acceptance-" + randomBytes(32).toString("hex") + "aA1!";
   const created = await request("/auth/v1/admin/users", {
     method: "POST",
-    headers: headers(serviceKey),
+    headers: adminHeaders(),
     body: JSON.stringify({
       email,
       password,
@@ -275,12 +301,12 @@ async function cleanup() {
     try {
       const removed = await request("/auth/v1/admin/users/" + encodeURIComponent(user.id), {
         method: "DELETE",
-        headers: headers(serviceKey),
+        headers: adminHeaders(),
       });
       assert.ok([200, 204, 404].includes(removed.response.status),
         "Synthetic Auth user cleanup returned HTTP " + removed.response.status + ".");
       const verify = await request("/auth/v1/admin/users/" + encodeURIComponent(user.id), {
-        headers: headers(serviceKey),
+        headers: adminHeaders(),
       });
       assertHttp(verify, 404, "Synthetic Auth user absence after cleanup");
       console.log("PASS: synthetic Auth identity deleted and independently verified absent.");
@@ -294,6 +320,7 @@ async function cleanup() {
 
 try {
   console.log("Target locked: Einsteinminds-R42-Acceptance (" + TARGET_REF + ").");
+  await verifyAdminCredential();
   await testMissingJwt();
   const learner = await createSyntheticUser("learner");
   const secondLearner = await createSyntheticUser("second-learner");
