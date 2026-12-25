@@ -83,8 +83,8 @@ try {
   console.log("PASS: Tutor endpoint rejects a missing user JWT (401).");
 
   const nonce = randomUUID();
-  const email = "r42-tutor-acceptance-" + nonce + "@example.test";
-  const password = "R42-Tutor-Acceptance-" + randomBytes(24).toString("hex") + "aA1!";
+  const email = "r42-gea-acceptance-learner-" + nonce + "@example.test";
+  const password = "R42-Acceptance-" + randomBytes(24).toString("hex") + "aA1!";
   const created = await request("/auth/v1/admin/users", {
     method: "POST",
     headers: adminHeaders(),
@@ -92,12 +92,12 @@ try {
       email,
       password,
       email_confirm: true,
-      app_metadata: { r42_tutor_acceptance_test: "true" },
+      app_metadata: {},
       user_metadata: {},
     }),
   });
   assert.ok([200, 201].includes(created.response.status),
-    "Synthetic Tutor test identity creation failed with HTTP " + created.response.status + ".");
+    "Synthetic Tutor test identity creation failed with HTTP " + created.response.status + ": " + JSON.stringify(created.data) + ".");
   createdId = created.data?.id;
   assert.ok(createdId, "Auth Admin did not return the synthetic user ID.");
 
