@@ -123,7 +123,7 @@ try {
     },
   });
   assert.equal(unsupportedSystem.response.status, 400,
-    "Unsupported curriculum system must fail closed before provider inference.");
+    "Unsupported curriculum system expected HTTP 400; got HTTP " + unsupportedSystem.response.status + ": " + JSON.stringify(unsupportedSystem.data) + ".");
   assert.equal(unsupportedSystem.data?.code, "UNSUPPORTED_CURRICULUM_SYSTEM");
   console.log("PASS: authenticated Tutor rejects an unregistered curriculum system (400).");
 
