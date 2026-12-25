@@ -48,7 +48,7 @@ jobs:
           echo "The dedicated Acceptance admin credential is present and remains masked."
 
       - name: Verify active Acceptance MCP curriculum catalogue
-        run: deno run --allow-net scripts/test-einstein-mcp-acceptance.ts
+        run: deno run --node-modules-dir=auto --allow-net scripts/test-einstein-mcp-acceptance.ts
 
       - name: Verify hosted Tutor JWT/selection guards and synthetic cleanup
         env:
