@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { createInterface } from "node:readline";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -14,7 +16,7 @@ function safeRelativePath(value) {
   return value;
 }
 
-async function readRegularFile(root, relative) {
+async function regularFilePath(root, relative) {
   const safe = safeRelativePath(relative);
   const filename = path.resolve(root, safe);
   const relativeCheck = path.relative(root, filename);
@@ -23,12 +25,53 @@ async function readRegularFile(root, relative) {
   }
   const stat = await fs.lstat(filename);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("Backup entry is not a regular file: " + safe);
-  return fs.readFile(filename);
+  return filename;
+}
+
+async function readRegularFile(root, relative) {
+  return fs.readFile(await regularFilePath(root, relative));
+}
+
+async function hashRegularFile(root, relative, createReadStreamImpl = createReadStream) {
+  const filename = await regularFilePath(root, relative);
+  const digest = crypto.createHash("sha256");
+  let sizeBytes = 0;
+  for await (const chunk of createReadStreamImpl(filename)) {
+    sizeBytes += chunk.length;
+    if (!Number.isSafeInteger(sizeBytes)) throw new Error("Backup file is too large to safely account for: " + relative);
+    digest.update(chunk);
+  }
+  return {sha256:digest.digest("hex"), sizeBytes};
+}
+
+async function findRequiredDataDumpSections(root, createReadStreamImpl = createReadStream) {
+  const filename = await regularFilePath(root, "data.sql");
+  const stream = createReadStreamImpl(filename);
+  const lines = createInterface({input:stream, crlfDelay:Infinity});
+  const requirements = [
+    ["auth_users", /^COPY auth[.]users\s*\(/],
+    ["storage_buckets", /^COPY storage[.]buckets\s*\(/],
+    ["storage_objects", /^COPY storage[.]objects\s*\(/],
+  ];
+  const found = new Set();
+  try {
+    for await (const line of lines) {
+      for (const [key, pattern] of requirements) {
+        if (pattern.test(line)) found.add(key);
+      }
+      if (found.size === requirements.length) break;
+    }
+  } finally {
+    lines.close();
+    stream.destroy();
+  }
+  return found;
 }
 
 export async function verifySupabaseBackupPackage({
   backupDir,
   targetProjectRef,
+  createReadStreamImpl = createReadStream,
 }) {
   if (typeof backupDir !== "string" || !backupDir.trim()) throw new Error("Backup directory is required.");
   if (typeof targetProjectRef !== "string" || !/^[a-z0-9]{20}$/.test(targetProjectRef)) {
@@ -66,19 +109,20 @@ export async function verifySupabaseBackupPackage({
   for (const relative of required) {
     if (!expected.has(relative)) throw new Error("Required backup artifact is missing from SHA256SUMS: " + relative);
   }
+  const verifiedFiles = new Map();
   for (const [relative, sha] of expected) {
-    const bytes = await readRegularFile(root, relative);
-    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-    if (actual !== sha) throw new Error("SHA-256 mismatch: " + relative);
+    const integrity = await hashRegularFile(root, relative, createReadStreamImpl);
+    if (integrity.sha256 !== sha) throw new Error("SHA-256 mismatch: " + relative);
+    verifiedFiles.set(relative, integrity);
   }
 
   const scope = (await readRegularFile(root,"BACKUP_SCOPE.txt")).toString("utf8");
   if (!scope.includes("Auth data contains credentials")) throw new Error("Backup scope disclosure is incomplete.");
   if (!scope.includes("Storage object bytes are downloaded separately")) throw new Error("Backup scope does not attest Storage object download.");
 
-  const sql = (await readRegularFile(root,"data.sql")).toString("utf8");
-  for (const pattern of [/^COPY auth[.]users\s*\(/m,/^COPY storage[.]buckets\s*\(/m,/^COPY storage[.]objects\s*\(/m]) {
-    if (!pattern.test(sql)) throw new Error("Database dump is missing required Auth/Storage metadata COPY section.");
+  const dumpSections = await findRequiredDataDumpSections(root, createReadStreamImpl);
+  if (dumpSections.size !== 3) {
+    throw new Error("Database dump is missing required Auth/Storage metadata COPY section.");
   }
 
   const edge = JSON.parse((await readRegularFile(root,"production-edge-functions-source-bundle.json")).toString("utf8"));
@@ -116,12 +160,11 @@ export async function verifySupabaseBackupPackage({
   const storageBytes = new Set();
   for (const object of storage.objects || []) {
     const key = "storage-objects/" + safeRelativePath(object.bucket + "/" + object.path);
-    const bytes = await readRegularFile(root,key);
-    const hash = crypto.createHash("sha256").update(bytes).digest("hex");
-    if (hash !== object.sha256 || bytes.length !== object.sizeBytes) {
+    const integrity = verifiedFiles.get(key);
+    if (!integrity) throw new Error("Storage object is absent from outer SHA256SUMS: " + key);
+    if (integrity.sha256 !== object.sha256 || integrity.sizeBytes !== object.sizeBytes) {
       throw new Error("Storage object content integrity mismatch: " + object.bucket + "/" + object.path);
     }
-    if (!expected.has(key)) throw new Error("Storage object is absent from outer SHA256SUMS: " + key);
     storageBytes.add(key);
   }
   for (const relative of expected.keys()) {
