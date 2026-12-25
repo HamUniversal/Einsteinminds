@@ -85,6 +85,8 @@ jobs:
         run: bash scripts/test-backup-helper.sh
       - name: Test streamed Supabase Storage backup helper
         run: node --test scripts/test-backup-supabase-storage.mjs
+      - name: Test streaming backup package verification
+        run: node --test scripts/test-verify-supabase-backup-package.mjs
       - name: Type-check Ask Einstein learning-record Edge Function
         run: deno check --no-config supabase/functions/learning-record/index.ts
       - name: Type-check production workspace platform API Edge Function
