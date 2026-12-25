@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,6 +30,45 @@ function safePath(root, parts) {
 
 function apiUrl(base, endpoint) {
   return new URL(endpoint, base.endsWith("/") ? base : base + "/");
+}
+
+async function streamObjectToFile(response, target, listedSize, objectKey) {
+  if (!response.body) throw new Error("Storage object " + objectKey + " has no response body.");
+
+  const partialPath = target + ".partial-" + crypto.randomUUID();
+  const digest = crypto.createHash("sha256");
+  let sizeBytes = 0;
+  const meter = new Transform({
+    transform(chunk, _encoding, callback) {
+      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      sizeBytes += bytes.length;
+      if (Number.isFinite(listedSize) && sizeBytes > listedSize) {
+        callback(new Error("Storage object size exceeds the listed size for " + objectKey + "."));
+        return;
+      }
+      digest.update(bytes);
+      callback(null, bytes);
+    }
+  });
+
+  try {
+    // Pipe the web response body directly to a private file. Do not buffer the
+    // whole object in memory; pipeline also propagates backpressure and errors.
+    await pipeline(
+      Readable.fromWeb(response.body),
+      meter,
+      createWriteStream(partialPath, {flags:"wx", mode:0o600})
+    );
+    if (Number.isFinite(listedSize) && sizeBytes !== listedSize) {
+      throw new Error("Storage object size mismatch for " + objectKey + ".");
+    }
+    await fs.chmod(partialPath, 0o600);
+    await fs.rename(partialPath, target);
+    return {sizeBytes, sha256:digest.digest("hex")};
+  } catch (error) {
+    await fs.rm(partialPath, {force:true});
+    throw error;
+  }
 }
 
 async function jsonResponse(response, operation) {
@@ -145,26 +187,26 @@ export async function backupSupabaseStorage({
               const failure = await downloadResponse.text();
               throw new Error("Download " + key + " returned HTTP " + downloadResponse.status + ": " + failure.slice(0,400));
             }
-            const bytes = Buffer.from(await downloadResponse.arrayBuffer());
-            const listedSize = Number(entry.metadata?.size);
-            if (Number.isFinite(listedSize) && listedSize >= 0 && listedSize !== bytes.length) {
-              throw new Error("Storage object size mismatch for " + key + ".");
+            const listedSize = entry.metadata?.size === undefined || entry.metadata?.size === null
+              ? null
+              : Number(entry.metadata.size);
+            if (listedSize !== null && (!Number.isSafeInteger(listedSize) || listedSize < 0)) {
+              throw new Error("Storage object listing has an invalid size for " + key + ".");
             }
 
             const target = safePath(bucketRoot, objectName.split("/"));
             await fs.mkdir(path.dirname(target), {recursive:true, mode:0o700});
-            await fs.writeFile(target, bytes, {flag:"wx", mode:0o600});
-            await fs.chmod(target, 0o600);
+            const stored = await streamObjectToFile(downloadResponse, target, listedSize, key);
             manifest.objects.push({
               bucket:bucketName,
               path:objectName,
-              sizeBytes:bytes.length,
+              sizeBytes:stored.sizeBytes,
               contentType:downloadResponse.headers?.get?.("content-type") ?? entry.metadata?.mimetype ?? null,
-              sha256:crypto.createHash("sha256").update(bytes).digest("hex"),
+              sha256:stored.sha256,
               updatedAt:entry.updated_at ?? entry.created_at ?? null
             });
             manifest.objectCount += 1;
-            manifest.totalBytes += bytes.length;
+            manifest.totalBytes += stored.sizeBytes;
           }
           if (entries.length < PAGE_SIZE) break;
           offset += PAGE_SIZE;
