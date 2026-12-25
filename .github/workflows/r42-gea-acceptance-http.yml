@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "scripts/test-r42-gea-acceptance-http.mjs"
+      - "scripts/test-backup-supabase-storage-acceptance.mjs"
       - ".github/workflows/r42-gea-acceptance-http.yml"
       - "supabase/functions/tenant-authority/**"
       - "supabase/functions/learning-record-consent/**"
@@ -57,3 +58,9 @@ jobs:
           SUPABASE_ACCEPTANCE_ANON_KEY: sb_publishable_KbdIijEWPBe15TvDS0w8zA_tiC8ZnhT
           SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
         run: node scripts/test-r42-gea-acceptance-http.mjs
+
+      - name: Back up real nested Storage objects on Acceptance and verify cleanup
+        env:
+          SUPABASE_ACCEPTANCE_URL: https://vtxgzbpywzfsxuqrbcfn.supabase.co
+          SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
+        run: node scripts/test-backup-supabase-storage-acceptance.mjs
