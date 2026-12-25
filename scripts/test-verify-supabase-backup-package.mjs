@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import { createReadStream } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -44,7 +45,15 @@ test("verifies complete package, all storage bytes and safe non-production targe
  const root=path.join(base,"backup");
  try {
   await makePackage(root);
-  const result=await verifySupabaseBackupPackage({backupDir:root,targetProjectRef:"vtxgzbpywzfsxuqrbcfn"});
+  const streamedFiles=[];
+  const result=await verifySupabaseBackupPackage({
+   backupDir:root,
+   targetProjectRef:"vtxgzbpywzfsxuqrbcfn",
+   createReadStreamImpl:filename=>{streamedFiles.push(path.relative(root,filename));return createReadStream(filename);}
+  });
+  assert.ok(streamedFiles.includes("roles.sql"));
+  assert.ok(streamedFiles.includes("data.sql"));
+  assert.ok(streamedFiles.includes("storage-objects/private/a.txt"));
   assert.equal(result.verified,true);
   assert.equal(result.restorePerformed,false);
   assert.equal(result.storageObjectCount,1);
