@@ -347,6 +347,49 @@ async function seedAcceptanceOperator(user, role) {
   console.log("PASS: reserved synthetic " + role + " operator seeded through the acceptance-only service-role fixture.");
 }
 
+async function testOwnerScopedExportSnapshot(user) {
+  const snapshot = await request("/rest/v1/rpc/account_export_snapshot_v2", {
+    method: "POST",
+    headers: adminHeaders(),
+    body: JSON.stringify({ p_user_id: user.id }),
+  });
+  assertHttp(snapshot, 200, "Acceptance owner-scoped account export snapshot v2");
+  assert.equal(snapshot.data?.snapshot?.owner_subject, user.id,
+    "The export snapshot must be bound to the synthetic Auth identity.");
+  assert.equal(snapshot.data?.snapshot?.consistency, "postgres_stable_function_statement_snapshot",
+    "The export snapshot must report its stable database statement snapshot.");
+  assert.ok(Number.isFinite(Date.parse(snapshot.data?.snapshot?.captured_at)),
+    "The export snapshot must include a valid capture timestamp.");
+
+  const sources = snapshot.data?.sources;
+  assert.ok(sources && typeof sources === "object", "The export snapshot source map is required.");
+  for (const [sourceId, collection] of [
+    ["profile", "records"],
+    ["cloud_workspace", "records"],
+    ["saved_resource_metadata", "records"],
+    ["ask_usage", "records"],
+    ["entitlements", "records"],
+    ["paypal_subscription_metadata", "records"],
+    ["institutional_access_request", "records"],
+    ["provider_directory_submission", "records"],
+    ["tenant_relationships", "principals"],
+    ["tenant_relationships", "role_grants"],
+    ["tenant_relationships", "learner_relationships"],
+    ["learning_evidence_and_consent", "evidence_events"],
+    ["learning_evidence_and_consent", "consent_events"],
+    ["learning_evidence_and_consent", "assessment_sessions"],
+    ["learning_evidence_and_consent", "disclosure_events"],
+    ["learning_evidence_and_consent", "identity_refs"],
+    ["learning_evidence_and_consent", "tenant_projection_refs"],
+    ["learning_evidence_and_consent", "tutor_policy_provenance"],
+  ]) {
+    assert.ok(Array.isArray(sources[sourceId]?.[collection]),
+      "Missing export snapshot collection: " + sourceId + "." + collection);
+  }
+  console.log("PASS: hosted account_export_snapshot_v2 returned a stable, verified-owner receipt and all mapped GEA source collections.");
+  console.log("SCOPE: read-only synthetic account snapshot only; no learner evidence, consent or disclosure records were created.");
+}
+
 async function testEligibleButCollectionDisabled(user) {
   const status = await invoke("learning-record-consent", user, { action: "status" });
   assertHttp(status, 200, "Server-verified synthetic learner consent status");
@@ -562,6 +605,7 @@ try {
   const learner = await createSyntheticUser("learner");
   const secondLearner = await createSyntheticUser("second-learner");
   console.log("PASS: two temporary unprivileged Auth identities received valid JWTs.");
+  await testOwnerScopedExportSnapshot(learner);
   await testUser(learner, secondLearner, "learner");
   await testUser(secondLearner, learner, "second learner");
   const eligibleLearner = await createSyntheticUser("eligible-learner", { eligibilityFixture: true });
