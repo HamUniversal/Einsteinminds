@@ -852,7 +852,7 @@ Deno.serve(async(req:Request)=>{
     let curriculumTutorContext="";
     let curriculumContextMeta:any=null;
     if(curriculumSelection){
-      const mcpEndpoint=Deno.env.get("EINSTEIN_MCP_URL")||"https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/einstein-mcp";
+      const mcpEndpoint=Deno.env.get("EINSTEIN_MCP_URL")||"https://vtxgzbpywzfsxuqrbcfn.supabase.co/functions/v1/einstein-mcp";
       let curriculumCatalogue:any;
       try{
         curriculumCatalogue=await loadCurriculumFromEinsteinMcp(mcpEndpoint,{
