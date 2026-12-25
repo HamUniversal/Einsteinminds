@@ -77,6 +77,18 @@ async function main() {
     if (existing.some(item => item?.name === bucket)) {
       throw new Error("Unique smoke bucket already exists; refusing to reuse or delete it.");
     }
+    // The backup helper inventories every bucket. Refuse to copy any existing
+    // Acceptance objects into this test's temporary backup directory.
+    for (const item of existing) {
+      const entries = await request(base, serviceKey, "storage/v1/object/list/" + encodeURIComponent(item.name), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prefix: "", limit: 100, offset: 0 }),
+      });
+      if (!Array.isArray(entries) || entries.length !== 0) {
+        throw new Error("Existing Acceptance bucket contains data; refusing to include it in the smoke backup.");
+      }
+    }
 
     await request(base, serviceKey, "storage/v1/bucket", {
       method: "POST",
@@ -99,11 +111,15 @@ async function main() {
       outputDir,
     });
     assert.equal(manifest.complete, true);
-    assert.equal(manifest.bucketCount, 1);
+    assert.equal(manifest.bucketCount, existing.length + 1);
     assert.equal(manifest.objectCount, 2);
     assert.equal(manifest.totalBytes, [...objects.values()].reduce((n, item) => n + item.length, 0));
-    assert.equal(manifest.buckets[0].name, bucket);
-    assert.equal(manifest.buckets[0].public, false);
+    const backedUpBucket = manifest.buckets.find(item => item.name === bucket);
+    assert.ok(backedUpBucket, "Backup manifest is missing the synthetic bucket.");
+    assert.equal(backedUpBucket.public, false);
+    for (const item of existing) {
+      assert.ok(manifest.buckets.some(entry => entry.name === item.name), "Backup omitted pre-existing empty Acceptance bucket " + item.name);
+    }
 
     for (const [name, expectedBytes] of objects) {
       const localPath = path.join(outputDir, bucket, ...name.split("/"));
