@@ -168,3 +168,12 @@ Keep PR #182 draft/unmerged and keep `EM_R42_LEARNING_RECORDS_ENABLED=false`. Do
 - Independent security/privacy/jurisdiction review and signed rollout approval are recorded.
 
 Passing CI and hosted synthetic tests are necessary engineering evidence, not production rollout authorisation.
+
+
+## 7. Production Supabase advisor readback — 2026-12-25
+
+A fresh read-only query checked all 14 production tables reported by the Supabase `rls_enabled_no_policy` informational advisor. RLS is enabled on each, and both `anon` and `authenticated` have no table-level SELECT, INSERT, UPDATE or DELETE privilege on any of the 14. This is consistent with a backend-only deny-by-default design; it is not a substitute for reviewing privileged service-role/function paths, but no direct client table privilege was found in this check.
+
+The production advisor still reports 14 unindexed foreign keys. The candidate migration `20261225150000_r42_fk_supporting_indexes_v1` adds 24 additive btree indexes (14 production-baseline FKs plus 10 candidate GEA FKs) and passed the exact PostgreSQL 17/production-baseline validation. These indexes are candidate-only; they do not improve production until an approved rollout applies them.
+
+One production security warning remains: Auth leaked-password protection is disabled. It needs an explicit Auth configuration decision and must be verified in the dashboard/API before production approval. No setting was changed in this pass.
