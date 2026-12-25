@@ -1,6 +1,10 @@
 # Re-run exact-head GEA acceptance and release validation after credential/password guard fixes.
 name: R42 GEA acceptance authenticated HTTP
 
+concurrency:
+  group: r42-gea-acceptance-${{ github.workflow }}
+  cancel-in-progress: false
+
 on:
   pull_request:
     branches: [main]
@@ -23,7 +27,7 @@ permissions:
 
 jobs:
   acceptance-http:
-    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225')
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
     name: Authenticated acceptance HTTP and cleanup
     runs-on: ubuntu-latest
     timeout-minutes: 10
