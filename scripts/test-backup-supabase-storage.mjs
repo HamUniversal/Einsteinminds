@@ -95,3 +95,57 @@ test("rejects path traversal names and writes no output", async () => {
     await assert.rejects(()=>fs.access(path.join(root,"escape")),{code:"ENOENT"});
   } finally { await fs.rm(root,{recursive:true,force:true}); }
 });
+
+
+test("streams object bytes to disk without materializing the full response", async () => {
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),"gea-storage-stream-"));
+  const output=path.join(root,"storage");
+  const payload=Buffer.from("alpha-beta-gamma");
+  let yielded=0;
+  const streamingResponse={
+    ok:true,
+    headers:new Headers({"content-type":"application/octet-stream"}),
+    body:new ReadableStream({
+      pull(controller) {
+        if (yielded===0) {
+          yielded++;
+          controller.enqueue(payload.subarray(0,5));
+        } else if (yielded===1) {
+          yielded++;
+          controller.enqueue(payload.subarray(5,10));
+        } else if (yielded===2) {
+          yielded++;
+          controller.enqueue(payload.subarray(10));
+        } else {
+          controller.close();
+        }
+      }
+    }),
+    arrayBuffer() {
+      throw new Error("The Storage backup must not materialize an entire object with arrayBuffer().");
+    }
+  };
+  const fetchImpl=async url=>{
+    const p=new URL(url).pathname;
+    if(p==="/storage/v1/bucket") return response([{name:"streamed",id:"b-stream"}]);
+    if(p==="/storage/v1/object/list/streamed") {
+      return response([{name:"large.bin",id:"o-stream",metadata:{size:payload.length,mimetype:"application/octet-stream"}}]);
+    }
+    if(p==="/storage/v1/object/streamed/large.bin") return streamingResponse;
+    throw new Error("Unexpected request "+p);
+  };
+  try {
+    const result=await backupSupabaseStorage({
+      supabaseUrl:"https://test-project.supabase.co",
+      serviceRoleKey:"k".repeat(32),
+      outputDir:output,
+      fetchImpl
+    });
+    const file=await fs.readFile(path.join(output,"streamed","large.bin"));
+    assert.deepEqual(file,payload);
+    assert.equal(result.objectCount,1);
+    assert.equal(result.totalBytes,payload.length);
+    assert.equal(result.objects[0].sha256,crypto.createHash("sha256").update(payload).digest("hex"));
+    assert.equal(yielded,3);
+  } finally { await fs.rm(root,{recursive:true,force:true}); }
+});
