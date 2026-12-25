@@ -1,28 +1,28 @@
-name: Hosted staging Tutor smoke
+name: Hosted Acceptance Tutor and MCP smoke
 
 on:
   pull_request:
     branches: [main]
   push:
     branches:
-      - feature/einstein-mcp-readonly-v1-ci
+      - engineering/r42-gea-export-completeness-20261225
   workflow_dispatch:
 
 concurrency:
-  group: hosted-staging-tutor-${{ github.event.pull_request.number || github.ref }}
+  group: hosted-acceptance-tutor-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  hosted-staging-tutor:
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'feature/einstein-mcp-readonly-v1-ci' || github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223'))
-    name: Authenticated hosted staging Tutor test
+  hosted-acceptance-tutor:
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225')
+    name: Authenticated Tutor guards, read-only MCP and cleanup
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check out trusted release branch
+      - name: Check out release candidate
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -30,35 +30,29 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Check dedicated staging secrets (values never printed)
-        id: staging-secrets
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+          cache: true
+
+      - name: Check dedicated Acceptance admin secret (value never printed)
         env:
-          SUPABASE_STAGING_URL: ${{ secrets.SUPABASE_STAGING_URL }}
-          SUPABASE_STAGING_ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
-          SUPABASE_STAGING_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_STAGING_SERVICE_ROLE_KEY }}
+          SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
         shell: bash
         run: |
-          missing=()
-          [[ -n "$SUPABASE_STAGING_URL" ]] || missing+=("SUPABASE_STAGING_URL")
-          [[ -n "$SUPABASE_STAGING_ANON_KEY" ]] || missing+=("SUPABASE_STAGING_ANON_KEY")
-          [[ -n "$SUPABASE_STAGING_SERVICE_ROLE_KEY" ]] || missing+=("SUPABASE_STAGING_SERVICE_ROLE_KEY")
-          if (( ${#missing[@]} )); then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Live staging test not run. Missing dedicated repository secrets: ${missing[*]}. No credentials were printed and no staging user was created."
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-            echo "All three dedicated staging secrets are present; values remain masked."
+          if [[ -z "$SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY" ]]; then
+            echo "::error::Hosted Acceptance Tutor smoke blocked. The dedicated SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY secret is missing. No Auth user was created."
+            exit 1
           fi
+          echo "The dedicated Acceptance admin credential is present and remains masked."
 
-      - name: Run live staging Tutor smoke and verify cleanup
-        if: steps.staging-secrets.outputs.configured == 'true'
+      - name: Verify active Acceptance MCP curriculum catalogue
+        run: deno run --allow-net scripts/test-einstein-mcp-acceptance.ts
+
+      - name: Verify hosted Tutor JWT/selection guards and synthetic cleanup
         env:
-          SUPABASE_STAGING_URL: ${{ secrets.SUPABASE_STAGING_URL }}
-          SUPABASE_STAGING_ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
-          SUPABASE_STAGING_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_STAGING_SERVICE_ROLE_KEY }}
-        run: node scripts/test-tutor-curriculum-staging.mjs
-
-      - name: Report missing staging secrets
-        if: steps.staging-secrets.outputs.configured != 'true'
-        run: |
-          echo "STAGING TEST SKIPPED — add the three dedicated SUPABASE_STAGING_* repository secrets, then push a commit to this branch or run this workflow manually."
+          SUPABASE_ACCEPTANCE_URL: https://vtxgzbpywzfsxuqrbcfn.supabase.co
+          SUPABASE_ACCEPTANCE_ANON_KEY: sb_publishable_KbdIijEWPBe15TvDS0w8zA_tiC8ZnhT
+          SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
+        run: node scripts/test-tutor-curriculum-acceptance.mjs
