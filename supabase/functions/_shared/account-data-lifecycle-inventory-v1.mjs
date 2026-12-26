@@ -100,6 +100,15 @@ export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1 = Object.freeze({
 });
 export const ACCOUNT_EXPORT_SOURCE_IDS = Object.freeze(SOURCE_ROWS.map(source => source.sourceId));
 
+function hasRequiredRetentionEvidence(evidence) {
+  return evidence?.result !== "retained" || (
+    typeof evidence.retentionExpiryAt === "string"
+    && Number.isFinite(Date.parse(evidence.retentionExpiryAt))
+    && typeof evidence.retentionBasisCode === "string"
+    && evidence.retentionBasisCode.trim().length > 0
+  );
+}
+
 function hasIndependentEvidence(evidence, environment, allowedResults = null) {
   if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) return false;
   if (evidence.verified !== true || evidence.independentlyVerified !== true) return false;
@@ -117,6 +126,7 @@ export function assessAccountDataLifecycleReadiness(inventory = ACCOUNT_DATA_LIF
       category.dispositionStatus !== "verified"
       || !hasIndependentEvidence(category.evidence, "production", ["deleted", "retained", "not_applicable"])
       || category.evidence?.categoryKey !== category.categoryKey
+      || !hasRequiredRetentionEvidence(category.evidence)
     ))
     .map(category => category.categoryKey);
 
@@ -131,12 +141,7 @@ export function assessAccountDataLifecycleReadiness(inventory = ACCOUNT_DATA_LIF
   const pendingProcessors = inventory.processorDispositionTargets
     .filter(target => {
       const evidence = target.evidence;
-      const retainedEvidenceValid = evidence?.result !== "retained" || (
-        typeof evidence.retentionExpiryAt === "string"
-        && Number.isFinite(Date.parse(evidence.retentionExpiryAt))
-        && typeof evidence.retentionBasisCode === "string"
-        && evidence.retentionBasisCode.trim().length > 0
-      );
+      const retainedEvidenceValid = hasRequiredRetentionEvidence(evidence);
       const accountBindingValid = typeof target.providerAccountRef === "string"
         && target.providerAccountRef.trim().length > 0
         && evidence?.providerAccountRef === target.providerAccountRef;
