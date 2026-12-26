@@ -21,6 +21,7 @@ export const ACCOUNT_EXPORT_MAX_PAGES_PER_COLLECTION = 1000;
 const SOURCE_READS = Object.freeze([
   { sourceId: "profile", ownerField: "userId", collection: "records" },
   { sourceId: "cloud_workspace", ownerField: "userId", collection: "records" },
+  { sourceId: "saved_resource_metadata", ownerField: "userId", collection: "records" },
   { sourceId: "ask_usage", ownerField: "userId", collection: "records" },
   { sourceId: "entitlements", ownerField: "userId", collection: "records" },
   { sourceId: "paypal_subscription_metadata", ownerField: "userId", collection: "records" },
@@ -33,6 +34,23 @@ const CONTRIBUTION_COLLECTIONS = Object.freeze([
   { collection: "items", ownerField: null, requiresSubmissionIds: true },
   { collection: "audit", ownerField: null, requiresSubmissionIds: true },
 ]);
+
+const GEA_COLLECTIONS = Object.freeze({
+  tenant_relationships: [
+    "principals",
+    "role_grants",
+    "learner_relationships",
+  ],
+  learning_evidence_and_consent: [
+    "evidence_events",
+    "consent_events",
+    "assessment_sessions",
+    "disclosure_events",
+    "identity_refs",
+    "tenant_projection_refs",
+    "tutor_policy_provenance",
+  ],
+});
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -390,6 +408,34 @@ export async function buildAccountExportFromGateways(input = {}) {
     };
   } else {
     sourceResults.resource_contribution_submission = { state: "failed" };
+  }
+
+  // Read every GEA collection from the same server-side snapshot RPC. Each
+  // row is independently checked against the verified Auth subject before
+  // being admitted to the archive; a partial category is discarded as a unit.
+  for (const [sourceId, collections] of Object.entries(GEA_COLLECTIONS)) {
+    const categoryReads = {};
+    for (const collection of collections) {
+      const read = await readCollection({
+        sourceGateway: input.sourceGateway,
+        sourceId,
+        collection,
+        ownerField: "userId",
+        ownerSubject,
+      });
+      categoryReads[collection] = read;
+      sourceReads.push(read.receipt);
+    }
+    const complete = collections.every(name => categoryReads[name]?.state === "loaded");
+    sourceResults[sourceId] = complete
+      ? {
+          state: "loaded",
+          ...Object.fromEntries(collections.map(name => [name, categoryReads[name].records])),
+        }
+      : {
+          state: "failed",
+          ...Object.fromEntries(collections.map(name => [name, []])),
+        };
   }
 
   const device = buildDeviceSourceResults(input.deviceGateway, ownerSubject);

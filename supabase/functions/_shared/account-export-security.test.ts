@@ -5,6 +5,7 @@ import {
 } from "./account-export-core.mjs";
 import { buildAccountExportFromGateways } from "./account-export-orchestrator.mjs";
 import { projectPostgresAccountExportRows } from "./account-export-postgres-source-map.mjs";
+import { inspectAccountExportWorkspaceV1 } from "./account-export-workspace-schema-v1.mjs";
 import { createAccountExportPreviewHandler } from "./account-export-preview-handler.mjs";
 
 const OWNER = "10000000-0000-4000-8000-000000000001";
@@ -66,9 +67,21 @@ function snapshotSources(ownerSubject: string) {
     cloud_workspace: {
       records: [{
         user_id: ownerSubject,
-        state: { lang: "en", theme: "dark", route: "home" },
+        state: { lang: "en", theme: "dark", route: "home", user: { saved: ["saved-resource-owner"] } },
         created_at: GENERATED_AT,
         updated_at: GENERATED_AT,
+      }],
+    },
+    saved_resource_metadata: {
+      records: [{
+        owner_user_id: ownerSubject,
+        id: "saved-resource-owner",
+        canonical_url: "https://learn.example.invalid/",
+        official_domain: "learn.example.invalid",
+        name: "Synthetic Saved Resource",
+        resource_type: "website",
+        directory_description: "Synthetic account-scoped catalogue fixture",
+        is_published: true,
       }],
     },
     ask_usage: { records: [] },
@@ -80,6 +93,78 @@ function snapshotSources(ownerSubject: string) {
       submissions: [],
       items: [],
       audit: [],
+    },
+    tenant_relationships: {
+      principals: [{
+        owner_user_id: ownerSubject,
+        principal_ref: "principal:synthetic-owner",
+        status: "active",
+        created_at: GENERATED_AT,
+        updated_at: GENERATED_AT,
+      }],
+      role_grants: [{
+        owner_user_id: ownerSubject,
+        grant_id: "synthetic-grant",
+        tenant_ref: "tenant:synthetic",
+        tenant_type: "school",
+        tenant_display_name: "Synthetic School",
+        tenant_jurisdiction: "US-CA",
+        role_key: "learner",
+        scope_type: "tenant",
+        scope_ref_count: 1,
+        include_descendants: false,
+        capabilities: ["learning.workspace.read.self"],
+        status: "active",
+        verification_status: "verified",
+        verification_method: "manual_review",
+        policy_version: "1.0.0",
+        issued_at: GENERATED_AT,
+        valid_from: GENERATED_AT,
+        expires_at: "2027-12-24T00:00:00.000Z",
+        revoked_at: null,
+      }],
+      learner_relationships: [],
+    },
+    learning_evidence_and_consent: {
+      evidence_events: [{
+        owner_user_id: ownerSubject,
+        id: "synthetic-evidence-event",
+        consent_event_id: "synthetic-consent-event",
+        thread_id: "synthetic-thread",
+        subject_area: "mathematics",
+        concept_key: "fractions",
+        concept: "Fractions",
+        event_type: "check_assessed",
+        outcome: "correct",
+        independence: "independent",
+        independence_basis: "server_assessment_lifecycle",
+        support_level: "none",
+        assessment_key: "assessment-key",
+        context_key: "context-key",
+        attempt_key: "attempt-key",
+        occurred_at: GENERATED_AT,
+        source: "tutor_check",
+        schema_version: 1,
+        created_at: GENERATED_AT,
+      }],
+      consent_events: [{
+        owner_user_id: ownerSubject,
+        id: "synthetic-consent-event",
+        event_sequence: 1,
+        decision: "granted",
+        purpose: "longitudinal_learning_evidence",
+        consent_policy_version: "r42-learning-record-v1",
+        notice_sha256: "a".repeat(64),
+        eligibility_policy_version: "r42-eligibility-v1",
+        eligibility_reference_id: "synthetic-eligibility-ref",
+        schema_version: 1,
+        created_at: GENERATED_AT,
+      }],
+      assessment_sessions: [],
+      disclosure_events: [],
+      identity_refs: [],
+      tenant_projection_refs: [],
+      tutor_policy_provenance: [],
     },
   };
 }
@@ -120,7 +205,7 @@ function createPreviewHandler(options: {
           calls.rpc++;
           rpcOwner = args.p_user_id;
           if (options.onRpc) return options.onRpc(name, args);
-          assert(name === "account_export_snapshot_v1", "Preview must use the single read-only snapshot RPC.");
+          assert(name === "account_export_snapshot_v2", "Preview must use the single read-only snapshot RPC.");
           return {
             data: {
               snapshot: {
@@ -179,6 +264,28 @@ Deno.test("account export source map enforces physical owner and allowlists fiel
   }), "owner_scope_violation");
 });
 
+Deno.test("saved-resource metadata must match the verified owner and is minimized", () => {
+  const projected = projectPostgresAccountExportRows({
+    sourceId: "saved_resource_metadata",
+    ownerSubject: OWNER,
+    rows: [{
+      owner_user_id: OWNER,
+      id: "saved-resource-owner",
+      canonical_url: "https://learn.example.invalid/",
+      name: "Owner saved resource",
+      api_key: "never-export",
+    }],
+  });
+  assertEquals(projected.length, 1, "The owner's saved catalogue row should be included.");
+  assertEquals(projected[0].userId, OWNER, "The row must stay bound to the authenticated owner.");
+  assert(!Object.hasOwn(projected[0], "apiKey"), "Unmapped catalogue fields must not enter the archive.");
+  assertThrows(() => projectPostgresAccountExportRows({
+    sourceId: "saved_resource_metadata",
+    ownerSubject: OWNER,
+    rows: [{ owner_user_id: OTHER, id: "foreign-saved-resource", name: "Foreign row" }],
+  }), "owner_scope_violation");
+});
+
 Deno.test("account export contribution children require owner-derived submission IDs", () => {
   const projected = projectPostgresAccountExportRows({
     sourceId: "resource_contribution_submission",
@@ -213,6 +320,34 @@ Deno.test("account export contribution children require owner-derived submission
   }), "invalid_submission_scope");
 });
 
+Deno.test("GEA export source map is owner-scoped and strips counterparty identity", () => {
+  const membership = projectPostgresAccountExportRows({
+    sourceId: "tenant_relationships",
+    collection: "role_grants",
+    ownerSubject: OWNER,
+    rows: [{
+      owner_user_id: OWNER,
+      grant_id: "grant-1",
+      tenant_ref: "tenant:school",
+      tenant_display_name: "Synthetic School",
+      role_key: "learner",
+      issuer_ref: "issuer-other-party",
+      verified_by_ref: "reviewer-other-party",
+    }],
+  });
+  assert(membership.length === 1, "A grant for the verified owner's principal should be exportable.");
+  assert(membership[0].userId === OWNER, "The owner must remain bound to the verified subject.");
+  assert(!Object.hasOwn(membership[0], "issuerRef"), "Third-party issuer identity must never enter the archive.");
+  assert(!Object.hasOwn(membership[0], "verifiedByRef"), "Third-party verifier identity must never enter the archive.");
+
+  assertThrows(() => projectPostgresAccountExportRows({
+    sourceId: "learning_evidence_and_consent",
+    collection: "evidence_events",
+    ownerSubject: OWNER,
+    rows: [{ owner_user_id: OTHER, id: "foreign-evidence" }],
+  }), "owner_scope_violation");
+});
+
 Deno.test("account export archive sanitizes credentials and detects post-build tampering", async () => {
   const archive = await buildAccountExportArchive({
     authContext: { verified: true, subject: OWNER },
@@ -232,16 +367,59 @@ Deno.test("account export archive sanitizes credentials and detects post-build t
     },
   });
 
-  assert(ACCOUNT_EXPORT_SOURCE_IDS.length === 22, "The manifest must retain the exact versioned source catalog.");
+  assert(ACCOUNT_EXPORT_SOURCE_IDS.length === 23, "The manifest must retain the exact versioned source catalog.");
+  assert(archive.manifest.schemaVersion === "1.1.0", "Lifecycle source coverage must use the versioned export schema.");
   assert(archive.manifest.status === "incomplete", "Missing or unverified sources must never yield a complete archive.");
+  assert(archive.manifest.lifecycleExportCoverage.some((source: Record<string, unknown>) => source.sourceId === "runtime_logs" && source.status !== "completed"), "Unverified external sources must remain visible in the completeness receipt.");
   assert(archive.payload.authIdentity.subject === OWNER, "The identity must match the server-verified subject.");
   assert(!Object.hasOwn(archive.payload.authIdentity, "password"), "Password fields must be removed.");
   assert(!Object.hasOwn(archive.payload.authIdentity, "accessToken"), "Token fields must be removed.");
   assert(!Object.hasOwn(archive.payload.authIdentity, "reviewerEmail"), "Third-party identity fields must be removed.");
   assert(await verifyAccountExportArchive(archive), "The manifest checksums should verify before mutation.");
+  const falselyComplete = { ...archive, manifest: { ...archive.manifest, status: "complete" } };
+  assert(!(await verifyAccountExportArchive(falselyComplete)), "An archive with unverified required sources must not pass verification when labelled complete.");
 
   archive.payload.authIdentity.email = "tampered@example.invalid";
   assert(!(await verifyAccountExportArchive(archive)), "A modified payload must fail checksum verification.");
+});
+
+Deno.test("account export includes only catalogue records selected by the owner's saved IDs", async () => {
+  const archive = await buildAccountExportArchive({
+    authContext: { verified: true, subject: OWNER },
+    request: { exportRequestId: "synthetic-saved-resource-export", generatedAt: GENERATED_AT },
+    sourceResults: {
+      auth_identity: {
+        state: "loaded",
+        records: [{ subject: OWNER, email: "owner@example.invalid", linkedProviders: ["email"] }],
+      },
+      cloud_workspace: {
+        state: "loaded",
+        records: [{
+          userId: OWNER,
+          state: { user: { saved: ["saved-resource-owner"] } },
+          revision: "cloud-saved-resource-r1",
+        }],
+      },
+      saved_resource_metadata: {
+        state: "loaded",
+        records: [
+          { userId: OWNER, id: "saved-resource-owner", name: "Owner saved resource" },
+          { userId: OWNER, id: "not-in-owner-saved-list", name: "Unselected resource" },
+          { userId: OTHER, id: "other-account-resource", name: "Other account resource" },
+        ],
+      },
+    },
+  });
+
+  assertEquals(
+    archive.payload.savedResources.map((row: Record<string, unknown>) => row.id),
+    ["saved-resource-owner"],
+    "Only catalogue metadata for the authenticated owner's saved IDs may be exported.",
+  );
+  const sourceStatus = archive.manifest.perSourceStatus.find(
+    (row: Record<string, unknown>) => row.sourceId === "saved_resource_metadata",
+  );
+  assert(sourceStatus?.status === "completed", "The owner-scoped catalogue source should have a completed read receipt.");
 });
 
 Deno.test("account export discards all pages when a later page violates owner scope", async () => {
@@ -339,6 +517,18 @@ Deno.test("account export preview returns a checksummed incomplete archive and p
   assert(body.archive?.manifest?.status === "incomplete", "Unattested device state and partial workspace schema must keep the archive incomplete.");
   assert(body.archive?.manifest?.accountScope?.subjectRef === OWNER, "The archive owner must come from verified Auth.");
   assert(body.archive?.payload?.authIdentity?.subject === OWNER, "The payload identity must match verified Auth.");
+  assert(body.archive?.payload?.tenantRelationships?.roleGrants?.length === 1,
+    "The verified owner's GEA role grant must be included.");
+  assert(body.archive?.payload?.tenantRelationships?.roleGrants?.[0]?.scopeRefCount === 1,
+    "The archive must disclose scope size without exporting raw counterparty scope references.");
+  assert(body.archive?.payload?.learningEvidenceAndConsent?.evidenceEvents?.length === 1,
+    "The verified owner's learning evidence must be included.");
+  assert(body.archive?.payload?.learningEvidenceAndConsent?.consentEvents?.length === 1,
+    "The verified owner's consent history must be included.");
+  assert(body.archive?.manifest?.perSourceStatus?.find((item: Record<string, unknown>) => item.sourceId === "tenant_relationships")?.status === "completed",
+    "Tenant relationship coverage must be recorded in the manifest.");
+  assert(body.archive?.manifest?.perSourceStatus?.find((item: Record<string, unknown>) => item.sourceId === "learning_evidence_and_consent")?.status === "completed",
+    "Learning evidence and consent coverage must be recorded in the manifest.");
   assert(!Object.hasOwn(body.archive.payload.profile, "password_hash"), "Unmapped credential columns must not enter the single-record profile payload.");
   assert(body.executionReceipt?.snapshotConsistency === "postgres_stable_function_statement_snapshot",
     "The preview must disclose its database statement-snapshot consistency.");
@@ -348,4 +538,30 @@ Deno.test("account export preview returns a checksummed incomplete archive and p
   assertEquals(calls, { authClient: 1, adminClient: 1, getUser: 1, rpc: 1 },
     "A preview request should perform only Auth verification and one read-only snapshot RPC.");
   assert(getRpcOwner() === OWNER, "The snapshot RPC owner must be derived from verified Auth, never request input.");
+});
+
+
+Deno.test("workspace schema validates account-owned domain progress and generated notification history", () => {
+  const report = inspectAccountExportWorkspaceV1({
+    domains: ["math", "eng"],
+    chat: [],
+    accounts: {},
+    notifications: [
+      { id: "nt_synthetic_0001", type: "focus", text: "Focus session completed", at: 1798070400000, read: false },
+      { id: "nt_synthetic_0002", type: "quota", text: "Daily usage updated", at: 1798070400001, read: true },
+    ],
+  });
+  assert(report.validatedPaths.includes("domains"), "Known learning-domain progress must be covered by the v1 contract.");
+  assert(report.validatedPaths.includes("notifications"), "The app-generated notification ledger must be covered by the v1 contract.");
+  assert(report.validatedPaths.includes("chat"), "The app's deliberately empty transient chat buffer must be validated as empty.");
+  assert(report.validatedPaths.includes("accounts"), "The app's deliberately cleared local account cache must be validated as empty.");
+  assert(!report.unverifiedPaths.includes("notifications"), "Valid notification history must no longer force an unverified source status.");
+
+  const invalid = inspectAccountExportWorkspaceV1({
+    notifications: [
+      { id: "nt_synthetic_0001", type: "unknown-provider-event", text: "x", at: 1798070400000, read: false },
+    ],
+  });
+  assert(invalid.invalidPaths.includes("notifications"), "Unknown notification event types must fail closed.");
+  assert(invalid.unverifiedPaths.includes("notifications"), "Invalid notification history must remain explicitly unverified.");
 });

@@ -10,7 +10,10 @@
   const PUBLISHABLE_KEY = 'sb_publishable_FHZJ_i63UsIX4Eqf0FlYkg_3YAmynUa';
   const API_ROOT = `${PROJECT_URL}/functions/v1`;
   const PAGE_SIZE = 12;
+  // Authenticated saves live in Classic's owner-scoped S.saved workspace field.
+  // The legacy browser-wide key is deliberately not imported into any account.
   const SAVED_KEY = 'einsteinminds.resource-directory.saved.v1';
+  const GUEST_SAVED_KEY = 'einsteinminds.resource-directory.guest-saved.v1';
   const STAGE_LABELS = Object.fromEntries(Core.LEARNING_STAGES.map((stage) => [stage.value, stage.label]));
 
   const state = {
@@ -33,9 +36,20 @@
   const $$ = (selector, scope) => [...(scope || document).querySelectorAll(selector)];
   const escapeHtml = Core.escapeHtml;
 
+  function hasAuthenticatedWorkspace() {
+    return typeof Auth !== 'undefined'
+      && Auth.signedIn === true
+      && typeof Auth.user?.id === 'string'
+      && typeof S !== 'undefined';
+  }
+
   function getSavedIds() {
+    if (hasAuthenticatedWorkspace()) {
+      const saved = Array.isArray(S.saved) ? S.saved : [];
+      return [...new Set(saved.filter(Core.isUuid))];
+    }
     try {
-      const saved = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+      const saved = JSON.parse(localStorage.getItem(GUEST_SAVED_KEY) || '[]');
       return Array.isArray(saved) ? [...new Set(saved.filter(Core.isUuid))] : [];
     } catch (_) {
       return [];
@@ -43,7 +57,17 @@
   }
 
   function setSavedIds(ids) {
-    localStorage.setItem(SAVED_KEY, JSON.stringify([...new Set(ids.filter(Core.isUuid))]));
+    const next = [...new Set(ids.filter(Core.isUuid))];
+    if (hasAuthenticatedWorkspace()) {
+      const existing = Array.isArray(S.saved) ? S.saved : [];
+      // Preserve legacy non-directory IDs while replacing UUID-backed directory
+      // saves. persist() writes account-scoped state and schedules the existing
+      // owner-filtered CloudState upsert when cloud sync is enabled.
+      S.saved = [...new Set([...existing.filter(id => !Core.isUuid(id)), ...next])];
+      if (typeof persist === 'function') persist();
+      return;
+    }
+    localStorage.setItem(GUEST_SAVED_KEY, JSON.stringify(next));
   }
 
   async function callFunction(name, body) {

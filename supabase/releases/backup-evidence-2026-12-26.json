@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "1.0.0",
+  "capturedAt": "2026-12-26T08:34:04Z",
+  "provider": "Hostinger read-only backup inventory",
+  "site": {
+    "domain": "einsteinminds.com",
+    "hostingType": "nodejs"
+  },
+  "hostingBackup": {
+    "archiveId": "e081fc6e1dc6c4a45cb6d5284cecafdf",
+    "status": "completed",
+    "origin": "scheduled",
+    "snapshots": [
+      {
+        "type": "files",
+        "snapshotId": "05bb202d",
+        "name": "u715692369.20261226083404.tar.gz",
+        "sizeBytes": 314016518
+      },
+      {
+        "type": "database",
+        "snapshotId": "d9a4404a",
+        "name": "u715692369_db_Lez7SWWI.20261226083404.sql.gz",
+        "sizeBytes": 23699
+      },
+      {
+        "type": "database",
+        "snapshotId": "f9dbf330",
+        "name": "u715692369_TheSuperTalent.20261226083404.sql.gz",
+        "sizeBytes": 1420
+      }
+    ],
+    "pendingBackupRequests": 0,
+    "restoreOperations": 0,
+    "restorePerformed": false,
+    "restoreProofStatus": "not_rehearsed"
+  },
+  "scopeLimitations": [
+    "Covers Hostinger hosting-account files and the two listed hosting databases only.",
+    "Does not cover the separate Supabase production database, Auth configuration, Storage object bytes, Edge Function settings/secrets, project configuration, or external provider state.",
+    "No DNS/SSL restore or isolated end-to-end platform recovery rehearsal is evidenced by this snapshot."
+  ],
+  "disposition": "hostinger_snapshot_inventory_verified_restore_not_rehearsed"
+}

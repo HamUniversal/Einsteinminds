@@ -1,0 +1,206 @@
+/**
+ * Canonical GEA account-data lifecycle inventory.
+ * Metadata only: never place account records, provider tokens or secret values here.
+ * Aligns export sources, deletion dispositions and recovery coverage.
+ */
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.1.0";
+
+const SOURCE_ROWS = [
+  ["auth_identity","required_owner_data",true,"complete","auth_identity","delete_auth_identity_after_verified_receipt_and_detachment","supabase_auth_data"],
+  ["profile","required_owner_data",true,"complete","profile","delete_owner_profile_row","supabase_database"],
+  ["cloud_workspace","required_owner_data",true,"partial_schema","cloud_workspace","delete_owner_workspace_after_export_and_retention_review","supabase_database"],
+  ["saved_resource_metadata","required_owner_data",true,"complete","cloud_workspace","remove_owner_saved_id_references_preserve_global_catalogue","supabase_database"],
+  ["parent_managed_device_state","conditional_device",true,"unverified_device_provenance","parent_managed_device_state","erase_owner_bound_parent_device_state_or_record_unavailable","client_device_state"],
+  ["ordinary_device_preferences","conditional_device",true,"unverified_device_provenance","ordinary_device_preferences","erase_owner_bound_device_preferences_or_record_unavailable","client_device_state"],
+  ["device_unscoped_resource_state","disclosed_exclusion",true,"unverified_unscoped_device_storage","device_unscoped_resource_state","do_not_attribute_shared_browser_cache_require_device_clearance","client_device_state"],
+  ["ask_usage","required_owner_data",true,"complete","ask_usage","delete_owner_usage_rows_subject_to_minimal_security_retention","supabase_database"],
+  ["entitlements","required_owner_data",true,"complete","entitlements","revoke_entitlements_and_remove_owner_mapping","supabase_database"],
+  ["paypal_subscription_metadata","required_owner_data",true,"complete","paypal_subscription_metadata","cancel_provider_subscription_then_minimize_local_metadata","external_processor_state"],
+  ["institutional_access_request","required_owner_data",true,"complete","institutional_access_request","delete_owner_request_or_record_approved_retention","supabase_database"],
+  ["provider_directory_submission","required_owner_data",true,"complete","provider_directory_submission","delete_or_deidentify_owner_submission_under_directory_policy","supabase_database"],
+  ["resource_contribution_submission","required_owner_data",true,"complete","resource_contribution_submission","remove_owner_submission_preserve_approved_shared_catalogue_items","supabase_database"],
+  ["tenant_relationships","required_owner_data",true,"staging_only_not_production","tenant_relationships","revoke_owner_grants_without_deleting_tenant_policy","supabase_database"],
+  ["learning_evidence_and_consent","required_owner_data",true,"staging_only_not_production","learning_evidence_and_consent","delete_or_retain_evidence_under_consent_and_audit_policy","supabase_database"],
+  ["age_assurance_records","staging_only",true,"staging_only_not_production","age_assurance_records","request_processor_disposition_minimize_compliance_evidence","external_processor_state"],
+  ["shared_catalogue","shared_nonpersonal",false,"excluded_shared_nonpersonal","shared_catalogue","preserve_global_catalogue_remove_only_owner_links","supabase_database"],
+  ["outbound_events","shared_nonpersonal",false,"excluded_shared_nonpersonal","outbound_events","cancel_account_bound_pending_events_retain_minimal_delivery_audit","supabase_database"],
+  ["paypal_webhook_ledger","shared_nonpersonal",false,"excluded_shared_processor_ledger","paypal_webhook_ledger","retain_minimal_financial_webhook_audit_under_approved_policy","external_processor_state"],
+  ["managed_auth_security_artifacts","credential_exclusion",false,"excluded_credentials","managed_auth_security_artifacts","revoke_sessions_tokens_without_exporting_secret_material","supabase_auth_data"],
+  ["runtime_logs","disclosed_exclusion",true,"external_log_coverage_unverified","runtime_logs","delete_or_pseudonymize_account_logs_or_record_retention_expiry","platform_runtime_logs"],
+  ["external_ai_processors","disclosed_exclusion",true,"processor_data_coverage_unverified","external_ai_processors","request_provider_deletion_and_verify_receipt","external_processor_state"],
+  ["storage_and_backups","disclosed_exclusion",true,"backup_inventory_unverified","storage_and_backups","inventory_snapshots_disclose_expiry_publish_verified_tombstone","supabase_storage_object_bytes"]
+].map(([sourceId,classification,requiredForExport,exportReadiness,deletionCategory,deletionDisposition,recoveryComponent]) => Object.freeze({
+  sourceId,classification,requiredForExport,exportReadiness,deletionCategory,deletionDisposition,recoveryComponent,
+  exportEvidence:null
+}));
+
+const CATEGORY_SCOPES = [
+  ["age_assurance_records","staging_only"],["ask_usage","production"],["auth_identity","production"],
+  ["cloud_workspace","production"],["device_unscoped_resource_state","device"],["entitlements","production"],
+  ["external_ai_processors","external"],["institutional_access_request","production"],
+  ["learning_evidence_and_consent","staging_only"],["managed_auth_security_artifacts","production"],
+  ["ordinary_device_preferences","device"],["outbound_events","production"],
+  ["parent_managed_device_state","device"],["paypal_subscription_metadata","production"],
+  ["paypal_webhook_ledger","production"],["profile","production"],
+  ["provider_directory_submission","production"],["resource_contribution_submission","production"],
+  ["runtime_logs","external"],["shared_catalogue","production"],["storage_and_backups","external"],
+  ["tenant_relationships","staging_only"]
+];
+const CLOSURE_CATEGORIES = Object.freeze(CATEGORY_SCOPES.map(([categoryKey,environmentScope]) => Object.freeze({
+  categoryKey,environmentScope,required:true,dispositionStatus:"not_verified",evidence:null
+})));
+
+export const ACCOUNT_CLOSURE_DESTINATIONS = Object.freeze([
+  Object.freeze({destination:"paypal_subscription_cancel",categoryKey:"paypal_subscription_metadata",readiness:"sandbox_synthetic_only",productionReady:false,blockedCode:"paypal_production_adapter_not_configured",evidence:null}),
+  Object.freeze({destination:"processor_disposition",categoryKey:"external_ai_processors",readiness:"not_configured",productionReady:false,blockedCode:"processor_deletion_adapter_not_configured",evidence:null}),
+  Object.freeze({destination:"log_disposition",categoryKey:"runtime_logs",readiness:"not_configured",productionReady:false,blockedCode:"log_deletion_adapter_not_configured",evidence:null}),
+  Object.freeze({destination:"backup_inventory",categoryKey:"storage_and_backups",readiness:"not_configured",productionReady:false,blockedCode:"backup_inventory_adapter_not_configured",evidence:null}),
+  Object.freeze({destination:"tombstone_publish",categoryKey:"auth_identity",readiness:"not_configured",productionReady:false,blockedCode:"tombstone_storage_adapter_not_configured",evidence:null})
+]);
+export const PROCESSOR_DISPOSITION_TARGETS = Object.freeze([
+  Object.freeze({providerKey:"groq",providerName:"Groq",endpointHost:"api.groq.com",providerAccountRef:null,dataCategory:"Tutor prompts and generated completions sent for inference",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null}),
+  Object.freeze({providerKey:"cloudflare_workers_ai",providerName:"Cloudflare Workers AI",endpointHost:"api.cloudflare.com",providerAccountRef:null,dataCategory:"Tutor model prompts/completions and voice synthesis requests",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null}),
+  Object.freeze({providerKey:"openai_realtime",providerName:"OpenAI Realtime API",endpointHost:"api.openai.com",providerAccountRef:null,dataCategory:"Realtime voice session payloads and outputs",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null})
+]);
+
+const POST_COMPLETION_ACTIONS = Object.freeze([
+  Object.freeze({action:"auth_identity_delete",readiness:"synthetic_staging_only_after_receipt",productionReady:false,evidence:null})
+]);
+const RECOVERY_COMPONENTS = Object.freeze([
+  ["repository_source_and_release_artifacts","Candidate source is versioned in Git; deployed artifact archive is not verified","not_rehearsed"],
+  ["hostinger_application_files","Hostinger Dec 26 2026 scheduled files snapshot 05bb202d (314,016,518 bytes) under archive e081fc6e1dc6c4a45cb6d5284cecafdf; restore history empty","not_rehearsed"],
+  ["hostinger_databases","Hostinger Dec 26 2026 database snapshots d9a4404a (23,699 bytes) and f9dbf330 (1,420 bytes) under archive e081fc6e1dc6c4a45cb6d5284cecafdf; restore history empty","not_rehearsed"],
+  ["supabase_database","Encrypted logical backup exists 2026-12-20; local partial replay only","local_partial_only"],
+  ["supabase_auth_data","Auth rows included in logical dump; isolated full Auth restore not rehearsed","not_rehearsed"],
+  ["client_device_state","Device-local state is not covered by the server-side database backup","not_covered"],
+  ["supabase_storage_metadata","Metadata can be included in logical dump; production readback reported zero buckets and objects","not_rehearsed"],
+  ["supabase_storage_object_bytes","Production readback confirms zero buckets and zero objects. The updated backup helper downloads Storage objects, checks listed sizes, records per-object SHA-256 and includes every file in the backup checksum list; non-empty production Storage backup has not been exercised.","not_rehearsed"],
+  ["supabase_edge_function_source","Exact source files for all 12 active production Edge Functions are archived at supabase/releases/production-edge-functions-2026-12-25/source-bundle.json with provider-returned versions and bundle SHA-256 fingerprints; restore/redeploy rehearsal not performed","source_archived_restore_not_rehearsed"],
+  ["supabase_edge_function_configuration","Function configuration and restore procedure not verified","not_covered"],
+  ["supabase_project_secrets","Secret values are excluded; secure re-provisioning inventory not verified","not_covered"],
+  ["supabase_auth_provider_settings","Provider settings are not included in the database dump","not_covered"],
+  ["platform_runtime_logs","Provider log inventory and export not verified","not_covered"],
+  ["external_processor_state","Provider state and reconciliation records are not backed up","not_covered"],
+  ["hosting_dns_domains_ssl","Six Hostinger DNS snapshots available; newest 200439842 from 2026-11-28. Current readback: SSL active through 2027-02-11, HTTPS redirect/CDN/cache enabled. DNS/SSL restore not rehearsed.","not_rehearsed"],
+  ["aws_recovery_infrastructure","Synthetic staging resources exist but are not integrated with the worker","staging_object_readback_only"],
+  ["kms_encryption_keys_and_policy","Staging role/policy exists; key governance and restore are not proven","not_rehearsed"],
+  ["full_platform_restore_rehearsal","No end-to-end app/Supabase/Storage/provider/DNS restore","not_performed"]
+].map(([component,currentCoverage,restoreProofStatus]) => Object.freeze({component,currentCoverage,restoreProofStatus,restoreEvidence:null})));
+
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1 = Object.freeze({
+  schemaVersion:ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
+  asOf:"2026-12-26",
+  purpose:"Shared source, deletion, export and recovery inventory for GEA release assurance.",
+  accountSources:Object.freeze(SOURCE_ROWS),
+  closureCategories:CLOSURE_CATEGORIES,
+  closureDestinations:ACCOUNT_CLOSURE_DESTINATIONS,
+  processorDispositionTargets:PROCESSOR_DISPOSITION_TARGETS,
+  postCompletionActions:POST_COMPLETION_ACTIONS,
+  recoveryComponents:RECOVERY_COMPONENTS
+});
+export const ACCOUNT_EXPORT_SOURCE_IDS = Object.freeze(SOURCE_ROWS.map(source => source.sourceId));
+
+function hasRequiredRetentionEvidence(evidence) {
+  return evidence?.result !== "retained" || (
+    typeof evidence.retentionExpiryAt === "string"
+    && Number.isFinite(Date.parse(evidence.retentionExpiryAt))
+    && Date.parse(evidence.retentionExpiryAt) > Date.parse(evidence.verifiedAt)
+    && typeof evidence.retentionBasisCode === "string"
+    && evidence.retentionBasisCode.trim().length > 0
+  );
+}
+
+function hasIndependentEvidence(evidence, environment, allowedResults = null) {
+  if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) return false;
+  if (evidence.verified !== true || evidence.independentlyVerified !== true) return false;
+  if (evidence.environment !== environment) return false;
+  if (typeof evidence.reference !== "string" || !evidence.reference.trim()) return false;
+  if (!/^[a-f0-9]{64}$/.test(evidence.sha256 || "")) return false;
+  if (typeof evidence.verifiedAt !== "string") return false;
+  const verifiedAtMs = Date.parse(evidence.verifiedAt);
+  if (!Number.isFinite(verifiedAtMs) || verifiedAtMs > Date.now() + 5 * 60 * 1000) return false;
+  if (allowedResults && !allowedResults.includes(evidence.result)) return false;
+  return true;
+}
+
+export function assessAccountDataLifecycleReadiness(inventory = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1) {
+  const pendingCategories = inventory.closureCategories
+    .filter(category => category.required && (
+      category.dispositionStatus !== "verified"
+      || !hasIndependentEvidence(category.evidence, "production", ["deleted", "retained", "not_applicable"])
+      || category.evidence?.categoryKey !== category.categoryKey
+      || category.evidence?.disposition !== category.evidence?.result
+      || !hasRequiredRetentionEvidence(category.evidence)
+    ))
+    .map(category => category.categoryKey);
+
+  const pendingAdapters = inventory.closureDestinations
+    .filter(adapter => adapter.productionReady !== true
+      || !hasIndependentEvidence(adapter.evidence, "production", ["completed", "not_applicable"])
+      || adapter.evidence?.destination !== adapter.destination
+      || adapter.evidence?.categoryKey !== adapter.categoryKey
+    )
+    .map(adapter => adapter.destination);
+
+  const pendingProcessors = inventory.processorDispositionTargets
+    .filter(target => {
+      const evidence = target.evidence;
+      const retainedEvidenceValid = hasRequiredRetentionEvidence(evidence);
+      const accountBindingValid = typeof target.providerAccountRef === "string"
+        && target.providerAccountRef.trim().length > 0
+        && evidence?.providerAccountRef === target.providerAccountRef;
+      const providerEvidenceValid = hasIndependentEvidence(
+        evidence,
+        "production",
+        ["deleted", "retained", "not_applicable", "non_retention_verified"],
+      )
+        && evidence.providerKey === target.providerKey
+        && evidence.providerName === target.providerName
+        && evidence.endpointHost === target.endpointHost
+        && evidence.dataCategory === target.dataCategory
+        && typeof evidence.providerRequestId === "string"
+        && evidence.providerRequestId.trim().length > 0
+        && evidence.disposition === evidence.result
+        && accountBindingValid
+        && retainedEvidenceValid;
+      return target.productionReady !== true || !providerEvidenceValid;
+    })
+    .map(target => target.providerKey);
+
+  const pendingFinalizers = inventory.postCompletionActions
+    .filter(action => action.productionReady !== true
+      || !hasIndependentEvidence(action.evidence, "production", ["deleted_and_absence_verified"])
+      || action.evidence?.action !== action.action
+    )
+    .map(action => action.action);
+
+  const pendingSources = inventory.accountSources
+    .filter(source => source.requiredForExport && (
+      source.exportReadiness !== "complete"
+      || !hasIndependentEvidence(source.exportEvidence, "acceptance", ["source_scope_verified"])
+      || source.exportEvidence?.sourceId !== source.sourceId
+    ))
+    .map(source => source.sourceId);
+
+  const pendingComponents = inventory.recoveryComponents
+    .filter(component => component.restoreProofStatus !== "verified"
+      || !hasIndependentEvidence(component.restoreEvidence, "isolated_recovery", ["restore_verified"])
+      || component.restoreEvidence?.component !== component.component
+    )
+    .map(component => component.component);
+
+  return {
+    deletion: {
+      ready: pendingCategories.length === 0
+        && pendingAdapters.length === 0
+        && pendingProcessors.length === 0
+        && pendingFinalizers.length === 0,
+      pendingCategories,
+      pendingAdapters,
+      pendingProcessors,
+      pendingFinalizers,
+    },
+    export: { ready: pendingSources.length === 0, pendingSources },
+    recovery: { ready: pendingComponents.length === 0, pendingComponents },
+  };
+}

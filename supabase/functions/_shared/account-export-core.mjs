@@ -2,6 +2,11 @@ import {
   ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
   inspectAccountExportWorkspaceV1,
 } from "./account-export-workspace-schema-v1.mjs";
+import {
+  ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
+  ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1,
+  ACCOUNT_EXPORT_SOURCE_IDS as LIFECYCLE_EXPORT_SOURCE_IDS,
+} from "./account-data-lifecycle-inventory-v1.mjs";
 
 /**
  * Account export core v1 — isolated, deterministic and I/O-free.
@@ -19,30 +24,7 @@ import {
 
 const CLIENT_WORKSPACE_STRING_LENGTH_LIMIT = 430000;
 
-const SOURCE_IDS = Object.freeze([
-  "auth_identity",
-  "profile",
-  "cloud_workspace",
-  "parent_managed_device_state",
-  "ordinary_device_preferences",
-  "device_unscoped_resource_state",
-  "ask_usage",
-  "entitlements",
-  "paypal_subscription_metadata",
-  "institutional_access_request",
-  "provider_directory_submission",
-  "resource_contribution_submission",
-  "tenant_relationships",
-  "learning_evidence_and_consent",
-  "age_assurance_records",
-  "shared_catalogue",
-  "outbound_events",
-  "paypal_webhook_ledger",
-  "managed_auth_security_artifacts",
-  "runtime_logs",
-  "external_ai_processors",
-  "storage_and_backups",
-]);
+const SOURCE_IDS = LIFECYCLE_EXPORT_SOURCE_IDS;
 
 const CONDITIONAL_DEVICE_SOURCES = new Set([
   "parent_managed_device_state",
@@ -50,8 +32,6 @@ const CONDITIONAL_DEVICE_SOURCES = new Set([
 ]);
 
 const STATIC_SOURCE_SCOPES = Object.freeze({
-  tenant_relationships: "staging_only",
-  learning_evidence_and_consent: "staging_only",
   age_assurance_records: "staging_only",
   shared_catalogue: "shared_nonpersonal",
   outbound_events: "shared_nonpersonal",
@@ -110,12 +90,10 @@ const THIRD_PARTY_IDENTITY_KEYS = new Set([
 const MIXED_SCOPE_WORKSPACE_KEYS = Object.freeze([
   "accounts",
   "audit",
-  "bookings",
   "chat",
   "chats",
   "connections",
   "guestSaved",
-  "notifications",
   "queue",
   "referral.ledger",
   "referral.pending",
@@ -291,7 +269,7 @@ function staticSourceStatus(sourceId) {
   const scope = classifyStaticSource(sourceId);
   if (sourceId === "device_unscoped_resource_state") {
     return sourceStatus(sourceId, scope, "unverified", 0,
-      "The main app persists resource metadata in the browser-wide localStorage key `einsteinminds.saved-resource-cache.v1` (bounded to 400 entries), while the separate Classic resource-directory module stores saved resource UUIDs in `einsteinminds.resource-directory.saved.v1`. Neither key is scoped to or verified against an authenticated account; a shared device may contain guest or other-account activity. Exclude both keys and disclose their status as not verified. Do not attribute either to this account until per-user storage and shared-device isolation are implemented and tested.");
+      "The browser-wide `einsteinminds.saved-resource-cache.v1` and Classic `einsteinminds.resource-directory.saved.v1` localStorage keys remain excluded because they are not account-scoped and may contain guest or other-account activity. Main-app saved IDs from the authenticated cloud workspace are exported separately with catalogue metadata reconstructed from the same owner-bound database snapshot; no browser-cache record is attributed to this account. Classic device-only saved state remains unverified until it is moved to per-user storage and shared-device isolation is tested.");
   }
   if (scope === "credential_exclusion") {
     return sourceStatus(sourceId, scope, "retained", 0,
@@ -426,6 +404,21 @@ export async function buildAccountExportArchive(input = {}) {
     cloudWorkspace ? 1 : 0, workspaceDisclosure
   ));
 
+  const savedResourceRead = readRows(sourceResults, "saved_resource_metadata");
+  const savedWorkspaceIds = new Set(
+    isRecord(cloudWorkspace?.state?.user) && Array.isArray(cloudWorkspace.state.user.saved)
+      ? cloudWorkspace.state.user.saved.filter(id => typeof id === "string")
+      : []
+  );
+  const savedResources = savedResourceRead.ok
+    ? ownedRows(savedResourceRead.rows, "userId", subject).filter(row => savedWorkspaceIds.has(row.id))
+    : [];
+  payload.savedResources = savedResources;
+  statuses.set("saved_resource_metadata", savedResourceRead.ok
+    ? sourceStatus("saved_resource_metadata", "required_owner_data", "completed", savedResources.length)
+    : sourceStatus("saved_resource_metadata", "required_owner_data", resultStateToStatus(savedResourceRead.state), 0,
+      "Owner-scoped saved-resource catalogue records were not completely reconstructed from the authenticated account's saved IDs."));
+
   const askUsageRead = readRows(sourceResults, "ask_usage");
   const askUsage = askUsageRead.ok ? ownedRows(askUsageRead.rows, "userId", subject) : [];
   payload.askUsage = askUsage;
@@ -487,6 +480,73 @@ export async function buildAccountExportArchive(input = {}) {
     : sourceStatus("resource_contribution_submission", "required_owner_data",
       resultStateToStatus(contributionReadStatus), 0,
       "Complete owner-scoped contribution submissions, items and audit records were not all available."));
+
+  function readGeaCollections(sourceId, collectionNames) {
+    const result = sourceResults[sourceId];
+    if (!isRecord(result) || result.state !== "loaded") {
+      return { ok: false, collections: Object.fromEntries(collectionNames.map(name => [name, []])) };
+    }
+    const collections = {};
+    for (const name of collectionNames) {
+      if (!Array.isArray(result[name])) {
+        return { ok: false, collections: Object.fromEntries(collectionNames.map(key => [key, []])) };
+      }
+      const rows = result[name];
+      if (rows.some(row => !isRecord(row) || row.userId !== subject)) {
+        return { ok: false, collections: Object.fromEntries(collectionNames.map(key => [key, []])) };
+      }
+      collections[name] = rows.map(row => sanitize(row));
+    }
+    return { ok: true, collections };
+  }
+
+  const tenantExport = readGeaCollections("tenant_relationships", [
+    "principals", "role_grants", "learner_relationships",
+  ]);
+  payload.tenantRelationships = tenantExport.ok ? {
+    principals: tenantExport.collections.principals,
+    roleGrants: tenantExport.collections.role_grants,
+    learnerRelationships: tenantExport.collections.learner_relationships,
+  } : {
+    principals: [], roleGrants: [], learnerRelationships: [],
+  };
+  const tenantCount = tenantExport.ok
+    ? tenantExport.collections.principals.length
+      + tenantExport.collections.role_grants.length
+      + tenantExport.collections.learner_relationships.length
+    : 0;
+  statuses.set("tenant_relationships", sourceStatus(
+    "tenant_relationships", "required_owner_data",
+    tenantExport.ok ? "completed" : "failed", tenantCount,
+    tenantExport.ok ? "" : "Owner-scoped GEA principal, role-grant or learner-relationship sources were not completely read."
+  ));
+
+  const evidenceExport = readGeaCollections("learning_evidence_and_consent", [
+    "evidence_events", "consent_events", "assessment_sessions",
+    "disclosure_events", "identity_refs", "tenant_projection_refs",
+    "tutor_policy_provenance",
+  ]);
+  payload.learningEvidenceAndConsent = evidenceExport.ok ? {
+    evidenceEvents: evidenceExport.collections.evidence_events,
+    consentEvents: evidenceExport.collections.consent_events,
+    assessmentSessions: evidenceExport.collections.assessment_sessions,
+    disclosureEvents: evidenceExport.collections.disclosure_events,
+    identityRefs: evidenceExport.collections.identity_refs,
+    tenantProjectionRefs: evidenceExport.collections.tenant_projection_refs,
+    tutorPolicyProvenance: evidenceExport.collections.tutor_policy_provenance,
+  } : {
+    evidenceEvents: [], consentEvents: [], assessmentSessions: [],
+    disclosureEvents: [], identityRefs: [], tenantProjectionRefs: [],
+    tutorPolicyProvenance: [],
+  };
+  const evidenceCount = evidenceExport.ok
+    ? Object.values(evidenceExport.collections).reduce((total, rows) => total + rows.length, 0)
+    : 0;
+  statuses.set("learning_evidence_and_consent", sourceStatus(
+    "learning_evidence_and_consent", "required_owner_data",
+    evidenceExport.ok ? "completed" : "failed", evidenceCount,
+    evidenceExport.ok ? "" : "Owner-scoped learning evidence, consent, assessment or disclosure sources were not completely read."
+  ));
 
   const deviceResult = sourceResults.parent_managed_device_state;
   const deviceRead = readRows(sourceResults, "parent_managed_device_state");
@@ -562,10 +622,16 @@ export async function buildAccountExportArchive(input = {}) {
   const deviceWorkspaceSchema = isRecord(deviceWorkspaceState)
     ? inspectAccountExportWorkspaceV1(deviceWorkspaceState)
     : null;
+  // Workspace completeness is earned only when both the cloud snapshot and
+  // the separately supplied current-device snapshot pass the versioned schema.
+  // Missing device state, excluded mixed-scope sections or unknown fields keep
+  // the archive partial; this is not a provenance or source-read attestation.
+  const workspaceSchemaComplete = cloudWorkspaceSchema.complete === true
+    && deviceWorkspaceSchema?.complete === true;
   payload.workspace.schemaValidation = {
     schemaVersion: ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
-    status: "partial",
-    complete: false,
+    status: workspaceSchemaComplete ? "complete" : "partial",
+    complete: workspaceSchemaComplete,
     sources: {
       cloud: cloudWorkspaceSchema,
       device: deviceWorkspaceSchema || {
@@ -606,14 +672,29 @@ export async function buildAccountExportArchive(input = {}) {
   const requiredComplete = perSourceStatus
     .filter(item => item.scope === "required_owner_data")
     .every(item => item.status === "completed");
+  // A complete archive must satisfy every source classified as required by the
+  // canonical lifecycle inventory, not only the subset currently tagged as
+  // required_owner_data by the preview adapter. This keeps unverified device,
+  // external processor, log and backup sources from being silently waived.
+  const lifecycleExportCoverage = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources
+    .filter(source => source.requiredForExport)
+    .map(source => ({
+      sourceId: source.sourceId,
+      readiness: source.exportReadiness,
+      status: statuses.get(source.sourceId)?.status || "missing",
+    }));
+  const lifecycleExportComplete = lifecycleExportCoverage.length > 0
+    && lifecycleExportCoverage.every(source => source.readiness === "complete" && source.status === "completed");
   const deviceComplete = deviceWorkspacePresent && (!parentManaged || deviceStatus.status === "completed");
   const workspaceWithinLimit = workspaceStatus === "completed";
-  const status = requiredComplete && deviceComplete && workspaceWithinLimit ? "complete" : "incomplete";
+  const status = requiredComplete && lifecycleExportComplete && deviceComplete && workspaceWithinLimit
+    ? "complete" : "incomplete";
 
   const itemCounts = {
     authIdentity: payload.authIdentity ? 1 : 0,
     profile: Array.isArray(payload.profile) ? payload.profile.length : payload.profile ? 1 : 0,
     workspace: payload.workspace.cloud ? 1 : 0,
+    savedResources: savedResources.length,
     parentManagedDeviceState: isRecord(payload.workspace.device)
       && isRecord(payload.workspace.device.parentLocalState) ? 1 : 0,
     currentDeviceWorkspaceState: isRecord(payload.workspace.device)
@@ -625,6 +706,8 @@ export async function buildAccountExportArchive(input = {}) {
     institutionalRequests: payload.institutionalRequests.length,
     providerSubmissions: payload.providerSubmissions.length,
     resourceContributions: contributionCount,
+    tenantRelationships: tenantCount,
+    learningEvidenceAndConsent: evidenceCount,
   };
 
   const sha256Checksums = {};
@@ -640,7 +723,8 @@ export async function buildAccountExportArchive(input = {}) {
     .map(item => item.sourceId + ": " + item.disclosure);
 
   const manifest = {
-    schemaVersion: "1.0.0",
+    schemaVersion: "1.1.0",
+    lifecycleInventoryVersion: ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
     exportRequestId: request.exportRequestId,
     generatedAt: request.generatedAt,
     accountScope: {
@@ -649,6 +733,7 @@ export async function buildAccountExportArchive(input = {}) {
       completenessScope: "application_controlled_account_data",
     },
     status,
+    lifecycleExportCoverage,
     includedCategories: Object.keys(payload),
     excludedCategories,
     perSourceStatus,
@@ -668,11 +753,22 @@ export async function buildAccountExportArchive(input = {}) {
 export async function verifyAccountExportArchive(archive) {
   if (!isRecord(archive) || !isRecord(archive.manifest) || !isRecord(archive.payload)) return false;
   const manifest = archive.manifest;
-  if (manifest.schemaVersion !== "1.0.0"
+  if (manifest.schemaVersion !== "1.1.0"
+    || manifest.lifecycleInventoryVersion !== ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION
     || manifest.accountScope?.identitySource !== "verified_auth_context_only"
+    || !Array.isArray(manifest.lifecycleExportCoverage)
     || manifest.accountScope?.completenessScope !== "application_controlled_account_data"
     || !Array.isArray(manifest.perSourceStatus)
     || !isRecord(manifest.sha256Checksums)) return false;
+
+  const expectedRequiredSources = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources
+    .filter(source => source.requiredForExport).map(source => source.sourceId);
+  const coverageIds = manifest.lifecycleExportCoverage.map(item => item?.sourceId);
+  if (coverageIds.length !== expectedRequiredSources.length
+    || new Set(coverageIds).size !== coverageIds.length
+    || expectedRequiredSources.some(sourceId => !coverageIds.includes(sourceId))) return false;
+  if (manifest.status === "complete"
+    && manifest.lifecycleExportCoverage.some(item => item?.readiness !== "complete" || item?.status !== "completed")) return false;
 
   const sourceIds = manifest.perSourceStatus.map(item => item?.sourceId);
   if (sourceIds.length !== SOURCE_IDS.length

@@ -631,7 +631,10 @@ assert.ok(learnerDeletionSql.includes("delete from public.learning_assessment_se
 assert.ok(learnerDeletionSql.includes("delete from public.learning_evidence_events"), "The deletion RPC removes the learner's evidence.");
 assert.ok(learnerDeletionSql.includes("revoke all on function public.delete_learning_record(uuid, uuid)"), "The deletion RPC is not callable by browser roles.");
 assert.ok(learnerDeletionSql.includes("to service_role;"), "Only the server role can execute the deletion RPC.");
-assert.ok(workflowSource.includes("owner_requested_learning_record_deletion.sql"), "The disposable local Supabase stack applies the owner-deletion SQL before integration testing.");
+const ownerDeletionMigration = fs.readFileSync("supabase/migrations/20261224112109_r42_prod_owner_requested_learning_record_deletion_v1.sql", "utf8");
+assert.ok(ownerDeletionMigration.includes("create or replace function public.delete_learning_record"), "The production-versioned migration contains the owner-deletion RPC.");
+assert.ok(workflowSource.includes("supabase start"), "The disposable local Supabase stack applies tracked versioned migrations before integration testing.");
+assert.ok(workflowSource.includes("scripts/r42-production-gea-migration-audit.sql"), "CI audits the complete production GEA schema and security grants before integration testing.");
 assert.ok(workflowSource.includes("for slug in learning-record-consent learning-record"), "CI verifies that the learner-record Edge Function starts before the local deletion lifecycle test.");
 assert.ok(localIntegration.includes("DELETE MY LEARNING RECORD"), "Local Auth/JWT integration tests the exact owner deletion confirmation.");
 assert.ok(localIntegration.includes("Idempotent learner-record deletion retry"), "Local Auth/JWT integration tests deletion retry semantics.");

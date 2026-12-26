@@ -2,14 +2,26 @@
 set -Eeuo pipefail
 umask 077
 
-# Creates a private logical backup of application-managed database schemas.
-# Supabase-managed auth/storage schemas and Storage object bytes are NOT included.
-# Never commit the generated backup directory to Git.
+# Creates a private logical database backup. Supabase's data-only dump includes
+# Auth data and Storage metadata rows; the normal schema dump excludes managed
+# Auth/Storage schema definitions. Storage object bytes are downloaded and
+# SHA-256 checked separately; platform settings are NOT included. Never commit generated backups to Git.
 
 command -v supabase >/dev/null 2>&1 || { echo "Supabase CLI is required." >&2; exit 1; }
 command -v docker >/dev/null 2>&1 || { echo "Docker is required by supabase db dump." >&2; exit 1; }
 command -v shasum >/dev/null 2>&1 || { echo "shasum is required." >&2; exit 1; }
+command -v node >/dev/null 2>&1 || { echo "Node.js is required for Storage object backup." >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Docker is not running." >&2; exit 1; }
+
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+inventory_source="$repo_root/supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs"
+edge_archive_source="$repo_root/supabase/releases/production-edge-functions-2026-12-25/source-bundle.json"
+storage_backup_script="$repo_root/scripts/backup-supabase-storage.mjs"
+[[ -s "$inventory_source" ]] || { echo "Shared account-data lifecycle inventory is missing; refusing to create an untracked backup scope." >&2; exit 1; }
+[[ -s "$edge_archive_source" ]] || { echo "Deployed production Edge Function source archive is missing; refusing to create an incomplete code backup." >&2; exit 1; }
+[[ -s "$storage_backup_script" ]] || { echo "Supabase Storage backup script is missing; refusing to create an incomplete backup." >&2; exit 1; }
+[[ -n "${SUPABASE_URL:-}" ]] || { echo "SUPABASE_URL is required to back up Storage." >&2; exit 1; }
+[[ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]] || { echo "SUPABASE_SERVICE_ROLE_KEY is required to back up Storage; the value will not be printed." >&2; exit 1; }
 
 if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
   printf "Paste the Einstein Minds Session Pooler connection string (input hidden): "
@@ -21,43 +33,117 @@ if [[ "$SUPABASE_DB_URL" != postgres://* && "$SUPABASE_DB_URL" != postgresql://*
   exit 1
 fi
 
+# This archive is explicitly a production recovery package. Bind the REST
+# Storage API and PostgreSQL dump connection to the same known production
+# project before creating any files or calling Supabase.
+expected_project_ref="fxxjainrhtdezyzbqynn"
+case "$SUPABASE_URL" in
+  "https://${expected_project_ref}.supabase.co"|"https://${expected_project_ref}.supabase.co/")
+    ;;
+  *)
+    echo "SUPABASE_URL must point to the Einstein Minds production Supabase project." >&2
+    exit 1
+    ;;
+esac
+
+if [[ "$SUPABASE_DB_URL" =~ ^postgres(ql)?://([^/@]+)@([^/:]+)(:[0-9]+)?(/|\\?|$) ]]; then
+  db_userinfo="${BASH_REMATCH[2]}"
+  db_host="${BASH_REMATCH[3]}"
+  db_user="${db_userinfo%%:*}"
+else
+  echo "SUPABASE_DB_URL must be a valid scoped PostgreSQL connection URL." >&2
+  exit 1
+fi
+
+if [[ "$db_host" == "db.${expected_project_ref}.supabase.co" ]]; then
+  :
+elif [[ "$db_host" == *.pooler.supabase.com && "$db_user" == *".${expected_project_ref}" ]]; then
+  :
+else
+  echo "SUPABASE_DB_URL does not identify the Einstein Minds production project." >&2
+  exit 1
+fi
+
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 backup_root="${BACKUP_ROOT:-$HOME/Einsteinminds-backups}"
 backup_dir="$backup_root/$stamp"
-mkdir -p "$backup_dir"
-chmod 700 "$backup_root" "$backup_dir"
-
 cleanup() {
-  unset SUPABASE_DB_URL
+  unset SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY
 }
 trap cleanup EXIT
+mkdir -p "$backup_dir"
+chmod 700 "$backup_root" "$backup_dir"
+cp "$inventory_source" "$backup_dir/account-data-lifecycle-inventory-v1.mjs"
+cp "$edge_archive_source" "$backup_dir/production-edge-functions-source-bundle.json"
+chmod 600 "$backup_dir/account-data-lifecycle-inventory-v1.mjs" "$backup_dir/production-edge-functions-source-bundle.json"
+node "$storage_backup_script" "$backup_dir/storage-objects"
 
 echo "Creating protected logical backup in: $backup_dir"
 supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/roles.sql" --role-only
 supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/schema.sql"
+# Preserve user-defined policies/triggers on managed Auth/Storage tables for
+# review. This file is an inspection artifact: do NOT restore it wholesale.
+supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/auth-storage-schema.sql" --schema auth,storage
 supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/data.sql" --use-copy --data-only \
-  -x "storage.buckets_vectors" -x "storage.vector_indexes"
+  -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
 
 test -s "$backup_dir/schema.sql" || { echo "Schema dump is empty; refusing to mark backup complete." >&2; exit 1; }
-test -f "$backup_dir/roles.sql"
-test -f "$backup_dir/data.sql"
+test -s "$backup_dir/roles.sql" || { echo "Role dump is empty; refusing to mark backup complete." >&2; exit 1; }
+test -s "$backup_dir/auth-storage-schema.sql" || { echo "Auth/Storage customization dump is empty; refusing to mark backup complete." >&2; exit 1; }
+test -s "$backup_dir/data.sql" || { echo "Data dump is empty; refusing to mark backup complete." >&2; exit 1; }
+
+# Fail closed if a CLI change silently stops including critical managed data.
+# Supabase's documented data-only dump includes Auth credentials/session data
+# and Storage metadata. Storage object bytes are stored outside Postgres.
+grep -Eq '^COPY auth[.]users[[:space:]]+[(]' "$backup_dir/data.sql" || {
+  echo "Auth user rows are missing from data.sql; refusing to mark backup complete." >&2
+  exit 1
+}
+grep -Eq '^COPY storage[.]buckets[[:space:]]+[(]' "$backup_dir/data.sql" || {
+  echo "Storage bucket metadata is missing from data.sql; refusing to mark backup complete." >&2
+  exit 1
+}
+grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/data.sql" || {
+  echo "Storage object metadata is missing from data.sql; refusing to mark backup complete." >&2
+  exit 1
+}
 
 cat > "$backup_dir/BACKUP_SCOPE.txt" <<'EOF'
-Einstein Minds Supabase Free-tier logical backup
-Includes: custom database roles, application-managed schema definitions, application-managed table data.
-Excluded by Supabase CLI: Supabase-managed auth and storage schemas, extension-created schemas, Storage object bytes, Edge Function source/configuration, project secrets, Auth provider settings, DNS and hosting files.
-This is not a complete platform backup. Preserve Auth/Storage and hosting assets separately before any destructive operation.
-Generated using Supabase CLI db dump. Keep this directory private and off Git.
+Einstein Minds Supabase logical database backup
+Includes:
+- Custom database roles.
+- Application-managed schema definitions, functions, policies and triggers.
+- Application-managed table data.
+- Supabase Auth data rows from the data-only dump, including Auth users, password hashes, MFA factor secrets and session/refresh-token records.
+- Supabase Storage bucket/object metadata rows from the data-only dump.
+- A separate auth-storage-schema.sql inspection artifact for reviewing user-defined Auth/Storage policies and triggers.
+- The versioned account-data lifecycle inventory aligning export, deletion and recovery scopes. It is a metadata scope reference, not proof that every listed system is backed up.
+- The exact production Edge Function source bundle archive and version/hash manifest captured from the Supabase provider readback on 2026-12-25.
+- Supabase Storage bucket inventory and all downloaded object bytes, with per-object SHA-256 and a completion manifest.
+
+Important handling:
+- Auth data contains credentials and other highly sensitive records. Keep the backup encrypted, access-controlled and off Git.
+- auth-storage-schema.sql is NOT a restore script. Do not replay the managed Auth/Storage schema wholesale; extract and review only user-defined policies/triggers as appropriate for the restore target.
+- Storage object bytes are downloaded separately using the Storage API. The backup helper requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY and fails on any listing, download, or size-verification error.
+- This is NOT a complete platform backup.
+
+Not included:
+- Edge Function configuration and secrets.
+- Project secrets, API keys, Auth provider settings, SMTP, Realtime/cron/Vault configuration, DNS, domains, SSL and hosting files/runtime settings.
+- External provider state (for example, billing processor records).
+
+Generated with Supabase CLI db dump. Verify SHA-256, encryption, off-device read-back and restore compatibility separately.
 EOF
 chmod 600 "$backup_dir/"*.sql "$backup_dir/BACKUP_SCOPE.txt"
 (
   cd "$backup_dir"
-  shasum -a 256 roles.sql schema.sql data.sql BACKUP_SCOPE.txt > SHA256SUMS
+  shasum -a 256 roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs production-edge-functions-source-bundle.json > SHA256SUMS
+  find storage-objects -type f -print0 | xargs -0 shasum -a 256 >> SHA256SUMS
   shasum -a 256 -c SHA256SUMS
 )
 chmod 600 "$backup_dir/SHA256SUMS"
 
-echo "Logical backup files and SHA-256 checksums created successfully."
-echo "IMPORTANT: Auth users, Storage object bytes and project settings require separate protection."
+echo "Logical database backup files and SHA-256 checksums created successfully."
+echo "IMPORTANT: Project/service configuration and external provider state still require separate recovery protection."
 echo "Keep a second encrypted/off-device copy. Do not upload this backup to GitHub."
 echo "Backup directory: $backup_dir"
