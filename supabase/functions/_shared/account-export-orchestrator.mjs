@@ -266,6 +266,7 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
         if (snapshot.ownerSubject !== ownerSubject) {
           results.parent_managed_device_state = { state: "failed", records: [] };
           results.ordinary_device_preferences = { state: "failed", records: [] };
+          results.classic_session_chat_history = { state: "failed", records: [] };
           receipt.status = "failed";
           receipt.parentManagedState = "owner_scope_violation";
           receipt.ordinaryPreferences = "owner_scope_violation";
