@@ -3,7 +3,7 @@
  * Metadata only: never place account records, provider tokens or secret values here.
  * Aligns export sources, deletion dispositions and recovery coverage.
  */
-export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.2.0";
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.3.0";
 
 const SOURCE_ROWS = [
   ["auth_identity","required_owner_data",true,"complete","auth_identity","delete_auth_identity_after_verified_receipt_and_detachment","supabase_auth_data"],
@@ -14,7 +14,7 @@ const SOURCE_ROWS = [
   ["ordinary_device_preferences","conditional_device",true,"unverified_device_provenance","ordinary_device_preferences","erase_owner_bound_device_preferences_or_record_unavailable","client_device_state"],
   ["device_unscoped_resource_state","disclosed_exclusion",true,"unverified_unscoped_device_storage","device_unscoped_resource_state","do_not_attribute_shared_browser_cache_require_device_clearance","client_device_state"],
   ["classic_local_workspace_state","conditional_device",true,"classic_local_workspace_reconciliation_missing","device_unscoped_resource_state","reconcile_owner_scoped_local_workspace_or_record_unavailable","client_device_state"],
-  ["classic_session_chat_history","conditional_device",true,"classic_session_history_handoff_missing","device_unscoped_resource_state","export_or_clear_owner_bound_session_history","client_device_state"],
+  ["classic_session_chat_history","conditional_device",true,"device_handoff_present_unattested","device_unscoped_resource_state","export_or_clear_owner_bound_session_history","client_device_state"],
   ["classic_legacy_archive","disclosed_exclusion",true,"legacy_archive_owner_resolution_missing","device_unscoped_resource_state","resolve_owner_then_export_or_securely_dispose","client_device_state"],
   ["ask_usage","required_owner_data",true,"complete","ask_usage","delete_owner_usage_rows_subject_to_minimal_security_retention","supabase_database"],
   ["entitlements","required_owner_data",true,"complete","entitlements","revoke_entitlements_and_remove_owner_mapping","supabase_database"],
