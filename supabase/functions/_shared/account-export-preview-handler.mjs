@@ -273,6 +273,9 @@ function validateDeviceSnapshotBody(body) {
   if (snapshot.classicWorkspace !== undefined && typeof snapshot.classicWorkspace !== "boolean") {
     throw new Error("invalid_classic_workspace_marker");
   }
+  if (sessionHistory !== null && snapshot.classicWorkspace !== true) {
+    throw new Error("classic_session_history_requires_classic_workspace_marker");
+  }
 
   // Clone and remove duplicated identity/control fields. The account owner is
   // attached later from Auth.getUser(), never accepted from request input.
