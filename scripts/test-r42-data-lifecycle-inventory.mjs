@@ -29,7 +29,7 @@ assert.equal(await verifyAccountExportArchive(forgedCompleteArchive),false,
   "The verifier must reject a complete label while any required lifecycle source is incomplete.");
 
 const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
-assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.0.0");
+assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.1.0");
 assert.equal(inv.accountSources.length,23);
 assert.equal(inv.closureCategories.length,22);
 assert.deepEqual(inv.processorDispositionTargets.map(x=>x.providerKey),["groq","cloudflare_workers_ai","openai_realtime"]);
@@ -104,22 +104,46 @@ assert.ok(readiness.recovery.pendingComponents.includes("supabase_storage_object
 assert.ok(readiness.recovery.pendingComponents.includes("full_platform_restore_rehearsal"));
 const fixture=JSON.parse(JSON.stringify(inv));
 const proof=(environment,reference,result)=>({verified:true,independentlyVerified:true,environment,reference,sha256:"a".repeat(64),verifiedAt:"2026-12-25T00:00:00.000Z",result});
-fixture.closureCategories.forEach(x=>{x.dispositionStatus="verified";x.evidence=proof("production","provider-receipt:"+x.categoryKey,"deleted");});
-fixture.closureDestinations.forEach(x=>{x.productionReady=true;x.evidence=proof("production","adapter-receipt:"+x.destination,"completed");});
+fixture.closureCategories.forEach(x=>{
+  x.dispositionStatus="verified";
+  x.evidence=proof("production","provider-receipt:"+x.categoryKey,"deleted");
+  x.evidence.categoryKey=x.categoryKey;
+});
+fixture.closureDestinations.forEach(x=>{
+  x.productionReady=true;
+  x.evidence=proof("production","adapter-receipt:"+x.destination,"completed");
+  x.evidence.destination=x.destination;
+  x.evidence.categoryKey=x.categoryKey;
+});
 fixture.processorDispositionTargets.forEach(x=>{
   x.productionReady=true;
+  x.providerAccountRef="synthetic-provider-project:"+x.providerKey;
   x.evidence={
     ...proof("production","processor-receipt:"+x.providerKey,"non_retention_verified"),
     providerKey:x.providerKey,
     providerName:x.providerName,
+    endpointHost:x.endpointHost,
+    providerAccountRef:x.providerAccountRef,
     dataCategory:x.dataCategory,
     providerRequestId:"synthetic-provider-request:"+x.providerKey,
     disposition:"non_retention_verified"
   };
 });
-fixture.postCompletionActions.forEach(x=>{x.productionReady=true;x.evidence=proof("production","auth-delete-receipt:"+x.action,"deleted_and_absence_verified");});
-fixture.accountSources.filter(x=>x.requiredForExport).forEach(x=>{x.exportReadiness="complete";x.exportEvidence=proof("acceptance","export-test:"+x.sourceId,"source_scope_verified");});
-fixture.recoveryComponents.forEach(x=>{x.restoreProofStatus="verified";x.restoreEvidence=proof("isolated_recovery","restore-test:"+x.component,"restore_verified");});
+fixture.postCompletionActions.forEach(x=>{
+  x.productionReady=true;
+  x.evidence=proof("production","auth-delete-receipt:"+x.action,"deleted_and_absence_verified");
+  x.evidence.action=x.action;
+});
+fixture.accountSources.filter(x=>x.requiredForExport).forEach(x=>{
+  x.exportReadiness="complete";
+  x.exportEvidence=proof("acceptance","export-test:"+x.sourceId,"source_scope_verified");
+  x.exportEvidence.sourceId=x.sourceId;
+});
+fixture.recoveryComponents.forEach(x=>{
+  x.restoreProofStatus="verified";
+  x.restoreEvidence=proof("isolated_recovery","restore-test:"+x.component,"restore_verified");
+  x.restoreEvidence.component=x.component;
+});
 const positive=assessAccountDataLifecycleReadiness(fixture);
 assert.equal(positive.deletion.ready,true);
 const swappedProviderReceipt=JSON.parse(JSON.stringify(fixture));
@@ -134,6 +158,7 @@ const retainedWithoutExpiry=JSON.parse(JSON.stringify(fixture));
 retainedWithoutExpiry.processorDispositionTargets[0].evidence.result="retained";
 retainedWithoutExpiry.processorDispositionTargets[0].evidence.disposition="retained";
 retainedWithoutExpiry.processorDispositionTargets[0].evidence.retentionExpiryAt=null;
+retainedWithoutExpiry.processorDispositionTargets[0].evidence.retentionBasisCode="legal_retention";
 assert.equal(assessAccountDataLifecycleReadiness(retainedWithoutExpiry).deletion.ready,false,
   "A retained processor record must carry its retention expiry.");
 assert.equal(positive.export.ready,true);
