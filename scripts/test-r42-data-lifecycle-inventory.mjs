@@ -108,6 +108,7 @@ fixture.closureCategories.forEach(x=>{
   x.dispositionStatus="verified";
   x.evidence=proof("production","provider-receipt:"+x.categoryKey,"deleted");
   x.evidence.categoryKey=x.categoryKey;
+  x.evidence.disposition="deleted";
 });
 fixture.closureDestinations.forEach(x=>{
   x.productionReady=true;
