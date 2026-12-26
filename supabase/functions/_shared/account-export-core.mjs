@@ -634,7 +634,7 @@ export async function buildAccountExportArchive(input = {}) {
     statuses.set("classic_local_workspace_state", sourceStatus(
       "classic_local_workspace_state", "conditional_device",
       classicWorkspaceRead.state === "failed" || classicWorkspaceRead.state === "invalid" ? "failed" : "unverified", 0,
-      "The active account-scoped Classic local workspace was not supplied. The server archive cannot claim local/cloud workspace reconciliation."
+      "Classic local workspace values live under em7_u:<hashed-user-scope>:<state-key>. The active device snapshot was not supplied, so the server archive cannot claim local/cloud workspace reconciliation."
     ));
   } else {
     const rows = classicWorkspaceRead.rows;
