@@ -198,6 +198,62 @@ function sanitizeWorkspaceState(value) {
   };
 }
 
+function projectClassicSessionHistory(value) {
+  if (!Array.isArray(value) || value.length > 14) return null;
+  const output = [];
+  for (const message of value) {
+    if (!isRecord(message) || !["user", "assistant"].includes(message.role)
+      || typeof message.content !== "string" || message.content.length < 1 || message.content.length > 12000) {
+      return null;
+    }
+    const allowedKeys = message.role === "assistant"
+      ? new Set(["role", "content", "resources", "resourceSearchUsed", "resourceSearchStatus", "model"])
+      : new Set(["role", "content"]);
+    if (Object.keys(message).some(key => !allowedKeys.has(key))) return null;
+    const clean = { role: message.role, content: message.content };
+    if (message.role === "assistant") {
+      if (message.resources !== undefined) {
+        if (!Array.isArray(message.resources) || message.resources.length > 8) return null;
+        const resources = [];
+        for (const resource of message.resources) {
+          if (!isRecord(resource)
+            || Object.keys(resource).some(key => !["title", "url", "description", "match_note"].includes(key))
+            || typeof resource.title !== "string" || resource.title.length < 1 || resource.title.length > 240
+            || typeof resource.url !== "string" || resource.url.length > 2048) return null;
+          let parsed;
+          try { parsed = new URL(resource.url); } catch { return null; }
+          if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+          const projected = { title: resource.title, url: parsed.href };
+          if (resource.description !== undefined) {
+            if (typeof resource.description !== "string" || resource.description.length > 700) return null;
+            projected.description = resource.description;
+          }
+          if (resource.match_note !== undefined) {
+            if (typeof resource.match_note !== "string" || resource.match_note.length > 400) return null;
+            projected.match_note = resource.match_note;
+          }
+          resources.push(projected);
+        }
+        clean.resources = resources;
+      }
+      if (message.resourceSearchUsed !== undefined) {
+        if (typeof message.resourceSearchUsed !== "boolean") return null;
+        clean.resourceSearchUsed = message.resourceSearchUsed;
+      }
+      if (message.resourceSearchStatus !== undefined) {
+        if (typeof message.resourceSearchStatus !== "string" || message.resourceSearchStatus.length > 40) return null;
+        clean.resourceSearchStatus = message.resourceSearchStatus;
+      }
+      if (message.model !== undefined) {
+        if (typeof message.model !== "string" || message.model.length > 80) return null;
+        clean.model = message.model;
+      }
+    }
+    output.push(clean);
+  }
+  return output;
+}
+
 function canonicalize(value) {
   if (Array.isArray(value)) return value.map(canonicalize);
   if (!isRecord(value)) return value;
@@ -278,7 +334,7 @@ function staticSourceStatus(sourceId) {
   }
   if (sourceId === "classic_session_chat_history") {
     return sourceStatus(sourceId, scope, "unverified", 0,
-      "Classic Ask Einstein keeps up to 14 recent messages in sessionStorage under einsteinminds_ask_history:<authenticated-user-id>. This account-keyed session history is not part of user_workspaces and is not supplied to the current export preview.");
+      "Classic Ask Einstein history is read from sessionStorage under einsteinminds_ask_history:<authenticated-user-id> and can be supplied as up to 14 allowlisted messages through the authenticated staging preview. The server binds the handoff to the verified Auth subject, but browser storage provenance is not cryptographically attested; this source remains unverified.");
   }
   if (sourceId === "classic_legacy_archive") {
     return sourceStatus(sourceId, scope, "unverified", 0,
@@ -565,6 +621,34 @@ export async function buildAccountExportArchive(input = {}) {
     evidenceExport.ok ? "" : "Owner-scoped learning evidence, consent, assessment or disclosure sources were not completely read."
   ));
 
+  const classicHistoryRead = readRows(sourceResults, "classic_session_chat_history");
+  payload.classicSessionHistory = [];
+  if (!classicHistoryRead.ok) {
+    statuses.set("classic_session_chat_history", sourceStatus(
+      "classic_session_chat_history", "conditional_device",
+      classicHistoryRead.state === "failed" || classicHistoryRead.state === "invalid" ? "failed" : "unverified", 0,
+      "The account-keyed Ask Einstein session history was not supplied by the active authenticated browser. The server archive cannot claim that this device-only source is complete."
+    ));
+  } else {
+    const rows = classicHistoryRead.rows;
+    const owned = rows.filter(row => isRecord(row) && row.ownerSubject === subject);
+    const projected = owned.length === 1 && rows.length === 1
+      ? projectClassicSessionHistory(owned[0].messages)
+      : null;
+    if (!projected) {
+      statuses.set("classic_session_chat_history", sourceStatus(
+        "classic_session_chat_history", "conditional_device", "failed", 0,
+        "The supplied session history failed owner, shape or field validation and was excluded from the archive."
+      ));
+    } else {
+      payload.classicSessionHistory = projected;
+      statuses.set("classic_session_chat_history", sourceStatus(
+        "classic_session_chat_history", "conditional_device", "unverified", projected.length,
+        "Up to 14 allowlisted messages were supplied under the verified Auth session and bound to that subject. Client-side sessionStorage provenance is not independently attested, so this source remains unverified."
+      ));
+    }
+  }
+
   const deviceResult = sourceResults.parent_managed_device_state;
   const deviceRead = readRows(sourceResults, "parent_managed_device_state");
   const deviceRecords = deviceRead.ok
@@ -717,6 +801,7 @@ export async function buildAccountExportArchive(input = {}) {
     currentDeviceWorkspaceState: isRecord(payload.workspace.device)
       && isRecord(payload.workspace.device.currentWorkspaceState) ? 1 : 0,
     devicePreferences: payload.devicePreferences ? 1 : 0,
+    classicSessionHistory: payload.classicSessionHistory.length,
     askUsage: payload.askUsage.length,
     entitlements: payload.entitlements.length,
     subscriptionMetadata: payload.subscriptionMetadata.length,
