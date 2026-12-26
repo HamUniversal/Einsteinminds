@@ -658,7 +658,7 @@ export async function buildAccountExportArchive(input = {}) {
     statuses.set("classic_session_chat_history", sourceStatus(
       "classic_session_chat_history", "conditional_device",
       classicHistoryRead.state === "failed" || classicHistoryRead.state === "invalid" ? "failed" : "unverified", 0,
-      "The account-keyed Ask Einstein session history was not supplied by the active authenticated browser. The server archive cannot claim that this device-only source is complete."
+      "Classic Ask Einstein history is stored in sessionStorage under einsteinminds_ask_history:<authenticated-user-id>. It was not supplied by the active authenticated browser, so the server archive cannot claim this device-only source is complete."
     ));
   } else {
     const rows = classicHistoryRead.rows;
