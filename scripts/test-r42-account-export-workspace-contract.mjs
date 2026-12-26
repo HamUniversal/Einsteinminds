@@ -292,6 +292,7 @@ assert(classicSourceWithExport.includes("einsteinminds_ask_history:${ownerId}"),
 assert(classicSourceWithExport.includes("classic_device_snapshot_only")
   && classicSourceWithExport.includes("current_browser_device_snapshot"),
   "The visible Classic export must identify itself as a partial device snapshot, not a complete account archive.");
-assert(classicSourceWithExport.includes("workspaceState") && classicSourceWithExport.includes("sessionHistory"),
+assert(classicSourceWithExport.includes("classicWorkspace:true")
+  && classicSourceWithExport.includes("workspaceState") && classicSourceWithExport.includes("sessionHistory"),
   "The Classic local export must hand off the active workspace and Ask history in the versioned device snapshot shape.");
 console.log("PASS: Classic device download includes the account-scoped workspace and verifies Ask session history; the output is explicitly partial.");
