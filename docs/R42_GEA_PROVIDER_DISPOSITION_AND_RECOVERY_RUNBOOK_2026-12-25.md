@@ -40,11 +40,12 @@ No live provider account was changed by this work.
 
 For every provider target, preserve a provider-generated receipt or support-case record and a separately verifiable readback. The existing lifecycle evaluator requires:
 
-- Exact provider identity: `providerKey`, `providerName`, endpoint host and the exact data category.
-- Provider-issued request or ticket ID (`providerRequestId`).
+- Exact provider binding: `providerKey`, `providerName`, endpoint host, an owner-confirmed opaque `providerAccountRef` for the exact Einstein Minds organisation/project, and the exact data category. A receipt from another project under the same provider is not acceptable.
+- Provider-issued request, support-case or independently verifiable readback ID (`providerRequestId`).
 - Exact disposition: `deleted`, `retained`, `not_applicable`, or `non_retention_verified`.
 - Independent verification: evidence reference, SHA-256 of the receipt/evidence artifact, UTC verification timestamp, and production environment binding.
-- For retained records, an explicit provider-confirmed expiry timestamp and legal/contractual retention basis.
+- For retained records, an explicit provider-confirmed expiry timestamp and a non-empty legal/contractual retention basis code.
+- Every receipt is scope-bound: deletion category, adapter destination, finalizer action, export source ID and recovery component must match the exact inventory row. Evidence cannot be reused to certify a different row.
 - Evidence must not contain API keys, access tokens, learner prompts, full user identifiers or other unnecessary personal data. Hash stable identifiers where linkage is required.
 
 A policy page or a console toggle alone does not prove a particular customer’s configuration or disposition. Save the actual account/project setting readback alongside the request/receipt. A provider statement that data is “not retained by default” is not account-specific evidence until the configured project, feature, logging and route are checked.
