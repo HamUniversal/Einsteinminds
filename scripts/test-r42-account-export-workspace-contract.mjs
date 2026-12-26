@@ -264,3 +264,21 @@ assert(snapshotSql.includes("state'->'user'->'saved'") && snapshotSql.includes("
 assert(snapshotSql.includes("legacy browser-wide") && snapshotSql.includes("guest-only"),
   "The server snapshot must explicitly exclude browser-wide unscoped saves.");
 console.log("PASS: server export reads Classic resource saves only from the owner's cloud workspace.");
+
+
+// These Classic device sources are outside the current preview handoff. The archive
+// must list their exact storage locations and stay incomplete rather than silently
+// treating cloud workspace coverage as device/session coverage.
+for (const [sourceId, expectedDisclosure] of [
+  ["classic_local_workspace_state", "em7_u:"],
+  ["classic_session_chat_history", "sessionStorage"],
+  ["classic_legacy_archive", "em7_legacy_archive:"],
+]) {
+  const source = bookingArchive.manifest.perSourceStatus.find(item => item.sourceId === sourceId);
+  assert(source, `Manifest must disclose ${sourceId}.`);
+  assert.equal(source.status, "unverified", `${sourceId} must fail closed until a device adapter is implemented.`);
+  assert(source.disclosure.includes(expectedDisclosure), `${sourceId} must describe the observed storage location.`);
+  assert(bookingArchive.manifest.lifecycleExportCoverage.some(item => item.sourceId === sourceId && item.readiness !== "complete"),
+    `${sourceId} must keep lifecycle export coverage incomplete.`);
+}
+console.log("PASS: Classic local workspace, session chat history and unscoped migration archives are explicit fail-closed export sources.");
