@@ -1926,7 +1926,7 @@ const Explore={render(){$('#taxGrid').innerHTML=CATS.map((c,i)=>`<div class="tax
 /* ═══ AGENT ═══ */
 const MODES=['general','research','explain','create','analyze','code','translate','math','write','teach','debate','summarize'];
 const TOOLS=[['tl_web','globe','blue'],['tl_img','image','purple'],['tl_code','code','green'],['tl_doc','file','orange'],['tl_viz','chart','pink'],['tl_voice','volume','teal']];
-const Agent={mode:'general',intent:'hint',tools:new Set(),history:[],busy:false,restorePromise:null,activeUserId:null,documentContext:null,documentName:'',pdfReaderPromise:null,fileToken:0,documentLoading:false,
+const Agent={mode:'general',intent:'hint',tools:new Set(),history:[],busy:false,restorePromise:null,activeUserId:null,sessionHistoryRead:false,documentContext:null,documentName:'',pdfReaderPromise:null,fileToken:0,documentLoading:false,
 renderChrome(){$('#agCaps').innerHTML=MODES.map(m=>`<button class="chip ${this.mode===m?'on':''}" onclick="Agent.setMode('${m}')">${T('m_'+m)}</button>`).join('');
 const intents=['hint','alternate','example','check'];
 $('#agTools').innerHTML=intents.map(name=>`<button class="tool intent ${this.intent===name?'on':''}" onclick="Agent.setIntent('${name}',this)">${T('loop_coach_'+name)}</button>`).join('')+
@@ -1934,7 +1934,7 @@ TOOLS.map(([k,ic,c])=>k==='tl_web'?`<button class="tool ${this.tools.has(k)?'on'
 if(!$('#agMsgs').children.length)this.welcome();this.restore()},
 welcome(){$('#agMsgs').innerHTML=`<div class="msg"><div class="msg-av">E</div><div class="msg-b"><p>Welcome. I'm Einstein, your AI learning partner.</p><p>Ask me to explain an idea, work through a problem, explore a topic, create something, or challenge your reasoning. I'll remember the conversation while we work.</p><p class="bs muted">The Einstein Minds directory can be searched. Attach a PDF, DOCX, TXT, Markdown or HTML file to ask questions about its extracted text. Scanned PDFs, embedded images and OCR are not supported yet. Open-web search, image generation, code execution and voice are not available yet. Recent conversation history is saved in this browser tab.</p></div></div>`},
 onAuthSession(userId){
-if(this.activeUserId!==userId){this.history=[];this.storageKey=null;this.restoredFor=null;this.removeFile();if($('#agMsgs'))$('#agMsgs').innerHTML='';}
+if(this.activeUserId!==userId){this.history=[];this.storageKey=null;this.restoredFor=null;this.sessionHistoryRead=false;this.removeFile();if($('#agMsgs'))$('#agMsgs').innerHTML='';}
 this.activeUserId=userId||null;this.providerReady=false;
 const status=$('#aiProviderStatus');if(status)status.textContent=userId?'Checking AI provider…':'Sign in to check AI provider';
 const eduStatus=$('#eduAiStatus');if(eduStatus)eduStatus.textContent=userId?'Checking…':'Sign in required';
@@ -1953,19 +1953,23 @@ try{
 const {data:{session}}=await supabaseClient.auth.getSession();
 const userId=session?.user?.id||null;
 this.onAuthSession(userId);
-if(!userId){this.history=[];this.welcome();return;}
-if(this.restoredFor===userId&&this.storageKey)return;
+if(!userId){this.history=[];this.sessionHistoryRead=false;this.welcome();return;}
+if(this.restoredFor===userId&&this.storageKey&&this.sessionHistoryRead)return;
+this.sessionHistoryRead=false;
 this.restoredFor=userId;this.storageKey=`einsteinminds_ask_history:${userId}`;
-const saved=JSON.parse(sessionStorage.getItem(this.storageKey)||'[]');
-this.history=Array.isArray(saved)?saved.slice(-14).map(m=>this.normalizeSavedMessage(m)).filter(Boolean):[];
+const raw=sessionStorage.getItem(this.storageKey);
+const saved=raw===null?[]:JSON.parse(raw);
+if(!Array.isArray(saved))throw new Error('Saved conversation history is not an array.');
+this.history=saved.slice(-14).map(m=>this.normalizeSavedMessage(m)).filter(Boolean);
+this.sessionHistoryRead=true;
 $('#agMsgs').innerHTML='';
 if(this.history.length)this.history.forEach(m=>this.push(m.role==='user'?esc(m.content):this.renderAssistant(m),m.role==='user'));else this.welcome();
-}catch(error){console.warn('Conversation restore unavailable',String(error).slice(0,100));this.welcome();}
+}catch(error){this.sessionHistoryRead=false;console.warn('Conversation restore unavailable',String(error).slice(0,100));this.welcome();}
 })();
 try{await this.restorePromise;}finally{this.restorePromise=null;}
 },
-async persist(){try{if(!this.storageKey)await this.restore();if(this.storageKey)sessionStorage.setItem(this.storageKey,JSON.stringify(this.history.slice(-14)));}catch(error){console.warn('Conversation save unavailable',String(error).slice(0,100));}},
-clear(){if(this.busy)return;this.history=[];this.removeFile();try{if(this.storageKey)sessionStorage.removeItem(this.storageKey)}catch{}$('#agMsgs').innerHTML='';this.welcome();Toast.show(T('c_clear'),'ok')},
+async persist(){try{if(!this.storageKey)await this.restore();if(this.storageKey){sessionStorage.setItem(this.storageKey,JSON.stringify(this.history.slice(-14)));this.sessionHistoryRead=true;}}catch(error){this.sessionHistoryRead=false;console.warn('Conversation save unavailable',String(error).slice(0,100));}},
+clear(){if(this.busy)return;this.history=[];this.removeFile();try{if(this.storageKey){sessionStorage.removeItem(this.storageKey);this.sessionHistoryRead=true;}}catch{this.sessionHistoryRead=false;}$('#agMsgs').innerHTML='';this.welcome();Toast.show(T('c_clear'),'ok')},
 setMode(m){this.mode=m;this.renderChrome();Toast.show(T('m_'+m),'ok')},
 setIntent(name,el){this.intent=name;$$('#agTools .intent').forEach(button=>button.classList.toggle('on',button===el))},
 tool(k,el){if(k==='tl_doc'){this.pickFile();return}if(k==='tl_web'){this.tools.has(k)?this.tools.delete(k):this.tools.add(k);el.classList.toggle('on');Toast.show(this.tools.has(k)?'Einstein Minds resource search is enabled for your next question.':'Resource search is off.','ok');return}Toast.show('This tool is not connected yet. Einstein will not pretend to use it.','warn')},
@@ -2436,7 +2440,63 @@ const rows=[['Adult account access',u?'Signed in':'Signed out',u?'yes':'no'],
 ['Child accounts','Disabled · no consent provider','pend']];
 $('#consentLedger').innerHTML=rows.map(([k,v,s])=>`<div class="consent-row"><span>${k}</span><span class="consent-status cs-${s}">${v}</span></div>`).join('')},
 download(obj,name){const b=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)},
-exportData(){this.download({exported:new Date().toISOString(),user:Auth.user,lang:LANG,theme:Theme.mode,saved:S.saved,goals:S.goals,portfolio:S.portfolio,journal:S.journal,moods:S.moods,quizHistory:S.quizHist,screenTime:S.st,limits:S.lim,sessions:S.sess,settings:S.settings,handoffs:S.handoffs,events:S.events},'einsteinminds-data.json');Toast.show(T('t_export'),'ok')},
+async exportData(){
+const ownerId=Auth.user?.id||null;
+if(ownerId&&activeUserScope!==userScopeFor(ownerId)){Toast.show('The active account workspace is not ready. Sign in again before exporting.','warn');return}
+if(ownerId){
+try{await Agent.restore()}catch(_){/* The archive below records history as unavailable. */}
+if(!Auth.signedIn||Auth.user?.id!==ownerId||activeUserScope!==userScopeFor(ownerId)){Toast.show('The signed-in account changed during export. Please try again.','warn');return}
+if(Agent.sessionHistoryRead&&Agent.activeUserId===ownerId&&Agent.storageKey===`einsteinminds_ask_history:${ownerId}`)await Agent.persist();
+}
+const workspaceState={};
+for(const key of USER_STATE_KEYS){
+const value=key==='usage'?Usage.data:S[key];
+if(value!==undefined)workspaceState[key]=JSON.parse(JSON.stringify(value));
+}
+const sessionHistoryAvailable=!!ownerId&&Agent.sessionHistoryRead===true
+&&Agent.activeUserId===ownerId&&Agent.storageKey===`einsteinminds_ask_history:${ownerId}`;
+const sessionHistory=sessionHistoryAvailable
+?Agent.history.slice(-14).map(message=>Agent.normalizeSavedMessage(message)).filter(Boolean)
+:[];
+const deviceSnapshot={
+workspaceState,
+preferences:{lang:LANG,theme:Theme.mode},
+revision:'classic-device-'+Date.now(),
+...(sessionHistoryAvailable?{sessionHistory}:{})
+};
+const archive={
+schemaVersion:'2.0.0',
+exportType:'classic_device_snapshot_only',
+exported:new Date().toISOString(),
+account:ownerId?{id:ownerId,email:Auth.user.email||'',name:Auth.user.name||''}:null,
+deviceSnapshot,
+sessionHistoryHandoff:{
+source:'sessionStorage_account_keyed_by_authenticated_user_id',
+status:ownerId?(sessionHistoryAvailable?'included':'unavailable'):'not_applicable_guest',
+messageCount:sessionHistory.length
+},
+workspaceSync:{
+deviceScope:ownerId?'active_authenticated_user_scope':'guest_device_scope',
+cloudSyncEnabled:!!ownerId&&S.settings.cloudSync!==0,
+cloudWorkspaceLoadedForAccount:!!ownerId&&CloudState.loadedFor===ownerId,
+cloudWriteInProgress:!!CloudState.busy
+},
+completeness:{
+status:'partial',
+scope:'current_browser_device_snapshot',
+limitations:[
+'This download is not the complete server-side account export.',
+'Cloud database rows, saved-resource catalogue metadata, entitlements, subscription records, GEA evidence, provider records, operational logs and backup coverage are not independently reconciled here.',
+'Device-local workspace content is included, but its provenance is not cryptographically attested.',
+...(ownerId&&!sessionHistoryAvailable?['Account-keyed Ask Einstein session history could not be read and is not included.']:[])
+]
+}
+};
+this.download(archive,'einsteinminds-device-snapshot.json');
+Toast.show(ownerId&&!sessionHistoryAvailable
+?'Device snapshot downloaded; Ask Einstein history was unavailable and the archive is partial.'
+:'Device snapshot downloaded. This is not the complete server-side account export.','warn');
+},
 async reset(){if(Auth.signedIn){try{await CloudState.clear()}catch(error){Toast.show('Cloud data could not be cleared: '+error.message,'bad');return}}['saved','goals','portfolio','journal','moods','quizHist','st','lim','sess','week','settings','recSeed','handoffs','events','session','accounts','usage','onboarded'].forEach(LS.del);LS.set('workspace_dirty',false);Toast.show(T('t_reset'),'ok');setTimeout(()=>location.reload(),700)}};
 /* ═══ COMMAND PALETTE ═══ */
 const CMD=[...NAV.flatMap(g=>g.items.map(([v,ic,k])=>({t:()=>T(k),ic,run:()=>Nav.go(v),kb:'↵'}))),
