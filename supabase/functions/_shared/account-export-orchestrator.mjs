@@ -264,15 +264,20 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
           receipt.status = "failed";
           receipt.parentManagedState = "invalid_snapshot";
           receipt.ordinaryPreferences = "invalid_snapshot";
+          receipt.classicLocalWorkspaceState = "invalid_snapshot";
+          receipt.classicSessionHistory = "invalid_snapshot";
           return;
         }
         if (snapshot.ownerSubject !== ownerSubject) {
           results.parent_managed_device_state = { state: "failed", records: [] };
           results.ordinary_device_preferences = { state: "failed", records: [] };
+          results.classic_local_workspace_state = { state: "failed", records: [] };
           results.classic_session_chat_history = { state: "failed", records: [] };
           receipt.status = "failed";
           receipt.parentManagedState = "owner_scope_violation";
           receipt.ordinaryPreferences = "owner_scope_violation";
+          receipt.classicLocalWorkspaceState = "owner_scope_violation";
+          receipt.classicSessionHistory = "owner_scope_violation";
           return;
         }
 
