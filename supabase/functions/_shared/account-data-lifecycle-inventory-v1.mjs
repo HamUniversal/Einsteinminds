@@ -104,6 +104,7 @@ function hasRequiredRetentionEvidence(evidence) {
   return evidence?.result !== "retained" || (
     typeof evidence.retentionExpiryAt === "string"
     && Number.isFinite(Date.parse(evidence.retentionExpiryAt))
+    && Date.parse(evidence.retentionExpiryAt) > Date.parse(evidence.verifiedAt)
     && typeof evidence.retentionBasisCode === "string"
     && evidence.retentionBasisCode.trim().length > 0
   );
@@ -126,6 +127,7 @@ export function assessAccountDataLifecycleReadiness(inventory = ACCOUNT_DATA_LIF
       category.dispositionStatus !== "verified"
       || !hasIndependentEvidence(category.evidence, "production", ["deleted", "retained", "not_applicable"])
       || category.evidence?.categoryKey !== category.categoryKey
+      || category.evidence?.disposition !== category.evidence?.result
       || !hasRequiredRetentionEvidence(category.evidence)
     ))
     .map(category => category.categoryKey);
