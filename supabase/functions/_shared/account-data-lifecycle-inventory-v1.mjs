@@ -3,7 +3,7 @@
  * Metadata only: never place account records, provider tokens or secret values here.
  * Aligns export sources, deletion dispositions and recovery coverage.
  */
-export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.1.0";
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.2.0";
 
 const SOURCE_ROWS = [
   ["auth_identity","required_owner_data",true,"complete","auth_identity","delete_auth_identity_after_verified_receipt_and_detachment","supabase_auth_data"],
@@ -13,6 +13,9 @@ const SOURCE_ROWS = [
   ["parent_managed_device_state","conditional_device",true,"unverified_device_provenance","parent_managed_device_state","erase_owner_bound_parent_device_state_or_record_unavailable","client_device_state"],
   ["ordinary_device_preferences","conditional_device",true,"unverified_device_provenance","ordinary_device_preferences","erase_owner_bound_device_preferences_or_record_unavailable","client_device_state"],
   ["device_unscoped_resource_state","disclosed_exclusion",true,"unverified_unscoped_device_storage","device_unscoped_resource_state","do_not_attribute_shared_browser_cache_require_device_clearance","client_device_state"],
+  ["classic_local_workspace_state","conditional_device",true,"classic_local_workspace_reconciliation_missing","classic_local_workspace_state","reconcile_owner_scoped_local_workspace_or_record_unavailable","client_device_state"],
+  ["classic_session_chat_history","conditional_device",true,"classic_session_history_handoff_missing","classic_session_chat_history","export_or_clear_owner_bound_session_history","client_device_state"],
+  ["classic_legacy_archive","disclosed_exclusion",true,"legacy_archive_owner_resolution_missing","classic_legacy_archive","resolve_owner_then_export_or_securely_dispose","client_device_state"],
   ["ask_usage","required_owner_data",true,"complete","ask_usage","delete_owner_usage_rows_subject_to_minimal_security_retention","supabase_database"],
   ["entitlements","required_owner_data",true,"complete","entitlements","revoke_entitlements_and_remove_owner_mapping","supabase_database"],
   ["paypal_subscription_metadata","required_owner_data",true,"complete","paypal_subscription_metadata","cancel_provider_subscription_then_minimize_local_metadata","external_processor_state"],
@@ -36,6 +39,7 @@ const SOURCE_ROWS = [
 
 const CATEGORY_SCOPES = [
   ["age_assurance_records","staging_only"],["ask_usage","production"],["auth_identity","production"],
+  ["classic_legacy_archive","device"],["classic_local_workspace_state","device"],["classic_session_chat_history","device"],
   ["cloud_workspace","production"],["device_unscoped_resource_state","device"],["entitlements","production"],
   ["external_ai_processors","external"],["institutional_access_request","production"],
   ["learning_evidence_and_consent","staging_only"],["managed_auth_security_artifacts","production"],
@@ -52,6 +56,9 @@ const CLOSURE_CATEGORIES = Object.freeze(CATEGORY_SCOPES.map(([categoryKey,envir
 
 export const ACCOUNT_CLOSURE_DESTINATIONS = Object.freeze([
   Object.freeze({destination:"paypal_subscription_cancel",categoryKey:"paypal_subscription_metadata",readiness:"sandbox_synthetic_only",productionReady:false,blockedCode:"paypal_production_adapter_not_configured",evidence:null}),
+  Object.freeze({destination:"classic_local_workspace_disposition",categoryKey:"classic_local_workspace_state",readiness:"not_configured",productionReady:false,blockedCode:"device_local_workspace_disposition_not_configured",evidence:null}),
+  Object.freeze({destination:"classic_session_history_disposition",categoryKey:"classic_session_chat_history",readiness:"not_configured",productionReady:false,blockedCode:"device_session_history_disposition_not_configured",evidence:null}),
+  Object.freeze({destination:"classic_legacy_archive_disposition",categoryKey:"classic_legacy_archive",readiness:"not_configured",productionReady:false,blockedCode:"legacy_archive_owner_resolution_not_configured",evidence:null}),
   Object.freeze({destination:"processor_disposition",categoryKey:"external_ai_processors",readiness:"not_configured",productionReady:false,blockedCode:"processor_deletion_adapter_not_configured",evidence:null}),
   Object.freeze({destination:"log_disposition",categoryKey:"runtime_logs",readiness:"not_configured",productionReady:false,blockedCode:"log_deletion_adapter_not_configured",evidence:null}),
   Object.freeze({destination:"backup_inventory",categoryKey:"storage_and_backups",readiness:"not_configured",productionReady:false,blockedCode:"backup_inventory_adapter_not_configured",evidence:null}),
