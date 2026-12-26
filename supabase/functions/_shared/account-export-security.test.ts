@@ -674,3 +674,28 @@ Deno.test("device owner mismatch discards both Classic local workspace and Ask s
     "Foreign local workspace state must never enter the device archive.");
   assert(result.archive.manifest.status === "incomplete", "Owner mismatch must keep archive completeness blocked.");
 });
+
+
+Deno.test("account export preview rejects non-HTTPS resource URLs in Classic session history", async () => {
+  const requestBody = {
+    deviceSnapshot: {
+      workspaceState: {},
+      preferences: { lang: "en" },
+      classicWorkspace: true,
+      sessionHistory: [{
+        role: "assistant",
+        content: "Synthetic response",
+        resources: [{ title: "Unsafe resource", url: "javascript:alert(1)" }],
+      }],
+    },
+  };
+  const { handler, calls } = createPreviewHandler({ enabled: true });
+  const response = await handler(makeRequest(JSON.stringify(requestBody)));
+  const body = await response.json();
+
+  assert(response.status === 400, "Non-HTTPS resource URLs must be rejected.");
+  assert(body.code === "invalid_session_history_resources",
+    "The response should identify the invalid resource projection.");
+  assert(calls.adminClient === 0 && calls.rpc === 0,
+    "Unsafe session history must be rejected before service-role reads.");
+});
