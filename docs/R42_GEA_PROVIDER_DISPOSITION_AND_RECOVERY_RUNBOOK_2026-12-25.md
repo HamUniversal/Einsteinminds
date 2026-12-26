@@ -29,6 +29,16 @@ A fresh read-only PostgreSQL catalog/privilege check covered all 14 tables retur
 
 Machine-readable readback: `supabase/releases/production-rls-grant-readback-2026-12-26.json`.
 
+## Supabase Auth plan constraint — 2026-12-26
+
+The production organization `gttaawulmqxbtgcronjx` currently reports the **Free** plan. The live Auth advisor returns one warning: leaked-password protection is disabled. Supabase documents this feature as available on **Pro and above**; the current public Pro starting price is **$25/month**, with extra project charges possible under its pricing schedule.
+
+No plan upgrade has been authorized or applied. Keep the warning visible rather than pretending an application-side password rule is equivalent to Supabase's HaveIBeenPwned-backed leaked-password check. Free-plan mitigations can include strong minimum-length/character requirements and MFA where supported, but do not close this specific advisor finding.
+
+References:
+- https://supabase.com/docs/guides/auth/password-security
+- https://supabase.com/pricing
+
 **Disposition:** no direct anon/authenticated table access was observed in these grants. Keep the advisor findings documented for human review; this check does not assess every RPC/Edge Function path and does not replace a broader independent security review. No grants, policies, RLS settings or production data were changed.
 
 ## Dedicated Acceptance project readback — 2026-12-26
