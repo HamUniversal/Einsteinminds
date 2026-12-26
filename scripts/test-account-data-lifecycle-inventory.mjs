@@ -78,7 +78,7 @@ function fullyEvidencedInventory() {
 }
 
 test("the checked-in lifecycle inventory fails closed for deletion, export and recovery", () => {
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.1.0");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.2.0");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.deletion.ready, false);
   assert.equal(readiness.export.ready, false);
@@ -90,6 +90,24 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   assert.ok(readiness.export.pendingSources.length > 0);
   assert.ok(readiness.recovery.pendingComponents.length > 0);
   assert.equal(PROCESSOR_DISPOSITION_TARGETS.length, 3);
+});
+
+test("Classic device-only storage sources are explicit required export and deletion gates", () => {
+  const sources = new Map(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources.map(source => [source.sourceId, source]));
+  for (const sourceId of ["classic_local_workspace_state", "classic_session_chat_history", "classic_legacy_archive"]) {
+    assert.equal(sources.get(sourceId)?.requiredForExport, true, sourceId);
+    assert.notEqual(sources.get(sourceId)?.exportReadiness, "complete", sourceId);
+    assert.ok(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.closureCategories.some(category => category.categoryKey === sourceId), sourceId);
+    assert.ok(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.closureDestinations.some(adapter => adapter.categoryKey === sourceId), sourceId);
+  }
+  const readiness = assessAccountDataLifecycleReadiness();
+  for (const sourceId of ["classic_local_workspace_state", "classic_session_chat_history", "classic_legacy_archive"]) {
+    assert.ok(readiness.export.pendingSources.includes(sourceId), sourceId);
+    assert.ok(readiness.deletion.pendingCategories.includes(sourceId), sourceId);
+  }
+  assert.ok(readiness.deletion.pendingAdapters.includes("classic_local_workspace_disposition"));
+  assert.ok(readiness.deletion.pendingAdapters.includes("classic_session_history_disposition"));
+  assert.ok(readiness.deletion.pendingAdapters.includes("classic_legacy_archive_disposition"));
 });
 
 test("all three gates can pass only with independent, environment-bound and scope-bound evidence", () => {
