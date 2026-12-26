@@ -222,7 +222,7 @@ function validateDeviceSnapshotBody(body) {
   }
 
   const snapshot = body.deviceSnapshot;
-  const allowedSnapshotKeys = new Set(["workspaceState", "preferences", "revision", "sessionHistory"]);
+  const allowedSnapshotKeys = new Set(["workspaceState", "preferences", "revision", "sessionHistory", "classicWorkspace"]);
   if (Object.keys(snapshot).some(key => !allowedSnapshotKeys.has(key))) {
     throw new Error("unsupported_device_snapshot_fields");
   }
@@ -270,6 +270,9 @@ function validateDeviceSnapshotBody(body) {
   const sessionHistory = Object.hasOwn(snapshot, "sessionHistory")
     ? validateSessionHistory(snapshot.sessionHistory)
     : null;
+  if (snapshot.classicWorkspace !== undefined && typeof snapshot.classicWorkspace !== "boolean") {
+    throw new Error("invalid_classic_workspace_marker");
+  }
 
   // Clone and remove duplicated identity/control fields. The account owner is
   // attached later from Auth.getUser(), never accepted from request input.
@@ -287,6 +290,7 @@ function validateDeviceSnapshotBody(body) {
     preferences: JSON.parse(preferencesText),
     revision: snapshot.revision || null,
     ...(sessionHistory ? { sessionHistory } : {}),
+    ...(snapshot.classicWorkspace === true ? { classicWorkspace: true } : {}),
   };
 }
 
@@ -489,6 +493,7 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
               : { currentWorkspaceState: deviceSnapshot.workspaceState }),
             ordinaryPreferences: deviceSnapshot.preferences,
             ...(Array.isArray(deviceSnapshot.sessionHistory) ? { sessionHistory: deviceSnapshot.sessionHistory } : {}),
+            ...(deviceSnapshot.classicWorkspace === true ? { classicWorkspace: true } : {}),
             revision: deviceSnapshot.revision,
           };
         },
