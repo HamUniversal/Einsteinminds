@@ -31,6 +31,16 @@ Machine-readable readback: `supabase/releases/production-rls-grant-readback-2026
 
 **Disposition:** no direct anon/authenticated table access was observed in these grants. Keep the advisor findings documented for human review; this check does not assess every RPC/Edge Function path and does not replace a broader independent security review. No grants, policies, RLS settings or production data were changed.
 
+## Dedicated Acceptance project readback — 2026-12-26
+
+The connected Supabase account has a separate, healthy Acceptance project vtxgzbpywzfsxuqrbcfn (Einsteinminds-R42-Acceptance, region us-west-1). It contains **56 applied migrations**, including the GEA candidate, tenant/evidence/consent/export, account-closure and restore/replay schemas. This is not the production project.
+
+A fresh table inventory readback reports RLS enabled on all listed tables and:
+- **Zero rows** in learning_evidence_events, learning_record_consent_events, learning_assessment_sessions, profiles, user_workspaces, tenant_registry, tenant_role_grants, learner_relationships, account_closure_operations, account_closure_outbox, account_closure_completion_receipts, account_restore_quarantines, and account_restore_release_checks.
+- private.tenant_authority_events: **3,102 rows**. These are retained audit events; this readback does not classify their origin or remove them.
+- private.account_closure_category_catalog: **22 rows**, the expected lifecycle category catalogue.
+
+This confirms the key learner, consent, tenant-registry and account-closure operational tables are empty after hosted acceptance cleanup. It does not prove the retained authority-audit rows are synthetic, does not replace an audit-log review, and is not a production learner journey test. The hosted test runs separately report GEA Acceptance 10/10 and Tutor/MCP 11/11 passed on PR head 635d20d522450b840e795bced916ad9088c55b9e.
 
 The candidate implementation intentionally fails closed. The lifecycle inventory requires provider-specific, environment-bound receipts; an operator cannot close a gate by changing a status field. The staging account-closure worker still restricts PayPal cancellation and Auth deletion to synthetic staging identities. Groq, Cloudflare Workers AI, OpenAI Realtime, runtime-log disposition, backup inventory and tombstone publication have no production adapters or verified receipts.
 
@@ -63,7 +73,7 @@ Do not describe `retained` as deleted, or confuse subscription cancellation with
 ### GroqCloud — Tutor inference
 
 **Published controls to account for**
-- Groq says standard inference customer inputs/outputs are not retained by default, but may be temporarily logged for reliability or abuse investigations for up to 30 days unless a qualifying ZDR setting/contract applies. Usage metadata is retained separately.
+- Groq says standard inference inputs/outputs are not retained by default; it may temporarily log customer content for reliability or abuse investigations for up to 30 days. Groq documentation says organisation admins can enable Zero Data Retention (ZDR) globally or per feature in Data Controls; this disables those content logs but does not erase historical data or separately retained usage metadata.
 - Batch input/output files can remain for 30 days unless deleted earlier; fine-tuning weights and datasets remain until the customer deletes them.
 - Groq’s DPA says a customer may request deletion of Personal Data in Groq’s possession/control on termination, with a maximum period of 180 days, subject to legal retention and securely isolated backup copies.
 - Groq’s Trust Center directs organisation admins to the Privacy Portal for account deletion.
@@ -85,13 +95,13 @@ Official references:
 ### Cloudflare Workers AI — Tutor inference / voice synthesis
 
 **Published controls to account for**
-- Cloudflare says standard Workers AI inference does not retain inputs/outputs after processing, subject to exceptions; customer content is not used to train models.
-- Stateful features can store content, including use of R2, KV, Durable Objects or Vectorize, AI Gateway logging/caching, custom application logs, asynchronous/batch features and uploaded files/adapters.
-- Cloudflare may retain operational metadata (for example model/account identifiers, timestamps, sizes, latency and status codes) separately from customer content.
+- Cloudflare Workers AI data-usage documentation, updated 2026-10-16, says standard inference requests do not retain inputs/outputs after processing and customer content is not used to train models.
+- That zero-retention commitment does not cover content that Einstein Minds directs into R2, KV, Durable Objects, Vectorize, AI Gateway logging/caching, application logs, asynchronous/batch features, uploaded files/adapters or other stateful features.
+- Cloudflare may retain operational metadata (for example account/model identifiers, timestamps, sizes, latency and status/error codes) separately from customer content; legal/contractual exceptions also apply.
 
 **Owner actions**
 1. Identify the exact Cloudflare account, account ID, AI binding, worker names and environment used by Einstein Minds. Do not assume all Workers AI services belong to the same account/project.
-2. Read back Workers AI usage and the applicable feature/retention settings. Check whether the application also uses AI Gateway, caching, Logpush, R2, KV, Durable Objects, Vectorize, batch features or uploaded adapters.
+2. Read back Workers AI usage and the applicable feature/retention settings. Check whether the application also uses AI Gateway, caching, Logpush, R2, KV, Durable Objects, Vectorize, batch features or uploaded adapters. Record content retention separately from operational metadata and from any content sent onward to another provider.
 3. Inspect deployed worker code and logging configuration for request bodies, prompts, generated content, voice data or user identifiers written to logs. Review invocation/custom logs and any Logpush destinations.
 4. Remove only confirmed account-bound content objects and logs under an approved retention policy. Keep shared operational metadata only where the declared policy requires it.
 5. Obtain provider/support confirmation where data has been routed to stored features or log destinations that cannot be independently verified from account controls.
@@ -131,7 +141,7 @@ Official references:
 
 **Owner actions**
 1. Confirm the exact live PayPal merchant account and live application used by Einstein Minds. Keep sandbox and live app credentials/data separate.
-2. Inventory the Einstein Minds-owned subscription IDs and local subscription metadata. Cancel each active subscription through the existing merchant-authorised cancellation workflow, then verify the provider reports it cancelled.
+2. Inventory the Einstein Minds-owned subscription IDs and local subscription metadata. For each active subscription, use the live Subscriptions v1 POST /v1/billing/subscriptions/{id}/cancel operation only after confirming the exact Einstein Minds subscription and authorised closure request. Then read back GET /v1/billing/subscriptions/{id} and verify status=CANCELLED; reconcile the BILLING.SUBSCRIPTION.CANCELLED webhook where configured. Do not treat an HTTP success alone as the completed receipt.
 3. Remove/minimise local account-bound PayPal identifiers and personal data according to the Developer Agreement and approved financial-record retention policy. Preserve only minimal legally required merchant-side audit evidence.
 4. For PayPal-held data, submit any applicable privacy/data-subject request through the merchant’s approved PayPal channel. Obtain PayPal’s response and any retention exception/expiry; do not represent cancellation as deletion.
 5. Record separately: subscription cancellation receipt, local-copy deletion verification, PayPal privacy/support response, and any legally retained transaction data.
@@ -160,7 +170,7 @@ Before any production deployment, independent security/privacy review must confi
 ## 4. Recovery closure — verified vs missing
 
 **Currently evidenced**
-- Hostinger Dec 24, 2026 whole-account backup archive: `b08eb537ffef13e790db1b9ddb5ceafb`, completed. Files snapshot `80f3524a` (341,619,944 bytes); DB snapshots `2c9c9518` (23,699 bytes) and `46c66700` (1,420 bytes). Restore history is empty; no restore was performed.
+- Hostinger Dec 26, 2026 whole-account backup archive: `e081fc6e1dc6c4a45cb6d5284cecafdf`, completed. Files snapshot `05bb202d` (314,016,518 bytes); database snapshots `d9a4404a` (23,699 bytes) and `f9dbf330` (1,420 bytes). Restore history is empty; no restore was performed.
 - Hostinger readback: SSL active, HTTPS redirect on, CDN/cache on; six DNS snapshots exist, newest recorded snapshot dated 2026-11-28.
 - All 12 active production Supabase Edge Function sources (11 distinct bundles) have provider-returned source/version/hash archive in `supabase/releases/production-edge-functions-2026-12-25/source-bundle.json`.
 - Production Supabase readback: 29 migrations, 12 functions, zero Storage buckets and zero Storage objects at the latest check.
