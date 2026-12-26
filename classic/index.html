@@ -2461,6 +2461,7 @@ const sessionHistory=sessionHistoryAvailable
 const deviceSnapshot={
 workspaceState,
 preferences:{lang:LANG,theme:Theme.mode},
+classicWorkspace:true,
 revision:'classic-device-'+Date.now(),
 ...(sessionHistoryAvailable?{sessionHistory}:{})
 };
