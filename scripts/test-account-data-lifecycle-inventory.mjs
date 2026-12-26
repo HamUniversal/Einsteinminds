@@ -182,6 +182,39 @@ test("retained provider data requires a documented basis and exact expiry", () =
   assert.equal(readiness.deletion.ready, true);
 });
 
+test("retained account deletion categories require an explicit retention basis and expiry", () => {
+  const invalidExpiry = fullyEvidencedInventory();
+  const first = invalidExpiry.closureCategories[0];
+  first.evidence = {
+    ...first.evidence,
+    result: "retained",
+  };
+  const rejectedExpiry = assessAccountDataLifecycleReadiness(invalidExpiry);
+  assert.equal(rejectedExpiry.deletion.ready, false);
+  assert.ok(rejectedExpiry.deletion.pendingCategories.includes(first.categoryKey));
+
+  const invalidBasis = fullyEvidencedInventory();
+  const second = invalidBasis.closureCategories[1];
+  second.evidence = {
+    ...second.evidence,
+    result: "retained",
+    retentionExpiryAt: "2027-01-30T00:00:00.000Z",
+  };
+  const rejectedBasis = assessAccountDataLifecycleReadiness(invalidBasis);
+  assert.equal(rejectedBasis.deletion.ready, false);
+  assert.ok(rejectedBasis.deletion.pendingCategories.includes(second.categoryKey));
+
+  const validRetained = fullyEvidencedInventory();
+  const third = validRetained.closureCategories[2];
+  third.evidence = {
+    ...third.evidence,
+    result: "retained",
+    retentionExpiryAt: "2027-01-30T00:00:00.000Z",
+    retentionBasisCode: "legal_retention",
+  };
+  assert.equal(assessAccountDataLifecycleReadiness(validRetained).deletion.ready, true);
+});
+
 test("source, finalizer and recovery receipts cannot be reused across unrelated scopes", () => {
   const inventory = fullyEvidencedInventory();
 
