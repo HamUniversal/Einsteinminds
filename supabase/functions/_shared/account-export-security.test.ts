@@ -367,7 +367,10 @@ Deno.test("account export archive sanitizes credentials and detects post-build t
     },
   });
 
-  assert(ACCOUNT_EXPORT_SOURCE_IDS.length === 23, "The manifest must retain the exact versioned source catalog.");
+  assert(ACCOUNT_EXPORT_SOURCE_IDS.length === 26, "The manifest must retain the exact versioned source catalog.");
+  for (const sourceId of ["classic_local_workspace_state", "classic_session_chat_history", "classic_legacy_archive"]) {
+    assert(ACCOUNT_EXPORT_SOURCE_IDS.includes(sourceId), "The manifest must include the inventoried Classic source " + sourceId + ".");
+  }
   assert(archive.manifest.schemaVersion === "1.1.0", "Lifecycle source coverage must use the versioned export schema.");
   assert(archive.manifest.status === "incomplete", "Missing or unverified sources must never yield a complete archive.");
   assert(archive.manifest.lifecycleExportCoverage.some((source: Record<string, unknown>) => source.sourceId === "runtime_logs" && source.status !== "completed"), "Unverified external sources must remain visible in the completeness receipt.");
