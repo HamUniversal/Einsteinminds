@@ -568,3 +568,65 @@ Deno.test("workspace schema validates account-owned domain progress and generate
   assert(invalid.invalidPaths.includes("notifications"), "Unknown notification event types must fail closed.");
   assert(invalid.unverifiedPaths.includes("notifications"), "Invalid notification history must remain explicitly unverified.");
 });
+
+
+Deno.test("account export preview accepts bounded authenticated Classic session history and keeps it unverified", async () => {
+  const deviceSnapshot = {
+    workspaceState: { lang: "en", theme: "dark", saved: ["synthetic-saved-id"] },
+    preferences: { lang: "en", theme: "dark" },
+    revision: "synthetic-classic-device-r1",
+    sessionHistory: [
+      { role: "user", content: "Synthetic learner asks about fractions." },
+      {
+        role: "assistant",
+        content: "A fraction describes part of a whole.",
+        resources: [{
+          title: "Synthetic Maths Resource",
+          url: "https://learn.example.invalid/fractions",
+          description: "Synthetic resource description",
+        }],
+        resourceSearchUsed: true,
+        resourceSearchStatus: "completed",
+        model: "synthetic-test-model",
+      },
+    ],
+  };
+  const { handler, calls, getRpcOwner } = createPreviewHandler({ enabled: true });
+  const response = await handler(makeRequest(JSON.stringify({ deviceSnapshot })));
+  const body = await response.json();
+
+  assert(response.status === 200, "The bounded Classic device handoff should be accepted.");
+  assert(body.archive.payload.classicSessionHistory.length === 2,
+    "The verified account's current-device session history should be included.");
+  assert(body.archive.payload.classicSessionHistory[0].content.includes("fractions"),
+    "The sanitized user message should be preserved.");
+  assert(body.archive.payload.classicSessionHistory[1].resources[0].url === "https://learn.example.invalid/fractions",
+    "Only the allowlisted HTTPS resource metadata should be preserved.");
+  assert(body.archive.manifest.perSourceStatus.find((item: Record<string, unknown>) =>
+    item.sourceId === "classic_session_chat_history")?.status === "unverified",
+    "Client sessionStorage provenance must remain unverified.");
+  assert(body.archive.manifest.status === "incomplete",
+    "Supplying session history must not promote the overall archive to complete.");
+  assert(body.executionReceipt.sessionHistoryHandoff === "client_supplied_under_verified_auth_session",
+    "The execution receipt must disclose the history handoff mode.");
+  assert(getRpcOwner() === OWNER, "The snapshot owner must still be derived exclusively from verified Auth.");
+  assert(calls.adminClient === 1 && calls.rpc === 1, "A valid handoff must still use one read-only owner-bound snapshot RPC.");
+});
+
+Deno.test("account export preview rejects unsafe or over-scoped session history before service-role reads", async () => {
+  const unsafe = {
+    deviceSnapshot: {
+      workspaceState: {},
+      preferences: { lang: "en" },
+      sessionHistory: [{ role: "system", content: "not an exported conversation role" }],
+    },
+  };
+  const { handler, calls } = createPreviewHandler({ enabled: true });
+  const response = await handler(makeRequest(JSON.stringify(unsafe)));
+  const body = await response.json();
+
+  assert(response.status === 400, "Unsupported session roles must be rejected.");
+  assert(body.code === "invalid_session_history", "The response should disclose the session-history validation failure.");
+  assert(calls.authClient === 1 && calls.getUser === 1, "The bearer token must be verified before device state is accepted.");
+  assert(calls.adminClient === 0 && calls.rpc === 0, "Invalid device history must be rejected before any service-role reads.");
+});
