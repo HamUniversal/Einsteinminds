@@ -29,6 +29,8 @@ const SOURCE_IDS = LIFECYCLE_EXPORT_SOURCE_IDS;
 const CONDITIONAL_DEVICE_SOURCES = new Set([
   "parent_managed_device_state",
   "ordinary_device_preferences",
+  "classic_local_workspace_state",
+  "classic_session_chat_history",
 ]);
 
 const STATIC_SOURCE_SCOPES = Object.freeze({
@@ -41,6 +43,9 @@ const STATIC_SOURCE_SCOPES = Object.freeze({
   external_ai_processors: "disclosed_exclusion",
   storage_and_backups: "disclosed_exclusion",
   device_unscoped_resource_state: "disclosed_exclusion",
+  classic_local_workspace_state: "conditional_device",
+  classic_session_chat_history: "conditional_device",
+  classic_legacy_archive: "disclosed_exclusion",
 });
 
 const FORBIDDEN_KEYS = new Set([
@@ -267,6 +272,18 @@ function classifyStaticSource(sourceId) {
 
 function staticSourceStatus(sourceId) {
   const scope = classifyStaticSource(sourceId);
+  if (sourceId === "classic_local_workspace_state") {
+    return sourceStatus(sourceId, scope, "unverified", 0,
+      "Classic stores owner-scoped workspace copies in localStorage keys em7_u:<hashed-user-scope>:<state-key> and uses workspace_dirty to flag unsynchronised changes. The cloud user_workspaces row is exported separately, but a device-side reconciliation handoff is not implemented; local-only or pending changes may therefore be absent.");
+  }
+  if (sourceId === "classic_session_chat_history") {
+    return sourceStatus(sourceId, scope, "unverified", 0,
+      "Classic Ask Einstein keeps up to 14 recent messages in sessionStorage under einsteinminds_ask_history:<authenticated-user-id>. This account-keyed session history is not part of user_workspaces and is not supplied to the current export preview.");
+  }
+  if (sourceId === "classic_legacy_archive") {
+    return sourceStatus(sourceId, scope, "unverified", 0,
+      "Classic migration can retain prior unscoped localStorage values under em7_legacy_archive:<state-key> when the target account already has scoped state. These values have no trustworthy owner binding; they must not be attributed to the current account without separate owner resolution.");
+  }
   if (sourceId === "device_unscoped_resource_state") {
     return sourceStatus(sourceId, scope, "unverified", 0,
       "The browser-wide `einsteinminds.saved-resource-cache.v1` and Classic `einsteinminds.resource-directory.saved.v1` localStorage keys remain excluded because they are not account-scoped and may contain guest or other-account activity. Main-app saved IDs from the authenticated cloud workspace are exported separately with catalogue metadata reconstructed from the same owner-bound database snapshot; no browser-cache record is attributed to this account. Classic device-only saved state remains unverified until it is moved to per-user storage and shared-device isolation is tested.");
