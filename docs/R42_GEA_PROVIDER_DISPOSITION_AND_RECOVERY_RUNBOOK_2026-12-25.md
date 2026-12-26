@@ -1,5 +1,5 @@
 # GEA provider disposition and recovery closure runbook
-**As of:** 2026-12-25  
+**As of:** 2026-12-26  
 **Scope:** Owner-side evidence required to close the remaining GEA account-deletion and recovery gates. This document is not a deletion request, account-closure approval, or production change.
 
 ## Current disposition
@@ -15,6 +15,21 @@ A fresh read-only backup inventory confirms a new scheduled whole-account snapsh
 - No pending backup requests or restore operations were listed.
 
 This supersedes the Dec 24 Hostinger snapshot as the newest observed account recovery point. It remains a Hostinger-only backup: it does not include the separate Supabase project, provider state, or a verified restore. The disposition remains **`not_rehearsed`**; no restore was started.
+
+
+## Production RLS/grant readback — 2026-12-26
+
+A fresh read-only PostgreSQL catalog/privilege check covered all 14 tables returned by the Supabase `rls_enabled_no_policy` advisor finding:
+
+- All 14 tables have RLS enabled.
+- `anon` and `authenticated` have **no SELECT, INSERT, UPDATE, DELETE or TRUNCATE table privileges** on any of the 14 tables.
+- The eight `private`-schema tables also deny `USAGE` on the `private` schema to both roles.
+- The six `public`-schema tables have ordinary public-schema usage, but still grant neither role any of the five tested table privileges.
+- `service_role` has SELECT on all 14 tables, consistent with the observed backend-only access pattern.
+
+Machine-readable readback: `supabase/releases/production-rls-grant-readback-2026-12-26.json`.
+
+**Disposition:** no direct anon/authenticated table access was observed in these grants. Keep the advisor findings documented for human review; this check does not assess every RPC/Edge Function path and does not replace a broader independent security review. No grants, policies, RLS settings or production data were changed.
 
 
 The candidate implementation intentionally fails closed. The lifecycle inventory requires provider-specific, environment-bound receipts; an operator cannot close a gate by changing a status field. The staging account-closure worker still restricts PayPal cancellation and Auth deletion to synthetic staging identities. Groq, Cloudflare Workers AI, OpenAI Realtime, runtime-log disposition, backup inventory and tombstone publication have no production adapters or verified receipts.
