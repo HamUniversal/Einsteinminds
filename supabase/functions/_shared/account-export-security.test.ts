@@ -574,6 +574,7 @@ Deno.test("account export preview accepts bounded authenticated Classic session 
   const deviceSnapshot = {
     workspaceState: { lang: "en", theme: "dark", saved: ["synthetic-saved-id"] },
     preferences: { lang: "en", theme: "dark" },
+    classicWorkspace: true,
     revision: "synthetic-classic-device-r1",
     sessionHistory: [
       { role: "user", content: "Synthetic learner asks about fractions." },
@@ -598,6 +599,11 @@ Deno.test("account export preview accepts bounded authenticated Classic session 
   assert(response.status === 200, "The bounded Classic device handoff should be accepted.");
   assert(body.archive.payload.classicSessionHistory.length === 2,
     "The verified account's current-device session history should be included.");
+  assert(body.archive.manifest.perSourceStatus.find((item: Record<string, unknown>) =>
+    item.sourceId === "classic_local_workspace_state")?.status === "unverified",
+    "Classic local workspace must be represented but remain unverified pending reconciliation.");
+  assert(body.archive.payload.workspace.device.currentWorkspaceState.saved[0] === "synthetic-saved-id",
+    "The Classic local workspace must remain in the device snapshot.");
   assert(body.archive.payload.classicSessionHistory[0].content.includes("fractions"),
     "The sanitized user message should be preserved.");
   assert(body.archive.payload.classicSessionHistory[1].resources[0].url === "https://learn.example.invalid/fractions",
