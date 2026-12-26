@@ -66,8 +66,8 @@ STUB
 chmod +x "$tmp/bin/docker" "$tmp/bin/node" "$tmp/bin/supabase"
 export PATH="$tmp/bin:$PATH"
 export BACKUP_ROOT="$tmp/backups"
-export SUPABASE_DB_URL="postgresql://example-user:example-secret@127.0.0.1:5432/example-db"
-export SUPABASE_URL="https://example-project.supabase.co"
+export SUPABASE_DB_URL="postgresql://postgres:example-secret@db.fxxjainrhtdezyzbqynn.supabase.co:5432/postgres"
+export SUPABASE_URL="https://fxxjainrhtdezyzbqynn.supabase.co"
 export SUPABASE_SERVICE_ROLE_KEY="example-service-role-key-not-printed"
 export FAKE_SUPABASE_CALLS="$tmp/calls.log"
 
@@ -107,4 +107,31 @@ grep -q "password hashes" "$backup_dir/BACKUP_SCOPE.txt"
 grep -q "Storage object bytes are downloaded separately using the Storage API." "$backup_dir/BACKUP_SCOPE.txt"
 grep -q "Do not replay the managed Auth/Storage schema wholesale" "$backup_dir/BACKUP_SCOPE.txt"
 
-echo "Free-tier backup helper test passed: 4 mocked dumps, Storage API byte-backup contract, lifecycle inventory, deployed Edge Function sources, private permissions, scope disclosure, no credential echo, SHA-256 verified."
+# Refuse a mismatched REST project before a backup directory or dump is created.
+reject_url_root="$tmp/rejected-rest-project"
+if SUPABASE_URL="https://example-project.supabase.co" BACKUP_ROOT="$reject_url_root" bash "$repo_root/scripts/backup-supabase-free-tier.sh" >"$tmp/rejected-rest-project.log" 2>&1; then
+  echo "Backup helper accepted a non-production Supabase REST project." >&2
+  exit 1
+fi
+[[ ! -e "$reject_url_root" ]]
+grep -q "must point to the Einstein Minds production Supabase project" "$tmp/rejected-rest-project.log"
+
+# Refuse a PostgreSQL host bound to a different project.
+reject_db_root="$tmp/rejected-db-project"
+if SUPABASE_DB_URL="postgresql://postgres:other-secret@db.otherproject.supabase.co:5432/postgres" BACKUP_ROOT="$reject_db_root" bash "$repo_root/scripts/backup-supabase-free-tier.sh" >"$tmp/rejected-db-project.log" 2>&1; then
+  echo "Backup helper accepted a PostgreSQL connection to another project." >&2
+  exit 1
+fi
+[[ ! -e "$reject_db_root" ]]
+grep -q "does not identify the Einstein Minds production project" "$tmp/rejected-db-project.log"
+
+# Supabase regional pooler URLs must carry the exact project ref in their username.
+reject_pooler_root="$tmp/rejected-pooler-project"
+if SUPABASE_DB_URL="postgresql://postgres.wrongref:other-secret@aws-1-us-west-2.pooler.supabase.com:5432/postgres" BACKUP_ROOT="$reject_pooler_root" bash "$repo_root/scripts/backup-supabase-free-tier.sh" >"$tmp/rejected-pooler-project.log" 2>&1; then
+  echo "Backup helper accepted a pooler username without the production project ref." >&2
+  exit 1
+fi
+[[ ! -e "$reject_pooler_root" ]]
+grep -q "does not identify the Einstein Minds production project" "$tmp/rejected-pooler-project.log"
+
+echo "Free-tier backup helper test passed: 4 mocked dumps, production project binding, mismatched REST/direct-DB/pooler targets rejected before writes, Storage API byte-backup contract, lifecycle inventory, deployed Edge Function sources, private permissions, scope disclosure, no credential echo, SHA-256 verified."
