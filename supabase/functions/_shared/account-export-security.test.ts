@@ -636,3 +636,41 @@ Deno.test("account export preview rejects unsafe or over-scoped session history 
   assert(calls.authClient === 1 && calls.getUser === 1, "The bearer token must be verified before device state is accepted.");
   assert(calls.adminClient === 0 && calls.rpc === 0, "Invalid device history must be rejected before any service-role reads.");
 });
+
+
+Deno.test("device owner mismatch discards both Classic local workspace and Ask session history", async () => {
+  const result = await buildAccountExportFromGateways({
+    authGateway: { getVerifiedUser: async () => syntheticUser() },
+    sourceGateway: {
+      async readPage() {
+        return { records: [], nextCursor: null };
+      },
+    },
+    deviceGateway: {
+      async readCurrentDeviceState() {
+        return {
+          ownerSubject: OTHER,
+          kind: "standard",
+          currentWorkspaceState: { saved: ["foreign-saved-id"] },
+          ordinaryPreferences: { lang: "en" },
+          classicWorkspace: true,
+          sessionHistory: [{ role: "user", content: "foreign session content" }],
+        };
+      },
+    },
+    request: { exportRequestId: "synthetic-device-owner-mismatch", generatedAt: GENERATED_AT },
+  });
+
+  const localWorkspaceStatus = result.archive.manifest.perSourceStatus.find(
+    (item: Record<string, unknown>) => item.sourceId === "classic_local_workspace_state",
+  );
+  const sessionHistoryStatus = result.archive.manifest.perSourceStatus.find(
+    (item: Record<string, unknown>) => item.sourceId === "classic_session_chat_history",
+  );
+  assert(localWorkspaceStatus?.status === "failed", "A mismatched device owner must fail Classic workspace source coverage.");
+  assert(sessionHistoryStatus?.status === "failed", "A mismatched device owner must fail Ask history source coverage.");
+  assertEquals(result.archive.payload.classicSessionHistory, [], "Foreign session messages must never enter the archive.");
+  assert(!Object.hasOwn(result.archive.payload.workspace.device || {}, "currentWorkspaceState"),
+    "Foreign local workspace state must never enter the device archive.");
+  assert(result.archive.manifest.status === "incomplete", "Owner mismatch must keep archive completeness blocked.");
+});
