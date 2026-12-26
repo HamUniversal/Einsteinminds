@@ -29,14 +29,14 @@ assert.equal(await verifyAccountExportArchive(forgedCompleteArchive),false,
   "The verifier must reject a complete label while any required lifecycle source is incomplete.");
 
 const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
-assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.1.0");
-assert.equal(inv.accountSources.length,23);
+assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.2.0");
+assert.equal(inv.accountSources.length,26);
 assert.equal(inv.closureCategories.length,22);
 assert.deepEqual(inv.processorDispositionTargets.map(x=>x.providerKey),["groq","cloudflare_workers_ai","openai_realtime"]);
 assert.ok(inv.processorDispositionTargets.every(x=>x.productionReady===false&&x.evidence===null));
 assert.deepEqual(ACCOUNT_EXPORT_SOURCE_IDS,INVENTORY_SOURCE_IDS);
 const ids=inv.accountSources.map(x=>x.sourceId);
-assert.equal(new Set(ids).size,23);
+assert.equal(new Set(ids).size,26);
 for(const s of inv.accountSources){
   assert.ok(inv.closureCategories.some(c=>c.categoryKey===s.deletionCategory),s.sourceId+" has no deletion category mapping");
   assert.ok(inv.recoveryComponents.some(c=>c.component===s.recoveryComponent),s.sourceId+" has no recovery mapping");
@@ -190,7 +190,7 @@ assert.ok(core.includes("source.readiness === \"complete\" && source.status === 
 assert.ok(core.includes("item?.readiness !== \"complete\" || item?.status !== \"completed\""));
 assert.ok(core.includes("manifest.lifecycleExportCoverage.some(item => item?.readiness !== \"complete\" || item?.status !== \"completed\")"));
 assert.ok(fs.readFileSync("scripts/validate-release.mjs","utf8").includes("scripts/test-r42-data-lifecycle-inventory.mjs"));
-console.log("PASS: 23 export sources map to 22 deletion categories and declared recovery components.");
+console.log("PASS: 26 export sources map to 22 deletion categories and declared recovery components.");
 console.log("PASS: deletion remains closed on four real adapters; PayPal/Auth remain synthetic staging-only.");
 console.log("PASS: incomplete workspace/device/external data prevents complete export.");
 console.log("PASS: missing Storage bytes/platform coverage/full restore keeps recovery blocked.");
