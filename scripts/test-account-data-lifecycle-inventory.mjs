@@ -25,6 +25,7 @@ function fullyEvidencedInventory() {
     category.dispositionStatus = "verified";
     category.evidence = verifiedEvidence("production", "deleted", {
       categoryKey: category.categoryKey,
+      disposition: "deleted",
     });
   }
 
@@ -188,6 +189,7 @@ test("retained account deletion categories require an explicit retention basis a
   first.evidence = {
     ...first.evidence,
     result: "retained",
+    disposition: "retained",
   };
   const rejectedExpiry = assessAccountDataLifecycleReadiness(invalidExpiry);
   assert.equal(rejectedExpiry.deletion.ready, false);
@@ -198,6 +200,7 @@ test("retained account deletion categories require an explicit retention basis a
   second.evidence = {
     ...second.evidence,
     result: "retained",
+    disposition: "retained",
     retentionExpiryAt: "2027-01-30T00:00:00.000Z",
   };
   const rejectedBasis = assessAccountDataLifecycleReadiness(invalidBasis);
@@ -209,6 +212,7 @@ test("retained account deletion categories require an explicit retention basis a
   third.evidence = {
     ...third.evidence,
     result: "retained",
+    disposition: "retained",
     retentionExpiryAt: "2027-01-30T00:00:00.000Z",
     retentionBasisCode: "legal_retention",
   };
