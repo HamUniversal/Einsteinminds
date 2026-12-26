@@ -234,6 +234,7 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
   const results = {
     parent_managed_device_state: { state: "missing", records: [] },
     ordinary_device_preferences: { state: "missing", records: [] },
+    classic_local_workspace_state: { state: "missing", records: [] },
     classic_session_chat_history: { state: "missing", records: [] },
   };
   const receipt = {
@@ -241,6 +242,7 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
     status: "unverified",
     parentManagedState: "not_supplied",
     ordinaryPreferences: "not_supplied",
+    classicLocalWorkspaceState: "not_supplied",
     classicSessionHistory: "not_supplied",
   };
 
@@ -257,6 +259,7 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
         if (!isRecord(snapshot)) {
           results.parent_managed_device_state = { state: "failed", records: [] };
           results.ordinary_device_preferences = { state: "failed", records: [] };
+          results.classic_local_workspace_state = { state: "failed", records: [] };
           results.classic_session_chat_history = { state: "failed", records: [] };
           receipt.status = "failed";
           receipt.parentManagedState = "invalid_snapshot";
@@ -309,6 +312,17 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
           results.ordinary_device_preferences = { state: "loaded", records: [] };
           receipt.ordinaryPreferences = "not_supplied";
         }
+        if (snapshot.classicWorkspace === true && snapshot.kind !== "parent_managed"
+          && isRecord(snapshot.currentWorkspaceState)) {
+          results.classic_local_workspace_state = {
+            state: "loaded",
+            records: [{ ownerSubject, state: snapshot.currentWorkspaceState, revision: snapshot.revision ?? null }],
+          };
+          receipt.classicLocalWorkspaceState = "supplied";
+        } else {
+          results.classic_local_workspace_state = { state: "missing", records: [] };
+          receipt.classicLocalWorkspaceState = "not_supplied";
+        }
         if (Array.isArray(snapshot.sessionHistory)) {
           results.classic_session_chat_history = {
             state: "loaded",
@@ -323,10 +337,12 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
       } catch {
         results.parent_managed_device_state = { state: "failed", records: [] };
         results.ordinary_device_preferences = { state: "failed", records: [] };
+        results.classic_local_workspace_state = { state: "failed", records: [] };
         results.classic_session_chat_history = { state: "failed", records: [] };
         receipt.status = "failed";
         receipt.parentManagedState = "adapter_error";
         receipt.ordinaryPreferences = "adapter_error";
+        receipt.classicLocalWorkspaceState = "adapter_error";
         receipt.classicSessionHistory = "adapter_error";
       }
     },
@@ -468,6 +484,15 @@ export async function buildAccountExportFromGateways(input = {}) {
     itemCount: sourceResults.parent_managed_device_state.records.length,
     partialDataDiscarded: false,
     ...(device.receipt.parentManagedState.includes("error") ? { errorCode: "device_adapter_error" } : {}),
+  });
+  sourceReads.push({
+    sourceId: "classic_local_workspace_state",
+    collection: "local_storage_active_user_scope",
+    status: sourceResults.classic_local_workspace_state.state === "loaded" ? "unverified"
+      : sourceResults.classic_local_workspace_state.state === "failed" ? "failed" : "unverified",
+    pagesRead: 1,
+    itemCount: sourceResults.classic_local_workspace_state.records.length,
+    partialDataDiscarded: false,
   });
   sourceReads.push({
     sourceId: "classic_session_chat_history",
