@@ -33,6 +33,37 @@ if [[ "$SUPABASE_DB_URL" != postgres://* && "$SUPABASE_DB_URL" != postgresql://*
   exit 1
 fi
 
+# This archive is explicitly a production recovery package. Bind the REST
+# Storage API and PostgreSQL dump connection to the same known production
+# project before creating any files or calling Supabase.
+expected_project_ref="fxxjainrhtdezyzbqynn"
+case "$SUPABASE_URL" in
+  "https://${expected_project_ref}.supabase.co"|"https://${expected_project_ref}.supabase.co/")
+    ;;
+  *)
+    echo "SUPABASE_URL must point to the Einstein Minds production Supabase project." >&2
+    exit 1
+    ;;
+esac
+
+if [[ "$SUPABASE_DB_URL" =~ ^postgres(ql)?://([^/@]+)@([^/:]+)(:[0-9]+)?(/|\\?|$) ]]; then
+  db_userinfo="${BASH_REMATCH[2]}"
+  db_host="${BASH_REMATCH[3]}"
+  db_user="${db_userinfo%%:*}"
+else
+  echo "SUPABASE_DB_URL must be a valid scoped PostgreSQL connection URL." >&2
+  exit 1
+fi
+
+if [[ "$db_host" == "db.${expected_project_ref}.supabase.co" ]]; then
+  :
+elif [[ "$db_host" == *.pooler.supabase.com && "$db_user" == *".${expected_project_ref}" ]]; then
+  :
+else
+  echo "SUPABASE_DB_URL does not identify the Einstein Minds production project." >&2
+  exit 1
+fi
+
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 backup_root="${BACKUP_ROOT:-$HOME/Einsteinminds-backups}"
 backup_dir="$backup_root/$stamp"
