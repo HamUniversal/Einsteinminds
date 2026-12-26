@@ -4,6 +4,19 @@
 
 ## Current disposition
 
+## Latest Hostinger snapshot — 2026-12-26
+
+A fresh read-only backup inventory confirms a new scheduled whole-account snapshot completed at **2026-12-26T08:34:04Z**:
+
+- Archive: `e081fc6e1dc6c4a45cb6d5284cecafdf`.
+- Website files: snapshot `05bb202d`, **314,016,518 bytes**.
+- Hosting database `u715692369_db_Lez7SWWI`: snapshot `d9a4404a`, **23,699 bytes**.
+- Hosting database `u715692369_TheSuperTalent`: snapshot `f9dbf330`, **1,420 bytes**.
+- No pending backup requests or restore operations were listed.
+
+This supersedes the Dec 24 Hostinger snapshot as the newest observed account recovery point. It remains a Hostinger-only backup: it does not include the separate Supabase project, provider state, or a verified restore. The disposition remains **`not_rehearsed`**; no restore was started.
+
+
 The candidate implementation intentionally fails closed. The lifecycle inventory requires provider-specific, environment-bound receipts; an operator cannot close a gate by changing a status field. The staging account-closure worker still restricts PayPal cancellation and Auth deletion to synthetic staging identities. Groq, Cloudflare Workers AI, OpenAI Realtime, runtime-log disposition, backup inventory and tombstone publication have no production adapters or verified receipts.
 
 No live provider account was changed by this work.
