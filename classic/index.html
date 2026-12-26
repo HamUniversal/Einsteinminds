@@ -2480,7 +2480,7 @@ workspaceSync:{
 deviceScope:ownerId?'active_authenticated_user_scope':'guest_device_scope',
 cloudSyncEnabled:!!ownerId&&S.settings.cloudSync!==0,
 cloudWorkspaceLoadedForAccount:!!ownerId&&CloudState.loadedFor===ownerId,
-cloudWriteInProgress:!!CloudState.busy
+cloudWriteInProgressForAccount:!!ownerId&&CloudState.loadedFor===ownerId&&!!CloudState.busy
 },
 completeness:{
 status:'partial',
