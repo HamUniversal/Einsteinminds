@@ -68,8 +68,8 @@ const POST_COMPLETION_ACTIONS = Object.freeze([
 ]);
 const RECOVERY_COMPONENTS = Object.freeze([
   ["repository_source_and_release_artifacts","Candidate source is versioned in Git; deployed artifact archive is not verified","not_rehearsed"],
-  ["hostinger_application_files","Hostinger Dec 24 2026 files snapshot 80f3524a (341,619,944 bytes) under archive b08eb537ffef13e790db1b9ddb5ceafb; restore history empty","not_rehearsed"],
-  ["hostinger_databases","Hostinger Dec 24 2026 database snapshots 2c9c9518 (23,699 bytes) and 46c66700 (1,420 bytes) under archive b08eb537ffef13e790db1b9ddb5ceafb; restore history empty","not_rehearsed"],
+  ["hostinger_application_files","Hostinger Dec 26 2026 scheduled files snapshot 05bb202d (314,016,518 bytes) under archive e081fc6e1dc6c4a45cb6d5284cecafdf; restore history empty","not_rehearsed"],
+  ["hostinger_databases","Hostinger Dec 26 2026 database snapshots d9a4404a (23,699 bytes) and f9dbf330 (1,420 bytes) under archive e081fc6e1dc6c4a45cb6d5284cecafdf; restore history empty","not_rehearsed"],
   ["supabase_database","Encrypted logical backup exists 2026-12-20; local partial replay only","local_partial_only"],
   ["supabase_auth_data","Auth rows included in logical dump; isolated full Auth restore not rehearsed","not_rehearsed"],
   ["client_device_state","Device-local state is not covered by the server-side database backup","not_covered"],
@@ -89,7 +89,7 @@ const RECOVERY_COMPONENTS = Object.freeze([
 
 export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1 = Object.freeze({
   schemaVersion:ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
-  asOf:"2026-12-25",
+  asOf:"2026-12-26",
   purpose:"Shared source, deletion, export and recovery inventory for GEA release assurance.",
   accountSources:Object.freeze(SOURCE_ROWS),
   closureCategories:CLOSURE_CATEGORIES,
