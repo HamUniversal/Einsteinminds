@@ -116,7 +116,9 @@ function hasIndependentEvidence(evidence, environment, allowedResults = null) {
   if (evidence.environment !== environment) return false;
   if (typeof evidence.reference !== "string" || !evidence.reference.trim()) return false;
   if (!/^[a-f0-9]{64}$/.test(evidence.sha256 || "")) return false;
-  if (typeof evidence.verifiedAt !== "string" || !Number.isFinite(Date.parse(evidence.verifiedAt))) return false;
+  if (typeof evidence.verifiedAt !== "string") return false;
+  const verifiedAtMs = Date.parse(evidence.verifiedAt);
+  if (!Number.isFinite(verifiedAtMs) || verifiedAtMs > Date.now() + 5 * 60 * 1000) return false;
   if (allowedResults && !allowedResults.includes(evidence.result)) return false;
   return true;
 }
