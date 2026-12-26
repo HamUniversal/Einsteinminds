@@ -13,7 +13,7 @@ const verifiedEvidence = (environment, result, scope = {}) => ({
   environment,
   reference: "evidence://synthetic-independent-receipt",
   sha256: "a".repeat(64),
-  verifiedAt: "2026-12-26T12:00:00.000Z",
+  verifiedAt: "2026-12-25T12:00:00.000Z",
   result,
   ...scope,
 });
@@ -240,6 +240,19 @@ test("source, finalizer and recovery receipts cannot be reused across unrelated 
   assert.ok(readiness.deletion.pendingFinalizers.includes(inventory.postCompletionActions[0].action));
   assert.equal(readiness.recovery.ready, false);
   assert.ok(readiness.recovery.pendingComponents.includes(inventory.recoveryComponents[0].component));
+});
+
+test("future-dated verification timestamps cannot close lifecycle gates", () => {
+  const inventory = fullyEvidencedInventory();
+  const category = inventory.closureCategories[0];
+  category.evidence = {
+    ...category.evidence,
+    verifiedAt: "2027-01-01T00:00:00.000Z",
+  };
+
+  const readiness = assessAccountDataLifecycleReadiness(inventory);
+  assert.equal(readiness.deletion.ready, false);
+  assert.ok(readiness.deletion.pendingCategories.includes(category.categoryKey));
 });
 
 test("an inventory status flag cannot replace its independently verifiable receipt", () => {
