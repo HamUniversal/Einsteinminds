@@ -29,7 +29,7 @@ assert.equal(await verifyAccountExportArchive(forgedCompleteArchive),false,
   "The verifier must reject a complete label while any required lifecycle source is incomplete.");
 
 const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
-assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.2.0");
+assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.3.0");
 assert.equal(inv.accountSources.length,26);
 assert.equal(inv.closureCategories.length,22);
 assert.deepEqual(inv.processorDispositionTargets.map(x=>x.providerKey),["groq","cloudflare_workers_ai","openai_realtime"]);
