@@ -59,7 +59,9 @@ let cleanupFailed = false;
 async function request(pathname, options = {}) {
   const response = await fetch(apiBase + pathname, {
     ...options,
-    signal: AbortSignal.timeout(25000),
+    // Hosted Edge Functions may cold-start or queue after periods of inactivity.
+    // Keep the request bounded while allowing a single slow synthetic acceptance call.
+    signal: AbortSignal.timeout(60000),
   });
   const raw = await response.text();
   let data = null;
