@@ -234,12 +234,14 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
   const results = {
     parent_managed_device_state: { state: "missing", records: [] },
     ordinary_device_preferences: { state: "missing", records: [] },
+    classic_session_chat_history: { state: "missing", records: [] },
   };
   const receipt = {
     sourceId: "current_device",
     status: "unverified",
     parentManagedState: "not_supplied",
     ordinaryPreferences: "not_supplied",
+    classicSessionHistory: "not_supplied",
   };
 
   if (!deviceGateway || typeof deviceGateway.readCurrentDeviceState !== "function") {
@@ -255,6 +257,7 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
         if (!isRecord(snapshot)) {
           results.parent_managed_device_state = { state: "failed", records: [] };
           results.ordinary_device_preferences = { state: "failed", records: [] };
+          results.classic_session_chat_history = { state: "failed", records: [] };
           receipt.status = "failed";
           receipt.parentManagedState = "invalid_snapshot";
           receipt.ordinaryPreferences = "invalid_snapshot";
@@ -305,13 +308,25 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
           results.ordinary_device_preferences = { state: "loaded", records: [] };
           receipt.ordinaryPreferences = "not_supplied";
         }
+        if (Array.isArray(snapshot.sessionHistory)) {
+          results.classic_session_chat_history = {
+            state: "loaded",
+            records: [{ ownerSubject, messages: snapshot.sessionHistory, revision: snapshot.revision ?? null }],
+          };
+          receipt.classicSessionHistory = "supplied";
+        } else {
+          results.classic_session_chat_history = { state: "missing", records: [] };
+          receipt.classicSessionHistory = "not_supplied";
+        }
         receipt.status = "completed";
       } catch {
         results.parent_managed_device_state = { state: "failed", records: [] };
         results.ordinary_device_preferences = { state: "failed", records: [] };
+        results.classic_session_chat_history = { state: "failed", records: [] };
         receipt.status = "failed";
         receipt.parentManagedState = "adapter_error";
         receipt.ordinaryPreferences = "adapter_error";
+        receipt.classicSessionHistory = "adapter_error";
       }
     },
   };
@@ -452,6 +467,15 @@ export async function buildAccountExportFromGateways(input = {}) {
     itemCount: sourceResults.parent_managed_device_state.records.length,
     partialDataDiscarded: false,
     ...(device.receipt.parentManagedState.includes("error") ? { errorCode: "device_adapter_error" } : {}),
+  });
+  sourceReads.push({
+    sourceId: "classic_session_chat_history",
+    collection: "session_storage_account_key",
+    status: sourceResults.classic_session_chat_history.state === "loaded" ? "unverified"
+      : sourceResults.classic_session_chat_history.state === "failed" ? "failed" : "unverified",
+    pagesRead: 1,
+    itemCount: sourceResults.classic_session_chat_history.records.length,
+    partialDataDiscarded: false,
   });
   sourceReads.push({
     sourceId: "ordinary_device_preferences",
