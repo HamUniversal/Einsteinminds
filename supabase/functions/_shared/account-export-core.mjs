@@ -332,6 +332,14 @@ function staticSourceStatus(sourceId) {
     return sourceStatus(sourceId, scope, "unverified", 0,
       "Classic stores owner-scoped workspace copies in localStorage keys em7_u:<hashed-user-scope>:<state-key> and uses workspace_dirty to flag unsynchronised changes. The cloud user_workspaces row is exported separately, but a device-side reconciliation handoff is not implemented; local-only or pending changes may therefore be absent.");
   }
+  if (sourceId === "classic_local_workspace_state") {
+    return sourceStatus(sourceId, scope, "unverified", 0,
+      "Classic account workspace values are stored under em7_u:<hashed-user-scope>:<state-key>. The Classic device download includes the active account workspace, and the staging preview can accept it when the authenticated browser marks the Classic source. Local/cloud reconciliation and device provenance are not independently attested, so this source remains unverified.");
+  }
+  if (sourceId === "classic_legacy_archive") {
+    return sourceStatus(sourceId, scope, "unverified", 0,
+      "Classic migration may retain old unscoped localStorage values under em7_legacy_archive:<state-key> when account-scoped state already exists. These values have no trustworthy owner binding and remain excluded until ownership is independently resolved.");
+  }
   if (sourceId === "classic_session_chat_history") {
     return sourceStatus(sourceId, scope, "unverified", 0,
       "Classic Ask Einstein history is read from sessionStorage under einsteinminds_ask_history:<authenticated-user-id> and can be supplied as up to 14 allowlisted messages through the authenticated staging preview. The server binds the handoff to the verified Auth subject, but browser storage provenance is not cryptographically attested; this source remains unverified.");
@@ -621,6 +629,29 @@ export async function buildAccountExportArchive(input = {}) {
     evidenceExport.ok ? "" : "Owner-scoped learning evidence, consent, assessment or disclosure sources were not completely read."
   ));
 
+  const classicWorkspaceRead = readRows(sourceResults, "classic_local_workspace_state");
+  if (!classicWorkspaceRead.ok) {
+    statuses.set("classic_local_workspace_state", sourceStatus(
+      "classic_local_workspace_state", "conditional_device",
+      classicWorkspaceRead.state === "failed" || classicWorkspaceRead.state === "invalid" ? "failed" : "unverified", 0,
+      "The active account-scoped Classic local workspace was not supplied. The server archive cannot claim local/cloud workspace reconciliation."
+    ));
+  } else {
+    const rows = classicWorkspaceRead.rows;
+    const owned = rows.filter(row => isRecord(row) && row.ownerSubject === subject && isRecord(row.state));
+    if (owned.length !== 1 || rows.length !== 1) {
+      statuses.set("classic_local_workspace_state", sourceStatus(
+        "classic_local_workspace_state", "conditional_device", "failed", 0,
+        "The supplied Classic local workspace failed owner or shape validation and was not attributed to this account."
+      ));
+    } else {
+      statuses.set("classic_local_workspace_state", sourceStatus(
+        "classic_local_workspace_state", "conditional_device", "unverified", 1,
+        "The active account-scoped Classic local workspace was supplied under the verified Auth session and is preserved in workspace.device.currentWorkspaceState. Its browser-local provenance and reconciliation against the cloud row are not independently attested."
+      ));
+    }
+  }
+
   const classicHistoryRead = readRows(sourceResults, "classic_session_chat_history");
   payload.classicSessionHistory = [];
   if (!classicHistoryRead.ok) {
@@ -801,6 +832,7 @@ export async function buildAccountExportArchive(input = {}) {
     currentDeviceWorkspaceState: isRecord(payload.workspace.device)
       && isRecord(payload.workspace.device.currentWorkspaceState) ? 1 : 0,
     devicePreferences: payload.devicePreferences ? 1 : 0,
+    classicLocalWorkspaceState: statuses.get("classic_local_workspace_state")?.itemCount || 0,
     classicSessionHistory: payload.classicSessionHistory.length,
     askUsage: payload.askUsage.length,
     entitlements: payload.entitlements.length,
