@@ -58,9 +58,9 @@ export const ACCOUNT_CLOSURE_DESTINATIONS = Object.freeze([
   Object.freeze({destination:"tombstone_publish",categoryKey:"auth_identity",readiness:"not_configured",productionReady:false,blockedCode:"tombstone_storage_adapter_not_configured",evidence:null})
 ]);
 export const PROCESSOR_DISPOSITION_TARGETS = Object.freeze([
-  Object.freeze({providerKey:"groq",providerName:"Groq",endpointHost:"api.groq.com",dataCategory:"Tutor prompts and generated completions sent for inference",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null}),
-  Object.freeze({providerKey:"cloudflare_workers_ai",providerName:"Cloudflare Workers AI",endpointHost:"api.cloudflare.com",dataCategory:"Tutor model prompts/completions and voice synthesis requests",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null}),
-  Object.freeze({providerKey:"openai_realtime",providerName:"OpenAI Realtime API",endpointHost:"api.openai.com",dataCategory:"Realtime voice session payloads and outputs",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null})
+  Object.freeze({providerKey:"groq",providerName:"Groq",endpointHost:"api.groq.com",providerAccountRef:null,dataCategory:"Tutor prompts and generated completions sent for inference",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null}),
+  Object.freeze({providerKey:"cloudflare_workers_ai",providerName:"Cloudflare Workers AI",endpointHost:"api.cloudflare.com",providerAccountRef:null,dataCategory:"Tutor model prompts/completions and voice synthesis requests",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null}),
+  Object.freeze({providerKey:"openai_realtime",providerName:"OpenAI Realtime API",endpointHost:"api.openai.com",providerAccountRef:null,dataCategory:"Realtime voice session payloads and outputs",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null})
 ]);
 
 const POST_COMPLETION_ACTIONS = Object.freeze([
@@ -112,26 +112,86 @@ function hasIndependentEvidence(evidence, environment, allowedResults = null) {
 }
 
 export function assessAccountDataLifecycleReadiness(inventory = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1) {
-  const pendingCategories = inventory.closureCategories.filter(x => x.required && (x.dispositionStatus !== "verified" || !hasIndependentEvidence(x.evidence,"production",["deleted","retained","not_applicable"]))).map(x => x.categoryKey);
-  const pendingAdapters = inventory.closureDestinations.filter(x => x.productionReady !== true || !hasIndependentEvidence(x.evidence,"production",["completed","not_applicable"])).map(x => x.destination);
-  const pendingProcessors = inventory.processorDispositionTargets.filter(target => {
-    const evidence = target.evidence;
-    const valid = hasIndependentEvidence(evidence,"production",["deleted","retained","not_applicable","non_retention_verified"])
-      && evidence.providerKey === target.providerKey
-      && evidence.providerName === target.providerName
-      && evidence.dataCategory === target.dataCategory
-      && typeof evidence.providerRequestId === "string"
-      && evidence.providerRequestId.trim().length > 0
-      && evidence.disposition === evidence.result
-      && (evidence.result !== "retained" || (typeof evidence.retentionExpiryAt === "string" && Number.isFinite(Date.parse(evidence.retentionExpiryAt))));
-    return target.productionReady !== true || !valid;
-  }).map(target => target.providerKey);
-  const pendingFinalizers = inventory.postCompletionActions.filter(x => x.productionReady !== true || !hasIndependentEvidence(x.evidence,"production",["deleted_and_absence_verified"])).map(x => x.action);
-  const pendingSources = inventory.accountSources.filter(x => x.requiredForExport && (x.exportReadiness !== "complete" || !hasIndependentEvidence(x.exportEvidence,"acceptance",["source_scope_verified"]))).map(x => x.sourceId);
-  const pendingComponents = inventory.recoveryComponents.filter(x => x.restoreProofStatus !== "verified" || !hasIndependentEvidence(x.restoreEvidence,"isolated_recovery",["restore_verified"])).map(x => x.component);
+  const pendingCategories = inventory.closureCategories
+    .filter(category => category.required && (
+      category.dispositionStatus !== "verified"
+      || !hasIndependentEvidence(category.evidence, "production", ["deleted", "retained", "not_applicable"])
+      || category.evidence?.categoryKey !== category.categoryKey
+    ))
+    .map(category => category.categoryKey);
+
+  const pendingAdapters = inventory.closureDestinations
+    .filter(adapter => adapter.productionReady !== true
+      || !hasIndependentEvidence(adapter.evidence, "production", ["completed", "not_applicable"])
+      || adapter.evidence?.destination !== adapter.destination
+      || adapter.evidence?.categoryKey !== adapter.categoryKey
+    )
+    .map(adapter => adapter.destination);
+
+  const pendingProcessors = inventory.processorDispositionTargets
+    .filter(target => {
+      const evidence = target.evidence;
+      const retainedEvidenceValid = evidence?.result !== "retained" || (
+        typeof evidence.retentionExpiryAt === "string"
+        && Number.isFinite(Date.parse(evidence.retentionExpiryAt))
+        && typeof evidence.retentionBasisCode === "string"
+        && evidence.retentionBasisCode.trim().length > 0
+      );
+      const accountBindingValid = typeof target.providerAccountRef === "string"
+        && target.providerAccountRef.trim().length > 0
+        && evidence?.providerAccountRef === target.providerAccountRef;
+      const providerEvidenceValid = hasIndependentEvidence(
+        evidence,
+        "production",
+        ["deleted", "retained", "not_applicable", "non_retention_verified"],
+      )
+        && evidence.providerKey === target.providerKey
+        && evidence.providerName === target.providerName
+        && evidence.endpointHost === target.endpointHost
+        && evidence.dataCategory === target.dataCategory
+        && typeof evidence.providerRequestId === "string"
+        && evidence.providerRequestId.trim().length > 0
+        && evidence.disposition === evidence.result
+        && accountBindingValid
+        && retainedEvidenceValid;
+      return target.productionReady !== true || !providerEvidenceValid;
+    })
+    .map(target => target.providerKey);
+
+  const pendingFinalizers = inventory.postCompletionActions
+    .filter(action => action.productionReady !== true
+      || !hasIndependentEvidence(action.evidence, "production", ["deleted_and_absence_verified"])
+      || action.evidence?.action !== action.action
+    )
+    .map(action => action.action);
+
+  const pendingSources = inventory.accountSources
+    .filter(source => source.requiredForExport && (
+      source.exportReadiness !== "complete"
+      || !hasIndependentEvidence(source.exportEvidence, "acceptance", ["source_scope_verified"])
+      || source.exportEvidence?.sourceId !== source.sourceId
+    ))
+    .map(source => source.sourceId);
+
+  const pendingComponents = inventory.recoveryComponents
+    .filter(component => component.restoreProofStatus !== "verified"
+      || !hasIndependentEvidence(component.restoreEvidence, "isolated_recovery", ["restore_verified"])
+      || component.restoreEvidence?.component !== component.component
+    )
+    .map(component => component.component);
+
   return {
-    deletion:{ready:pendingCategories.length===0 && pendingAdapters.length===0 && pendingProcessors.length===0 && pendingFinalizers.length===0,pendingCategories,pendingAdapters,pendingProcessors,pendingFinalizers},
-    export:{ready:pendingSources.length===0,pendingSources},
-    recovery:{ready:pendingComponents.length===0,pendingComponents}
+    deletion: {
+      ready: pendingCategories.length === 0
+        && pendingAdapters.length === 0
+        && pendingProcessors.length === 0
+        && pendingFinalizers.length === 0,
+      pendingCategories,
+      pendingAdapters,
+      pendingProcessors,
+      pendingFinalizers,
+    },
+    export: { ready: pendingSources.length === 0, pendingSources },
+    recovery: { ready: pendingComponents.length === 0, pendingComponents },
   };
 }
