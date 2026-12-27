@@ -87,14 +87,20 @@ for (const [version, name] of curriculum) {
   assert.ok(archived.equals(tracked), "Production curriculum migration is not byte-identical to checked-in canonical source: " + name);
 }
 
-const candidateMigrations = checkedInSql.filter(name =>
-  /^2026122411210[3-9]_r42_prod_.*\.sql$/.test(name)
-  || /^20261224112110_r42_prod_.*\.sql$/.test(name),
-).sort();
-assert.equal(candidateMigrations.length, 8, "Exactly eight production GEA candidate migrations must be present.");
+const productionGeaMigrationVersions = [
+  "20261227150551", "20261227150557", "20261227150602", "20261227150608",
+  "20261227150613", "20261227150619", "20261227150624", "20261227150628",
+  "20261227150633", "20261227150637", "20261227151230",
+];
+const candidateMigrations = checkedInSql
+  .filter(name => productionGeaMigrationVersions.includes(name.slice(0, 14)))
+  .sort();
+assert.equal(candidateMigrations.length, productionGeaMigrationVersions.length,
+  "All eleven post-baseline production GEA migrations must be present in exact ledger order.");
+assert.deepEqual(candidateMigrations.map(name => name.slice(0, 14)), productionGeaMigrationVersions);
 for (const name of candidateMigrations) {
   const version = name.slice(0, 14);
-  assert.ok(version > expected.at(-1)[0], "Candidate migration must follow the latest production version: " + name);
+  assert.ok(version > expected.at(-1)[0], "Candidate migration must follow the latest production baseline: " + name);
 }
 
 assert.equal(manifest.productionBaseline.appliedMigrationCount, 29);

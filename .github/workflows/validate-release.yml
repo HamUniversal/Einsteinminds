@@ -68,6 +68,8 @@ jobs:
         run: node scripts/test-r42-migration-replay-manifest.mjs
       - name: Validate production GEA migration candidate source parity and fail-closed gates
         run: node scripts/test-r42-production-gea-migrations.mjs
+      - name: Verify exact production 40-migration source ledger
+        run: node scripts/test-production-migration-ledger-manifest.mjs
       - name: Validate exact production 29-migration baseline archive
         run: node scripts/test-r42-production-baseline.mjs
       - name: Set up Deno
