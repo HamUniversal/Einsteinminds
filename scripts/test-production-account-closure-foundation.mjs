@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const sql = fs.readFileSync("supabase/migrations/20261227170000_r42_prod_account_closure_persistence_v1.sql", "utf8");
+const sql = fs.readFileSync("supabase/migrations/20261227170950_r42_prod_account_closure_persistence_v1.sql", "utf8");
 assert.match(sql, /BEGIN;[\s\S]*COMMIT;/);
 assert.equal((sql.match(/CREATE TABLE IF NOT EXISTS private\./g) || []).length, 14);
 assert.equal((sql.match(/ENABLE ROW LEVEL SECURITY;/g) || []).length, 14);
