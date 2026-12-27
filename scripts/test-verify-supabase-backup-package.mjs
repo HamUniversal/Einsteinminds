@@ -13,6 +13,7 @@ async function write(root,relative,value) {
   await fs.writeFile(filename,value,{mode:0o600});
 }
 async function makePackage(root) {
+  const bundleHash = "a".repeat(64);
   const objects={
     "roles.sql":"-- role backup\n",
     "schema.sql":"-- app schema\n",
@@ -23,8 +24,8 @@ async function makePackage(root) {
     "account-data-lifecycle-inventory-v1.mjs":"export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION='1.0.0';\n",
     "production-edge-functions-source-bundle.json":JSON.stringify({
       projectRef:PRODUCTION_PROJECT_REF,functionCount:12,distinctBundleCount:1,
-      functions:Array.from({length:12},(_,i)=>({slug:"synthetic-"+i,version:1,bundleSha256:"a".repeat(64),files:["index.ts"]})),
-      bundles:{"a".repeat(64):{"index.ts":"export default {};"}}
+      functions:Array.from({length:12},(_,i)=>({slug:"synthetic-"+i,version:1,bundleSha256:bundleHash,files:["index.ts"]})),
+      bundles:{[bundleHash]:{"index.ts":"export default {};"}}
     }),
     "storage-objects/MANIFEST.json":JSON.stringify({
       complete:true,bucketCount:1,objectCount:1,totalBytes:5,
