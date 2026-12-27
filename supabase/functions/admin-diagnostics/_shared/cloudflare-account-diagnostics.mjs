@@ -22,7 +22,7 @@ async function readJson(fetchImpl, url, token, timeoutMs) {
 }
 
 export async function checkCloudflareAccountBinding({
-  env = () => "",
+  env = (_name = "") => "",
   fetchImpl = globalThis.fetch,
   timeoutMs = 12000,
 } = {}) {

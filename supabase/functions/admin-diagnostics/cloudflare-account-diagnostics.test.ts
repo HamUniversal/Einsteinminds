@@ -4,7 +4,7 @@ import { checkCloudflareAccountBinding } from "./cloudflare-account-diagnostics.
 
 const accountId = "0123456789abcdef0123456789abcdef";
 const token = "test-token";
-const env = (name: string) => ({
+const env = (name = "") => ({
   CLOUDFLARE_ACCOUNT_ID: accountId,
   CLOUDFLARE_AI_API_TOKEN: token,
 }[name] || "");
