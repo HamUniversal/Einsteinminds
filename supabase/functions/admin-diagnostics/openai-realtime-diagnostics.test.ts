@@ -1,5 +1,5 @@
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { checkOpenAIRealtimeBinding } from "./openai-realtime-diagnostics.mjs";
+import { checkOpenAIRealtimeBinding } from "./_shared/openai-realtime-diagnostics.mjs";
 
 const apiKey = "test-openai-key";
 const model = "gpt-realtime-2.1";
