@@ -73,7 +73,7 @@ case "${1:-}" in
     cp -R "$image_file.mock/." "$mountpoint/"
     ;;
   detach)
-    mountpoint="$1"
+    mountpoint="$2"
     find "$mountpoint" -mindepth 1 -delete
     ;;
   *)
