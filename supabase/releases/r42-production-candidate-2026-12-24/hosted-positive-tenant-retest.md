@@ -1,0 +1,7 @@
+# Hosted positive tenant-authority retest record
+
+The first hosted positive tenant-authority journey reached and passed its HTTP assertions for synthetic operator seeding, pending tenant provisioning and idempotent replay, independent dual-control verification, scoped educator grant and replay, exact-scope authorization, out-of-scope and unmapped-principal denial, role/capability mismatch rejection, and grant revocation. Its cleanup also passed: the synthetic tenant and role grant were removed, and all four synthetic Auth users were independently verified absent. Append-only authority audit events were retained.
+
+The first workflow exit was nevertheless marked incomplete because the final script summary still expected only two synthetic identities after two operator fixtures had been added. The terminal assertion was corrected in commit `986002ad59c808521803b69e0e5410e3b1f307b7` to require all four identities to be cleaned and the synthetic tenant reference cleared. A fresh hosted workflow run is required before treating this expanded acceptance test as passing.
+
+This test uses only the isolated acceptance project `vtxgzbpywzfsxuqrbcfn`. It does not enable consent, learner-evidence ingestion, disclosure, or production flags. The append-only authority audit journal is intentionally preserved; the synthetic tenant and role grants must be removed. No production resources are touched.

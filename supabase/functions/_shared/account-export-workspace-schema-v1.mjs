@@ -6,7 +6,7 @@
  * Unknown and malformed content remains in the preview payload and is reported
  * so the caller can keep the archive incomplete. It is not a full allowlist.
  */
-export const ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1 = "1.0.0";
+export const ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1 = "1.1.0";
 
 const DOMAIN_IDS = new Set([
   "agri", "arts", "biz", "culinary", "design", "early", "emerging", "eng",
@@ -27,7 +27,7 @@ const SETTINGS_TABS = new Set([
 ]);
 
 const TOP_LEVEL_KEYS = new Set([
-  "sbMin", "uiDefaultsVersion", "lang", "theme", "tsize", "tsMig", "onboarded",
+  "sbMin", "uiDefaultsVersion", "lang", "theme", "tsize", "tsMig", "onboarded", "personalization",
   "route", "routeParam", "user", "guestSaved", "prompts", "chat", "askThreads",
   "activeAskThreadId", "tutor", "domains", "focus", "assess", "billing",
   "discoverGroup", "pfTab", "settingsTab", "queue", "audit", "preview",
@@ -39,8 +39,8 @@ const TOP_LEVEL_KEYS = new Set([
 
 const KNOWN_UNVERIFIED_TOP_LEVEL = new Set([
   "user", "guestSaved", "chat", "askThreads", "activeAskThreadId", "tutor",
-  "domains", "assess", "queue", "audit", "notifications", "accounts", "referral",
-  "connections", "chats", "space", "spell", "provider", "bookings",
+  "domains", "assess", "queue", "audit", "accounts", "referral",
+  "connections", "chats", "space", "spell", "provider", "bookings", "personalization",
 ]);
 
 const MAX_REPORTED_PATHS = 50;
@@ -537,6 +537,177 @@ export function inspectAccountExportWorkspaceV1(value) {
   // Top-level billing is the pricing-page cycle selector, not the
   // authoritative account entitlement (the duplicated user.billing field is
   // removed by the core and represented by the separate entitlement source).
+  if (Object.hasOwn(value, "notifications")) {
+    const notificationTypes = new Set([
+      "welcome", "sync", "import", "importSubmitted", "importAccepted",
+      "importChanges", "plan", "assess", "learn", "focus", "quota",
+    ]);
+    const ids = new Set();
+    const valid = Array.isArray(value.notifications)
+      && value.notifications.length <= 50
+      && value.notifications.every((item, index) => {
+        const path = "notifications[" + index + "]";
+        if (!isRecord(item)
+          || !hasOnlyKeys(item, new Set(["id", "type", "text", "at", "read"]), path, unknown)
+          || !isString(item.id, 180, 1)
+          || ids.has(item.id)
+          || !notificationTypes.has(item.type)
+          || !isString(item.text, 2000, 1)
+          || !isTimestamp(item.at)
+          || !isBool(item.read)) return false;
+        ids.add(item.id);
+        return true;
+      });
+    if (valid) markValidated("notifications");
+    else {
+      invalid("notifications");
+      unverifiedPaths.add("notifications");
+    }
+  }
+
+  if (Object.hasOwn(value, "personalization")) {
+    const item = value.personalization;
+    const valid = hasOnlyKeys(item, new Set([
+      "version", "enabled", "responseStyle", "explanationDetail", "exampleStyle",
+    ]), "personalization", unknown)
+      && item.version === 1
+      && isBool(item.enabled)
+      && isEnumValue(item.responseStyle, new Set([
+        "adaptive", "direct_answer", "worked_solution", "guided_practice",
+      ]))
+      && isEnumValue(item.explanationDetail, new Set(["concise", "balanced", "detailed"]))
+      && isEnumValue(item.exampleStyle, new Set(["mixed", "practical", "conceptual"]));
+    if (valid) markValidated("personalization");
+    else invalid("personalization");
+  } else {
+    // Parent-managed child workspaces deliberately omit personal tutor preferences.
+    markValidated("personalization");
+  }
+
+  if (Object.hasOwn(value, "bookings")) {
+    const valid = Array.isArray(value.bookings)
+      && value.bookings.length <= 2000
+      && value.bookings.every((booking, index) =>
+        isRecord(booking)
+          && hasOnlyKeys(booking, new Set([
+            "id", "person", "role", "service", "date", "time", "tz", "note", "at", "cancelled",
+          ]), "bookings[" + index + "]", unknown)
+          && isString(booking.id, 180, 1)
+          && isString(booking.person, 160, 1)
+          && isString(booking.role, 120, 1)
+          && (booking.service === 30 || booking.service === 60)
+          && isDateKey(booking.date)
+          && typeof booking.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(booking.time)
+          && isString(booking.tz, 80, 1)
+          && isString(booking.note, 300)
+          && isTimestamp(booking.at)
+          && optional(booking, "cancelled", isBool));
+    if (valid) markValidated("bookings");
+    else {
+      invalid("bookings");
+      unverifiedPaths.add("bookings");
+    }
+  }
+
+  if (Object.hasOwn(value, "audit")) {
+    const valid = Array.isArray(value.audit)
+      && value.audit.length <= 60
+      && value.audit.every((entry, index) =>
+        isRecord(entry)
+          && hasOnlyKeys(entry, new Set(["at", "text", "kind", "by"]), "audit[" + index + "]", unknown)
+          && isTimestamp(entry.at)
+          && isString(entry.text, 12000)
+          && isString(entry.kind, 80)
+          && isString(entry.by, 160));
+    if (valid) markValidated("audit");
+    else {
+      invalid("audit");
+      unverifiedPaths.add("audit");
+    }
+  }
+
+  if (Object.hasOwn(value, "connections")) {
+    if (isRecord(value.connections) && Object.keys(value.connections).length === 0) {
+      markValidated("connections");
+    } else {
+      invalid("connections");
+      unverifiedPaths.add("connections");
+    }
+  }
+  if (Object.hasOwn(value, "chats")) {
+    if (isRecord(value.chats) && Object.keys(value.chats).length === 0) {
+      markValidated("chats");
+    } else {
+      invalid("chats");
+      unverifiedPaths.add("chats");
+    }
+  }
+
+  if (Object.hasOwn(value, "queue")) {
+    const queueStatuses = new Set(["pending", "review", "accepted", "rejected", "changes"]);
+    const queueValid = Array.isArray(value.queue)
+      && value.queue.length <= 2000
+      && value.queue.every((entry, index) => {
+        const path = "queue[" + index + "]";
+        if (!isRecord(entry)) return false;
+        const known = hasOnlyKeys(entry, new Set([
+          "id", "fileName", "contributor", "email", "at", "status", "priority",
+          "rows", "note", "linkHealth", "decidedAt",
+        ]), path, unknown);
+        const rowsValid = Array.isArray(entry.rows)
+          && entry.rows.length <= 10000
+          && entry.rows.every((row, rowIndex) =>
+            isRecord(row)
+              && hasOnlyKeys(row, new Set([
+                "id", "domain", "name", "url", "desc", "cats", "access", "level", "search", "contributor",
+              ]), path + ".rows[" + rowIndex + "]", unknown)
+              && isString(row.id, 180, 1)
+              && isEnumValue(row.domain, DOMAIN_IDS)
+              && isString(row.name, 5000, 1)
+              && safeUrl(row.url)
+              && isString(row.desc, 20000)
+              && Array.isArray(row.cats) && row.cats.length <= 100
+              && row.cats.every(category => isString(category, 80, 1) && category === category.toUpperCase())
+              && isEnumValue(row.access, new Set(["open", "free", "freemium", "paid"]))
+              && isEnumValue(row.level, new Set(["all", "int", "adv"]))
+              && isString(row.search, 25000)
+              && optional(row, "contributor", v => isString(v, 160)));
+        return known
+          && isString(entry.id, 180, 1)
+          && isString(entry.fileName, 240, 1)
+          && isString(entry.contributor, 160, 1)
+          && isString(entry.email, 254)
+          && isTimestamp(entry.at)
+          && queueStatuses.has(entry.status)
+          && isBool(entry.priority)
+          && rowsValid
+          && isString(entry.note, 12000)
+          && /^\d{1,5}\/\d{1,5}$/.test(entry.linkHealth)
+          && optional(entry, "decidedAt", isTimestamp);
+      });
+    if (queueValid) markValidated("queue");
+    else {
+      invalid("queue");
+      unverifiedPaths.add("queue");
+    }
+  }
+
+  if (Object.hasOwn(value, "chat")) {
+    if (Array.isArray(value.chat) && value.chat.length === 0) markValidated("chat");
+    else {
+      invalid("chat");
+      unverifiedPaths.add("chat");
+    }
+  }
+
+  if (Object.hasOwn(value, "accounts")) {
+    if (isRecord(value.accounts) && Object.keys(value.accounts).length === 0) markValidated("accounts");
+    else {
+      invalid("accounts");
+      unverifiedPaths.add("accounts");
+    }
+  }
+
   if (Object.hasOwn(value, "billing")) {
     if (value.billing === "monthly" || value.billing === "yearly") {
       markValidated("billing");
@@ -1268,17 +1439,19 @@ export function inspectAccountExportWorkspaceV1(value) {
     unverifiedPaths.add("user");
   }
 
-  // These sections have no complete v1 nested contract yet. Keep them explicitly
-  // unverified instead of treating a successful top-level type check as coverage.
-  for (const path of [
-    "guestSaved", "notifications",
-  ]) unverifiedPaths.add(path);
+  // Guest-saved resources are device-only and are intentionally excluded from
+  // authenticated workspace exports until a device-side export handoff exists.
+  if (Object.hasOwn(value, "guestSaved")) unverifiedPaths.add("guestSaved");
+  const finalUnverifiedPaths = [...unverifiedPaths].sort();
+  const complete = finalUnverifiedPaths.length === 0
+    && unknownPathCount === 0
+    && invalidPaths.length === 0;
   return {
     schemaVersion: ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1,
-    status: "partial",
-    complete: false,
+    status: complete ? "complete" : "partial",
+    complete,
     validatedPaths: [...new Set(validatedPaths)].sort(),
-    unverifiedPaths: [...unverifiedPaths].sort(),
+    unverifiedPaths: finalUnverifiedPaths,
     unknownPaths,
     unknownPathCount,
     invalidPaths,

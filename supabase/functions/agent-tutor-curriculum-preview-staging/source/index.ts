@@ -522,6 +522,17 @@ Deno.serve(async(req:Request)=>{
     const prompt=text(body?.prompt,6000);
     if(!prompt) return respond({error:"Please enter a question or task.",code:"EMPTY_PROMPT"},400,requestId);
 
+    // Validate the shape of any requested curriculum selection before provider
+    // configuration, quota or inference work. Invalid requests must fail fast
+    // even when an isolated Acceptance project has no AI provider credentials.
+    const requestedModeRaw=text(body?.mode,40).toLowerCase();
+    const requestedMode=modes.has(requestedModeRaw)?requestedModeRaw:"general";
+    const curriculumSelectionResult=resolveCurriculumSelection(body?.curriculum_selection,requestedMode);
+    if(!curriculumSelectionResult.ok){
+      return respond({error:curriculumSelectionResult.error,code:curriculumSelectionResult.code},
+        curriculumSelectionResult.status||400,requestId);
+    }
+
     // R2 paired comparison: fixed synthetic tasks, Groq baseline vs Cloudflare GPU.
     // This path is administrator-only and runs before learner quota, context or writes.
     if(isEinsteinGpuR2BenchmarkCommand(prompt)){
@@ -846,13 +857,11 @@ Deno.serve(async(req:Request)=>{
     const repairRequest=mode==="teach" && body?.repair_request===true;
     const repairTarget=repairRequest ? normalizeTutorMisconceptions([body?.repair_target])?.[0] || null : null;
     const masteryContext=mode==="teach" ? masteryContextOf(body?.mastery_context) : [];
-    const curriculumSelectionResult=resolveCurriculumSelection(body?.curriculum_selection,mode);
-    if(!curriculumSelectionResult.ok)return respond({error:curriculumSelectionResult.error,code:curriculumSelectionResult.code},curriculumSelectionResult.status||400,requestId);
     const curriculumSelection=curriculumSelectionResult.selection;
     let curriculumTutorContext="";
     let curriculumContextMeta:any=null;
     if(curriculumSelection){
-      const mcpEndpoint=Deno.env.get("EINSTEIN_MCP_URL")||"https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/einstein-mcp";
+      const mcpEndpoint=Deno.env.get("EINSTEIN_MCP_URL")||"https://vtxgzbpywzfsxuqrbcfn.supabase.co/functions/v1/einstein-mcp";
       let curriculumCatalogue:any;
       try{
         curriculumCatalogue=await loadCurriculumFromEinsteinMcp(mcpEndpoint,{

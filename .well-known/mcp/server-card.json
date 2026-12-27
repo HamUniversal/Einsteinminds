@@ -13,14 +13,14 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/einstein-mcp",
+      "url": "https://fxxjainrhtdezyzbqynn.supabase.co/functions/v1/einstein-mcp",
       "supportedProtocolVersions": [
         "2025-11-25"
       ]
     }
   ],
   "_meta": {
-    "com.einsteinminds/deployment-stage": "staging-preview",
+    "com.einsteinminds/deployment-stage": "production-read-only",
     "com.einsteinminds/data-scope": "public-curriculum-and-published-resource-metadata-only",
     "com.einsteinminds/access-model": "public-no-authentication-required",
     "com.einsteinminds/privacy-boundary": "No learner records, private account data, assessment attempts, chat history, billing records, write operations or admin tools."

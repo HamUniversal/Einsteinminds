@@ -48,11 +48,11 @@ assert.deepEqual(card.capabilities,{tools:{}},"MCP server card explicitly declar
 assert.ok(card.description.length<=100&&card.description.includes("no private learner data"),"Card description fits the current schema and data boundary");
 assert.equal(card.repository.source,"github");
 assert.equal(card.remotes[0].type,"streamable-http");
-assert.equal(card.remotes[0].url,"https://ndbqwonnbxhrcgzhnulb.supabase.co/functions/v1/einstein-mcp","Card points only to the known staging endpoint");
+assert.equal(card.remotes[0].url,"https://fxxjainrhtdezyzbqynn.supabase.co/functions/v1/einstein-mcp","Card points only to the production endpoint");
 assert.deepEqual(card.remotes[0].supportedProtocolVersions,["2025-11-25"]);
-assert.equal(card._meta["com.einsteinminds/deployment-stage"],"staging-preview");
+assert.equal(card._meta["com.einsteinminds/deployment-stage"],"production-read-only");
 assert.ok(card._meta["com.einsteinminds/privacy-boundary"].includes("No learner records"));
 assert.equal(card.authentication,undefined,"Card does not use a stale draft authentication field");
 assert.equal(card.serverInfo,undefined,"Card does not use the superseded draft serverInfo field");
 assert.equal(card.transport,undefined,"Card does not use the superseded draft transport field");
-console.log("PASS: AI crawler, Markdown, WebMCP and staging-only MCP discovery checks.");
+console.log("PASS: AI crawler, Markdown, WebMCP and production read-only MCP discovery checks.");

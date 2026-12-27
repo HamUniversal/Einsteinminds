@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "1.0.0",
+  "capturedAt": "2026-12-25",
+  "provider": "Hostinger read-only API",
+  "site": {
+    "domain": "einsteinminds.com",
+    "websiteType": "nodejs",
+    "platform": "cloudlinux"
+  },
+  "hostingBackup": {
+    "archiveId": "b08eb537ffef13e790db1b9ddb5ceafb",
+    "status": "completed",
+    "createdAt": "2026-12-24T19:48:47Z",
+    "snapshots": [
+      {
+        "type": "files",
+        "snapshotId": "80f3524a",
+        "createdAt": "2026-12-24T19:48:48Z",
+        "sizeBytes": 341619944
+      },
+      {
+        "type": "database",
+        "snapshotId": "2c9c9518",
+        "createdAt": "2026-12-24T19:48:48Z",
+        "sizeBytes": 23699
+      },
+      {
+        "type": "database",
+        "snapshotId": "46c66700",
+        "createdAt": "2026-12-24T19:48:48Z",
+        "sizeBytes": 1420
+      }
+    ],
+    "mostRecentRestoreHistoryCount": 0,
+    "restorePerformed": false
+  },
+  "dns": {
+    "snapshotCount": 6,
+    "newestSnapshot": {
+      "id": 200439842,
+      "createdAt": "2026-11-28T13:17:39Z",
+      "reason": "Hostinger mail activated"
+    },
+    "newestSnapshotRecordTypes": [
+      "CNAME",
+      "A",
+      "ALIAS"
+    ],
+    "restorePerformed": false
+  },
+  "hostingSettings": {
+    "ssl": {
+      "status": "active",
+      "provider": "hssl",
+      "lifetime": true,
+      "httpsRedirect": true,
+      "expiresAt": "2027-02-11T10:40:25Z"
+    },
+    "cdnEnabled": true,
+    "cacheEnabled": true,
+    "cachelessModeEnabled": false
+  },
+  "scopeLimitations": [
+    "These snapshots cover the Hostinger hosting account files and two MySQL databases only.",
+    "They do not cover the Supabase production database, Auth configuration, Storage object bytes, Edge Function settings/secrets, or external processor state.",
+    "DNS and hosting SSL status were read, but no DNS/SSL restoration has been performed.",
+    "No isolated end-to-end recovery rehearsal has been performed."
+  ],
+  "disposition": "snapshot_inventory_verified_restore_not_rehearsed"
+}

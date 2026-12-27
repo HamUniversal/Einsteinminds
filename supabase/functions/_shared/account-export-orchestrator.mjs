@@ -21,6 +21,7 @@ export const ACCOUNT_EXPORT_MAX_PAGES_PER_COLLECTION = 1000;
 const SOURCE_READS = Object.freeze([
   { sourceId: "profile", ownerField: "userId", collection: "records" },
   { sourceId: "cloud_workspace", ownerField: "userId", collection: "records" },
+  { sourceId: "saved_resource_metadata", ownerField: "userId", collection: "records" },
   { sourceId: "ask_usage", ownerField: "userId", collection: "records" },
   { sourceId: "entitlements", ownerField: "userId", collection: "records" },
   { sourceId: "paypal_subscription_metadata", ownerField: "userId", collection: "records" },
@@ -33,6 +34,23 @@ const CONTRIBUTION_COLLECTIONS = Object.freeze([
   { collection: "items", ownerField: null, requiresSubmissionIds: true },
   { collection: "audit", ownerField: null, requiresSubmissionIds: true },
 ]);
+
+const GEA_COLLECTIONS = Object.freeze({
+  tenant_relationships: [
+    "principals",
+    "role_grants",
+    "learner_relationships",
+  ],
+  learning_evidence_and_consent: [
+    "evidence_events",
+    "consent_events",
+    "assessment_sessions",
+    "disclosure_events",
+    "identity_refs",
+    "tenant_projection_refs",
+    "tutor_policy_provenance",
+  ],
+});
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -216,12 +234,16 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
   const results = {
     parent_managed_device_state: { state: "missing", records: [] },
     ordinary_device_preferences: { state: "missing", records: [] },
+    classic_local_workspace_state: { state: "missing", records: [] },
+    classic_session_chat_history: { state: "missing", records: [] },
   };
   const receipt = {
     sourceId: "current_device",
     status: "unverified",
     parentManagedState: "not_supplied",
     ordinaryPreferences: "not_supplied",
+    classicLocalWorkspaceState: "not_supplied",
+    classicSessionHistory: "not_supplied",
   };
 
   if (!deviceGateway || typeof deviceGateway.readCurrentDeviceState !== "function") {
@@ -237,17 +259,25 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
         if (!isRecord(snapshot)) {
           results.parent_managed_device_state = { state: "failed", records: [] };
           results.ordinary_device_preferences = { state: "failed", records: [] };
+          results.classic_local_workspace_state = { state: "failed", records: [] };
+          results.classic_session_chat_history = { state: "failed", records: [] };
           receipt.status = "failed";
           receipt.parentManagedState = "invalid_snapshot";
           receipt.ordinaryPreferences = "invalid_snapshot";
+          receipt.classicLocalWorkspaceState = "invalid_snapshot";
+          receipt.classicSessionHistory = "invalid_snapshot";
           return;
         }
         if (snapshot.ownerSubject !== ownerSubject) {
           results.parent_managed_device_state = { state: "failed", records: [] };
           results.ordinary_device_preferences = { state: "failed", records: [] };
+          results.classic_local_workspace_state = { state: "failed", records: [] };
+          results.classic_session_chat_history = { state: "failed", records: [] };
           receipt.status = "failed";
           receipt.parentManagedState = "owner_scope_violation";
           receipt.ordinaryPreferences = "owner_scope_violation";
+          receipt.classicLocalWorkspaceState = "owner_scope_violation";
+          receipt.classicSessionHistory = "owner_scope_violation";
           return;
         }
 
@@ -287,13 +317,38 @@ function buildDeviceSourceResults(deviceGateway, ownerSubject) {
           results.ordinary_device_preferences = { state: "loaded", records: [] };
           receipt.ordinaryPreferences = "not_supplied";
         }
+        if (snapshot.classicWorkspace === true && snapshot.kind !== "parent_managed"
+          && isRecord(snapshot.currentWorkspaceState)) {
+          results.classic_local_workspace_state = {
+            state: "loaded",
+            records: [{ ownerSubject, state: snapshot.currentWorkspaceState, revision: snapshot.revision ?? null }],
+          };
+          receipt.classicLocalWorkspaceState = "supplied";
+        } else {
+          results.classic_local_workspace_state = { state: "missing", records: [] };
+          receipt.classicLocalWorkspaceState = "not_supplied";
+        }
+        if (Array.isArray(snapshot.sessionHistory)) {
+          results.classic_session_chat_history = {
+            state: "loaded",
+            records: [{ ownerSubject, messages: snapshot.sessionHistory, revision: snapshot.revision ?? null }],
+          };
+          receipt.classicSessionHistory = "supplied";
+        } else {
+          results.classic_session_chat_history = { state: "missing", records: [] };
+          receipt.classicSessionHistory = "not_supplied";
+        }
         receipt.status = "completed";
       } catch {
         results.parent_managed_device_state = { state: "failed", records: [] };
         results.ordinary_device_preferences = { state: "failed", records: [] };
+        results.classic_local_workspace_state = { state: "failed", records: [] };
+        results.classic_session_chat_history = { state: "failed", records: [] };
         receipt.status = "failed";
         receipt.parentManagedState = "adapter_error";
         receipt.ordinaryPreferences = "adapter_error";
+        receipt.classicLocalWorkspaceState = "adapter_error";
+        receipt.classicSessionHistory = "adapter_error";
       }
     },
   };
@@ -392,6 +447,34 @@ export async function buildAccountExportFromGateways(input = {}) {
     sourceResults.resource_contribution_submission = { state: "failed" };
   }
 
+  // Read every GEA collection from the same server-side snapshot RPC. Each
+  // row is independently checked against the verified Auth subject before
+  // being admitted to the archive; a partial category is discarded as a unit.
+  for (const [sourceId, collections] of Object.entries(GEA_COLLECTIONS)) {
+    const categoryReads = {};
+    for (const collection of collections) {
+      const read = await readCollection({
+        sourceGateway: input.sourceGateway,
+        sourceId,
+        collection,
+        ownerField: "userId",
+        ownerSubject,
+      });
+      categoryReads[collection] = read;
+      sourceReads.push(read.receipt);
+    }
+    const complete = collections.every(name => categoryReads[name]?.state === "loaded");
+    sourceResults[sourceId] = complete
+      ? {
+          state: "loaded",
+          ...Object.fromEntries(collections.map(name => [name, categoryReads[name].records])),
+        }
+      : {
+          state: "failed",
+          ...Object.fromEntries(collections.map(name => [name, []])),
+        };
+  }
+
   const device = buildDeviceSourceResults(input.deviceGateway, ownerSubject);
   if (device.read) await device.read();
   Object.assign(sourceResults, device.results);
@@ -406,6 +489,24 @@ export async function buildAccountExportFromGateways(input = {}) {
     itemCount: sourceResults.parent_managed_device_state.records.length,
     partialDataDiscarded: false,
     ...(device.receipt.parentManagedState.includes("error") ? { errorCode: "device_adapter_error" } : {}),
+  });
+  sourceReads.push({
+    sourceId: "classic_local_workspace_state",
+    collection: "local_storage_active_user_scope",
+    status: sourceResults.classic_local_workspace_state.state === "loaded" ? "unverified"
+      : sourceResults.classic_local_workspace_state.state === "failed" ? "failed" : "unverified",
+    pagesRead: 1,
+    itemCount: sourceResults.classic_local_workspace_state.records.length,
+    partialDataDiscarded: false,
+  });
+  sourceReads.push({
+    sourceId: "classic_session_chat_history",
+    collection: "session_storage_account_key",
+    status: sourceResults.classic_session_chat_history.state === "loaded" ? "unverified"
+      : sourceResults.classic_session_chat_history.state === "failed" ? "failed" : "unverified",
+    pagesRead: 1,
+    itemCount: sourceResults.classic_session_chat_history.records.length,
+    partialDataDiscarded: false,
   });
   sourceReads.push({
     sourceId: "ordinary_device_preferences",

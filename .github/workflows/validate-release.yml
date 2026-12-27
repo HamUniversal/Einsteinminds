@@ -1,7 +1,7 @@
 name: Validate Einstein Minds release
 on:
   pull_request:
-    branches: [main, feature/ask-einstein-r42-learning-intelligence]
+    branches: [main, feature/ask-einstein-r42-learning-intelligence, engineering/r42-production-gea-migrations-20261224]
   push:
     branches:
       - hardening/r42-function-execute-defaults
@@ -16,6 +16,8 @@ on:
       - feature/ai-readiness-improvements
       - architecture/gea-completion-control-plane-20261223
       - engineering/r42-clean-room-migration-replay-20261224
+      - engineering/r42-production-gea-migrations-20261224
+      - engineering/r42-gea-export-completeness-20261225
       - main
   workflow_dispatch:
 
@@ -64,6 +66,10 @@ jobs:
           node -e "const v = require('./node_modules/node-forge/package.json').version; console.log('node-forge:', v); if (v !== '1.4.5') process.exit(1);"
       - name: Verify exact R42 migration archive and main-source parity
         run: node scripts/test-r42-migration-replay-manifest.mjs
+      - name: Validate production GEA migration candidate source parity and fail-closed gates
+        run: node scripts/test-r42-production-gea-migrations.mjs
+      - name: Validate exact production 29-migration baseline archive
+        run: node scripts/test-r42-production-baseline.mjs
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -77,6 +83,10 @@ jobs:
         run: bash -n scripts/backup-supabase-free-tier.sh
       - name: Test Free-tier backup helper with mocked CLI and database URL
         run: bash scripts/test-backup-helper.sh
+      - name: Test streamed Supabase Storage backup helper
+        run: node --test scripts/test-backup-supabase-storage.mjs
+      - name: Test streaming backup package verification
+        run: node --test scripts/test-verify-supabase-backup-package.mjs
       - name: Type-check Ask Einstein learning-record Edge Function
         run: deno check --no-config supabase/functions/learning-record/index.ts
       - name: Type-check production workspace platform API Edge Function
@@ -107,6 +117,8 @@ jobs:
         run: node scripts/test-ai-provider-wiring.mjs
       - name: Type-check Ask Einstein consent Edge Function
         run: deno check --no-config supabase/functions/learning-record-consent/index.ts
+      - name: Test trusted learner eligibility and consent ledger invariants
+        run: deno test --no-check supabase/functions/_shared/learning-evidence.test.ts
       - name: Check trusted Agent admin authorization helper
         run: deno check --no-config supabase/functions/_shared/admin-auth.mjs
       - name: Type-check explicit-emotion Tutor response guard
@@ -123,12 +135,18 @@ jobs:
         run: deno test --no-check supabase/functions/_shared/provider-resilience.test.ts
       - name: Test staging learner export ownership, completeness and preview safety gates
         run: deno test --no-check supabase/functions/_shared/account-export-security.test.ts
+      - name: Test canonical GEA lifecycle evidence source and provider binding
+        run: node --test scripts/test-account-data-lifecycle-inventory.mjs
+      - name: Verify authenticated workspace writer keeps guest state device-only
+        run: node scripts/test-r42-account-export-workspace-contract.mjs
       - name: Type-check staging PayPal sandbox cancellation adapter
         run: deno check --no-config supabase/functions/account-closure-outbox-worker-staging/_shared/paypal-sandbox-cancellation.mjs
       - name: Type-check staging account-closure outbox worker
         run: deno check --no-config supabase/functions/account-closure-outbox-worker-staging/index.ts
       - name: Test staging PayPal sandbox cancellation and closure worker boundaries
         run: deno test --no-check supabase/functions/account-closure-outbox-worker-staging/_shared/paypal-sandbox-cancellation.test.ts supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker-paypal.test.ts
+      - name: Test staging account-closure request intake with synthetic Auth identities
+        run: deno test --no-check supabase/functions/account-closure-request-staging/_shared/account-closure-staging-request-handler.test.ts
       - name: Type-check Universal Personalization Engine helper
         run: deno check --no-config supabase/functions/_shared/universal-personalization.mjs
       - name: Test Universal Personalization Engine defaults and precedence
@@ -235,12 +253,12 @@ jobs:
         run: |
           psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/institutional-tenancy-postgres-validation.sql
       - name: Set up Supabase CLI
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224'))
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
         uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
-      - name: Initialize isolated local Supabase and apply generated R42 preview migration
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224'))
+      - name: Initialize isolated local Supabase with exact production baseline and GEA candidate migrations
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
         run: |
           set -euo pipefail
           CI=true supabase init
@@ -318,53 +336,24 @@ jobs:
           path.write_text("".join(lines))
           print(f"Configured per-run Supabase DB port {port}; disabled unused Studio and Inbucket services")
           PY
-          supabase migration new r42_learning_record_preview
-
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_learning_record_preview.sql' -print -quit)"
-          test -n "$migration_file"
-          cat supabase/r42/learning_evidence_events.sql > "$migration_file"
-          sleep 1
-          supabase migration new r42_security_definer_rpc_fixtures
-          fixtures_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_rpc_fixtures.sql' -print -quit)"
-          test -n "$fixtures_migration_file"
-          cat scripts/r42-security-definer-acl-fixtures.sql > "$fixtures_migration_file"
-          sleep 1
-          supabase migration new r42_security_definer_rpc_execute_hardening
-          sleep 1
-          supabase migration new r42_institutional_tenancy
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_institutional_tenancy.sql' -print -quit)"
-          test -n "$migration_file"
-          cat supabase/r42/institutional_tenancy.sql > "$migration_file"
-          sleep 1
-          supabase migration new r42_learning_evidence_consent_provenance
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_learning_evidence_consent_provenance.sql' -print -quit)"
-          test -n "$migration_file"
-          cat supabase/r42/learning_evidence_consent_provenance.sql > "$migration_file"
-          sleep 1
-          supabase migration new r42_owner_requested_learning_record_deletion
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_owner_requested_learning_record_deletion.sql' -print -quit)"
-          test -n "$migration_file"
-          cat supabase/r42/owner_requested_learning_record_deletion.sql > "$migration_file"
-          sleep 1
-          supabase migration new r42_tenant_authority_services
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_tenant_authority_services.sql' -print -quit)"
-          test -n "$migration_file"
-          cat supabase/r42/tenant_authority_services.sql > "$migration_file"
-          sleep 1
-          supabase migration new r42_universal_evidence_disclosure_resolver
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_universal_evidence_disclosure_resolver.sql' -print -quit)"
-          test -n "$migration_file"
-          cat supabase/r42/universal_evidence_disclosure_resolver.sql > "$migration_file"
-          sleep 1
-          supabase migration new r42_tenant_assigned_evidence_read
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_tenant_assigned_evidence_read.sql' -print -quit)"
-          test -n "$migration_file"
-          cat supabase/r42/tenant_assigned_evidence_read.sql > "$migration_file"
-          sleep 1
-          supabase migration new r42_security_definer_acl_finalize
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_security_definer_acl_finalize.sql' -print -quit)"
-          test -n "$migration_file"
-          cat supabase/r42/privileged_function_execute_hardening.sql > "$migration_file"
+          # Replay the exact 29 SQL sources recorded in production's migration
+          # ledger, then append the ten additive GEA candidate migrations.
+          # This replaces the repository's curriculum-only local migration proxy.
+          candidate_migrations_dir=/tmp/r42-production-candidate-migrations
+          mkdir -p "$candidate_migrations_dir"
+          cp supabase/migrations/2026122411210[3-9]_r42_prod_*.sql "$candidate_migrations_dir"/
+          cp supabase/migrations/20261224112110_r42_prod_*.sql "$candidate_migrations_dir"/
+          cp supabase/migrations/20261225143000_r42_account_export_snapshot_v2_gea.sql "$candidate_migrations_dir"/
+          cp supabase/migrations/20261225150000_r42_fk_supporting_indexes_v1.sql "$candidate_migrations_dir"/
+          candidate_count="$(find "$candidate_migrations_dir" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+          test "$candidate_count" = "10"
+          find supabase/migrations -maxdepth 1 -type f -name '*.sql' -delete
+          cp supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/*.sql supabase/migrations/
+          cp "$candidate_migrations_dir"/*.sql supabase/migrations/
+          cp scripts/r42-production-pre-migration-profiles.sql supabase/migrations/20261114000000_ci_production_profiles_baseline.sql
+          replay_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+          test "$replay_count" = "40"
+          echo "Prepared CI pre-migration profiles scaffold (1), exact production baseline (29), and candidate GEA migrations (10): $replay_count total"
           supabase start
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
@@ -420,14 +409,20 @@ jobs:
             echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224'))
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
         run: |
           set -euo pipefail
           psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/r42-production-gea-migration-audit.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-security-definer-acl.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-r42-gea-fk-indexes.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224'))
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
         run: |
           set -euo pipefail
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
@@ -505,7 +500,7 @@ jobs:
           R42_LOCAL_NOTICE_SHA256: ${{ env.R42_LOCAL_NOTICE_SHA256 }}
           R42_LOCAL_NOTICE_TEXT: ${{ env.R42_LOCAL_NOTICE_TEXT }}
       - name: Replay all 52 exact R42 staging SQL sources on a fresh local Supabase stack
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224'))
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
         run: |
           set -euo pipefail
           export SUPABASE_TELEMETRY_DISABLED=true
@@ -528,7 +523,12 @@ jobs:
           test -n "$DB_URL"
           test "$DB_URL" = "$EXPECTED_DB_URL"
           psql "$DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/r42-clean-room-replay-audit.sql
-          echo 'R42_CLEAN_ROOM_REPLAY_WORKFLOW_PASS'
+          # Exercise the actual closure SQL on synthetic Auth rows inside a
+          # transaction; the test script rolls back every synthetic write.
+          psql "$DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/test-r42-account-closure-lifecycle-local.sql
+          # Prove the rollback left the clean-room database empty again.
+          psql "$DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/r42-clean-room-replay-audit.sql
+          echo 'R42_CLEAN_ROOM_REPLAY_AND_CLOSURE_LIFECYCLE_WORKFLOW_PASS'
       - name: Stop isolated local Supabase stack
-        if: always() && ((github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224')))
+        if: always() && ((github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225')))
         run: supabase stop --no-backup || true

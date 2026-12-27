@@ -11,6 +11,8 @@ const STAGING_PROJECT_REF = "ndbqwonnbxhrcgzhnulb";
 const MAX_BODY_LENGTH = 480000;
 const MAX_DEVICE_WORKSPACE_LENGTH = 430000;
 const MAX_DEVICE_PREFERENCES_LENGTH = 24000;
+const MAX_DEVICE_SESSION_HISTORY_LENGTH = 220000;
+const MAX_DEVICE_SESSION_HISTORY_MESSAGES = 14;
 const MAX_SUBMISSION_SCOPE = 5000;
 const DEVICE_PREFERENCE_KEYS = new Set([
   "lang", "theme", "tsize", "sbMin", "uiDefaultsVersion", "sound",
@@ -131,6 +133,86 @@ function isLocalSupabase(url) {
   }
 }
 
+function validateSessionHistory(value) {
+  if (!Array.isArray(value) || value.length > MAX_DEVICE_SESSION_HISTORY_MESSAGES) {
+    throw new Error("invalid_session_history");
+  }
+  const result = [];
+  for (const message of value) {
+    if (!isRecord(message)) throw new Error("invalid_session_history");
+    const role = message.role;
+    if (role !== "user" && role !== "assistant") throw new Error("invalid_session_history");
+    const allowedKeys = role === "assistant"
+      ? new Set(["role", "content", "resources", "resourceSearchUsed", "resourceSearchStatus", "model"])
+      : new Set(["role", "content"]);
+    if (Object.keys(message).some(key => !allowedKeys.has(key))) {
+      throw new Error("unsupported_session_history_fields");
+    }
+    if (typeof message.content !== "string" || message.content.length < 1 || message.content.length > 12000) {
+      throw new Error("invalid_session_history");
+    }
+    const clean = { role, content: message.content };
+    if (role === "assistant") {
+      if (message.resources !== undefined) {
+        if (!Array.isArray(message.resources) || message.resources.length > 8) {
+          throw new Error("invalid_session_history_resources");
+        }
+        clean.resources = message.resources.map(resource => {
+          if (!isRecord(resource)) throw new Error("invalid_session_history_resources");
+          const allowedResourceKeys = new Set(["title", "url", "description", "match_note"]);
+          if (Object.keys(resource).some(key => !allowedResourceKeys.has(key))) {
+            throw new Error("unsupported_session_history_resource_fields");
+          }
+          if (typeof resource.title !== "string" || resource.title.length < 1 || resource.title.length > 240
+            || typeof resource.url !== "string" || resource.url.length > 2048) {
+            throw new Error("invalid_session_history_resources");
+          }
+          let parsedUrl;
+          try { parsedUrl = new URL(resource.url); } catch { throw new Error("invalid_session_history_resources"); }
+          if (parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password) {
+            throw new Error("invalid_session_history_resources");
+          }
+          const item = { title: resource.title, url: parsedUrl.href };
+          if (resource.description !== undefined) {
+            if (typeof resource.description !== "string" || resource.description.length > 700) {
+              throw new Error("invalid_session_history_resources");
+            }
+            item.description = resource.description;
+          }
+          if (resource.match_note !== undefined) {
+            if (typeof resource.match_note !== "string" || resource.match_note.length > 400) {
+              throw new Error("invalid_session_history_resources");
+            }
+            item.match_note = resource.match_note;
+          }
+          return item;
+        });
+      }
+      if (message.resourceSearchUsed !== undefined) {
+        if (typeof message.resourceSearchUsed !== "boolean") throw new Error("invalid_session_history");
+        clean.resourceSearchUsed = message.resourceSearchUsed;
+      }
+      if (message.resourceSearchStatus !== undefined) {
+        if (typeof message.resourceSearchStatus !== "string" || message.resourceSearchStatus.length > 40) {
+          throw new Error("invalid_session_history");
+        }
+        clean.resourceSearchStatus = message.resourceSearchStatus;
+      }
+      if (message.model !== undefined) {
+        if (typeof message.model !== "string" || message.model.length > 80) {
+          throw new Error("invalid_session_history");
+        }
+        clean.model = message.model;
+      }
+    }
+    result.push(clean);
+  }
+  if (utf8ByteLength(JSON.stringify(result)) > MAX_DEVICE_SESSION_HISTORY_LENGTH) {
+    throw new Error("session_history_too_large");
+  }
+  return result;
+}
+
 function validateDeviceSnapshotBody(body) {
   if (!isRecord(body)) throw new Error("invalid_request_body");
   const bodyKeys = Object.keys(body);
@@ -140,7 +222,7 @@ function validateDeviceSnapshotBody(body) {
   }
 
   const snapshot = body.deviceSnapshot;
-  const allowedSnapshotKeys = new Set(["workspaceState", "preferences", "revision"]);
+  const allowedSnapshotKeys = new Set(["workspaceState", "preferences", "revision", "sessionHistory", "classicWorkspace"]);
   if (Object.keys(snapshot).some(key => !allowedSnapshotKeys.has(key))) {
     throw new Error("unsupported_device_snapshot_fields");
   }
@@ -185,6 +267,15 @@ function validateDeviceSnapshotBody(body) {
     && (typeof snapshot.revision !== "string" || snapshot.revision.length > 128)) {
     throw new Error("invalid_device_revision");
   }
+  const sessionHistory = Object.hasOwn(snapshot, "sessionHistory")
+    ? validateSessionHistory(snapshot.sessionHistory)
+    : null;
+  if (snapshot.classicWorkspace !== undefined && typeof snapshot.classicWorkspace !== "boolean") {
+    throw new Error("invalid_classic_workspace_marker");
+  }
+  if (sessionHistory !== null && snapshot.classicWorkspace !== true) {
+    throw new Error("classic_session_history_requires_classic_workspace_marker");
+  }
 
   // Clone and remove duplicated identity/control fields. The account owner is
   // attached later from Auth.getUser(), never accepted from request input.
@@ -201,6 +292,8 @@ function validateDeviceSnapshotBody(body) {
     workspaceState,
     preferences: JSON.parse(preferencesText),
     revision: snapshot.revision || null,
+    ...(sessionHistory ? { sessionHistory } : {}),
+    ...(snapshot.classicWorkspace === true ? { classicWorkspace: true } : {}),
   };
 }
 
@@ -216,7 +309,7 @@ function createPostgresSourceGateway(adminClient) {
     if (!snapshotPromise) {
       snapshotOwner = ownerSubject;
       snapshotPromise = (async () => {
-        const { data, error } = await adminClient.rpc("account_export_snapshot_v1", {
+        const { data, error } = await adminClient.rpc("account_export_snapshot_v2", {
           p_user_id: ownerSubject,
         });
         if (error || !isRecord(data) || !isRecord(data.snapshot) || !isRecord(data.sources)) {
@@ -278,9 +371,7 @@ function createPostgresSourceGateway(adminClient) {
       const snapshot = await getSnapshot(query.ownerSubject);
       const source = snapshot[query.sourceId];
       if (!isRecord(source)) throw new Error("snapshot_source_missing");
-      const rows = query.sourceId === "resource_contribution_submission"
-        ? source[query.collection]
-        : source.records;
+      const rows = source[query.collection] ?? source.records;
       if (!Array.isArray(rows)) throw new Error("snapshot_collection_missing");
       if (rows.length > 5000) throw new Error("snapshot_collection_limit_exceeded");
 
@@ -404,6 +495,8 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
               ? { parentLocalState: deviceSnapshot.workspaceState }
               : { currentWorkspaceState: deviceSnapshot.workspaceState }),
             ordinaryPreferences: deviceSnapshot.preferences,
+            ...(Array.isArray(deviceSnapshot.sessionHistory) ? { sessionHistory: deviceSnapshot.sessionHistory } : {}),
+            ...(deviceSnapshot.classicWorkspace === true ? { classicWorkspace: true } : {}),
             revision: deviceSnapshot.revision,
           };
         },
@@ -443,6 +536,9 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
         ? "client_supplied_under_verified_auth_session"
         : "not_supplied";
       result.executionReceipt.deviceSnapshotAttestation = "not_cryptographically_attested";
+      result.executionReceipt.sessionHistoryHandoff = Array.isArray(deviceSnapshot?.sessionHistory)
+        ? "client_supplied_under_verified_auth_session"
+        : "not_supplied";
 
       return reply({
         preview: true,
@@ -450,7 +546,7 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
         archive: result.archive,
         executionReceipt: result.executionReceipt,
         notice: deviceSnapshot
-          ? "Preview only. Server-side sources share one database statement snapshot and a current-device snapshot was supplied by the authenticated browser. Device provenance is not independently attested, so the archive remains incomplete. No data was written or deleted."
+          ? "Preview only. Server-side sources share one database statement snapshot and a current-device snapshot was supplied by the authenticated browser. Local workspace and session history are not independently attested, so the archive remains incomplete. No data was written or deleted."
           : "Preview only. Server-side sources share one database statement snapshot, but current-device and unsaved in-memory state were not supplied. The archive remains incomplete. No data was written or deleted.",
       }, 200, origin);
     } catch {

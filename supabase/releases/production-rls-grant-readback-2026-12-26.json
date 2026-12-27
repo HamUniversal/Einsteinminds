@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "capturedAtDate": "2026-12-26",
+  "provider": "Supabase read-only PostgreSQL catalog and privilege query",
+  "projectRef": "fxxjainrhtdezyzbqynn",
+  "advisorFinding": {
+    "id": "rls_enabled_no_policy",
+    "affectedCount": 14,
+    "severity": "info"
+  },
+  "grantAudit": {
+    "tableCount": 14,
+    "rlsEnabledAll": true,
+    "privilegesChecked": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE",
+      "TRUNCATE"
+    ],
+    "anonHasAnyCheckedPrivilege": false,
+    "authenticatedHasAnyCheckedPrivilege": false,
+    "privateSchemaTables": 8,
+    "anonPrivateSchemaUsage": false,
+    "authenticatedPrivateSchemaUsage": false,
+    "publicSchemaTables": 6,
+    "publicSchemaUsage": true,
+    "serviceRoleSelectOnAll": true
+  },
+  "disposition": "No anon/authenticated direct table privileges observed in checked grants; advisor info remains documented for RPC and broader security review.",
+  "changesMade": false
+}

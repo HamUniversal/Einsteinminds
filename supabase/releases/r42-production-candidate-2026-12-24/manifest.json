@@ -1,0 +1,463 @@
+{
+  "schemaVersion": "1.0.0",
+  "release": "R42 production GEA migration candidate",
+  "snapshotDate": "2026-12-24",
+  "candidateBranch": "engineering/r42-production-gea-migrations-20261224",
+  "candidateBaseCommit": "5537e61cd627520529e8f1437f88c0be29bf9438",
+  "targetBaseBranch": "engineering/r42-clean-room-migration-replay-20261224",
+  "productionProjectRef": "fxxjainrhtdezyzbqynn",
+  "productionBaseline": {
+    "status": "read_only_verified",
+    "appliedMigrationCount": 29,
+    "latestMigration": "20261222115255_global_curriculum_science_english_v1_3_0",
+    "applicationTables": {
+      "public": 16,
+      "private": 8,
+      "total": 24,
+      "rlsEnabled": 24
+    },
+    "edgeFunctionsIncludeGeaServices": false,
+    "learnerRecordFlag": false,
+    "existingFunctionAclAudit": {
+      "function": "public.consume_ask_quota(uuid,date,integer)",
+      "securityDefiner": false,
+      "anonExecute": false,
+      "authenticatedExecute": false,
+      "serviceRoleExecute": true,
+      "candidateDisposition": "unchanged; already least-privilege in production"
+    },
+    "totalSqlBytes": 301506,
+    "exactArchivePath": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/",
+    "exactSourceStatementCount": 29,
+    "curriculumSourceParity": {
+      "total": 14,
+      "byteIdenticalToTrackedCurriculumFiles": 14
+    },
+    "productionOnlyRpcs": {
+      "public.consume_ask_quota(uuid,date,integer)": {
+        "securityDefiner": false,
+        "anonExecute": false,
+        "authenticatedExecute": false,
+        "serviceRoleExecute": true,
+        "disposition": "Explicitly reasserted by the final candidate migration after exact production baseline replay."
+      }
+    },
+    "migrations": [
+      {
+        "version": "20261115022622",
+        "name": "resource_network_v1",
+        "bytes": 13824,
+        "gitBlobSha": "562b3d37b4da49331fbb302121008911f9e35831",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261115022622_resource_network_v1.sql"
+      },
+      {
+        "version": "20261115022922",
+        "name": "resource_policy_performance_hardening",
+        "bytes": 4408,
+        "gitBlobSha": "e25b59e19b899858cb34a4a120d9931c43117939",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261115022922_resource_policy_performance_hardening.sql"
+      },
+      {
+        "version": "20261115023213",
+        "name": "resource_category_counts_rpc",
+        "bytes": 623,
+        "gitBlobSha": "d2beefb8daf097e9191431c48215fad7810adbd2",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261115023213_resource_category_counts_rpc.sql"
+      },
+      {
+        "version": "20261115025852",
+        "name": "resource_category_admin_and_count_fix",
+        "bytes": 1509,
+        "gitBlobSha": "a5570ce08219498ded1f4f0104f17a3e6e273139",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261115025852_resource_category_admin_and_count_fix.sql"
+      },
+      {
+        "version": "20261115180822",
+        "name": "auth_least_privilege_grants",
+        "bytes": 1762,
+        "gitBlobSha": "bf7a6b27e8170e9472dd5117e6490cefc6b4281a",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261115180822_auth_least_privilege_grants.sql"
+      },
+      {
+        "version": "20261115180838",
+        "name": "grant_authenticated_evidence_review",
+        "bytes": 77,
+        "gitBlobSha": "2f860fe72c4f04fdf87c54839681efd8d5ce5752",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261115180838_grant_authenticated_evidence_review.sql"
+      },
+      {
+        "version": "20261116153025",
+        "name": "paypal_subscription_billing",
+        "bytes": 1830,
+        "gitBlobSha": "d300899644bb6e5b835da82ee30655b5eb89d903",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261116153025_paypal_subscription_billing.sql"
+      },
+      {
+        "version": "20261117053941",
+        "name": "user_workspace_and_institutional_requests",
+        "bytes": 3790,
+        "gitBlobSha": "0b89cdb45c9882fd54a67bc08ba8fc56cadfd6d8",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261117053941_user_workspace_and_institutional_requests.sql"
+      },
+      {
+        "version": "20261121203419",
+        "name": "pure_release_server_quota_contributions",
+        "bytes": 6264,
+        "gitBlobSha": "3167a2439c32e4ef59deed626403cb34688f9326",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261121203419_pure_release_server_quota_contributions.sql"
+      },
+      {
+        "version": "20261121203622",
+        "name": "pure_release_quota_read_and_atomic_contribution_merge",
+        "bytes": 5486,
+        "gitBlobSha": "704b9f7f7817f790974ae8e7d8715ec57b67c753",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261121203622_pure_release_quota_read_and_atomic_contribution_merge.sql"
+      },
+      {
+        "version": "20261121212302",
+        "name": "preserve_import_source_metadata_in_contribution_merge",
+        "bytes": 5625,
+        "gitBlobSha": "19c3dc909f587c305f537bfc299b82dd366c9ba9",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261121212302_preserve_import_source_metadata_in_contribution_merge.sql"
+      },
+      {
+        "version": "20261121212803",
+        "name": "secure_contribution_undo_ledger",
+        "bytes": 10572,
+        "gitBlobSha": "f0dd7f67e3cb8334bbf848be54a44ddd666e83c1",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261121212803_secure_contribution_undo_ledger.sql"
+      },
+      {
+        "version": "20261121212841",
+        "name": "contribution_undo_returns_withdrawn_resource_ids",
+        "bytes": 3090,
+        "gitBlobSha": "f2a0d1a362b981ce070a5e5b04bf893c1d86e203",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261121212841_contribution_undo_returns_withdrawn_resource_ids.sql"
+      },
+      {
+        "version": "20261121212924",
+        "name": "fix_undo_shared_submission_references",
+        "bytes": 3515,
+        "gitBlobSha": "2dc34d9c1a2d18aebfc1db5ef31f35d566ca3fa7",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261121212924_fix_undo_shared_submission_references.sql"
+      },
+      {
+        "version": "20261121213015",
+        "name": "require_undo_ownership_ledger",
+        "bytes": 3435,
+        "gitBlobSha": "185dc029da870fbd33edb843b8ac9b29674f9c36",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261121213015_require_undo_ownership_ledger.sql"
+      },
+      {
+        "version": "20261222084205",
+        "name": "global_curriculum_registry_v1",
+        "bytes": 20854,
+        "gitBlobSha": "fc0af59348b9706a1e0557cc88956541704d3888",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222084205_global_curriculum_registry_v1.sql"
+      },
+      {
+        "version": "20261222084217",
+        "name": "global_curriculum_progression_v1",
+        "bytes": 17053,
+        "gitBlobSha": "68ce22e37b3b1cda8f1a8e3c18b5fbc9693e23e1",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222084217_global_curriculum_progression_v1.sql"
+      },
+      {
+        "version": "20261222084220",
+        "name": "global_curriculum_locale_expansion_v1",
+        "bytes": 26569,
+        "gitBlobSha": "fd5250b18d27d86accd18e88cfc51910589215d9",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222084220_global_curriculum_locale_expansion_v1.sql"
+      },
+      {
+        "version": "20261222084222",
+        "name": "spain_primary_math_cycle2_fractions_v1",
+        "bytes": 5337,
+        "gitBlobSha": "8b5c773bb5391e1bb6f0516e537593c2aadc4b51",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222084222_spain_primary_math_cycle2_fractions_v1.sql"
+      },
+      {
+        "version": "20261222084224",
+        "name": "france_cycle3_fractions_v1",
+        "bytes": 10901,
+        "gitBlobSha": "895d7e62666802131b718c3de7b8e1781130292b",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222084224_france_cycle3_fractions_v1.sql"
+      },
+      {
+        "version": "20261222084226",
+        "name": "germany_primary_simple_fractions_v1",
+        "bytes": 6730,
+        "gitBlobSha": "bd07e29bb8ea9541c14f461842a897310aafd89e",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222084226_germany_primary_simple_fractions_v1.sql"
+      },
+      {
+        "version": "20261222084228",
+        "name": "japan_elementary_fractions_v1",
+        "bytes": 15089,
+        "gitBlobSha": "c657ab031469130e2abb2b2c8aaa8702559a1e78",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222084228_japan_elementary_fractions_v1.sql"
+      },
+      {
+        "version": "20261222084230",
+        "name": "global_curriculum_production_catalogue_v1",
+        "bytes": 2829,
+        "gitBlobSha": "13bea0b9157a7e64fda464d3135deb6f48b599f5",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222084230_global_curriculum_production_catalogue_v1.sql"
+      },
+      {
+        "version": "20261222091017",
+        "name": "global_curriculum_math_expansion_v0_8_0",
+        "bytes": 12635,
+        "gitBlobSha": "3df734ab790f65b96429c6526271db53d7ee0ea0",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222091017_global_curriculum_math_expansion_v0_8_0.sql"
+      },
+      {
+        "version": "20261222093049",
+        "name": "global_curriculum_math_strands_v0_9_0",
+        "bytes": 31287,
+        "gitBlobSha": "0c2099bdc8fe1ff44fa980d839f8bf06a4c84449",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222093049_global_curriculum_math_strands_v0_9_0.sql"
+      },
+      {
+        "version": "20261222101513",
+        "name": "global_curriculum_math_strands_v1_0_0",
+        "bytes": 24339,
+        "gitBlobSha": "972c50684ff133fc2220d28e44f91e3d62101690",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222101513_global_curriculum_math_strands_v1_0_0.sql"
+      },
+      {
+        "version": "20261222103325",
+        "name": "global_curriculum_math_strands_v1_1_0",
+        "bytes": 20169,
+        "gitBlobSha": "bece1fa42f33137e12bf45195af7596fb251784d",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222103325_global_curriculum_math_strands_v1_1_0.sql"
+      },
+      {
+        "version": "20261222112124",
+        "name": "global_curriculum_science_starter_v1_2_0",
+        "bytes": 17515,
+        "gitBlobSha": "2e0bdfb501c0a843684b83e2d38e895544dd5baa",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222112124_global_curriculum_science_starter_v1_2_0.sql"
+      },
+      {
+        "version": "20261222115255",
+        "name": "global_curriculum_science_english_v1_3_0",
+        "bytes": 24389,
+        "gitBlobSha": "86a3ec248d777feb2df889cd848cf9a50120c5a2",
+        "path": "supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/20261222115255_global_curriculum_science_english_v1_3_0.sql"
+      }
+    ],
+    "preMigrationPrerequisites": [
+      {
+        "name": "public.profiles",
+        "path": "scripts/r42-production-pre-migration-profiles.sql",
+        "gitBlobSha": "ebb9d2966d6789fd154167782e204f791c6bda2d",
+        "bytes": 1715,
+        "source": "Read-only live production schema catalog and pg_policies inspection on 2026-12-24",
+        "reason": "The first recorded production migration grants privileges on public.profiles, which existed before the 29-entry migration ledger and is not created by any of those migration statements.",
+        "fixtureMigrationVersion": "20261114000000_ci_production_profiles_baseline",
+        "rowsCopied": false,
+        "productionModified": false
+      }
+    ]
+  },
+  "sourceModules": [
+    {
+      "path": "supabase/r42/institutional_tenancy.sql",
+      "gitBlobSha": "8034a45bcc26b07ab7b4c8e9ce6b6ae28b32603b"
+    },
+    {
+      "path": "supabase/r42/learning_evidence_events.sql",
+      "gitBlobSha": "d12ce75dea107df16c629362b65f62e8ed51e4d7"
+    },
+    {
+      "path": "supabase/r42/learning_evidence_consent_provenance.sql",
+      "gitBlobSha": "b20679479bf07061947cd935842e26ef24a2c877"
+    },
+    {
+      "path": "supabase/r42/tenant_authority_services.sql",
+      "gitBlobSha": "2dab5ffe891468b663f440480c6c0627b8470bd6"
+    },
+    {
+      "path": "supabase/r42/universal_evidence_disclosure_resolver.sql",
+      "gitBlobSha": "24ad73e170a1baf7cde586bf0662766ae3f0f36f"
+    },
+    {
+      "path": "supabase/r42/tenant_assigned_evidence_read.sql",
+      "gitBlobSha": "c95ed0c8ee9459fc7389806083c0e82a3a8c63f8"
+    },
+    {
+      "path": "supabase/r42/owner_requested_learning_record_deletion.sql",
+      "gitBlobSha": "c0e894cd342b64a0f7bec8cc3063f7a65229bc76"
+    },
+    {
+      "path": "supabase/r42/privileged_function_execute_hardening.sql",
+      "gitBlobSha": "ea85c7ac19801e67119b798620834a96b5903d71"
+    }
+  ],
+  "migrations": [
+    {
+      "version": "20261224112103",
+      "name": "r42_prod_institutional_tenancy_v1",
+      "path": "supabase/migrations/20261224112103_r42_prod_institutional_tenancy_v1.sql",
+      "gitBlobSha": "3c5e9d0ab5ab6361ccd09cf0a5a30421bc2eb94d"
+    },
+    {
+      "version": "20261224112104",
+      "name": "r42_prod_learning_evidence_events_v1",
+      "path": "supabase/migrations/20261224112104_r42_prod_learning_evidence_events_v1.sql",
+      "gitBlobSha": "b005bfa16c2915855267ae99735a50dd2a25c2b6"
+    },
+    {
+      "version": "20261224112105",
+      "name": "r42_prod_learning_evidence_consent_provenance_v1",
+      "path": "supabase/migrations/20261224112105_r42_prod_learning_evidence_consent_provenance_v1.sql",
+      "gitBlobSha": "ed618648130f930d8eca11bed3d666eea803ed05"
+    },
+    {
+      "version": "20261224112106",
+      "name": "r42_prod_tenant_authority_services_v1",
+      "path": "supabase/migrations/20261224112106_r42_prod_tenant_authority_services_v1.sql",
+      "gitBlobSha": "1f526d02f1424fd973353614a1b7c478ddd5f7ca"
+    },
+    {
+      "version": "20261224112107",
+      "name": "r42_prod_universal_evidence_disclosure_v1",
+      "path": "supabase/migrations/20261224112107_r42_prod_universal_evidence_disclosure_v1.sql",
+      "gitBlobSha": "2606216025f99e13404386dde03b58fa4b10a075"
+    },
+    {
+      "version": "20261224112108",
+      "name": "r42_prod_tenant_assigned_evidence_read_v1",
+      "path": "supabase/migrations/20261224112108_r42_prod_tenant_assigned_evidence_read_v1.sql",
+      "gitBlobSha": "947bc83f3360f7e602cca487d7cdc8d9c29bb20f"
+    },
+    {
+      "version": "20261224112109",
+      "name": "r42_prod_owner_requested_learning_record_deletion_v1",
+      "path": "supabase/migrations/20261224112109_r42_prod_owner_requested_learning_record_deletion_v1.sql",
+      "gitBlobSha": "b0a77eac179e4e0074fac3324b8d848eb96ebfe0"
+    },
+    {
+      "version": "20261224112110",
+      "name": "r42_prod_privileged_function_execute_hardening_v1",
+      "path": "supabase/migrations/20261224112110_r42_prod_privileged_function_execute_hardening_v1.sql",
+      "gitBlobSha": "5a42e1ea93569690c4513ea64713ed4ede8649b4"
+    }
+  ],
+  "includedFeatures": [
+    "institutional tenancy schema",
+    "learner principal registry",
+    "server-side consent/evidence ledger",
+    "tenant authority service RPCs",
+    "purpose-specific disclosure resolver",
+    "assigned learner evidence read service",
+    "service-role-only learner-record deletion RPC",
+    "future public-function EXECUTE default hardening"
+  ],
+  "excludedFeatures": [
+    "learner record collection activation",
+    "learner export",
+    "whole-account closure",
+    "PayPal cancellation",
+    "external processor/log deletion receipts",
+    "restore replay",
+    "AWS-Supabase recovery bridge",
+    "K-ID age assurance",
+    "global curriculum migration replay",
+    "production Edge Function deployment"
+  ],
+  "activation": {
+    "productionLearnerRecordFlag": false,
+    "tenantsSeeded": 0,
+    "learnerPrincipalsSeeded": 0,
+    "consentEventsSeeded": 0,
+    "evidenceEventsSeeded": 0,
+    "disclosureEventsSeeded": 0,
+    "edgeFunctionsDeployed": false
+  },
+  "changeBoundary": {
+    "hostedStagingModified": false,
+    "productionModified": false,
+    "productionPromotionSafe": false,
+    "status": "candidate_ci_passed_exact_production_baseline_not_promoted"
+  },
+  "validation": {
+    "status": "passed_exact_production_baseline",
+    "workflow": "Validate Einstein Minds release",
+    "workflowRunId": 51579937774,
+    "workflowUrl": "https://github.com/HamUniversal/Einsteinminds/actions/runs/51579937774",
+    "validatedCommit": "94c652b97830f38645cbe5fb6f847016fabec67b",
+    "stepsPassed": 106,
+    "stepsFailed": 0,
+    "stepsSkipped": 0,
+    "exactLocalReplay": {
+      "preMigrationSchemaScaffolds": 1,
+      "productionLedgerMigrations": 29,
+      "candidateGeaMigrations": 8,
+      "totalSqlFilesApplied": 38,
+      "scaffoldPath": "scripts/r42-production-pre-migration-profiles.sql",
+      "scaffoldVersion": "20261114000000_ci_production_profiles_baseline",
+      "profileRowsCopied": 0
+    },
+    "checks": [
+      "Exact production baseline archive: all 29 SQL sources match recorded bytes and Git blob SHA hashes in ledger order",
+      "All 14 production Global Curriculum migration sources are byte-identical to checked-in canonical curriculum sources",
+      "The one out-of-ledger public.profiles prerequisite is recreated in CI only with matching columns, constraints, grants and self-only RLS; no rows copied",
+      "All 29 exact production migrations and all eight GEA candidate migrations applied successfully in disposable PostgreSQL 17 Supabase (38 files including the separate pre-ledger profiles scaffold)",
+      "GEA candidate SQL audit passed: 17 required tables, RLS, consent provenance, private/client ACLs, service RPC grants, zero seeded GEA operational records",
+      "Backend SECURITY DEFINER and default function EXECUTE ACL checks passed against the real production consume_ask_quota migration",
+      "Real local Auth, JWT, Edge Function and RLS integration passed",
+      "Independent clean-room replay of all 52 R42 staging migrations passed with RLS/private ACL and zero-operational-record assertions",
+      "Disposable Supabase and CI container cleanup completed successfully"
+    ],
+    "hostedStagingModified": false,
+    "productionModified": false,
+    "productionFeatureFlagChanged": false
+  },
+  "hostedStagingReadOnlyAcceptance": {
+    "projectRef": "ndbqwonnbxhrcgzhnulb",
+    "appliedMigrationCount": 54,
+    "mode": "read-only",
+    "rlsAndPrivateAclAudit": "passed",
+    "protectedServiceRpcAclAudit": "passed",
+    "nonExistentLearnerEvidenceVisibleRows": 0,
+    "preExistingRows": {
+      "learningEvidenceEvents": 18,
+      "learningAssessmentSessions": 10,
+      "consentEvents": 1,
+      "tenantAuthorityEvents": 1
+    },
+    "accountClosureAndRestoreOperationalRows": 0,
+    "writeTests": "not run because the hosted staging project already contains learner/consent/authority rows; no staging records were modified",
+    "exportPreview": "disabled by default, staging-only, non-deployable, incomplete",
+    "closureWorker": "synthetic-only; provider deletion not claimed"
+  },
+  "backupReview": {
+    "artifactsFoundInConnectedDropbox": [
+      {
+        "date": "2026-12-18",
+        "filename": "EinsteinMinds-Production-20261218T172344Z-Encrypted.dmg",
+        "bytes": 4231168
+      },
+      {
+        "date": "2026-12-18",
+        "filename": "EinsteinMinds-Production-20261218T172344Z-Encrypted-RECOVERY.dmg",
+        "bytes": 4231168
+      }
+    ],
+    "laterBackupMentioned": "2026-12-20 encrypted backup was referenced in earlier local verification records but was not discoverable in connected Dropbox during this review; its current offsite presence/readability not reverified",
+    "scopeExcludes": [
+      "Supabase Auth users",
+      "Supabase Storage object bytes",
+      "Edge Function source/configuration",
+      "project secrets/provider settings",
+      "DNS",
+      "Hostinger site files"
+    ],
+    "encryption": "AES-256 encrypted disk image; helper verifies read-only mounted checksum manifest",
+    "disposition": "SQL database backup evidence only; full platform recovery is not proven",
+    "freshBackupCreated": false,
+    "restorePerformed": false
+  }
+}
