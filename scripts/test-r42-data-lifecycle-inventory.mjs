@@ -72,6 +72,11 @@ assert.ok(backup.includes("Storage object bytes are downloaded separately using 
 assert.ok(backup.includes("Enter the production Supabase service-role secret key (input hidden):"));
 assert.ok(backup.includes("A Supabase service-role secret key is required for Storage object backup."));
 assert.ok(backup.includes("export SUPABASE_SERVICE_ROLE_KEY"));
+assert.ok(backup.includes("hdiutil create -quiet -srcfolder"));
+assert.ok(backup.includes("-format UDZO -encryption AES-256 -stdinpass"));
+assert.ok(backup.includes("hdiutil verify -quiet"));
+assert.ok(backup.includes("shasum -a 256 -c SHA256SUMS"));
+assert.ok(backup.includes("Encrypted AES-256 Supabase recovery image created"));
 assert.ok(backup.includes("This is NOT a complete platform backup"));
 assert.ok(backupTest.includes("account-data-lifecycle-inventory-v1.mjs"));
 const backupEvidence=JSON.parse(fs.readFileSync("supabase/releases/backup-evidence-2026-12-25.json","utf8"));
