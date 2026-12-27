@@ -6,7 +6,7 @@ const app = read("einsteinminds-app.js");
 const html = read("index.html");
 const agent = read("supabase/functions/agent/index.ts");
 const helper = read("supabase/functions/_shared/curriculum-context.mjs");
-const migration = read("supabase/migrations/20261222083321_global_curriculum_production_catalogue_v1.sql");
+const migration = read("supabase/migrations/20261222084230_global_curriculum_production_catalogue_v1.sql");
 
 assert.match(html, /id="askCurriculumSystem"/, "Tutor must expose an optional curriculum system selector");
 assert.match(html, /id="askCurriculumSubject"/, "Tutor must expose Mathematics/Science subject selection");

@@ -9,16 +9,16 @@ const moduleDir = path.join(root, "supabase/r42");
 const app = fs.readFileSync(path.join(root, "einsteinminds-app.js"), "utf8");
 
 const expected = [
-  ["20261224112103", "r42_prod_institutional_tenancy_v1", "institutional_tenancy.sql", "8034a45bcc26b07ab7b4c8e9ce6b6ae28b32603b"],
-  ["20261224112104", "r42_prod_learning_evidence_events_v1", "learning_evidence_events.sql", "d12ce75dea107df16c629362b65f62e8ed51e4d7"],
-  ["20261224112105", "r42_prod_learning_evidence_consent_provenance_v1", "learning_evidence_consent_provenance.sql", "b20679479bf07061947cd935842e26ef24a2c877"],
-  ["20261224112106", "r42_prod_tenant_authority_services_v1", "tenant_authority_services.sql", "2dab5ffe891468b663f440480c6c0627b8470bd6"],
-  ["20261224112107", "r42_prod_universal_evidence_disclosure_v1", "universal_evidence_disclosure_resolver.sql", "24ad73e170a1baf7cde586bf0662766ae3f0f36f"],
-  ["20261224112108", "r42_prod_tenant_assigned_evidence_read_v1", "tenant_assigned_evidence_read.sql", "c95ed0c8ee9459fc7389806083c0e82a3a8c63f8"],
-  ["20261224112109", "r42_prod_owner_requested_learning_record_deletion_v1", "owner_requested_learning_record_deletion.sql", "c0e894cd342b64a0f7bec8cc3063f7a65229bc76"],
-  ["20261224112110", "r42_prod_privileged_function_execute_hardening_v1", "privileged_function_execute_hardening.sql", "ea85c7ac19801e67119b798620834a96b5903d71"],
-  ["20261225143000", "r42_account_export_snapshot_v2_gea", "account_export_snapshot_v2_gea.sql", "bb2696cce309f53710850d32aa59331988d09646"],
-  ["20261225150000", "r42_fk_supporting_indexes_v1", "fk_supporting_indexes_v1.sql", "a050108c33bfb404729c459cfef4f7f097c7f1c5"],
+  ["20261227150551", "r42_prod_institutional_tenancy_v1", "institutional_tenancy.sql", "8034a45bcc26b07ab7b4c8e9ce6b6ae28b32603b", "20261224112103"],
+  ["20261227150557", "r42_prod_learning_evidence_events_v1", "learning_evidence_events.sql", "d12ce75dea107df16c629362b65f62e8ed51e4d7", "20261224112104"],
+  ["20261227150602", "r42_prod_learning_evidence_consent_provenance_v1", "learning_evidence_consent_provenance.sql", "b20679479bf07061947cd935842e26ef24a2c877", "20261224112105"],
+  ["20261227150608", "r42_prod_tenant_authority_services_v1", "tenant_authority_services.sql", "2dab5ffe891468b663f440480c6c0627b8470bd6", "20261224112106"],
+  ["20261227150613", "r42_prod_universal_evidence_disclosure_v1", "universal_evidence_disclosure_resolver.sql", "24ad73e170a1baf7cde586bf0662766ae3f0f36f", "20261224112107"],
+  ["20261227150619", "r42_prod_tenant_assigned_evidence_read_v1", "tenant_assigned_evidence_read.sql", "c95ed0c8ee9459fc7389806083c0e82a3a8c63f8", "20261224112108"],
+  ["20261227150624", "r42_prod_owner_requested_learning_record_deletion_v1", "owner_requested_learning_record_deletion.sql", "c0e894cd342b64a0f7bec8cc3063f7a65229bc76", "20261224112109"],
+  ["20261227150628", "r42_prod_privileged_function_execute_hardening_v1", "privileged_function_execute_hardening.sql", "ea85c7ac19801e67119b798620834a96b5903d71", "20261224112110"],
+  ["20261227150633", "r42_account_export_snapshot_v2_gea", "account_export_snapshot_v2_gea.sql", "bb2696cce309f53710850d32aa59331988d09646", "20261225143000"],
+  ["20261227150637", "r42_fk_supporting_indexes_v1", "fk_supporting_indexes_v1.sql", "a050108c33bfb404729c459cfef4f7f097c7f1c5", "20261225150000"],
 ];
 
 function gitBlobSha(buffer) {
@@ -31,16 +31,13 @@ function stripLeadingSqlComments(source) {
   return source.replace(/^(?:[ \t]*--[^\n]*\n|[ \t]*\n)+/, "");
 }
 
-const migrationFiles = fs.readdirSync(migrationDir)
-  .filter(name => /^2026122411210[3-9]_r42_prod_.*\.sql$/.test(name)
-    || /^20261224112110_r42_prod_.*\.sql$/.test(name)
-    || /^20261225143000_r42_account_export_snapshot_v2_gea\.sql$/.test(name)
-    || /^20261225150000_r42_fk_supporting_indexes_v1\.sql$/.test(name))
-  .sort();
+const migrationFiles = expected.map(([version, migrationName]) =>
+  version + "_" + migrationName + ".sql"
+);
 assert.equal(migrationFiles.length, expected.length, "Exactly ten production GEA candidate migrations must exist.");
 
 for (let i = 0; i < expected.length; i++) {
-  const [version, migrationName, moduleName, sourceSha] = expected[i];
+  const [version, migrationName, moduleName, sourceSha, sourceVersion] = expected[i];
   const fileName = version + "_" + migrationName + ".sql";
   assert.equal(migrationFiles[i], fileName, "Production migration order/name mismatch.");
 
@@ -49,7 +46,7 @@ for (let i = 0; i < expected.length; i++) {
   const source = moduleBuffer.toString("utf8");
   const migration = fs.readFileSync(path.join(migrationDir, fileName), "utf8");
 
-  assert.ok(migration.startsWith("-- Production GEA candidate migration " + version), "Missing production-candidate header: " + fileName);
+  assert.ok(migration.startsWith("-- Production GEA candidate migration " + sourceVersion), "Missing production-candidate source header: " + fileName);
   assert.ok(migration.includes("Source Git blob SHA-1: " + sourceSha), "Missing source provenance hash: " + fileName);
   let expectedBody = stripLeadingSqlComments(source);
 
@@ -66,7 +63,7 @@ for (let i = 0; i < expected.length; i++) {
   assert.doesNotMatch(migration, /DELETE\s+FROM\s+auth\.users/i, "Auth-user deletion is excluded from these migrations.");
 }
 
-const finalAclName = migrationFiles.find(name => name.startsWith("20261224112110_r42_prod_privileged_function_execute_hardening_v1"));
+const finalAclName = migrationFiles.find(name => name.startsWith("20261227150628_r42_prod_privileged_function_execute_hardening_v1"));
 assert.ok(finalAclName, "The final function ACL migration must remain in the production GEA chain.");
 const finalAcl = fs.readFileSync(path.join(migrationDir, finalAclName), "utf8");
 assert.match(finalAcl, /ALTER DEFAULT PRIVILEGES FOR ROLE postgres\s+REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC/i);
@@ -77,10 +74,13 @@ assert.equal(
   "Project-wide future-function ACL hardening must exist in one final, explicitly ordered migration.",
 );
 
-const fkIndexMigration = fs.readFileSync(path.join(migrationDir, "20261225150000_r42_fk_supporting_indexes_v1.sql"), "utf8");
+const fkIndexMigration = fs.readFileSync(path.join(migrationDir, "20261227150637_r42_fk_supporting_indexes_v1.sql"), "utf8");
 const fkIndexNames = Array.from(fkIndexMigration.matchAll(/CREATE INDEX IF NOT EXISTS\s+([a-z0-9_]+)/gi), match => match[1]);
 assert.equal(fkIndexNames.length, 24, "The additive FK-index migration must create exactly 24 supporting indexes.");
 assert.equal(new Set(fkIndexNames).size, 24, "Supporting FK index names must be unique.");
+const consentFkMigration = fs.readFileSync(path.join(migrationDir, "20261227151230_r42_gea_consent_fk_indexes_followup.sql"), "utf8");
+assert.match(consentFkMigration, /learning_assessment_sessions_consent_event_id_idx/);
+assert.match(consentFkMigration, /learning_record_consent_events_actor_user_id_idx/);
 assert.ok(fkIndexNames.includes("user_entitlements_created_by_idx"), "The migration must reuse the established user_entitlements index name.");
 
 assert.match(app, /const EM_R42_LEARNING_RECORDS_ENABLED = false;/, "Production learner-record flag must stay false.");
