@@ -138,7 +138,7 @@ Includes:
 - Supabase Storage bucket inventory and all downloaded object bytes, with per-object SHA-256 and a completion manifest.
 
 Important handling:
-- Auth data contains credentials and other highly sensitive records. Keep the backup encrypted, access-controlled and off Git.
+- Auth data contains credentials and other highly sensitive records. The helper creates a password-protected AES-256 disk image and verifies the mounted package SHA-256 manifest before reporting success. Keep the encrypted image access-controlled and off Git.
 - auth-storage-schema.sql is NOT a restore script. Do not replay the managed Auth/Storage schema wholesale; extract and review only user-defined policies/triggers as appropriate for the restore target.
 - Storage object bytes are downloaded separately using the Storage API. The helper defaults the REST URL to the pinned production project and securely prompts in the terminal for the service-role key and database connection string when they are not already set. It fails on any listing, download, or size-verification error.
 - This is NOT a complete platform backup.
@@ -175,7 +175,7 @@ unset BACKUP_ENCRYPTION_CONFIRM
 
 backup_dmg="$backup_root/EinsteinMinds-Supabase-Production-$stamp-Encrypted.dmg"
 [[ ! -e "$backup_dmg" ]] || { echo "Encrypted backup already exists at the target path; refusing to overwrite it." >&2; exit 1; }
-printf '%s' "$BACKUP_ENCRYPTION_PASSWORD" |
+printf '%s\n' "$BACKUP_ENCRYPTION_PASSWORD" |
   hdiutil create -quiet -srcfolder "$backup_dir" -volname "EinsteinMinds-Production-$stamp" \\
     -format UDZO -encryption AES-256 -stdinpass -o "$backup_dmg"
 chmod 600 "$backup_dmg"
@@ -183,7 +183,7 @@ hdiutil verify -quiet "$backup_dmg"
 
 verify_mount="$(mktemp -d "$backup_root/.verify-$stamp.XXXXXX")"
 chmod 700 "$verify_mount"
-printf '%s' "$BACKUP_ENCRYPTION_PASSWORD" |
+printf '%s\n' "$BACKUP_ENCRYPTION_PASSWORD" |
   hdiutil attach -quiet -readonly -nobrowse -stdinpass -mountpoint "$verify_mount" "$backup_dmg"
 (
   cd "$verify_mount"
