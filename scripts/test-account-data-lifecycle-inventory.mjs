@@ -78,7 +78,7 @@ function fullyEvidencedInventory() {
 }
 
 test("the checked-in lifecycle inventory fails closed for deletion, export and recovery", () => {
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.3.0");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.4.0");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.deletion.ready, false);
   assert.equal(readiness.export.ready, false);
@@ -90,6 +90,51 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   assert.ok(readiness.export.pendingSources.length > 0);
   assert.ok(readiness.recovery.pendingComponents.length > 0);
   assert.equal(PROCESSOR_DISPOSITION_TARGETS.length, 3);
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2026-12-28");
+});
+
+test("production closure persistence is deployed without enabling deletion execution", () => {
+  const foundation = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.productionClosureSchemaFoundation;
+  assert.equal(foundation.status, "verified_deployed");
+  assert.equal(foundation.migrationVersion, "20261227170950");
+  assert.equal(foundation.privateTables, 14);
+  assert.equal(foundation.privateTablesWithRls, 14);
+  assert.equal(foundation.invokerRightsFunctions, 10);
+  assert.equal(foundation.anonOrAuthenticatedTableGrants, 0);
+  assert.equal(foundation.closureOperations, 0);
+  assert.equal(foundation.unresolvedOutboxItems, 0);
+  assert.equal(foundation.completionReceipts, 0);
+  assert.equal(foundation.runtimeFlags.requestEndpointEnabled, false);
+  assert.equal(foundation.runtimeFlags.outboxWorkerEnabled, false);
+  assert.equal(foundation.runtimeFlags.providerAdaptersEnabled, false);
+  assert.equal(foundation.runtimeFlags.authIdentityDeletionEnabled, false);
+  const readiness = assessAccountDataLifecycleReadiness();
+  assert.equal(readiness.deletion.ready, false, "Schema existence must not imply deletion readiness.");
+  assert.ok(readiness.deletion.pendingAdapters.length > 0);
+  assert.ok(readiness.deletion.pendingProcessors.length > 0);
+});
+
+test("production tenant and evidence schemas exist but no learner records are currently captured", () => {
+  const sources = new Map(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources.map(source => [source.sourceId, source]));
+  assert.equal(sources.get("tenant_relationships")?.exportReadiness, "production_schema_empty");
+  assert.equal(sources.get("learning_evidence_and_consent")?.exportReadiness, "production_schema_empty_capture_disabled");
+  const readiness = assessAccountDataLifecycleReadiness();
+  assert.equal(readiness.export.ready, false);
+  assert.ok(readiness.export.pendingSources.includes("tenant_relationships"));
+  assert.ok(readiness.export.pendingSources.includes("learning_evidence_and_consent"));
+});
+
+test("recovery inventory reflects current backup presence without claiming a restore", () => {
+  const components = new Map(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.recoveryComponents.map(component => [component.component, component]));
+  assert.match(components.get("supabase_database")?.currentCoverage || "", /2026-12-27/);
+  assert.match(components.get("supabase_database")?.currentCoverage || "", /not been successfully unlocked/);
+  assert.equal(components.get("supabase_database")?.restoreProofStatus, "encrypted_backup_present_not_unlocked_or_restored");
+  assert.match(components.get("hostinger_application_files")?.currentCoverage || "", /2026-12-27/);
+  assert.equal(components.get("full_platform_restore_rehearsal")?.restoreProofStatus, "not_performed");
+  const readiness = assessAccountDataLifecycleReadiness();
+  assert.equal(readiness.recovery.ready, false);
+  assert.ok(readiness.recovery.pendingComponents.includes("supabase_database"));
+  assert.ok(readiness.recovery.pendingComponents.includes("full_platform_restore_rehearsal"));
 });
 
 test("Classic device-only storage sources are explicit required export and deletion gates", () => {
