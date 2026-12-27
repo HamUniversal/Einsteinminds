@@ -22,12 +22,13 @@ async function readJson(fetchImpl, url, token, timeoutMs) {
 }
 
 export async function checkCloudflareAccountBinding({
-  env = (_name = "") => "",
+  accountId = "",
+  token = "",
   fetchImpl = globalThis.fetch,
   timeoutMs = 12000,
 } = {}) {
-  const accountId = String(env("CLOUDFLARE_ACCOUNT_ID") || "").trim();
-  const token = String(env("CLOUDFLARE_AI_API_TOKEN") || "").trim();
+  accountId = String(accountId || "").trim();
+  token = String(token || "").trim();
 
   const result = (status, detail) => ({
     id: "cloudflare",

@@ -4,11 +4,6 @@ import { checkCloudflareAccountBinding } from "./cloudflare-account-diagnostics.
 
 const accountId = "0123456789abcdef0123456789abcdef";
 const token = "test-token";
-const env = (name = "") => ({
-  CLOUDFLARE_ACCOUNT_ID: accountId,
-  CLOUDFLARE_AI_API_TOKEN: token,
-}[name] || "");
-
 function response(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
     status,
@@ -19,7 +14,8 @@ function response(status: number, body: unknown) {
 Deno.test("Cloudflare diagnostic fails closed when required secret names are absent", async () => {
   let called = false;
   const result = await checkCloudflareAccountBinding({
-    env: () => "",
+    accountId: "",
+    token: "",
     fetchImpl: async () => { called = true; return response(200, {}); },
   });
   assertEquals(result.status, "fail");
@@ -30,7 +26,8 @@ Deno.test("Cloudflare diagnostic fails closed when required secret names are abs
 Deno.test("Cloudflare diagnostic rejects malformed account references before network access", async () => {
   let called = false;
   const result = await checkCloudflareAccountBinding({
-    env: name => name === "CLOUDFLARE_ACCOUNT_ID" ? "not-an-account-id" : token,
+    accountId: "not-an-account-id",
+    token,
     fetchImpl: async () => { called = true; return response(200, {}); },
   });
   assertEquals(result.status, "fail");
@@ -40,7 +37,8 @@ Deno.test("Cloudflare diagnostic rejects malformed account references before net
 Deno.test("Cloudflare account details must match the configured account before passing", async () => {
   const calls: Array<{ url: string; init: RequestInit }> = [];
   const result = await checkCloudflareAccountBinding({
-    env,
+    accountId,
+    token,
     fetchImpl: async (input, init) => {
       calls.push({ url: String(input), init: init || {} });
       return response(200, {
@@ -62,7 +60,8 @@ Deno.test("Cloudflare account details must match the configured account before p
 
 Deno.test("Cloudflare diagnostic rejects mismatched response account IDs", async () => {
   const result = await checkCloudflareAccountBinding({
-    env,
+    accountId,
+    token,
     fetchImpl: async () => response(200, {
       success: true,
       result: { id: "ffffffffffffffffffffffffffffffff", name: "Other account" },
@@ -74,7 +73,8 @@ Deno.test("Cloudflare diagnostic rejects mismatched response account IDs", async
 Deno.test("Cloudflare Workers AI model metadata fallback reports unverified branding as warning", async () => {
   const urls: string[] = [];
   const result = await checkCloudflareAccountBinding({
-    env,
+    accountId,
+    token,
     fetchImpl: async input => {
       urls.push(String(input));
       return urls.length === 1
@@ -90,7 +90,8 @@ Deno.test("Cloudflare Workers AI model metadata fallback reports unverified bran
 
 Deno.test("Cloudflare diagnostic never returns the raw token or account ID on failures", async () => {
   const result = await checkCloudflareAccountBinding({
-    env,
+    accountId,
+    token,
     fetchImpl: async () => response(401, { success: false }),
   });
   assertEquals(result.status, "fail");

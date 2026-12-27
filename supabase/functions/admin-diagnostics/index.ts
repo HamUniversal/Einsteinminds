@@ -197,7 +197,10 @@ Deno.serve(async (request: Request) => {
     const checks = await Promise.all([
       checkSupabase(user),
       checkGroq(),
-      checkCloudflareAccountBinding({ env: (name = "") => String(Deno.env.get(name) || "") }),
+      checkCloudflareAccountBinding({
+        accountId: Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "",
+        token: Deno.env.get("CLOUDFLARE_AI_API_TOKEN") || "",
+      }),
       checkPayPal(),
     ]);
     return reply({
