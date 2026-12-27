@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 umask 077
+trap 'status=$?; echo "Supabase backup helper failed at line $LINENO (exit $status)." >&2; exit "$status"' ERR
 
 # Creates a private logical database backup. Supabase's data-only dump includes
 # Auth data and Storage metadata rows; the normal schema dump excludes managed
