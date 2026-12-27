@@ -29,3 +29,9 @@ The finalizer remains fail-closed unless all 22 category dispositions and five a
 - Applied source hash is pinned in the 41-entry manifest until the migration is applied and its production ledger entry is read back.
 - CI stages the 29-entry historical production baseline and all 12 post-baseline migrations into isolated local Supabase, runs backend grant and Auth/JWT/RLS checks, then replays all 52 staging SQL sources.
 - This candidate must pass those checks before merge. After merge, it must be applied to production and its exact migration version reconciled in the production ledger. Worker/adapters remain gated.
+
+## Current inventory status (28 December 2026)
+
+The production migration is applied at version `20261227170950`. Read-only post-apply verification found 14 private closure/restore tables with RLS, 10 invoker-rights functions, no anon/authenticated table grants, zero closure operations, zero unresolved outbox items and zero completion receipts. This means the persistence foundation exists; it does not mean the request endpoint, worker, external adapters or identity deletion are enabled.
+
+The 2026-12-27 encrypted logical backup source and offsite copy exist, but the encrypted image has not been unlocked. Hostinger scheduled and manual snapshots from 2026-12-27 exist, but restore history is empty. Neither fact is a restore rehearsal.

@@ -3,7 +3,7 @@
  * Metadata only: never place account records, provider tokens or secret values here.
  * Aligns export sources, deletion dispositions and recovery coverage.
  */
-export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.3.0";
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.4.0";
 
 const SOURCE_ROWS = [
   ["auth_identity","required_owner_data",true,"complete","auth_identity","delete_auth_identity_after_verified_receipt_and_detachment","supabase_auth_data"],
@@ -22,8 +22,8 @@ const SOURCE_ROWS = [
   ["institutional_access_request","required_owner_data",true,"complete","institutional_access_request","delete_owner_request_or_record_approved_retention","supabase_database"],
   ["provider_directory_submission","required_owner_data",true,"complete","provider_directory_submission","delete_or_deidentify_owner_submission_under_directory_policy","supabase_database"],
   ["resource_contribution_submission","required_owner_data",true,"complete","resource_contribution_submission","remove_owner_submission_preserve_approved_shared_catalogue_items","supabase_database"],
-  ["tenant_relationships","required_owner_data",true,"staging_only_not_production","tenant_relationships","revoke_owner_grants_without_deleting_tenant_policy","supabase_database"],
-  ["learning_evidence_and_consent","required_owner_data",true,"staging_only_not_production","learning_evidence_and_consent","delete_or_retain_evidence_under_consent_and_audit_policy","supabase_database"],
+  ["tenant_relationships","required_owner_data",true,"production_schema_empty","tenant_relationships","revoke_owner_grants_without_deleting_tenant_policy","supabase_database"],
+  ["learning_evidence_and_consent","required_owner_data",true,"production_schema_empty_capture_disabled","learning_evidence_and_consent","delete_or_retain_evidence_under_consent_and_audit_policy","supabase_database"],
   ["age_assurance_records","staging_only",true,"staging_only_not_production","age_assurance_records","request_processor_disposition_minimize_compliance_evidence","external_processor_state"],
   ["shared_catalogue","shared_nonpersonal",false,"excluded_shared_nonpersonal","shared_catalogue","preserve_global_catalogue_remove_only_owner_links","supabase_database"],
   ["outbound_events","shared_nonpersonal",false,"excluded_shared_nonpersonal","outbound_events","cancel_account_bound_pending_events_retain_minimal_delivery_audit","supabase_database"],
@@ -60,6 +60,25 @@ export const ACCOUNT_CLOSURE_DESTINATIONS = Object.freeze([
   Object.freeze({destination:"backup_inventory",categoryKey:"storage_and_backups",readiness:"not_configured",productionReady:false,blockedCode:"backup_inventory_adapter_not_configured",evidence:null}),
   Object.freeze({destination:"tombstone_publish",categoryKey:"auth_identity",readiness:"not_configured",productionReady:false,blockedCode:"tombstone_storage_adapter_not_configured",evidence:null})
 ]);
+export const PRODUCTION_ACCOUNT_CLOSURE_SCHEMA_FOUNDATION = Object.freeze({
+  status:"verified_deployed",
+  migrationVersion:"20261227170950",
+  migrationName:"r42_prod_account_closure_persistence_v1",
+  privateTables:14,
+  privateTablesWithRls:14,
+  invokerRightsFunctions:10,
+  anonOrAuthenticatedTableGrants:0,
+  closureOperations:0,
+  unresolvedOutboxItems:0,
+  completionReceipts:0,
+  runtimeFlags:Object.freeze({
+    requestEndpointEnabled:false,
+    outboxWorkerEnabled:false,
+    providerAdaptersEnabled:false,
+    authIdentityDeletionEnabled:false
+  }),
+  limitation:"Persistence schema only. No account closure request is accepted, no provider is contacted and no identity is deleted."
+});
 export const PROCESSOR_DISPOSITION_TARGETS = Object.freeze([
   Object.freeze({providerKey:"groq",providerName:"Groq",endpointHost:"api.groq.com",providerAccountRef:null,dataCategory:"Tutor prompts and generated completions sent for inference",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null}),
   Object.freeze({providerKey:"cloudflare_workers_ai",providerName:"Cloudflare Workers AI",endpointHost:"api.cloudflare.com",providerAccountRef:null,dataCategory:"Tutor model prompts/completions and voice synthesis requests",adapterDestination:"processor_disposition",readiness:"provider_policy_and_receipt_unverified",productionReady:false,evidence:null}),
@@ -71,14 +90,14 @@ const POST_COMPLETION_ACTIONS = Object.freeze([
 ]);
 const RECOVERY_COMPONENTS = Object.freeze([
   ["repository_source_and_release_artifacts","Candidate source is versioned in Git; deployed artifact archive is not verified","not_rehearsed"],
-  ["hostinger_application_files","Hostinger Dec 26 2026 scheduled files snapshot 05bb202d (314,016,518 bytes) under archive e081fc6e1dc6c4a45cb6d5284cecafdf; restore history empty","not_rehearsed"],
-  ["hostinger_databases","Hostinger Dec 26 2026 database snapshots d9a4404a (23,699 bytes) and f9dbf330 (1,420 bytes) under archive e081fc6e1dc6c4a45cb6d5284cecafdf; restore history empty","not_rehearsed"],
-  ["supabase_database","Encrypted logical backup exists 2026-12-20; local partial replay only","local_partial_only"],
+  ["hostinger_application_files","Hostinger 2026-12-27 scheduled snapshot 0ca391de298a9a0e4705d90f6546ce51 and manual snapshot f624103157dc761366f0f572a3a73e9b; manual site files item 9eeec187 (314,016,518 bytes); restore history empty","not_rehearsed"],
+  ["hostinger_databases","Hostinger 2026-12-27 scheduled database items f87d60ed and cd94594e plus manual database items 50f3c115 (23,699 bytes) and d120e59f (1,420 bytes); restore history empty","not_rehearsed"],
+  ["supabase_database","2026-12-27 encrypted Supabase logical backup source folder had all listed source checksums verified and an encrypted Dropbox copy exists (4,595,712 bytes); encrypted disk image has not been successfully unlocked. Exact 41-migration history and 52-source SQL replay pass in isolated CI, but that is not a restore of production data.","encrypted_backup_present_not_unlocked_or_restored"],
   ["supabase_auth_data","Auth rows included in logical dump; isolated full Auth restore not rehearsed","not_rehearsed"],
   ["client_device_state","Device-local state is not covered by the server-side database backup","not_covered"],
   ["supabase_storage_metadata","Metadata can be included in logical dump; production readback reported zero buckets and objects","not_rehearsed"],
   ["supabase_storage_object_bytes","Production readback confirms zero buckets and zero objects. The updated backup helper downloads Storage objects, checks listed sizes, records per-object SHA-256 and includes every file in the backup checksum list; non-empty production Storage backup has not been exercised.","not_rehearsed"],
-  ["supabase_edge_function_source","Exact source files for all 12 active production Edge Functions are archived at supabase/releases/production-edge-functions-2026-12-25/source-bundle.json with provider-returned versions and bundle SHA-256 fingerprints; restore/redeploy rehearsal not performed","source_archived_restore_not_rehearsed"],
+  ["supabase_edge_function_source","A 2026-12-25 archive contains 12 function sources; current production inventory has 18 active Edge Functions. Current source is in Git, but the older provider-versioned bundle is stale and restore/redeploy rehearsal has not been performed.","partial_stale_source_bundle_restore_not_rehearsed"],
   ["supabase_edge_function_configuration","Function configuration and restore procedure not verified","not_covered"],
   ["supabase_project_secrets","Secret values are excluded; secure re-provisioning inventory not verified","not_covered"],
   ["supabase_auth_provider_settings","Provider settings are not included in the database dump","not_covered"],
@@ -92,9 +111,10 @@ const RECOVERY_COMPONENTS = Object.freeze([
 
 export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1 = Object.freeze({
   schemaVersion:ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
-  asOf:"2026-12-26",
+  asOf:"2026-12-28",
   purpose:"Shared source, deletion, export and recovery inventory for GEA release assurance.",
   accountSources:Object.freeze(SOURCE_ROWS),
+  productionClosureSchemaFoundation:PRODUCTION_ACCOUNT_CLOSURE_SCHEMA_FOUNDATION,
   closureCategories:CLOSURE_CATEGORIES,
   closureDestinations:ACCOUNT_CLOSURE_DESTINATIONS,
   processorDispositionTargets:PROCESSOR_DISPOSITION_TARGETS,
