@@ -105,22 +105,28 @@ done
 mkdir -p "$(dirname "$outfile")"
 if [[ "$role_only" == true ]]; then
   printf '%s\n' '-- mocked role dump' > "$outfile"
-elif [[ "$data_only" == true ]]; then
+  printf 'roles\n' >> "$FAKE_SUPABASE_CALLS"
+elif [[ "$data_only" == true && "$schema" == "auth,storage" ]]; then
   cat > "$outfile" <<'DATA'
 COPY auth.users (id, encrypted_password) FROM stdin;
 00000000-0000-4000-8000-000000000001\tHASH
-\\.
+\.
 COPY storage.buckets (id, name) FROM stdin;
-\\.
+\.
 COPY storage.objects (id, bucket_id, name) FROM stdin;
-\\.
+\.
 DATA
+  printf 'auth-storage-data\n' >> "$FAKE_SUPABASE_CALLS"
+elif [[ "$data_only" == true ]]; then
+  printf '%s\n' 'COPY public.example (id) FROM stdin;' '\.' > "$outfile"
+  printf 'application-data\n' >> "$FAKE_SUPABASE_CALLS"
 elif [[ "$schema" == "auth,storage" ]]; then
   printf '%s\n' '-- mocked auth/storage custom policy and trigger dump' > "$outfile"
+  printf 'auth-storage-schema\n' >> "$FAKE_SUPABASE_CALLS"
 else
   printf '%s\n' '-- mocked application schema dump' > "$outfile"
+  printf 'application-schema\n' >> "$FAKE_SUPABASE_CALLS"
 fi
-printf 'called\n' >> "$FAKE_SUPABASE_CALLS"
 STUB
 
 chmod +x "$tmp/bin/docker" "$tmp/bin/node" "$tmp/bin/supabase" "$tmp/bin/uname" "$tmp/bin/hdiutil"
@@ -147,13 +153,14 @@ backup_dmg="$BACKUP_ROOT/EinsteinMinds-Supabase-Production-$backup_stamp-Encrypt
 [[ -f "$backup_dmg" ]]
 [[ "$(stat -c '%a' "$backup_dmg")" == "600" ]]
 grep -q "Encrypted AES-256 Supabase recovery image" <<< "$output"
-[[ "$(wc -l < "$FAKE_SUPABASE_CALLS" | tr -d ' ')" == "4" ]]
-for file in roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs production-edge-functions-source-bundle.json storage-objects/MANIFEST.json storage-objects/COMPLETE SHA256SUMS; do
+[[ "$(wc -l < "$FAKE_SUPABASE_CALLS" | tr -d ' ')" == "5" ]]
+for file in roles.sql schema.sql auth-storage-schema.sql data.sql auth-storage-data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs production-edge-functions-source-bundle.json storage-objects/MANIFEST.json storage-objects/COMPLETE SHA256SUMS; do
   [[ -f "$backup_dir/$file" ]] || { echo "Missing backup file: $file" >&2; exit 1; }
 done
-grep -Eq '^COPY auth[.]users[[:space:]]+[(]' "$backup_dir/data.sql"
-grep -Eq '^COPY storage[.]buckets[[:space:]]+[(]' "$backup_dir/data.sql"
-grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/data.sql"
+grep -Eq '^COPY auth[.]users[[:space:]]+[(]' "$backup_dir/auth-storage-data.sql"
+grep -Eq '^COPY storage[.]buckets[[:space:]]+[(]' "$backup_dir/auth-storage-data.sql"
+grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/auth-storage-data.sql"
+grep -q '^auth-storage-data$' "$FAKE_SUPABASE_CALLS"
 (
   cd "$backup_dir"
   shasum -a 256 -c SHA256SUMS
@@ -161,6 +168,7 @@ grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/data.sql"
 [[ "$(stat -c '%a' "$backup_dir")" == "700" ]]
 [[ "$(stat -c '%a' "$backup_dir/schema.sql")" == "600" ]]
 [[ "$(stat -c '%a' "$backup_dir/auth-storage-schema.sql")" == "600" ]]
+[[ "$(stat -c '%a' "$backup_dir/auth-storage-data.sql")" == "600" ]]
 [[ -f "$backup_dir/account-data-lifecycle-inventory-v1.mjs" ]]
 [[ "$(stat -c "%a" "$backup_dir/account-data-lifecycle-inventory-v1.mjs")" == "600" ]]
 grep -q "ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION" "$backup_dir/account-data-lifecycle-inventory-v1.mjs"
@@ -213,9 +221,9 @@ if grep -q "example-service-role-key-not-printed" <<< "$prompt_output" || grep -
   echo "Interactive backup prompts leaked a supplied credential to stdout." >&2
   exit 1
 fi
-[[ "$(wc -l < "$prompt_calls" | tr -d ' ')" == "4" ]]
+[[ "$(wc -l < "$prompt_calls" | tr -d ' ')" == "5" ]]
 prompt_backup_dir="$(find "$prompt_backup_root" -mindepth 1 -maxdepth 1 -type d -name '20*' -print -quit)"
 [[ -n "$prompt_backup_dir" && -f "$prompt_backup_dir/SHA256SUMS" ]]
 prompt_stamp="$(basename "$prompt_backup_dir")"
 [[ -f "$prompt_backup_root/EinsteinMinds-Supabase-Production-$prompt_stamp-Encrypted.dmg" ]]
-echo "Free-tier backup helper test passed: 4 mocked dumps, production project binding, mismatched REST/direct-DB/pooler targets rejected before writes, Storage API byte-backup contract, lifecycle inventory, deployed Edge Function sources, private permissions, scope disclosure, no credential echo, SHA-256 verified."
+echo "Free-tier backup helper test passed: 5 mocked dumps, production project binding, mismatched REST/direct-DB/pooler targets rejected before writes, Storage API byte-backup contract, lifecycle inventory, deployed Edge Function sources, private permissions, scope disclosure, no credential echo, SHA-256 verified."

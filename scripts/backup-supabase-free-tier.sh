@@ -103,25 +103,31 @@ supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/schema.sql"
 supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/auth-storage-schema.sql" --schema auth,storage
 supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/data.sql" --use-copy --data-only \
   -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
+# Supabase CLI intentionally excludes managed auth/storage schemas from its
+# default dump. Capture their rows separately with an explicit schema allowlist.
+supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/auth-storage-data.sql" \
+  --use-copy --data-only --schema auth,storage \
+  -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
 
 test -s "$backup_dir/schema.sql" || { echo "Schema dump is empty; refusing to mark backup complete." >&2; exit 1; }
 test -s "$backup_dir/roles.sql" || { echo "Role dump is empty; refusing to mark backup complete." >&2; exit 1; }
 test -s "$backup_dir/auth-storage-schema.sql" || { echo "Auth/Storage customization dump is empty; refusing to mark backup complete." >&2; exit 1; }
 test -s "$backup_dir/data.sql" || { echo "Data dump is empty; refusing to mark backup complete." >&2; exit 1; }
+test -s "$backup_dir/auth-storage-data.sql" || { echo "Auth/Storage data dump is empty; refusing to mark backup complete." >&2; exit 1; }
 
-# Fail closed if a CLI change silently stops including critical managed data.
-# Supabase's documented data-only dump includes Auth credentials/session data
-# and Storage metadata. Storage object bytes are stored outside Postgres.
-grep -Eq '^COPY auth[.]users[[:space:]]+[(]' "$backup_dir/data.sql" || {
-  echo "Auth user rows are missing from data.sql; refusing to mark backup complete." >&2
+# Supabase CLI excludes managed auth/storage schemas from the default data dump.
+# Verify those managed rows in the separate explicitly scoped data-only artifact.
+# Storage object bytes are stored outside Postgres and verified separately.
+grep -Eq '^COPY auth[.]users[[:space:]]+[(]' "$backup_dir/auth-storage-data.sql" || {
+  echo "Auth user rows are missing from auth-storage-data.sql; refusing to mark backup complete." >&2
   exit 1
 }
-grep -Eq '^COPY storage[.]buckets[[:space:]]+[(]' "$backup_dir/data.sql" || {
-  echo "Storage bucket metadata is missing from data.sql; refusing to mark backup complete." >&2
+grep -Eq '^COPY storage[.]buckets[[:space:]]+[(]' "$backup_dir/auth-storage-data.sql" || {
+  echo "Storage bucket metadata is missing from auth-storage-data.sql; refusing to mark backup complete." >&2
   exit 1
 }
-grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/data.sql" || {
-  echo "Storage object metadata is missing from data.sql; refusing to mark backup complete." >&2
+grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/auth-storage-data.sql" || {
+  echo "Storage object metadata is missing from auth-storage-data.sql; refusing to mark backup complete." >&2
   exit 1
 }
 
@@ -131,15 +137,16 @@ Includes:
 - Custom database roles.
 - Application-managed schema definitions, functions, policies and triggers.
 - Application-managed table data.
-- Supabase Auth data rows from the data-only dump, including Auth users, password hashes, MFA factor secrets and session/refresh-token records.
-- Supabase Storage bucket/object metadata rows from the data-only dump.
+- Supabase Auth data rows from the separate explicit auth/storage data-only dump, including Auth users, password hashes, MFA factor secrets and session/refresh-token records.
+- Supabase Storage bucket/object metadata rows from that same separate dump.
 - A separate auth-storage-schema.sql inspection artifact for reviewing user-defined Auth/Storage policies and triggers.
 - The versioned account-data lifecycle inventory aligning export, deletion and recovery scopes. It is a metadata scope reference, not proof that every listed system is backed up.
 - The exact production Edge Function source bundle archive and version/hash manifest captured from the Supabase provider readback on 2026-12-25.
 - Supabase Storage bucket inventory and all downloaded object bytes, with per-object SHA-256 and a completion manifest.
 
 Important handling:
-- Auth data contains credentials and other highly sensitive records. The helper creates a password-protected AES-256 disk image and verifies the mounted package SHA-256 manifest before reporting success. Keep the encrypted image access-controlled and off Git.
+- Auth data in auth-storage-data.sql contains credentials and other highly sensitive records. The helper creates a password-protected AES-256 disk image and verifies the mounted package SHA-256 manifest before reporting success. Keep the encrypted image access-controlled and off Git.
+- auth-storage-data.sql is a sensitive data artifact, not a standalone restore plan. Restore Auth/Storage data only into a deliberately prepared compatible Supabase project after a documented recovery review.
 - auth-storage-schema.sql is NOT a restore script. Do not replay the managed Auth/Storage schema wholesale; extract and review only user-defined policies/triggers as appropriate for the restore target.
 - Storage object bytes are downloaded separately using the Storage API. The helper defaults the REST URL to the pinned production project and securely prompts in the terminal for the service-role key and database connection string when they are not already set. It fails on any listing, download, or size-verification error.
 - This is NOT a complete platform backup.
@@ -154,7 +161,7 @@ EOF
 chmod 600 "$backup_dir/"*.sql "$backup_dir/BACKUP_SCOPE.txt"
 (
   cd "$backup_dir"
-  shasum -a 256 roles.sql schema.sql auth-storage-schema.sql data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs production-edge-functions-source-bundle.json > SHA256SUMS
+  shasum -a 256 roles.sql schema.sql auth-storage-schema.sql data.sql auth-storage-data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs production-edge-functions-source-bundle.json > SHA256SUMS
   find storage-objects -type f -print0 | xargs -0 shasum -a 256 >> SHA256SUMS
   shasum -a 256 -c SHA256SUMS
 )
