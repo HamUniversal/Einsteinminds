@@ -29,7 +29,20 @@ assert.equal(await verifyAccountExportArchive(forgedCompleteArchive),false,
   "The verifier must reject a complete label while any required lifecycle source is incomplete.");
 
 const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
-assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.3.0");
+assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.4.0");
+assert.equal(inv.asOf,"2026-12-28");
+assert.equal(inv.productionClosureSchemaFoundation.status,"verified_deployed");
+assert.equal(inv.productionClosureSchemaFoundation.migrationVersion,"20261227170950");
+assert.equal(inv.productionClosureSchemaFoundation.privateTables,14);
+assert.equal(inv.productionClosureSchemaFoundation.privateTablesWithRls,14);
+assert.equal(inv.productionClosureSchemaFoundation.invokerRightsFunctions,10);
+assert.equal(inv.productionClosureSchemaFoundation.anonOrAuthenticatedTableGrants,0);
+assert.equal(inv.productionClosureSchemaFoundation.closureOperations,0);
+assert.equal(inv.productionClosureSchemaFoundation.unresolvedOutboxItems,0);
+assert.equal(inv.productionClosureSchemaFoundation.completionReceipts,0);
+assert.equal(inv.productionClosureSchemaFoundation.runtimeFlags.outboxWorkerEnabled,false);
+assert.equal(inv.productionClosureSchemaFoundation.runtimeFlags.providerAdaptersEnabled,false);
+
 assert.equal(inv.accountSources.length,26);
 assert.equal(inv.closureCategories.length,22);
 assert.deepEqual(inv.processorDispositionTargets.map(x=>x.providerKey),["groq","cloudflare_workers_ai","openai_realtime"]);
@@ -99,6 +112,11 @@ for(const fn of deployedArchive.functions){
   assert.ok(deployedArchive.bundles[fn.bundleSha256],"Missing deployed bundle "+fn.bundleSha256);
   for(const name of fn.files) assert.equal(typeof deployedArchive.bundles[fn.bundleSha256][name],"string","Missing archived source "+fn.slug+"/"+name);
 }
+const recoveryByComponent = new Map(inv.recoveryComponents.map(item => [item.component,item]));
+assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/2026-12-27/);
+assert.equal(recoveryByComponent.get("supabase_database").restoreProofStatus,"encrypted_backup_present_not_unlocked_or_restored");
+assert.match(recoveryByComponent.get("hostinger_application_files").currentCoverage,/2026-12-27/);
+assert.equal(recoveryByComponent.get("full_platform_restore_rehearsal").restoreProofStatus,"not_performed");
 const readiness=assessAccountDataLifecycleReadiness(inv);
 assert.equal(readiness.deletion.ready,false);
 for(const code of ["processor_disposition","log_disposition","backup_inventory","tombstone_publish"]) assert.ok(readiness.deletion.pendingAdapters.includes(code));
