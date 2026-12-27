@@ -90,7 +90,7 @@ for (const [version, name] of curriculum) {
 const productionPostBaselineMigrationVersions = [
   "20261227150551", "20261227150557", "20261227150602", "20261227150608",
   "20261227150613", "20261227150619", "20261227150624", "20261227150628",
-  "20261227150633", "20261227150637", "20261227151230", "20261227170000",
+  "20261227150633", "20261227150637", "20261227151230", "20261227170950",
 ];
 const candidateMigrations = checkedInSql
   .filter(name => productionPostBaselineMigrationVersions.includes(name.slice(0, 14)))

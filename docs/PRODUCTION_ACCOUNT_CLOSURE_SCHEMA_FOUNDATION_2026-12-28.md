@@ -25,7 +25,7 @@ The finalizer remains fail-closed unless all 22 category dispositions and five a
 
 ## Validation and deployment
 
-- Version `20261227170000` follows the verified 40-entry production migration ledger.
-- Candidate source hash is pinned separately until the migration is applied and its production ledger entry is read back.
+- Version `20261227170950` follows the verified 40-entry production migration ledger.
+- Applied source hash is pinned in the 41-entry manifest until the migration is applied and its production ledger entry is read back.
 - CI stages the 29-entry historical production baseline and all 12 post-baseline migrations into isolated local Supabase, runs backend grant and Auth/JWT/RLS checks, then replays all 52 staging SQL sources.
 - This candidate must pass those checks before merge. After merge, it must be applied to production and its exact migration version reconciled in the production ledger. Worker/adapters remain gated.
