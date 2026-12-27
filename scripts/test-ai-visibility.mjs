@@ -49,7 +49,7 @@ assert.ok(card.description.length<=100&&card.description.includes("no private le
 assert.equal(card.repository.source,"github");
 assert.equal(card.remotes[0].type,"streamable-http");
 assert.equal(card.remotes[0].url,"https://fxxjainrhtdezyzbqynn.supabase.co/functions/v1/einstein-mcp","Card points only to the production endpoint");
-assert.deepEqual(card.remotes[0].supportedProtocolVersions,["2025-11-25"]);
+assert.deepEqual(card.remotes[0].supportedProtocolVersions,["2026-07-28","2025-11-25"]);
 assert.equal(card._meta["com.einsteinminds/deployment-stage"],"production-read-only");
 assert.ok(card._meta["com.einsteinminds/privacy-boundary"].includes("No learner records"));
 assert.equal(card.authentication,undefined,"Card does not use a stale draft authentication field");
