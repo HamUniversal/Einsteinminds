@@ -20,7 +20,8 @@ assert.match(html, /not officially aligned or educator-approved/, "UI must discl
 assert.match(app, /curriculumSelection: askCurriculumSelectionCopy\(x\.curriculumSelection\)/, "Tutor thread state must preserve curriculum selection");
 assert.match(app, /curriculum_selection: tutoring && state\.tutor/, "Only Tutor requests may send curriculum selection");
 assert.match(agent, /buildCurriculumTutorContext, resolveCurriculumSelection/, "Production Tutor must resolve selected curriculum context");
-assert.match(agent, /serverDb\.rpc\("curriculum_catalogue_v1"/, "Production Tutor must call the production catalogue RPC");
+assert.match(agent, /loadCurriculumFromEinsteinMcp/, "Production Tutor must retrieve selected curriculum through the Einstein MCP client");
+assert.match(agent, /https:\/\/fxxjainrhtdezyzbqynn\.supabase\.co\/functions\/v1\/einstein-mcp/, "Production Tutor must use the production MCP endpoint");
 assert.doesNotMatch(agent, /curriculum_catalogue_preview_v1/, "Production Tutor must not depend on the staging RPC");
 assert.match(helper, /mathematics.*science|science.*mathematics/, "Production helper supports Science");
 assert.match(helper, /do not borrow Mathematics outcomes/, "Science cannot inherit Math outcomes");
