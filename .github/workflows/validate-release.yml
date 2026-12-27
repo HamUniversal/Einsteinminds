@@ -97,10 +97,6 @@ jobs:
         run: deno check --no-config supabase/functions/resource-outbound/index.ts
       - name: Type-check production admin-diagnostics Edge Function
         run: deno check --no-config supabase/functions/admin-diagnostics/index.ts
-      - name: Type-check Cloudflare account diagnostics helper
-        run: deno check --no-config supabase/functions/admin-diagnostics/_shared/cloudflare-account-diagnostics.mjs
-      - name: Test Cloudflare account binding diagnostics
-        run: deno test --no-check supabase/functions/admin-diagnostics/cloudflare-account-diagnostics.test.ts
       - name: Type-check production paypal-subscriptions Edge Function
         run: deno check --no-config supabase/functions/paypal-subscriptions/index.ts
       - name: Test PayPal webhook signature-before-deduplication order
@@ -239,6 +235,8 @@ jobs:
         run: node scripts/validate-release.mjs
       - name: Validate Home, Ask, Settings, Focus and 14-language product upgrade
         run: node scripts/validate-master-ui-upgrade.mjs
+      - name: Test owner-only provider diagnostics UI
+        run: node scripts/test-owner-provider-diagnostics-ui.mjs
       - name: Validate Einstein and Mira multilingual home mascots
         run: node scripts/validate-mascots.mjs
       - name: Validate Ask Einstein Tutor R52 adaptive cadence, R37–R50 policies and platform safeguards

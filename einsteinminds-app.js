@@ -13433,6 +13433,77 @@ function auditPanel() {
 }
 
 /* -------------------------------------------------- 25. Admin console */
+function paintOwnerProviderDiagnostics(host) {
+  if (!isOwner()) return;
+  const p = panel(
+    "Provider diagnostics",
+    "Read-only checks for connected Einstein Minds services. No credentials or learner records are returned.",
+  );
+  const actions = el("div", "flexrow");
+  const output = el("div", "notice");
+  output.setAttribute("aria-live", "polite");
+  output.textContent = "Run the check to verify Supabase, Groq, Cloudflare Workers AI and PayPal configuration.";
+  const button = pillBtn("Run provider checks", async () => {
+    if (!isOwner() || button.disabled) return;
+    button.disabled = true;
+    const previousLabel = button.textContent;
+    button.textContent = "Checking…";
+    output.textContent = "Checking connected services. No settings will be changed.";
+    try {
+      const sb = await emGetSupabase();
+      const { data, error } = await sb.functions.invoke("admin-diagnostics", { body: {} });
+      if (error) {
+        let detail = "The signed-in account could not run administrator diagnostics. Verify trusted owner/admin access.";
+        try {
+          const context = error.context;
+          const body = context && typeof context.clone === "function"
+            ? await context.clone().json()
+            : null;
+          if (body && typeof body.error === "string") detail = body.error.slice(0, 300);
+        } catch (_) {}
+        output.textContent = detail;
+        return;
+      }
+      if (!data || !Array.isArray(data.checks)) {
+        output.textContent = "The diagnostics response was incomplete. No provider status was assumed.";
+        return;
+      }
+      output.replaceChildren();
+      const heading = el("div", "sr-title");
+      heading.textContent = "Checked " + (typeof data.checked_at === "string" ? data.checked_at : "just now");
+      output.appendChild(heading);
+      data.checks.forEach(item => {
+        const row = el("div", "audit");
+        const badge = el("span", "badge " + (
+          item.status === "pass" ? "good" : item.status === "warn" ? "warn" : "bad"
+        ));
+        badge.textContent = String(item.status || "unknown").toUpperCase();
+        const label = el("strong");
+        label.textContent = String(item.label || item.id || "Service");
+        const detail = el("span", "small dim");
+        detail.textContent = String(item.detail || "No detail supplied.");
+        row.appendChild(badge);
+        row.appendChild(label);
+        row.appendChild(detail);
+        output.appendChild(row);
+      });
+      const note = el("p", "small muted");
+      note.style.marginTop = ".7rem";
+      note.textContent = String(data.note || "Read-only diagnostics. No credentials are displayed.");
+      output.appendChild(note);
+    } catch (_) {
+      output.textContent = "Provider diagnostics could not reach the service. No settings or account data were changed.";
+    } finally {
+      button.disabled = false;
+      button.textContent = previousLabel;
+    }
+  }, "btn-soft btn-sm");
+  actions.appendChild(button);
+  p.appendChild(actions);
+  p.appendChild(output);
+  host.appendChild(p);
+}
+
 function paintAdminConsole(host) {
   if (!isAdmin()) {
     const p = panel("set.queue");
@@ -13442,6 +13513,8 @@ function paintAdminConsole(host) {
     return;
   }
   if (!state.queue.length) seedQueue();
+
+  paintOwnerProviderDiagnostics(host);
 
   const p = panel("set.queue");
   const bar = el("div", "flexrow"); bar.style.marginBottom = "1rem"; bar.style.gap = ".45rem";
