@@ -82,7 +82,7 @@ STUB
 cat > "$tmp/bin/hdiutil" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-case "\${1:-}" in
+case "${1:-}" in
   create)
     shift
     source_dir=""
