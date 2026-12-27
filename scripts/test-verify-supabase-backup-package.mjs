@@ -17,13 +17,14 @@ async function makePackage(root) {
     "roles.sql":"-- role backup\n",
     "schema.sql":"-- app schema\n",
     "auth-storage-schema.sql":"-- review-only schema artifact\n",
-    "data.sql":"COPY auth.users (id) FROM stdin;\n\\.\nCOPY storage.buckets (id) FROM stdin;\n\\.\nCOPY storage.objects (id) FROM stdin;\n\\.\n",
+    "data.sql":"-- application-only data dump; managed Auth/Storage data is separate\n",
+    "auth-storage-data.sql":"COPY auth.users (id) FROM stdin;\n\\.\nCOPY storage.buckets (id) FROM stdin;\n\\.\nCOPY storage.objects (id) FROM stdin;\n\\.\n",
     "BACKUP_SCOPE.txt":"Auth data contains credentials. Storage object bytes are downloaded separately using the Storage API.\n",
     "account-data-lifecycle-inventory-v1.mjs":"export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION='1.0.0';\n",
     "production-edge-functions-source-bundle.json":JSON.stringify({
       projectRef:PRODUCTION_PROJECT_REF,functionCount:12,distinctBundleCount:1,
       functions:Array.from({length:12},(_,i)=>({slug:"synthetic-"+i,version:1,bundleSha256:"a".repeat(64),files:["index.ts"]})),
-      bundles:{["a".repeat(64)]:{"index.ts":"export default {};"}}
+      bundles:{"a".repeat(64):{"index.ts":"export default {};"}}
     }),
     "storage-objects/MANIFEST.json":JSON.stringify({
       complete:true,bucketCount:1,objectCount:1,totalBytes:5,
@@ -53,11 +54,13 @@ test("verifies complete package, all storage bytes and safe non-production targe
   });
   assert.ok(streamedFiles.includes("roles.sql"));
   assert.ok(streamedFiles.includes("data.sql"));
+  assert.ok(streamedFiles.includes("auth-storage-data.sql"));
   assert.ok(streamedFiles.includes("storage-objects/private/a.txt"));
   assert.equal(result.verified,true);
   assert.equal(result.restorePerformed,false);
   assert.equal(result.storageObjectCount,1);
-  assert.equal(result.checksumCount,10);
+  assert.equal(result.checksumCount,11);
+  assert.equal(result.requiredArtifacts,10);
  } finally {await fs.rm(base,{recursive:true,force:true});}
 });
 test("rejects production target",async()=>{
@@ -66,6 +69,22 @@ test("rejects production target",async()=>{
  try {
   await makePackage(root);
   await assert.rejects(()=>verifySupabaseBackupPackage({backupDir:root,targetProjectRef:PRODUCTION_PROJECT_REF}),/Refusing recovery preflight/);
+ } finally {await fs.rm(base,{recursive:true,force:true});}
+});
+test("requires Auth/Storage rows in their dedicated dump, not application data.sql",async()=>{
+ const base=await fs.mkdtemp(path.join(os.tmpdir(),"gea-package-managed-dump-"));
+ const root=path.join(base,"backup");
+ try {
+  await makePackage(root);
+  const missing = "COPY storage.objects (id) FROM stdin;\n\\.\n";
+  const authStoragePath=path.join(root,"auth-storage-data.sql");
+  const authStorage=(await fs.readFile(authStoragePath,"utf8")).replace(missing,"");
+  await write(root,"auth-storage-data.sql",authStorage);
+  const names=["roles.sql","schema.sql","auth-storage-schema.sql","data.sql","auth-storage-data.sql","BACKUP_SCOPE.txt","account-data-lifecycle-inventory-v1.mjs","production-edge-functions-source-bundle.json","storage-objects/MANIFEST.json","storage-objects/COMPLETE","storage-objects/private/a.txt"];
+  const sums=[];
+  for(const name of names) sums.push(crypto.createHash("sha256").update(await fs.readFile(path.join(root,name))).digest("hex")+"  "+name);
+  await write(root,"SHA256SUMS",sums.join("\n")+"\n");
+  await assert.rejects(()=>verifySupabaseBackupPackage({backupDir:root,targetProjectRef:"vtxgzbpywzfsxuqrbcfn"}),/Separate Auth\/Storage data dump is missing/);
  } finally {await fs.rm(base,{recursive:true,force:true});}
 });
 test("rejects tampered storage object even when package checksums are adjusted",async()=>{

@@ -44,8 +44,10 @@ async function hashRegularFile(root, relative, createReadStreamImpl = createRead
   return {sha256:digest.digest("hex"), sizeBytes};
 }
 
-async function findRequiredDataDumpSections(root, createReadStreamImpl = createReadStream) {
-  const filename = await regularFilePath(root, "data.sql");
+async function findRequiredAuthStorageDataDumpSections(root, createReadStreamImpl = createReadStream) {
+  // The backup helper deliberately keeps application rows in data.sql and
+  // managed Auth/Storage rows in a separate PostgreSQL 17 dump.
+  const filename = await regularFilePath(root, "auth-storage-data.sql");
   const stream = createReadStreamImpl(filename);
   const lines = createInterface({input:stream, crlfDelay:Infinity});
   const requirements = [
@@ -100,6 +102,7 @@ export async function verifySupabaseBackupPackage({
     "schema.sql",
     "auth-storage-schema.sql",
     "data.sql",
+    "auth-storage-data.sql",
     "BACKUP_SCOPE.txt",
     "account-data-lifecycle-inventory-v1.mjs",
     "production-edge-functions-source-bundle.json",
@@ -120,9 +123,9 @@ export async function verifySupabaseBackupPackage({
   if (!scope.includes("Auth data contains credentials")) throw new Error("Backup scope disclosure is incomplete.");
   if (!scope.includes("Storage object bytes are downloaded separately")) throw new Error("Backup scope does not attest Storage object download.");
 
-  const dumpSections = await findRequiredDataDumpSections(root, createReadStreamImpl);
+  const dumpSections = await findRequiredAuthStorageDataDumpSections(root, createReadStreamImpl);
   if (dumpSections.size !== 3) {
-    throw new Error("Database dump is missing required Auth/Storage metadata COPY section.");
+    throw new Error("Separate Auth/Storage data dump is missing a required metadata COPY section.");
   }
 
   const edge = JSON.parse((await readRegularFile(root,"production-edge-functions-source-bundle.json")).toString("utf8"));
