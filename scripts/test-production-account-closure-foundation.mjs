@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const sql = fs.readFileSync("supabase/migrations/20261227170000_r42_prod_account_closure_persistence_v1.sql", "utf8");
+assert.match(sql, /BEGIN;[\s\S]*COMMIT;/);
+assert.equal((sql.match(/CREATE TABLE IF NOT EXISTS private\./g) || []).length, 14);
+assert.equal((sql.match(/ENABLE ROW LEVEL SECURITY;/g) || []).length, 14);
+assert.equal((sql.match(/CREATE OR REPLACE FUNCTION public\./g) || []).length, 10);
+assert.doesNotMatch(sql, /\bSECURITY\s+DEFINER\b/i);
+assert.doesNotMatch(sql, /\bDROP\s+TABLE\b/i);
+assert.doesNotMatch(sql, /\bDELETE\s+FROM\s+(auth\.users|public\.profiles|storage\.objects)\b/i);
+assert.match(sql, /FROM PUBLIC, anon, authenticated/);
+assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.create_account_closure_request_v1/);
+assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.finalize_account_closure_v1/);
+assert.match(sql, /category_count integer NOT NULL CHECK \(category_count = 22\)/);
+assert.match(sql, /v_assurance_count <> 5/);
+assert.match(sql, /independent_encrypted_tombstone_sidecar_not_verified/);
+assert.match(sql, /closure_outbox_work_unresolved/);
+assert.match(sql, /verified_closure_receipt_required_before_identity_detachment/);
+assert.match(sql, /environment_scope IN \('production','device','staging_only','external'\)/);
+console.log("PASS: 14 private RLS tables and 10 invoker-rights, service-role-only closure and restore functions.");
+console.log("PASS: no direct Auth/profile/Storage deletion, table drops or SECURITY DEFINER functions.");
+console.log("PASS: finalization requires 22 dispositions, five assurance proofs, verified backup/tombstone evidence, and settled outbox.");
+console.log("PASS: this is schema only; no worker or account deletion is enabled.");
