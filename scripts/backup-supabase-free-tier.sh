@@ -176,7 +176,7 @@ unset BACKUP_ENCRYPTION_CONFIRM
 backup_dmg="$backup_root/EinsteinMinds-Supabase-Production-$stamp-Encrypted.dmg"
 [[ ! -e "$backup_dmg" ]] || { echo "Encrypted backup already exists at the target path; refusing to overwrite it." >&2; exit 1; }
 printf '%s\n' "$BACKUP_ENCRYPTION_PASSWORD" |
-  hdiutil create -quiet -srcfolder "$backup_dir" -volname "EinsteinMinds-Production-$stamp" \\
+  hdiutil create -quiet -srcfolder "$backup_dir" -volname "EinsteinMinds-Production-$stamp" \
     -format UDZO -encryption AES-256 -stdinpass -o "$backup_dmg"
 chmod 600 "$backup_dmg"
 hdiutil verify -quiet "$backup_dmg"
