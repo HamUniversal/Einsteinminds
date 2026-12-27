@@ -32,7 +32,7 @@ assert.ok(!sendAsk.includes("state.chat.pop();"),
 assert.ok(sendAsk.includes("const pendingIndex = state.chat.lastIndexOf(pendingUserMessage)")
   && sendAsk.includes("if (pendingIndex >= 0) state.chat.splice(pendingIndex, 1)"),
   "Only explicit quota exhaustion may remove the pending learner message.");
-assert.ok(index.includes('einsteinminds-app.js?v=20261215-ask-send-flow-guard-2'),
+assert.ok(index.includes('einsteinminds-app.js?v=20261228-owner-provider-diagnostics-1'),
   "The production root bundle must be cache-busted for the guarded handler.");
 
 console.log("Ask send-flow guard passed: failure containment, submitted-message preservation, GPU R2 parity and finally cleanup.");

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { checkCloudflareAccountBinding } from "./_shared/cloudflare-account-diagnostics.mjs";
 
 const allowedOrigins = new Set([
   "https://einsteinminds.com",
@@ -196,6 +197,10 @@ Deno.serve(async (request: Request) => {
     const checks = await Promise.all([
       checkSupabase(user),
       checkGroq(),
+      checkCloudflareAccountBinding({
+        accountId: Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "",
+        token: Deno.env.get("CLOUDFLARE_AI_API_TOKEN") || "",
+      }),
       checkPayPal(),
     ]);
     return reply({
