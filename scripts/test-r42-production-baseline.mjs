@@ -95,9 +95,9 @@ const productionPostBaselineMigrationVersions = [
 const candidateMigrations = checkedInSql
   .filter(name => productionPostBaselineMigrationVersions.includes(name.slice(0, 14)))
   .sort();
-assert.equal(candidateMigrations.length, productionGeaMigrationVersions.length,
+assert.equal(candidateMigrations.length, productionPostBaselineMigrationVersions.length,
   "All twelve post-baseline production migrations must be present in exact ledger order.");
-assert.deepEqual(candidateMigrations.map(name => name.slice(0, 14)), productionGeaMigrationVersions);
+assert.deepEqual(candidateMigrations.map(name => name.slice(0, 14)), productionPostBaselineMigrationVersions);
 for (const name of candidateMigrations) {
   const version = name.slice(0, 14);
   assert.ok(version > expected.at(-1)[0], "Candidate migration must follow the latest production baseline: " + name);
