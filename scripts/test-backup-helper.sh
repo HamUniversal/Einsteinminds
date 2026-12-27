@@ -33,7 +33,7 @@ STUB
 cat > "$tmp/bin/hdiutil" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-case "\${1:-}" in
+case "${1:-}" in
   create)
     shift
     source_dir=""
@@ -53,7 +53,7 @@ case "\${1:-}" in
     printf 'MOCK_ENCRYPTED_DISK_IMAGE\n' > "$output_file"
     ;;
   verify)
-    [[ -f "\${2:-}" && -d "\${2:-}.mock" ]]
+    [[ -f "${2:-}" && -d "${2:-}.mock" ]]
     ;;
   attach)
     shift
