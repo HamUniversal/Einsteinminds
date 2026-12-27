@@ -20,8 +20,19 @@ storage_backup_script="$repo_root/scripts/backup-supabase-storage.mjs"
 [[ -s "$inventory_source" ]] || { echo "Shared account-data lifecycle inventory is missing; refusing to create an untracked backup scope." >&2; exit 1; }
 [[ -s "$edge_archive_source" ]] || { echo "Deployed production Edge Function source archive is missing; refusing to create an incomplete code backup." >&2; exit 1; }
 [[ -s "$storage_backup_script" ]] || { echo "Supabase Storage backup script is missing; refusing to create an incomplete backup." >&2; exit 1; }
-[[ -n "${SUPABASE_URL:-}" ]] || { echo "SUPABASE_URL is required to back up Storage." >&2; exit 1; }
-[[ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]] || { echo "SUPABASE_SERVICE_ROLE_KEY is required to back up Storage; the value will not be printed." >&2; exit 1; }
+
+# Pin the helper to Einstein Minds production. The URL is public; the two
+# private credentials are collected only through hidden terminal prompts.
+expected_project_ref="fxxjainrhtdezyzbqynn"
+SUPABASE_URL="${SUPABASE_URL:-https://${expected_project_ref}.supabase.co}"
+export SUPABASE_URL
+if [[ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]]; then
+  printf "Enter the production Supabase service-role secret key (input hidden): "
+  IFS= read -r -s SUPABASE_SERVICE_ROLE_KEY
+  printf "\n"
+fi
+[[ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]] || { echo "A Supabase service-role secret key is required for Storage object backup." >&2; exit 1; }
+export SUPABASE_SERVICE_ROLE_KEY
 
 if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
   printf "Paste the Einstein Minds Session Pooler connection string (input hidden): "
@@ -36,7 +47,6 @@ fi
 # This archive is explicitly a production recovery package. Bind the REST
 # Storage API and PostgreSQL dump connection to the same known production
 # project before creating any files or calling Supabase.
-expected_project_ref="fxxjainrhtdezyzbqynn"
 case "$SUPABASE_URL" in
   "https://${expected_project_ref}.supabase.co"|"https://${expected_project_ref}.supabase.co/")
     ;;
@@ -124,7 +134,7 @@ Includes:
 Important handling:
 - Auth data contains credentials and other highly sensitive records. Keep the backup encrypted, access-controlled and off Git.
 - auth-storage-schema.sql is NOT a restore script. Do not replay the managed Auth/Storage schema wholesale; extract and review only user-defined policies/triggers as appropriate for the restore target.
-- Storage object bytes are downloaded separately using the Storage API. The backup helper requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY and fails on any listing, download, or size-verification error.
+- Storage object bytes are downloaded separately using the Storage API. The helper defaults the REST URL to the pinned production project and securely prompts in the terminal for the service-role key and database connection string when they are not already set. It fails on any listing, download, or size-verification error.
 - This is NOT a complete platform backup.
 
 Not included:
