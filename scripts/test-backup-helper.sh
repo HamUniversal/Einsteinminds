@@ -82,7 +82,7 @@ STUB
 cat > "$tmp/bin/hdiutil" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-case "${1:-}" in
+case "\${1:-}" in
   create)
     shift
     source_dir=""
@@ -95,29 +95,64 @@ case "${1:-}" in
       esac
     done
     [[ -d "$source_dir" && -n "$output_file" ]]
-    password="$(cat)"
+    if ! IFS= read -r -d '' password; then
+      echo "create password was not NUL-terminated." >&2
+      exit 91
+    fi
     mkdir -p "$output_file.mock"
     cp -R "$source_dir/." "$output_file.mock/"
     printf '%s' "$password" | shasum -a 256 | awk '{print $1}' > "$output_file.mock/.mock-password-hash"
     printf 'MOCK_ENCRYPTED_DISK_IMAGE\n' > "$output_file"
     ;;
   verify)
-    [[ -f "${3:-}" && -d "${3:-}.mock" ]]
+    shift
+    image_file=""
+    stdinpass=false
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        -quiet) shift ;;
+        -stdinpass) stdinpass=true; shift ;;
+        *) image_file="$1"; shift ;;
+      esac
+    done
+    [[ "$stdinpass" == true && -f "$image_file" && -d "$image_file.mock" ]] || {
+      echo "verify did not receive a disk image and -stdinpass." >&2
+      exit 92
+    }
+    if ! IFS= read -r -d '' password; then
+      echo "verify password was not NUL-terminated." >&2
+      exit 93
+    fi
+    expected="$(cat "$image_file.mock/.mock-password-hash")"
+    actual="$(printf '%s' "$password" | shasum -a 256 | awk '{print $1}')"
+    [[ "$expected" == "$actual" ]] || { echo "verify password mismatch." >&2; exit 94; }
     ;;
   attach)
     shift
     mountpoint=""
     image_file=""
+    stdinpass=false
+    readonly=false
     while [[ $# -gt 0 ]]; do
       case "$1" in
         -mountpoint) mountpoint="$2"; shift 2 ;;
+        -stdinpass) stdinpass=true; shift ;;
+        -readonly) readonly=true; shift ;;
+        -quiet|-nobrowse) shift ;;
         *) image_file="$1"; shift ;;
       esac
     done
-    password="$(cat)"
+    [[ "$stdinpass" == true && "$readonly" == true && -d "$mountpoint" && -f "$image_file" ]] || {
+      echo "attach must receive -stdinpass, -readonly and a mountpoint." >&2
+      exit 95
+    }
+    if ! IFS= read -r -d '' password; then
+      echo "attach password was not NUL-terminated." >&2
+      exit 96
+    fi
     expected="$(cat "$image_file.mock/.mock-password-hash")"
     actual="$(printf '%s' "$password" | shasum -a 256 | awk '{print $1}')"
-    [[ "$expected" == "$actual" && -d "$mountpoint" ]]
+    [[ "$expected" == "$actual" ]] || { echo "attach password mismatch." >&2; exit 97; }
     cp -R "$image_file.mock/." "$mountpoint/"
     ;;
   detach)
@@ -130,7 +165,6 @@ case "${1:-}" in
     ;;
 esac
 STUB
-
 cat > "$tmp/bin/supabase" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail

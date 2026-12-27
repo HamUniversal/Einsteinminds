@@ -233,15 +233,16 @@ unset BACKUP_ENCRYPTION_CONFIRM
 
 backup_dmg="$backup_root/EinsteinMinds-Supabase-Production-$stamp-Encrypted.dmg"
 [[ ! -e "$backup_dmg" ]] || { echo "Encrypted backup already exists at the target path; refusing to overwrite it." >&2; exit 1; }
-printf '%s\n' "$BACKUP_ENCRYPTION_PASSWORD" |
+printf '%s\0' "$BACKUP_ENCRYPTION_PASSWORD" |
   hdiutil create -quiet -srcfolder "$backup_dir" -volname "EinsteinMinds-Production-$stamp" \
     -format UDZO -encryption AES-256 -stdinpass -o "$backup_dmg"
 chmod 600 "$backup_dmg"
-hdiutil verify -quiet "$backup_dmg"
+printf '%s\0' "$BACKUP_ENCRYPTION_PASSWORD" |
+  hdiutil verify -quiet -stdinpass "$backup_dmg"
 
 verify_mount="$(mktemp -d "$backup_root/.verify-$stamp.XXXXXX")"
 chmod 700 "$verify_mount"
-printf '%s\n' "$BACKUP_ENCRYPTION_PASSWORD" |
+printf '%s\0' "$BACKUP_ENCRYPTION_PASSWORD" |
   hdiutil attach -quiet -readonly -nobrowse -stdinpass -mountpoint "$verify_mount" "$backup_dmg"
 (
   cd "$verify_mount"
