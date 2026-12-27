@@ -109,7 +109,7 @@ grep -q "Do not replay the managed Auth/Storage schema wholesale" "$backup_dir/B
 
 # Refuse a mismatched REST project before a backup directory or dump is created.
 reject_url_root="$tmp/rejected-rest-project"
-if SUPABASE_URL="https://example-project.supabase.co" BACKUP_ROOT="$reject_url_root" bash "$repo_root/scripts/backup-supabase-free-tier.sh" >"$tmp/rejected-rest-project.log" 2>&1; then
+if SUPABASE_URL="https://example-project.supabase.co" SUPABASE_SERVICE_ROLE_KEY="mock-service-role-secret" BACKUP_ROOT="$reject_url_root" bash "$repo_root/scripts/backup-supabase-free-tier.sh" >"$tmp/rejected-rest-project.log" 2>&1; then
   echo "Backup helper accepted a non-production Supabase REST project." >&2
   exit 1
 fi
@@ -118,7 +118,7 @@ grep -q "must point to the Einstein Minds production Supabase project" "$tmp/rej
 
 # Refuse a PostgreSQL host bound to a different project.
 reject_db_root="$tmp/rejected-db-project"
-if SUPABASE_DB_URL="postgresql://postgres:other-secret@db.otherproject.supabase.co:5432/postgres" BACKUP_ROOT="$reject_db_root" bash "$repo_root/scripts/backup-supabase-free-tier.sh" >"$tmp/rejected-db-project.log" 2>&1; then
+if SUPABASE_DB_URL="postgresql://postgres:other-secret@db.otherproject.supabase.co:5432/postgres" SUPABASE_SERVICE_ROLE_KEY="mock-service-role-secret" BACKUP_ROOT="$reject_db_root" bash "$repo_root/scripts/backup-supabase-free-tier.sh" >"$tmp/rejected-db-project.log" 2>&1; then
   echo "Backup helper accepted a PostgreSQL connection to another project." >&2
   exit 1
 fi
@@ -127,7 +127,7 @@ grep -q "does not identify the Einstein Minds production project" "$tmp/rejected
 
 # Supabase regional pooler URLs must carry the exact project ref in their username.
 reject_pooler_root="$tmp/rejected-pooler-project"
-if SUPABASE_DB_URL="postgresql://postgres.wrongref:other-secret@aws-1-us-west-2.pooler.supabase.com:5432/postgres" BACKUP_ROOT="$reject_pooler_root" bash "$repo_root/scripts/backup-supabase-free-tier.sh" >"$tmp/rejected-pooler-project.log" 2>&1; then
+if SUPABASE_DB_URL="postgresql://postgres.wrongref:other-secret@aws-1-us-west-2.pooler.supabase.com:5432/postgres" SUPABASE_SERVICE_ROLE_KEY="mock-service-role-secret" BACKUP_ROOT="$reject_pooler_root" bash "$repo_root/scripts/backup-supabase-free-tier.sh" >"$tmp/rejected-pooler-project.log" 2>&1; then
   echo "Backup helper accepted a pooler username without the production project ref." >&2
   exit 1
 fi
