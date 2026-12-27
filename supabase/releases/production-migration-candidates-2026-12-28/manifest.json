@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0.0",
+  "title": "Einstein Minds production account-closure schema foundation candidate",
+  "created_on": "2026-12-28",
+  "migration_count": 1,
+  "migrations": [
+    {
+      "version": "20261227170000",
+      "name": "r42_prod_account_closure_persistence_v1",
+      "path": "supabase/migrations/20261227170000_r42_prod_account_closure_persistence_v1.sql",
+      "source": "supabase/releases/r42-staging-2026-12-23/migration-sources/account_closure_persistence_v1.sql",
+      "statement_count": 1,
+      "sql_character_count": 48152,
+      "git_blob_sha": "e87cb234e1dc89e98e31dc15a8d992502f9fe03c",
+      "scope": "additive persistence schema only; no worker, endpoint, provider adapter, Auth deletion or external side effects"
+    }
+  ]
+}
