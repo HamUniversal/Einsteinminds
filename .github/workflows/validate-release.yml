@@ -255,12 +255,12 @@ jobs:
         run: |
           psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/institutional-tenancy-postgres-validation.sql
       - name: Set up Supabase CLI
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225' || github.event.pull_request.head.ref == 'fix/full-supabase-replay-ledger-20261227'))
         uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
       - name: Initialize isolated local Supabase with exact production baseline and GEA candidate migrations
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225' || github.event.pull_request.head.ref == 'fix/full-supabase-replay-ledger-20261227'))
         run: |
           set -euo pipefail
           CI=true supabase init
@@ -338,24 +338,36 @@ jobs:
           path.write_text("".join(lines))
           print(f"Configured per-run Supabase DB port {port}; disabled unused Studio and Inbucket services")
           PY
-          # Replay the exact 29 SQL sources recorded in production's migration
-          # ledger, then append the ten additive GEA candidate migrations.
-          # This replaces the repository's curriculum-only local migration proxy.
+          # Replay the exact 29 SQL sources recorded in the production baseline,
+          # followed by all eleven migrations added to the production ledger.
+          # A separate CI-only scaffold supplies the prerequisite pre-GEA profiles.
           candidate_migrations_dir=/tmp/r42-production-candidate-migrations
           mkdir -p "$candidate_migrations_dir"
-          cp supabase/migrations/2026122411210[3-9]_r42_prod_*.sql "$candidate_migrations_dir"/
-          cp supabase/migrations/20261224112110_r42_prod_*.sql "$candidate_migrations_dir"/
-          cp supabase/migrations/20261225143000_r42_account_export_snapshot_v2_gea.sql "$candidate_migrations_dir"/
-          cp supabase/migrations/20261225150000_r42_fk_supporting_indexes_v1.sql "$candidate_migrations_dir"/
+          for migration in \
+            20261227150551_r42_prod_institutional_tenancy_v1.sql \
+            20261227150557_r42_prod_learning_evidence_events_v1.sql \
+            20261227150602_r42_prod_learning_evidence_consent_provenance_v1.sql \
+            20261227150608_r42_prod_tenant_authority_services_v1.sql \
+            20261227150613_r42_prod_universal_evidence_disclosure_v1.sql \
+            20261227150619_r42_prod_tenant_assigned_evidence_read_v1.sql \
+            20261227150624_r42_prod_owner_requested_learning_record_deletion_v1.sql \
+            20261227150628_r42_prod_privileged_function_execute_hardening_v1.sql \
+            20261227150633_r42_account_export_snapshot_v2_gea.sql \
+            20261227150637_r42_fk_supporting_indexes_v1.sql \
+            20261227151230_r42_gea_consent_fk_indexes_followup.sql
+          do
+            test -s "supabase/migrations/$migration"
+            cp "supabase/migrations/$migration" "$candidate_migrations_dir/"
+          done
           candidate_count="$(find "$candidate_migrations_dir" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$candidate_count" = "10"
+          test "$candidate_count" = "11"
           find supabase/migrations -maxdepth 1 -type f -name '*.sql' -delete
           cp supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/*.sql supabase/migrations/
           cp "$candidate_migrations_dir"/*.sql supabase/migrations/
           cp scripts/r42-production-pre-migration-profiles.sql supabase/migrations/20261114000000_ci_production_profiles_baseline.sql
           replay_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$replay_count" = "40"
-          echo "Prepared CI pre-migration profiles scaffold (1), exact production baseline (29), and candidate GEA migrations (10): $replay_count total"
+          test "$replay_count" = "41"
+          echo "Prepared CI pre-migration profiles scaffold (1), exact production baseline (29), and candidate GEA migrations (11): $replay_count total"
           supabase start
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
@@ -411,7 +423,7 @@ jobs:
             echo "R42_LOCAL_NOTICE_TEXT=$NOTICE_TEXT"
           } >> "$GITHUB_ENV"
       - name: Validate backend-only R42 SECURITY DEFINER grants and future function defaults
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225' || github.event.pull_request.head.ref == 'fix/full-supabase-replay-ledger-20261227'))
         run: |
           set -euo pipefail
           psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" \
@@ -424,7 +436,7 @@ jobs:
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-gea-fk-indexes.sql
       - name: Validate real local Auth, JWT, Edge Functions and RLS integration
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225' || github.event.pull_request.head.ref == 'fix/full-supabase-replay-ledger-20261227'))
         run: |
           set -euo pipefail
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
@@ -502,7 +514,7 @@ jobs:
           R42_LOCAL_NOTICE_SHA256: ${{ env.R42_LOCAL_NOTICE_SHA256 }}
           R42_LOCAL_NOTICE_TEXT: ${{ env.R42_LOCAL_NOTICE_TEXT }}
       - name: Replay all 52 exact R42 staging SQL sources on a fresh local Supabase stack
-        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225'))
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225' || github.event.pull_request.head.ref == 'fix/full-supabase-replay-ledger-20261227'))
         run: |
           set -euo pipefail
           export SUPABASE_TELEMETRY_DISABLED=true
@@ -532,5 +544,5 @@ jobs:
           psql "$DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/r42-clean-room-replay-audit.sql
           echo 'R42_CLEAN_ROOM_REPLAY_AND_CLOSURE_LIFECYCLE_WORKFLOW_PASS'
       - name: Stop isolated local Supabase stack
-        if: always() && ((github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225')))
+        if: always() && ((github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225' || github.event.pull_request.head.ref == 'fix/full-supabase-replay-ledger-20261227')))
         run: supabase stop --no-backup || true
