@@ -54,7 +54,7 @@ case "${1:-}" in
     printf 'MOCK_ENCRYPTED_DISK_IMAGE\n' > "$output_file"
     ;;
   verify)
-    [[ -f "${2:-}" && -d "${2:-}.mock" ]]
+    [[ -f "${3:-}" && -d "${3:-}.mock" ]]
     ;;
   attach)
     shift
