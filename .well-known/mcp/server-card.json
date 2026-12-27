@@ -15,6 +15,7 @@
       "type": "streamable-http",
       "url": "https://fxxjainrhtdezyzbqynn.supabase.co/functions/v1/einstein-mcp",
       "supportedProtocolVersions": [
+        "2026-07-28",
         "2025-11-25"
       ]
     }
