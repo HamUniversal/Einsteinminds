@@ -74,6 +74,8 @@ Deno.test("MCP server advertises modern stateless discovery and read-only tools"
       headers: {
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": method,
       },
       body: JSON.stringify({
         jsonrpc: "2.0",
