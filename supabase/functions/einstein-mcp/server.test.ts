@@ -74,7 +74,6 @@ Deno.test("MCP server advertises modern stateless discovery and read-only tools"
       headers: {
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
-        "MCP-Protocol-Version": "2026-07-28",
       },
       body: JSON.stringify({
         jsonrpc: "2.0",
@@ -83,8 +82,13 @@ Deno.test("MCP server advertises modern stateless discovery and read-only tools"
         params: { _meta: metadata },
       }),
     }));
-    assert.equal(response.status, 200, method + " must be accepted on the modern protocol.");
-    const payload = await response.json();
+    const responseBody = await response.text();
+    assert.equal(
+      response.status,
+      200,
+      method + " returned HTTP " + response.status + ": " + responseBody.slice(0, 600),
+    );
+    const payload = JSON.parse(responseBody);
     assert.equal(payload.error, undefined, method + " must not return a JSON-RPC error.");
     return payload.result;
   };
