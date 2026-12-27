@@ -97,6 +97,10 @@ jobs:
         run: deno check --no-config supabase/functions/resource-outbound/index.ts
       - name: Type-check production admin-diagnostics Edge Function
         run: deno check --no-config supabase/functions/admin-diagnostics/index.ts
+      - name: Type-check Cloudflare account diagnostics helper
+        run: deno check --no-config supabase/functions/admin-diagnostics/_shared/cloudflare-account-diagnostics.mjs
+      - name: Test Cloudflare account binding diagnostics
+        run: deno test --no-check supabase/functions/admin-diagnostics/cloudflare-account-diagnostics.test.ts
       - name: Type-check production paypal-subscriptions Edge Function
         run: deno check --no-config supabase/functions/paypal-subscriptions/index.ts
       - name: Test PayPal webhook signature-before-deduplication order
