@@ -11,6 +11,8 @@ command -v supabase >/dev/null 2>&1 || { echo "Supabase CLI is required." >&2; e
 command -v docker >/dev/null 2>&1 || { echo "Docker is required by supabase db dump." >&2; exit 1; }
 command -v shasum >/dev/null 2>&1 || { echo "shasum is required." >&2; exit 1; }
 command -v node >/dev/null 2>&1 || { echo "Node.js is required for Storage object backup." >&2; exit 1; }
+command -v hdiutil >/dev/null 2>&1 || { echo "Run this recovery backup on macOS with hdiutil available so the sensitive package can be encrypted and verified." >&2; exit 1; }
+[[ "$(uname -s)" == "Darwin" ]] || { echo "Run this recovery backup on macOS so the encrypted disk image can be created and verified." >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Docker is not running." >&2; exit 1; }
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -78,7 +80,11 @@ stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 backup_root="${BACKUP_ROOT:-$HOME/Einsteinminds-backups}"
 backup_dir="$backup_root/$stamp"
 cleanup() {
-  unset SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY
+  unset SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY BACKUP_ENCRYPTION_PASSWORD BACKUP_ENCRYPTION_CONFIRM
+  if [[ -n "${verify_mount:-}" && -d "$verify_mount" ]]; then
+    hdiutil detach "$verify_mount" -quiet >/dev/null 2>&1 || true
+    rmdir "$verify_mount" 2>/dev/null || true
+  fi
 }
 trap cleanup EXIT
 mkdir -p "$backup_dir"
@@ -153,7 +159,43 @@ chmod 600 "$backup_dir/"*.sql "$backup_dir/BACKUP_SCOPE.txt"
 )
 chmod 600 "$backup_dir/SHA256SUMS"
 
-echo "Logical database backup files and SHA-256 checksums created successfully."
-echo "IMPORTANT: Project/service configuration and external provider state still require separate recovery protection."
-echo "Keep a second encrypted/off-device copy. Do not upload this backup to GitHub."
-echo "Backup directory: $backup_dir"
+# Encrypt the full dump locally in a password-protected AES-256 disk image.
+# Keep the passphrase out of argv, environment exports, logs and repository files.
+printf "Create a password for the encrypted Supabase backup (input hidden): "
+IFS= read -r -s BACKUP_ENCRYPTION_PASSWORD
+printf "\\n"
+printf "Confirm the encrypted backup password (input hidden): "
+IFS= read -r -s BACKUP_ENCRYPTION_CONFIRM
+printf "\\n"
+if [[ -z "$BACKUP_ENCRYPTION_PASSWORD" || "$BACKUP_ENCRYPTION_PASSWORD" != "$BACKUP_ENCRYPTION_CONFIRM" ]]; then
+  echo "The encrypted backup password was empty or did not match; no encrypted package was created." >&2
+  exit 1
+fi
+unset BACKUP_ENCRYPTION_CONFIRM
+
+backup_dmg="$backup_root/EinsteinMinds-Supabase-Production-$stamp-Encrypted.dmg"
+[[ ! -e "$backup_dmg" ]] || { echo "Encrypted backup already exists at the target path; refusing to overwrite it." >&2; exit 1; }
+printf '%s' "$BACKUP_ENCRYPTION_PASSWORD" |
+  hdiutil create -quiet -srcfolder "$backup_dir" -volname "EinsteinMinds-Production-$stamp" \\
+    -format UDZO -encryption AES-256 -stdinpass -o "$backup_dmg"
+chmod 600 "$backup_dmg"
+hdiutil verify -quiet "$backup_dmg"
+
+verify_mount="$(mktemp -d "$backup_root/.verify-$stamp.XXXXXX")"
+chmod 700 "$verify_mount"
+printf '%s' "$BACKUP_ENCRYPTION_PASSWORD" |
+  hdiutil attach -quiet -readonly -nobrowse -stdinpass -mountpoint "$verify_mount" "$backup_dmg"
+(
+  cd "$verify_mount"
+  shasum -a 256 -c SHA256SUMS
+)
+hdiutil detach "$verify_mount" -quiet
+rmdir "$verify_mount"
+verify_mount=""
+unset BACKUP_ENCRYPTION_PASSWORD
+
+echo "Encrypted AES-256 Supabase recovery image created and mounted read-only for SHA-256 verification."
+echo "Encrypted image: $backup_dmg"
+echo "Protected plaintext working directory (remove only after the encrypted offsite copy is verified): $backup_dir"
+echo "IMPORTANT: This is not a complete platform backup; project settings/secrets and external provider state need separate protection."
+echo "Do not upload the plaintext working directory to GitHub or Dropbox."
