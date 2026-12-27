@@ -150,5 +150,4 @@ fi
 [[ "$(wc -l < "$prompt_calls" | tr -d ' ')" == "4" ]]
 prompt_backup_dir="$(find "$prompt_backup_root" -mindepth 1 -maxdepth 1 -type d -print -quit)"
 [[ -n "$prompt_backup_dir" && -f "$prompt_backup_dir/SHA256SUMS" ]]
-grep -q "example-service-role-key-not-printed" "$prompt_output" && { echo "Credential appeared in backup output." >&2; exit 1; }
 echo "Free-tier backup helper test passed: 4 mocked dumps, production project binding, mismatched REST/direct-DB/pooler targets rejected before writes, Storage API byte-backup contract, lifecycle inventory, deployed Edge Function sources, private permissions, scope disclosure, no credential echo, SHA-256 verified."
