@@ -3,18 +3,66 @@ set -Eeuo pipefail
 trap 'status=$?; echo "test-backup-helper failed at line $LINENO (exit $status)." >&2; exit "$status"' ERR
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REAL_NODE="$(command -v node)"
+export REAL_NODE
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin"
 
 cat > "$tmp/bin/docker" <<'STUB'
 #!/usr/bin/env bash
-[[ "${1:-}" == "info" ]]
+set -Eeuo pipefail
+case "$1" in
+  info)
+    exit 0
+    ;;
+  run)
+    shift
+    args="$*"
+    [[ "$args" == *"postgres:17-alpine pg_dump"* ]] || { echo "Unexpected PostgreSQL client image or command." >&2; exit 92; }
+    [[ "$args" == *"--schema=auth"* && "$args" == *"--schema=storage"* ]] || { echo "Managed pg_dump did not scope both schemas." >&2; exit 93; }
+    [[ "$args" == *"example-secret"* ]] && { echo "Database password appeared in Docker arguments." >&2; exit 94; }
+    pgpass_mount=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        -v) pgpass_mount="$2"; shift 2 ;;
+        *) shift ;;
+      esac
+    done
+    [[ "$pgpass_mount" == *":/run/secrets/pgpass:ro" ]] || { echo "pgpass was not mounted read-only." >&2; exit 95; }
+    pgpass_host_path="$(printf '%s' "$pgpass_mount" | sed 's|:/run/secrets/pgpass:ro$||')"
+    [[ -f "$pgpass_host_path" && "$(stat -c '%a' "$pgpass_host_path")" == "600" ]] || { echo "Temporary pgpass file is missing or not private." >&2; exit 96; }
+    grep -q "example-secret" "$pgpass_host_path" || { echo "Temporary pgpass did not contain the parsed DB credential." >&2; exit 97; }
+    printf '%s\n' "managed-pg-dump-ok" >> "$FAKE_PG_DUMP_CALLS"
+    if [[ "$args" == *"--schema-only"* ]]; then
+      printf '%s\n' "CREATE TABLE auth.users (id uuid);" "CREATE TABLE storage.buckets (id text);" "CREATE TABLE storage.objects (id text);"
+    elif [[ "$args" == *"--data-only"* ]]; then
+      cat <<'DATA'
+COPY auth.users (id, encrypted_password) FROM stdin;
+00000000-0000-4000-8000-000000000001\tHASH
+\.
+COPY storage.buckets (id, name) FROM stdin;
+\.
+COPY storage.objects (id, bucket_id, name) FROM stdin;
+\.
+DATA
+    else
+      echo "Managed pg_dump missing a schema/data mode." >&2
+      exit 98
+    fi
+    ;;
+  *)
+    echo "Unexpected docker invocation." >&2
+    exit 99
+    ;;
+esac
 STUB
-
 cat > "$tmp/bin/node" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
+if [[ "${1:-}" == "-e" ]]; then
+  exec "$REAL_NODE" "$@"
+fi
 [[ "${1:-}" == *"backup-supabase-storage.mjs" ]] || exit 92
 [[ "${2:-}" != "--verify" ]] || exit 0
 out="${2:?missing output directory}"
@@ -136,6 +184,8 @@ export SUPABASE_DB_URL="postgresql://postgres:example-secret@db.fxxjainrhtdezyzb
 export SUPABASE_URL="https://fxxjainrhtdezyzbqynn.supabase.co"
 export SUPABASE_SERVICE_ROLE_KEY="example-service-role-key-not-printed"
 export FAKE_SUPABASE_CALLS="$tmp/calls.log"
+export FAKE_PG_DUMP_CALLS="$tmp/managed-pg-dump-calls.log"
+export TMPDIR="$tmp"
 
 output="$(
   printf '%s\n%s\n' "mock-encryption-password" "mock-encryption-password" |
@@ -153,14 +203,17 @@ backup_dmg="$BACKUP_ROOT/EinsteinMinds-Supabase-Production-$backup_stamp-Encrypt
 [[ -f "$backup_dmg" ]]
 [[ "$(stat -c '%a' "$backup_dmg")" == "600" ]]
 grep -q "Encrypted AES-256 Supabase recovery image" <<< "$output"
-[[ "$(wc -l < "$FAKE_SUPABASE_CALLS" | tr -d ' ')" == "5" ]]
+[[ "$(wc -l < "$FAKE_SUPABASE_CALLS" | tr -d ' ')" == "3" ]]
+[[ "$(wc -l < "$FAKE_PG_DUMP_CALLS" | tr -d ' ')" == "2" ]]
+[[ "$(find "$TMPDIR" -maxdepth 1 -name 'einsteinminds-pgpass.*' | wc -l | tr -d ' ')" == "0" ]]
 for file in roles.sql schema.sql auth-storage-schema.sql data.sql auth-storage-data.sql BACKUP_SCOPE.txt account-data-lifecycle-inventory-v1.mjs production-edge-functions-source-bundle.json storage-objects/MANIFEST.json storage-objects/COMPLETE SHA256SUMS; do
   [[ -f "$backup_dir/$file" ]] || { echo "Missing backup file: $file" >&2; exit 1; }
 done
+grep -Eq '^CREATE TABLE auth[.]users[[:space:]]*[(]' "$backup_dir/auth-storage-schema.sql"
 grep -Eq '^COPY auth[.]users[[:space:]]+[(]' "$backup_dir/auth-storage-data.sql"
 grep -Eq '^COPY storage[.]buckets[[:space:]]+[(]' "$backup_dir/auth-storage-data.sql"
 grep -Eq '^COPY storage[.]objects[[:space:]]+[(]' "$backup_dir/auth-storage-data.sql"
-grep -q '^auth-storage-data$' "$FAKE_SUPABASE_CALLS"
+grep -q '^managed-pg-dump-ok$' "$FAKE_PG_DUMP_CALLS"
 (
   cd "$backup_dir"
   shasum -a 256 -c SHA256SUMS
@@ -169,6 +222,7 @@ grep -q '^auth-storage-data$' "$FAKE_SUPABASE_CALLS"
 [[ "$(stat -c '%a' "$backup_dir/schema.sql")" == "600" ]]
 [[ "$(stat -c '%a' "$backup_dir/auth-storage-schema.sql")" == "600" ]]
 [[ "$(stat -c '%a' "$backup_dir/auth-storage-data.sql")" == "600" ]]
+[[ "$(stat -c '%a' "$backup_dir/auth-storage-schema.sql")" == "600" ]]
 [[ -f "$backup_dir/account-data-lifecycle-inventory-v1.mjs" ]]
 [[ "$(stat -c "%a" "$backup_dir/account-data-lifecycle-inventory-v1.mjs")" == "600" ]]
 grep -q "ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION" "$backup_dir/account-data-lifecycle-inventory-v1.mjs"
@@ -210,20 +264,24 @@ grep -q "does not identify the Einstein Minds production project" "$tmp/rejected
 
 # Verify first-run prompts hide both private credentials and pin the production URL.
 prompt_calls="$tmp/prompt-calls.log"
+prompt_pg_dump_calls="$tmp/prompt-pg-dump-calls.log"
 prompt_backup_root="$tmp/prompt-backups"
 prompt_output="$(
   printf '%s\n%s\n%s\n%s\n' "example-service-role-key-not-printed" "postgresql://postgres:example-secret@db.fxxjainrhtdezyzbqynn.supabase.co:5432/postgres" "mock-encryption-password" "mock-encryption-password" |
     env -u SUPABASE_URL -u SUPABASE_SERVICE_ROLE_KEY -u SUPABASE_DB_URL \
-      BACKUP_ROOT="$prompt_backup_root" FAKE_SUPABASE_CALLS="$prompt_calls" PATH="$PATH" \
+      BACKUP_ROOT="$prompt_backup_root" FAKE_SUPABASE_CALLS="$prompt_calls" \
+      FAKE_PG_DUMP_CALLS="$prompt_pg_dump_calls" TMPDIR="$tmp" REAL_NODE="$REAL_NODE" PATH="$PATH" \
       bash "$repo_root/scripts/backup-supabase-free-tier.sh"
 )"
 if grep -q "example-service-role-key-not-printed" <<< "$prompt_output" || grep -q "example-secret" <<< "$prompt_output" || grep -q "mock-encryption-password" <<< "$prompt_output"; then
   echo "Interactive backup prompts leaked a supplied credential to stdout." >&2
   exit 1
 fi
-[[ "$(wc -l < "$prompt_calls" | tr -d ' ')" == "5" ]]
+[[ "$(wc -l < "$prompt_calls" | tr -d ' ')" == "3" ]]
+[[ "$(wc -l < "$prompt_pg_dump_calls" | tr -d ' ')" == "2" ]]
+[[ "$(find "$TMPDIR" -maxdepth 1 -name 'einsteinminds-pgpass.*' | wc -l | tr -d ' ')" == "0" ]]
 prompt_backup_dir="$(find "$prompt_backup_root" -mindepth 1 -maxdepth 1 -type d -name '20*' -print -quit)"
 [[ -n "$prompt_backup_dir" && -f "$prompt_backup_dir/SHA256SUMS" ]]
 prompt_stamp="$(basename "$prompt_backup_dir")"
 [[ -f "$prompt_backup_root/EinsteinMinds-Supabase-Production-$prompt_stamp-Encrypted.dmg" ]]
-echo "Free-tier backup helper test passed: 5 mocked dumps, production project binding, mismatched REST/direct-DB/pooler targets rejected before writes, Storage API byte-backup contract, lifecycle inventory, deployed Edge Function sources, private permissions, scope disclosure, no credential echo, SHA-256 verified."
+echo "Free-tier backup helper test passed: 3 mocked Supabase CLI dumps, 2 direct PostgreSQL 17 managed-schema dumps, protected temporary pgpass, production project binding, mismatched REST/direct-DB/pooler targets rejected before writes, Storage API byte-backup contract, lifecycle inventory, deployed Edge Function sources, private permissions, scope disclosure, no credential echo, SHA-256 verified."

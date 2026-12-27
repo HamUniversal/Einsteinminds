@@ -9,7 +9,8 @@ trap 'status=$?; echo "Supabase backup helper failed at line $LINENO (exit $stat
 # SHA-256 checked separately; platform settings are NOT included. Never commit generated backups to Git.
 
 command -v supabase >/dev/null 2>&1 || { echo "Supabase CLI is required." >&2; exit 1; }
-command -v docker >/dev/null 2>&1 || { echo "Docker is required by supabase db dump." >&2; exit 1; }
+command -v docker >/dev/null 2>&1 || { echo "Docker is required for PostgreSQL 17 managed-schema backup." >&2; exit 1; }
+command -v id >/dev/null 2>&1 || { echo "id is required for private PostgreSQL password-file ownership." >&2; exit 1; }
 command -v shasum >/dev/null 2>&1 || { echo "shasum is required." >&2; exit 1; }
 command -v node >/dev/null 2>&1 || { echo "Node.js is required for Storage object backup." >&2; exit 1; }
 command -v hdiutil >/dev/null 2>&1 || { echo "Run this recovery backup on macOS with hdiutil available so the sensitive package can be encrypted and verified." >&2; exit 1; }
@@ -80,8 +81,12 @@ fi
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 backup_root="${BACKUP_ROOT:-$HOME/Einsteinminds-backups}"
 backup_dir="$backup_root/$stamp"
+pgpass_file=""
 cleanup() {
   unset SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY BACKUP_ENCRYPTION_PASSWORD BACKUP_ENCRYPTION_CONFIRM
+  if [[ -n "$pgpass_file" && -f "$pgpass_file" ]]; then
+    rm -f "$pgpass_file"
+  fi
   if [[ -n "${verify_mount:-}" && -d "$verify_mount" ]]; then
     hdiutil detach "$verify_mount" -quiet >/dev/null 2>&1 || true
     rmdir "$verify_mount" 2>/dev/null || true
@@ -90,30 +95,75 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$backup_dir"
 chmod 700 "$backup_root" "$backup_dir"
+
+# Supabase CLI's db dump wrapper excludes managed auth/storage schemas even
+# when --schema is supplied. Use PostgreSQL 17 pg_dump directly for these
+# managed-schema artifacts. Keep the DB password in a private temporary
+# .pgpass file mounted read-only; never put it in Docker args or env.
+pgpass_tmp_dir="$(printenv TMPDIR || true)"
+[[ -n "$pgpass_tmp_dir" ]] || pgpass_tmp_dir="/tmp"
+pgpass_file="$(mktemp "$pgpass_tmp_dir/einsteinminds-pgpass.XXXXXX")"
+chmod 600 "$pgpass_file"
+pg_connection_meta="$(
+  node -e '
+    const fs = require("node:fs");
+    try {
+      const raw = fs.readFileSync(0, "utf8").replace(/[\r\n]+$/, "");
+      const url = new URL(raw);
+      if (!["postgres:", "postgresql:"].includes(url.protocol)) throw new Error();
+      const decode = (value) => decodeURIComponent(value);
+      const host = url.hostname;
+      const port = url.port || "5432";
+      const database = decode(url.pathname.replace(/^\//, "")) || "postgres";
+      const user = decode(url.username);
+      const password = decode(url.password);
+      if (!host || !user || !password || [host, port, database, user, password].some((v) => /[\r\n]/.test(v))) throw new Error();
+      const pgpassEscape = (value) => value.replace(/\\/g, "\\\\").replace(/:/g, "\\:");
+      fs.writeFileSync(process.argv[1],
+        [host, port, database, user, password].map(pgpassEscape).join(":") + "\n",
+        {mode: 0o600});
+      process.stdout.write([host, port, user, database].join("\t"));
+    } catch {
+      console.error("Could not safely prepare the temporary PostgreSQL password file.");
+      process.exit(1);
+    }
+  ' "$pgpass_file" <<< "$SUPABASE_DB_URL"
+)" || exit 1
+IFS=$'\t' read -r pgpass_host db_port db_user db_name <<< "$pg_connection_meta"
+[[ "$pgpass_host" == "$db_host" ]] || { echo "Parsed PostgreSQL host did not match the project-validated host." >&2; exit 1; }
+
+run_managed_pg_dump() {
+  local output_file="$1"
+  shift
+  docker run --rm --user "$(id -u):$(id -g)" -v "$pgpass_file:/run/secrets/pgpass:ro" -e PGPASSFILE=/run/secrets/pgpass -e PGSSLMODE=require postgres:17-alpine pg_dump --no-password --host="$db_host" --port="$db_port" --username="$db_user" --dbname="$db_name" --no-owner --no-privileges --format=plain "$@" > "$output_file"
+}
 cp "$inventory_source" "$backup_dir/account-data-lifecycle-inventory-v1.mjs"
 cp "$edge_archive_source" "$backup_dir/production-edge-functions-source-bundle.json"
 chmod 600 "$backup_dir/account-data-lifecycle-inventory-v1.mjs" "$backup_dir/production-edge-functions-source-bundle.json"
 node "$storage_backup_script" "$backup_dir/storage-objects"
 
 echo "Creating protected logical backup in: $backup_dir"
-supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/roles.sql" --role-only
-supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/schema.sql"
-# Preserve user-defined policies/triggers on managed Auth/Storage tables for
-# review. This file is an inspection artifact: do NOT restore it wholesale.
-supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/auth-storage-schema.sql" --schema auth,storage
-supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/data.sql" --use-copy --data-only \
+supabase db dump --remote="$SUPABASE_DB_URL" -f "$backup_dir/roles.sql" --role-only
+supabase db dump --remote="$SUPABASE_DB_URL" -f "$backup_dir/schema.sql"
+# Managed Auth/Storage DDL is preserved for inspection only; never replay wholesale.
+run_managed_pg_dump "$backup_dir/auth-storage-schema.sql" \
+  --schema-only --schema=auth --schema=storage
+# Application data remains on the standard Supabase CLI data-only path.
+supabase db dump --remote="$SUPABASE_DB_URL" -f "$backup_dir/data.sql" --use-copy --data-only \
   -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
-# Supabase CLI intentionally excludes managed auth/storage schemas from its
-# default dump. Capture their rows separately with an explicit schema allowlist.
-supabase db dump --db-url "$SUPABASE_DB_URL" -f "$backup_dir/auth-storage-data.sql" \
-  --use-copy --data-only --schema auth,storage \
-  -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
-
+# The CLI wrapper excludes managed schemas. Capture their rows with the official
+# PostgreSQL 17 client and the same project-bound Session Pooler connection.
+run_managed_pg_dump "$backup_dir/auth-storage-data.sql" \
+  --data-only --schema=auth --schema=storage
 test -s "$backup_dir/schema.sql" || { echo "Schema dump is empty; refusing to mark backup complete." >&2; exit 1; }
 test -s "$backup_dir/roles.sql" || { echo "Role dump is empty; refusing to mark backup complete." >&2; exit 1; }
 test -s "$backup_dir/auth-storage-schema.sql" || { echo "Auth/Storage customization dump is empty; refusing to mark backup complete." >&2; exit 1; }
 test -s "$backup_dir/data.sql" || { echo "Data dump is empty; refusing to mark backup complete." >&2; exit 1; }
 test -s "$backup_dir/auth-storage-data.sql" || { echo "Auth/Storage data dump is empty; refusing to mark backup complete." >&2; exit 1; }
+grep -Eq '^CREATE TABLE auth[.]users[[:space:]]*[(]' "$backup_dir/auth-storage-schema.sql" || {
+  echo "Managed Auth schema definition is missing from auth-storage-schema.sql; refusing to mark backup complete." >&2
+  exit 1
+}
 
 # Supabase CLI excludes managed auth/storage schemas from the default data dump.
 # Verify those managed rows in the separate explicitly scoped data-only artifact.
@@ -139,7 +189,7 @@ Includes:
 - Application-managed table data.
 - Supabase Auth data rows from the separate explicit auth/storage data-only dump, including Auth users, password hashes, MFA factor secrets and session/refresh-token records.
 - Supabase Storage bucket/object metadata rows from that same separate dump.
-- A separate auth-storage-schema.sql inspection artifact for reviewing user-defined Auth/Storage policies and triggers.
+- A separate PostgreSQL 17 pg_dump auth-storage-schema.sql inspection artifact containing managed Auth/Storage DDL, policies and triggers. Do not restore it wholesale.
 - The versioned account-data lifecycle inventory aligning export, deletion and recovery scopes. It is a metadata scope reference, not proof that every listed system is backed up.
 - The exact production Edge Function source bundle archive and version/hash manifest captured from the Supabase provider readback on 2026-12-25.
 - Supabase Storage bucket inventory and all downloaded object bytes, with per-object SHA-256 and a completion manifest.
@@ -156,7 +206,7 @@ Not included:
 - Project secrets, API keys, Auth provider settings, SMTP, Realtime/cron/Vault configuration, DNS, domains, SSL and hosting files/runtime settings.
 - External provider state (for example, billing processor records).
 
-Generated with Supabase CLI db dump. Verify SHA-256, encryption, off-device read-back and restore compatibility separately.
+Generated with Supabase CLI db dump plus PostgreSQL 17 pg_dump for Supabase-managed Auth/Storage schemas and rows. Verify SHA-256, encryption, off-device read-back and restore compatibility separately.
 EOF
 chmod 600 "$backup_dir/"*.sql "$backup_dir/BACKUP_SCOPE.txt"
 (
