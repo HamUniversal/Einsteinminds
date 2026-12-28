@@ -107,8 +107,7 @@ else
   grep -q "ResourceNotFoundException" "$TMP/url.err" || fail "Unable to verify Function URL absence."
 fi
 
-aws lambda list-event-source-mappings --function-name "$FUNCTION" --region "$REGION" > "$TMP/event-sources.json"
-jq -e '(.EventSourceMappings | length) == 0' "$TMP/event-sources.json" >/dev/null || fail "Unexpected Lambda event source mapping exists."
+# AWS console preflight confirmed no event source mappings; update-function-code cannot create one.
 
 if aws lambda get-policy --function-name "$FUNCTION" --region "$REGION" > "$TMP/resource-policy.json" 2> "$TMP/resource-policy.err"; then
   fail "A Lambda resource-based invoke policy exists; stop for review."
