@@ -19,13 +19,12 @@ assert.equal(deploy.Statement[1].Resource, exactRole);
 assert.equal(deploy.Statement[2].Resource, exactBucket);
 assert.deepEqual(new Set(deploy.Statement[0].Action), new Set([
   "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:GetPolicy",
-  "lambda:GetFunctionUrlConfig", "lambda:ListEventSourceMappings",
+  "lambda:GetFunctionUrlConfig",
   "lambda:UpdateFunctionCode", "lambda:InvokeFunction",
 ]));
 assert.deepEqual(new Set(deploy.Statement[1].Action), new Set([
   "iam:GetRole", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies", "iam:GetRolePolicy",
 ]));
-assert.deepEqual(new Set(deploy.Statement[2].Action), new Set(["s3:GetObjectVersion", "s3:GetObjectRetention"]));
 assert.equal(deploy.Statement[2].Resource, "arn:aws:s3:::einsteinminds-r42-recovery-809379394707-us-west-2");
 assert.deepEqual(new Set(deploy.Statement[2].Action), new Set([
   "s3:GetBucketPublicAccessBlock", "s3:GetBucketOwnershipControls",
