@@ -2,7 +2,7 @@
  * Private R42 staging bridge: Supabase Auth RS256 -> AWS STS -> one Lambda.
  * No AWS access keys are stored in Supabase. STS credentials live only in memory.
  */
-import { verifyTombstoneEnvelopeV2 } from "../../_shared/account-tombstone-envelope-v2.mjs";
+import { verifyTombstoneEnvelopeV2 } from "./account-tombstone-envelope-v2.mjs";
 
 const PROJECT_REF = "vtxgzbpywzfsxuqrbcfn";
 const REGION = "us-west-2";
