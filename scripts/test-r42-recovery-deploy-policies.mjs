@@ -7,7 +7,7 @@ const deploy = read("aws/lambda/r42-recovery-worker/deploy-role-policy.staging.j
 const trust = read("aws/lambda/r42-recovery-worker/deploy-role-trust.staging.json");
 
 assert.equal(execution.Statement.length, 4);
-assert.equal(deploy.Statement.length, 3);
+assert.equal(deploy.Statement.length, 4);
 assert.equal(trust.Statement.length, 1);
 const exactLambda = "arn:aws:lambda:us-west-2:809379394707:function:einsteinminds-r42-recovery-worker";
 const exactRole = "arn:aws:iam::809379394707:role/EinsteinMindsR42RecoveryWorkerRole";
@@ -26,6 +26,14 @@ assert.deepEqual(new Set(deploy.Statement[1].Action), new Set([
   "iam:GetRole", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies", "iam:GetRolePolicy",
 ]));
 assert.deepEqual(new Set(deploy.Statement[2].Action), new Set(["s3:GetObjectVersion", "s3:GetObjectRetention"]));
+assert.equal(deploy.Statement[2].Resource, "arn:aws:s3:::einsteinminds-r42-recovery-809379394707-us-west-2");
+assert.deepEqual(new Set(deploy.Statement[2].Action), new Set([
+  "s3:GetBucketPublicAccessBlock", "s3:GetBucketOwnershipControls",
+  "s3:GetBucketVersioning", "s3:GetBucketObjectLockConfiguration",
+  "s3:GetEncryptionConfiguration",
+]));
+assert.equal(deploy.Statement[3].Resource, exactBucket);
+assert.deepEqual(new Set(deploy.Statement[3].Action), new Set(["s3:GetObjectVersion", "s3:GetObjectRetention"]));
 for (const statement of deploy.Statement) {
   assert.equal(statement.Effect, "Allow");
   assert.notEqual(statement.Resource, "*");
