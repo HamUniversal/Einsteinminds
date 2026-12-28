@@ -135,6 +135,9 @@ jq -e '
   .scope == "synthetic-staging-only" and
   .region == "us-west-2" and
   .encryptionAlgorithm == "AES-256-GCM" and
+  (.ciphertextSha256 | type == "string" and test("^[a-f0-9]{64}$")) and
+  (.envelopeSha256 | type == "string" and test("^[a-f0-9]{64}$")) and
+  (.objectSha256 | type == "string" and test("^[a-f0-9]{64}$")) and
   .immutableStorageVerified == true and
   .readbackVerified == true and
   .categoryCount == 22 and
