@@ -9,7 +9,7 @@ DEPLOY_ROLE="EinsteinMindsR42RecoveryDeployRole"
 DEPLOY_POLICY="EinsteinMindsR42RecoveryDeployPolicy"
 OIDC_ARN="arn:aws:iam::809379394707:oidc-provider/token.actions.githubusercontent.com"
 POLICY_REF="e93cfe9e5b0fd39b4bd3ab1b7a9ebee7a83a0096"
-RAW_BASE="https://raw.githubusercontent.com/HamUniversal/Einsteinminds/\${POLICY_REF}/aws/lambda/r42-recovery-worker"
+RAW_BASE="https://raw.githubusercontent.com/HamUniversal/Einsteinminds/${POLICY_REF}/aws/lambda/r42-recovery-worker"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
