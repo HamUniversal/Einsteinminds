@@ -31,7 +31,7 @@ const exactKey = "arn:aws:kms:us-west-2:809379394707:key/f4c43cbf-4a28-4aec-add5
 const deployStatement = deploy.Statement[0];
 assert.equal(deployStatement.Resource, exactLambda);
 assert.deepEqual(new Set(deployStatement.Action), new Set([
-  "lambda:GetFunctionConfiguration", "lambda:GetPolicy",
+  "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:GetPolicy",
   "lambda:GetFunctionUrlConfig", "lambda:UpdateFunctionCode", "lambda:InvokeFunction",
 ]));
 assert.equal(deployStatement.Effect, "Allow");
