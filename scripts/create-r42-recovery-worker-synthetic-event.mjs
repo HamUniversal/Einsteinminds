@@ -8,7 +8,7 @@ import {
 const opaque = prefix => prefix + "_synth_" + randomBytes(12).toString("hex");
 const now = new Date();
 const createdAt = now.toISOString();
-const retentionUntil = new Date(now.getTime() + 45 * 24 * 60 * 60 * 1000).toISOString();
+const retentionUntil = new Date(Math.ceil((now.getTime() + 45 * 24 * 60 * 60 * 1000) / 1000) * 1000).toISOString();
 
 const categoryDispositions = ACCOUNT_CLOSURE_CATEGORY_KEYS_V2.map(category => ({
   category,
