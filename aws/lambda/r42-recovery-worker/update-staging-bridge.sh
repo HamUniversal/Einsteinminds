@@ -82,8 +82,27 @@ aws lambda update-function-code \
   --function-name "$FUNCTION" \
   --zip-file "fileb://$TMP/r42-recovery-worker.zip" \
   --region "$REGION" > "$TMP/update-code.json"
-aws lambda wait function-updated-v2 --function-name "$FUNCTION" --region "$REGION"
-aws lambda get-function-configuration --function-name "$FUNCTION" --region "$REGION" > "$TMP/function-after.json"
+EXPECTED_CODE_SHA="$(jq -er '.CodeSha256' "$TMP/update-code.json")"
+[[ -n "$EXPECTED_CODE_SHA" ]] || fail "Lambda update response did not include CodeSha256."
+
+# The AWS CLI function-updated-v2 waiter calls lambda:GetFunction, which is
+# intentionally excluded from the deploy role. Poll the already-authorized
+# GetFunctionConfiguration API instead, with a strict two-minute bound.
+for attempt in {1..60}; do
+  aws lambda get-function-configuration --function-name "$FUNCTION" --region "$REGION" > "$TMP/function-after.json"
+  UPDATE_STATUS="$(jq -r '.LastUpdateStatus // empty' "$TMP/function-after.json")"
+  ACTUAL_CODE_SHA="$(jq -r '.CodeSha256 // empty' "$TMP/function-after.json")"
+  if [[ "$UPDATE_STATUS" == "Successful" ]]; then
+    [[ "$ACTUAL_CODE_SHA" == "$EXPECTED_CODE_SHA" ]] || fail "Lambda code SHA readback does not match the accepted update."
+    break
+  fi
+  if [[ "$UPDATE_STATUS" == "Failed" ]]; then
+    cat "$TMP/function-after.json" >&2
+    fail "Lambda code update failed: $(jq -r '.LastUpdateStatusReason // "no reason supplied"' "$TMP/function-after.json")"
+  fi
+  sleep 2
+done
+[[ "$(jq -r '.LastUpdateStatus // empty' "$TMP/function-after.json")" == "Successful" ]] || fail "Lambda code update did not finish within 120 seconds."
 jq -e --arg role "$ROLE_ARN" --arg arn "$FUNCTION_ARN" '
   .State == "Active" and
   .LastUpdateStatus == "Successful" and
