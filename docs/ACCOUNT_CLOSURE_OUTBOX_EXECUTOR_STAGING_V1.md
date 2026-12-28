@@ -1,7 +1,7 @@
 # R42 staging account-closure outbox executor v1
 
 **Status:** staging-only implementation; synthetic identities only.  
-**Target project:** \`ndbqwonnbxhrcgzhnulb\`.  
+**Target project:** \`vtxgzbpywzfsxuqrbcfn\`.  
 **Production:** not deployed; no production accounts or services are modified.
 
 ## Execution model
@@ -64,3 +64,12 @@ The request endpoint starts one bounded worker drain after a successful request.
 - `r42_account_closure_auth_deletion_prepare_resume_v4`
 
 The follow-up evidence-binding migration is applied in R42 staging only. It does not relax the synthetic-only restrictions, bypass any lifecycle receipt gate, or enable production account deletion.
+
+
+## AWS tombstone storage bridge contract — Acceptance — 29 December 2026
+
+The reviewed additive migration `r42_account_closure_tombstone_storage_bridge_v1` is applied to Acceptance project `vtxgzbpywzfsxuqrbcfn`. It adds two `SECURITY INVOKER` RPCs; both are denied to `PUBLIC`, `anon` and `authenticated`, and granted only to `service_role`. The receipt RPC accepts only a live leased tombstone outbox job and independently linked evidence that identifies AWS S3 Object Lock in `us-west-2`, the exact `staging/tombstones/` prefix, an S3 object version ID, matching AES-256-GCM key/hash metadata, verified read-back and retention through the latest inventoried backup expiry plus 30 days. JSON evidence comparisons are null-safe.
+
+The SQL ACL/negative-path regression passed on Acceptance; the static contract checks passed 10/10. Read-only post-migration inventory reports zero closure operations, outbox rows, execution-evidence rows and sidecar rows.
+
+**Important implementation boundary:** this contract is the Supabase evidence boundary, not a working AWS connector. The currently deployed Lambda still writes plaintext JSON protected only by bucket SSE-KMS under `staging/synthetic/`, has a 30-day retention ceiling, and does not return/record its S3 VersionId. AWS read-only inspection also found no Lambda invoke permission, URL or trigger. Do not enqueue or mark tombstone work complete until the worker is updated to write the exact encrypted/versioned/retained contract and a private authenticated invoke path is independently tested.
