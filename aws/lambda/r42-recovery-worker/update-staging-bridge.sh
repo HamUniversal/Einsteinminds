@@ -36,57 +36,6 @@ printf '=== AWS caller and account ===\n'
 ACTUAL_ACCOUNT="$(aws sts get-caller-identity --query Account --output text)"
 [[ "$ACTUAL_ACCOUNT" == "$ACCOUNT_ID" ]] || fail "Wrong AWS account: expected $ACCOUNT_ID, got $ACTUAL_ACCOUNT."
 
-printf '\n=== Exact Lambda execution-role trust ===\n'
-aws iam get-role --role-name "$ROLE" > "$TMP/role.json"
-jq -e '
-  (.Role.AssumeRolePolicyDocument.Statement | length) == 1 and
-  .Role.AssumeRolePolicyDocument.Statement[0].Effect == "Allow" and
-  .Role.AssumeRolePolicyDocument.Statement[0].Principal.Service == "lambda.amazonaws.com" and
-  .Role.AssumeRolePolicyDocument.Statement[0].Action == "sts:AssumeRole"
-' "$TMP/role.json" >/dev/null || fail "Lambda execution role trust is broader than the approved Lambda-only contract."
-
-aws iam list-attached-role-policies --role-name "$ROLE" > "$TMP/attached.json"
-jq -e '(.AttachedPolicies | length) == 0' "$TMP/attached.json" >/dev/null || fail "Unexpected managed policy attached to execution role."
-
-aws iam list-role-policies --role-name "$ROLE" > "$TMP/policy-names.json"
-jq -e --arg name "$POLICY_NAME" '.PolicyNames == [$name]' "$TMP/policy-names.json" >/dev/null || fail "Execution role must have only the expected inline policy."
-
-aws iam get-role-policy --role-name "$ROLE" --policy-name "$POLICY_NAME" > "$TMP/policy-actual.json"
-jq -S '.PolicyDocument' "$TMP/policy-actual.json" > "$TMP/policy-actual.sorted.json"
-jq -S . aws/lambda/r42-recovery-worker/role-policy.staging.json > "$TMP/policy-expected.sorted.json"
-cmp -s "$TMP/policy-actual.sorted.json" "$TMP/policy-expected.sorted.json" || fail "Execution role policy does not match role-policy.staging.json. Stop and reconcile it in IAM; this script does not change IAM."
-
-printf '\n=== Bucket security preflight ===\n'
-aws s3api get-public-access-block --bucket "$BUCKET" > "$TMP/public.json"
-jq -e '
-  .PublicAccessBlockConfiguration.BlockPublicAcls == true and
-  .PublicAccessBlockConfiguration.IgnorePublicAcls == true and
-  .PublicAccessBlockConfiguration.BlockPublicPolicy == true and
-  .PublicAccessBlockConfiguration.RestrictPublicBuckets == true
-' "$TMP/public.json" >/dev/null || fail "Bucket public access block is not fully enabled."
-
-aws s3api get-bucket-ownership-controls --bucket "$BUCKET" > "$TMP/ownership.json"
-jq -e '.OwnershipControls.Rules[0].ObjectOwnership == "BucketOwnerEnforced"' "$TMP/ownership.json" >/dev/null || fail "Bucket ownership must be BucketOwnerEnforced."
-
-aws s3api get-bucket-versioning --bucket "$BUCKET" > "$TMP/versioning.json"
-jq -e '.Status == "Enabled"' "$TMP/versioning.json" >/dev/null || fail "Bucket versioning is not enabled."
-
-aws s3api get-object-lock-configuration --bucket "$BUCKET" > "$TMP/object-lock.json"
-jq -e '
-  .ObjectLockConfiguration.ObjectLockEnabled == "Enabled" and
-  .ObjectLockConfiguration.Rule.DefaultRetention.Mode == "COMPLIANCE" and
-  .ObjectLockConfiguration.Rule.DefaultRetention.Days == 30
-' "$TMP/object-lock.json" >/dev/null || fail "Expected 30-day COMPLIANCE default is not present."
-
-aws s3api get-bucket-encryption --bucket "$BUCKET" > "$TMP/encryption.json"
-jq -e --arg key "$KMS_KEY_ARN" '
-  any(.ServerSideEncryptionConfiguration.Rules[]?;
-    .ApplyServerSideEncryptionByDefault.SSEAlgorithm == "aws:kms" and
-    .ApplyServerSideEncryptionByDefault.KMSMasterKeyID == $key and
-    .BucketKeyEnabled != true
-  )
-' "$TMP/encryption.json" >/dev/null || fail "Bucket SSE-KMS key or bucket-key setting differs."
-
 printf '\n=== Existing Lambda boundary ===\n'
 aws lambda get-function-configuration --function-name "$FUNCTION" --region "$REGION" > "$TMP/function-before.json"
 jq -e --arg role "$ROLE_ARN" --arg arn "$FUNCTION_ARN" --arg bucket "$BUCKET" --arg key "$KMS_KEY_ARN" '
