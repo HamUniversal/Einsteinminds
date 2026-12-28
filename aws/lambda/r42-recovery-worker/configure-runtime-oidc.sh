@@ -74,8 +74,11 @@ jq -e '(.AttachedPolicies // []) | length == 0' "$TMP/managed.json" >/dev/null |
 aws iam list-role-policies --role-name "$ROLE_NAME" > "$TMP/inline-names.json"
 jq -e --arg name "$POLICY_NAME" '(.PolicyNames // []) | length <= 1 and (length == 0 or .[0] == $name)' "$TMP/inline-names.json" >/dev/null || fail "Runtime role has unexpected inline policies."
 
-POLICY_FILE="$(dirname "$0")/runtime-invoke-policy.json"
-[[ -s "$POLICY_FILE" ]] || fail "Reviewed runtime invoke policy file is missing."
+POLICY_REF="d37e86bc7b444e36c369a3a4f7ee2542c0c62f5d"
+POLICY_URL="https://raw.githubusercontent.com/HamUniversal/Einsteinminds/${POLICY_REF}/aws/lambda/r42-recovery-worker/runtime-invoke-policy.json"
+POLICY_FILE="$TMP/runtime-invoke-policy.json"
+curl -fsSL --max-time 20 "$POLICY_URL" -o "$POLICY_FILE" || fail "Pinned reviewed runtime invoke policy could not be downloaded."
+[[ -s "$POLICY_FILE" ]] || fail "Reviewed runtime invoke policy is missing."
 jq -e --arg arn "$FUNCTION_ARN" '
   .Version == "2012-10-17" and
   (.Statement | length == 1) and
