@@ -98,9 +98,10 @@ function makeMemoryS3({ now = () => BASE_TIME, omitVersionId = false } = {}) {
       calls.head++;
       const stored = objects.get(Bucket + "/" + Key);
       if (!stored || (VersionId && VersionId !== stored.versionId)) {
-        const error = new Error("NotFound");
-        error.name = "NotFound";
-        error.$metadata = { httpStatusCode: 404 };
+        // S3 masks a missing-key HEAD as 403 when this role has no s3:ListBucket.
+        const error = new Error("UnknownError");
+        error.name = "UnknownError";
+        error.$metadata = { httpStatusCode: 403 };
         throw error;
       }
       return {
@@ -179,6 +180,7 @@ async function expectReject(promise, code) {
   assert.ok(result.objectKey.startsWith(R42_WORKER_OBJECT_PREFIX));
   assert.equal(result.retentionUntil, event.envelope.retentionUntil);
   assert.equal(s3.calls.put, 1);
+  assert.equal(s3.calls.head, 1, "only the post-write version read-back should HEAD a key");
   assert.equal(s3.calls.get, 1);
   assert.equal(kms.calls.generate, 1);
   assert.equal(kms.calls.decrypt, 1);
@@ -232,8 +234,9 @@ async function expectReject(promise, code) {
   const second = await handler(event, context);
   assert.equal(first.duplicate, false);
   assert.equal(second.duplicate, true);
-  assert.equal(s3.calls.put, 1);
-  assert.equal(kms.calls.generate, 1);
+  assert.equal(s3.calls.put, 2, "each attempt uses an atomic conditional PutObject");
+  assert.equal(s3.calls.head, 3, "HEAD is used only after a successful write or a known-existing 412");
+  assert.equal(kms.calls.generate, 2);
   assert.equal(kms.calls.decrypt, 2);
   console.log("PASS repeated request is idempotent and authenticates the existing immutable object version");
 }
