@@ -171,6 +171,29 @@ function task(destination, version = 2) {
 
 {
   const { handler, calls } = makeHarness({
+    projectUrl: "http://kong:8000",
+    allowLocal: true,
+  });
+  const response = await handler(makeRequest({ action: "drain", closureId: "clo_1234567890abcdef" }, {
+    authorization: "Bearer wrong",
+  }));
+  assert.equal(response.status, 401);
+  assert.equal(calls.length, 0);
+}
+
+{
+  const { handler, calls } = makeHarness({
+    projectUrl: "http://kong:8000",
+    allowLocal: false,
+  });
+  const response = await handler(makeRequest());
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error, "staging_only");
+  assert.equal(calls.length, 0);
+}
+
+{
+  const { handler, calls } = makeHarness({
     projectUrl: "https://not-staging.supabase.co",
     allowLocal: true,
   });
