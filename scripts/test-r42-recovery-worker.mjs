@@ -175,6 +175,9 @@ async function expectReject(promise, code) {
   assert.equal(result.objectVersionId, "version-r42-synthetic-0001");
   assert.equal(result.encryptionAlgorithm, "AES-256-GCM");
   assert.equal(result.encryptionKeyRef, R42_WORKER_KMS_KEY_ARN);
+  assert.match(result.ciphertextSha256, /^[a-f0-9]{64}$/);
+  assert.match(result.envelopeSha256, /^[a-f0-9]{64}$/);
+  assert.match(result.objectSha256, /^[a-f0-9]{64}$/);
   assert.equal(result.immutableStorageVerified, true);
   assert.equal(result.readbackVerified, true);
   assert.ok(result.objectKey.startsWith(R42_WORKER_OBJECT_PREFIX));
