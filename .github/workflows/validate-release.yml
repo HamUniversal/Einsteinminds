@@ -24,6 +24,7 @@ on:
       - architecture/account-export-adapter-contract-20261214
       - architecture/account-export-postgres-source-map-20261214
       - architecture/account-export-auth-verified-preview-20261214
+      - architecture/r42-aws-oidc-runtime-bridge-20261229
   workflow_dispatch:
 
 permissions:
@@ -148,6 +149,12 @@ jobs:
         run: deno check --no-config supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker.mjs
       - name: Test staging-only account-closure outbox worker and guarded Auth deletion
         run: node scripts/test-account-closure-outbox-worker.mjs
+      - name: Type-check private synthetic Supabase-to-AWS OIDC bridge
+        run: |
+          deno check --no-config supabase/functions/account-closure-aws-bridge-staging/index.ts
+          deno check --no-config supabase/functions/account-closure-aws-bridge-staging/_shared/account-closure-aws-bridge.mjs
+      - name: Test synthetic-only R42 AWS runtime OIDC bridge and restricted IAM policy
+        run: node scripts/test-r42-runtime-oidc-bridge.mjs
       - name: Type-check versioned account tombstone envelope v2
         run: deno check --no-config supabase/functions/_shared/account-tombstone-envelope-v2.mjs
       - name: Test versioned account tombstone envelope v2
@@ -165,6 +172,7 @@ jobs:
           bash -n aws/lambda/r42-recovery-worker/deploy-staging.sh
           bash -n aws/lambda/r42-recovery-worker/update-staging-bridge.sh
           bash -n aws/lambda/r42-recovery-worker/configure-staging-iam.sh
+          bash -n aws/lambda/r42-recovery-worker/configure-runtime-oidc.sh
       - name: Validate least-privilege R42 AWS execution-role policy
         run: node scripts/test-r42-recovery-role-policy.mjs
       - name: Validate private OIDC deployment role trust and permissions
