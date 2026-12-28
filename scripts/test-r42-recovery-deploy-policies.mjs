@@ -12,13 +12,12 @@ assert.ok(deployScript.includes("Object SHA-256:"), "deployment smoke script mus
 assert.equal(deployScript.includes('"$ACTUAL_SHA"'), false, "deployment smoke script must not reference an undefined SHA variable");
 assert.equal(deployScript.includes('"$EXPECTED_SHA"'), true, "deployment smoke script must print the captured object SHA");
 assert.match(iamSetup, /DEPLOY_ROLE="EinsteinMindsR42BridgeDeployRole"/);
-assert.match(
-  iamSetup,
-  /LEGACY_SUBJECT="repo:HamUniversal\\/Einsteinminds:ref:refs\\/heads\\/deploy\\/r42-recovery-bridge-20261229"/,
+assert.ok(
+  iamSetup.includes('LEGACY_SUBJECT="repo:HamUniversal/Einsteinminds:ref:refs/heads/deploy/r42-recovery-bridge-20261229"'),
   "IAM migration must recognize only the previously installed exact name-based trust",
 );
-assert.match(iamSetup, /update-assume-role-policy/);
-assert.match(iamSetup, /DEPLOY_TRUST_STATE="legacy"/);
+assert.ok(iamSetup.includes("update-assume-role-policy"));
+assert.ok(iamSetup.includes('DEPLOY_TRUST_STATE="legacy"'));
 assert.match(iamSetup, /POLICY_REF="e010c01b99c972d8afd389f3fe5a83093e6221e1"/);
 assert.equal(iamSetup.includes("4b93fd04ece787b1bbf8c61363f0c79bd8ccb7d7"), false);
 assert.match(
