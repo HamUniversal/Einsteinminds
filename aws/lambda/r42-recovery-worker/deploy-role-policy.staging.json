@@ -26,6 +26,18 @@
       "Resource": "arn:aws:iam::809379394707:role/EinsteinMindsR42RecoveryWorkerRole"
     },
     {
+      "Sid": "ReadOnlyInspectDedicatedStagingBucketControls",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetBucketOwnershipControls",
+        "s3:GetBucketVersioning",
+        "s3:GetBucketObjectLockConfiguration",
+        "s3:GetEncryptionConfiguration"
+      ],
+      "Resource": "arn:aws:s3:::einsteinminds-r42-recovery-809379394707-us-west-2"
+    },
+    {
       "Sid": "ReadBackOnlyVersionedStagingTombstones",
       "Effect": "Allow",
       "Action": [
