@@ -5,6 +5,13 @@ const read = path => JSON.parse(fs.readFileSync(path, "utf8"));
 const execution = read("aws/lambda/r42-recovery-worker/role-policy.staging.json");
 const deploy = read("aws/lambda/r42-recovery-worker/deploy-role-policy.staging.json");
 const trust = read("aws/lambda/r42-recovery-worker/deploy-role-trust.staging.json");
+const iamSetup = fs.readFileSync("aws/lambda/r42-recovery-worker/configure-staging-iam.sh", "utf8");
+assert.match(
+  iamSetup,
+  /RAW_BASE="https:\/\/raw\.githubusercontent\.com\/HamUniversal\/Einsteinminds\/\$\{POLICY_REF\}\/aws\/lambda\/r42-recovery-worker"/,
+  "IAM setup must expand the pinned policy commit in the raw GitHub URL",
+);
+assert.equal(iamSetup.includes("\\${POLICY_REF}"), false, "IAM setup must not escape the pinned policy variable");
 
 assert.equal(execution.Statement.length, 4);
 assert.equal(deploy.Statement.length, 1);
