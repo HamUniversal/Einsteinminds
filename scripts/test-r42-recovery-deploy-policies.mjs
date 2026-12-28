@@ -16,7 +16,7 @@ const exactKey = "arn:aws:kms:us-west-2:809379394707:key/f4c43cbf-4a28-4aec-add5
 
 assert.equal(deploy.Statement[0].Resource, exactLambda);
 assert.equal(deploy.Statement[1].Resource, exactRole);
-assert.equal(deploy.Statement[2].Resource, exactBucket);
+assert.equal(deploy.Statement[2].Resource, "arn:aws:s3:::einsteinminds-r42-recovery-809379394707-us-west-2");
 assert.deepEqual(new Set(deploy.Statement[0].Action), new Set([
   "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:GetPolicy",
   "lambda:GetFunctionUrlConfig",
