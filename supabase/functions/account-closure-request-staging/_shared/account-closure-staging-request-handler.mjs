@@ -130,9 +130,12 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
     let localCiAllowed = false;
     try {
       const parsedUrl = new URL(url);
+      // Supabase Functions runs inside the local Docker network, where its
+      // gateway is addressed as "kong". Permit that alias only for the
+      // explicit synthetic CI flag; it is never a production project URL.
       localCiAllowed = env("R42_ALLOW_LOCAL_TEST") === "true"
         && parsedUrl.protocol === "http:"
-        && ["127.0.0.1", "localhost"].includes(parsedUrl.hostname);
+        && ["127.0.0.1", "localhost", "kong"].includes(parsedUrl.hostname);
     } catch {
       localCiAllowed = false;
     }
