@@ -8,9 +8,9 @@ This Lambda is an isolated **synthetic-only tombstone sidecar publisher**. It is
 - synthetic-only opaque references (`*_synth_*`)
 - a valid v2 tombstone envelope with all 22 category dispositions
 
-It writes only to `staging/synthetic/` in the dedicated R42 staging recovery bucket. It uses the bucket's verified SSE-KMS default key and 30-day COMPLIANCE retention, then reads the object back and verifies the bytes, checksum, encryption key and retention. It refuses envelopes whose declared retention extends beyond the staging bucket's default 30-day lock, so it never emits a false retention success.
+It currently writes plaintext JSON bytes under `staging/synthetic/` in the dedicated R42 recovery bucket. S3 bucket default SSE-KMS and 30-day COMPLIANCE retention are verified by AWS readback, and the handler reads the object back to verify bytes/checksum. The current worker does **not** meet the Supabase tombstone bridge contract: it does not use AES-256-GCM data-key encryption, the `staging/tombstones/` prefix, per-object retention beyond the 30-day bucket default, or return an S3 VersionId. Do not route outbox tombstone work to this version.
 
-The handler has no HTTP endpoint, Function URL, event source mapping or schedule. It makes no Supabase, Auth, PayPal or other provider calls and performs no learner deletion. The worker role's permissions are scoped to the exact Lambda function ARN through `lambda:SourceFunctionArn`.
+The handler has no HTTP endpoint, Function URL, event source mapping or schedule, and the Lambda has no resource-based invocation permission. It makes no Supabase, Auth, PayPal or other provider calls and performs no learner deletion. AWS Console inspection on 29 December 2026 confirmed the execution role has no direct `kms:GenerateDataKey` / `kms:Decrypt` grant; an updated application-level encryption design must add only minimum scoped KMS and Object Lock permissions. The worker role's permissions are scoped to the exact Lambda function ARN through `lambda:SourceFunctionArn`.
 
 ## Test and deploy
 
