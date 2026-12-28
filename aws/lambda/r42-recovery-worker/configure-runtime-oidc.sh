@@ -46,7 +46,7 @@ else
   aws iam create-open-id-connect-provider --url "$OIDC_ISSUER" --client-id-list "$OIDC_AUDIENCE" > "$TMP/provider-create.json" || fail "Could not create the dedicated Supabase OIDC provider."
   aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$OIDC_PROVIDER_ARN" > "$TMP/provider.json"
 fi
-jq -e --arg url "$OIDC_ISSUER" --arg audience "$OIDC_AUDIENCE" '
+jq -e --arg url "$OIDC_PROVIDER_PATH" --arg audience "$OIDC_AUDIENCE" '
   .Url == $url and (.ClientIDList == [$audience])
 ' "$TMP/provider.json" >/dev/null || fail "Existing OIDC provider URL/audience is not the exact dedicated acceptance configuration."
 
