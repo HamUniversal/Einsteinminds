@@ -82,7 +82,7 @@ export async function checkCloudflareAccountBinding({
     if (response.status === 401) {
       return result("fail", "Cloudflare rejected the configured API token during account lookup.");
     }
-    if (response.status !== 403) {
+    if (response.status !== 403 && response.status !== 404) {
       return result("fail", "Cloudflare account lookup failed with HTTP " + response.status + ".");
     }
   } catch {
