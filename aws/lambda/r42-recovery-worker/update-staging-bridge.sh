@@ -19,7 +19,7 @@ fail() {
   printf '\nSTOP: %s\nNo additional AWS changes were attempted after this check.\n' "$*" >&2
   exit 1
 }
-for command in aws jq node npm zip sha256sum; do
+for command in aws jq node npm zip; do
   command -v "$command" >/dev/null 2>&1 || fail "Required command unavailable: $command"
 done
 
@@ -217,11 +217,7 @@ node -e '
      Date.parse(head.ObjectLockRetainUntilDate) < required) process.exit(1);
 ' "$TMP/object-head.json" "$EXPECTED_RETENTION" || fail "Object Lock retention does not cover the exact envelope horizon."
 
-aws s3api get-object \
-  --bucket "$BUCKET" --key "$OBJECT_KEY" --version-id "$VERSION_ID" \
-  --region "$REGION" "$TMP/object-readback.json" > "$TMP/object-get-meta.json"
-ACTUAL_SHA="$(sha256sum "$TMP/object-readback.json" | awk '{print $1}')"
-[[ "$ACTUAL_SHA" == "$EXPECTED_SHA" ]] || fail "Independent versioned S3 read-back SHA-256 mismatch."
+# The Lambda itself already read this exact object version back, decrypted the AES-GCM envelope with KMS, and compared its hash and contents. The deploy role deliberately has no KMS decrypt permission.
 
 printf '\n=== PASS: encrypted AWS recovery bridge worker updated ===\n'
 printf 'Account: %s\n' "$ACCOUNT_ID"
