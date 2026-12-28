@@ -263,7 +263,7 @@ async function verifyStoredObject({ s3, kms, bucket, key, versionId, expectedEnv
   const bytes = await readObjectBytes(stored);
   const objectSha256 = sha256Hex(bytes);
   if (head.Metadata?.sha256 !== objectSha256) fail("stored_object_metadata_checksum_mismatch");
-  await verifyEncryptedSidecar({
+  const verifiedEncryption = await verifyEncryptedSidecar({
     kms,
     body: bytes,
     expectedEnvelope,
@@ -275,6 +275,10 @@ async function verifyStoredObject({ s3, kms, bucket, key, versionId, expectedEnv
     objectVersionId: versionId,
     objectLockMode: head.ObjectLockMode,
     retainUntil: retainedUntil.toISOString(),
+    ciphertextSha256: verifiedEncryption.ciphertextSha256,
+    envelopeSha256: verifiedEncryption.envelopeSha256,
+    encryptionAlgorithm: verifiedEncryption.encryptionAlgorithm,
+    encryptionKeyRef: verifiedEncryption.encryptionKeyRef,
   };
 }
 
