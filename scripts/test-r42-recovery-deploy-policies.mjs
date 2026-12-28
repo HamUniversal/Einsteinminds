@@ -12,7 +12,7 @@ assert.ok(deployScript.includes("Object SHA-256:"), "deployment smoke script mus
 assert.equal(deployScript.includes('"$ACTUAL_SHA"'), false, "deployment smoke script must not reference an undefined SHA variable");
 assert.equal(deployScript.includes('"$EXPECTED_SHA"'), true, "deployment smoke script must print the captured object SHA");
 assert.match(iamSetup, /DEPLOY_ROLE="EinsteinMindsR42BridgeDeployRole"/);
-assert.match(iamSetup, /POLICY_REF="8e4c2a40de6200afd0e34b20ba32209b15cea642"/);
+assert.match(iamSetup, /POLICY_REF="e010c01b99c972d8afd389f3fe5a83093e6221e1"/);
 assert.equal(iamSetup.includes("4b93fd04ece787b1bbf8c61363f0c79bd8ccb7d7"), false);
 assert.match(
   deployWorkflow,
@@ -55,7 +55,7 @@ assert.equal(trust.Statement[0].Principal.Federated, "arn:aws:iam::809379394707:
 assert.equal(trust.Statement[0].Action, "sts:AssumeRoleWithWebIdentity");
 assert.deepEqual(trust.Statement[0].Condition.StringEquals, {
   "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-  "token.actions.githubusercontent.com:sub": "repo:HamUniversal/Einsteinminds:ref:refs/heads/deploy/r42-recovery-bridge-20261229",
+  "token.actions.githubusercontent.com:sub": "repo:HamUniversal@328241045/Einsteinminds@1453784037:ref:refs/heads/deploy/r42-recovery-bridge-20261229",
 });
 
 const s3 = execution.Statement.find(s => s.Sid === "ReadWriteOnlyVersionedStagingTombstones");
