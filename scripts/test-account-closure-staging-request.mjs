@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createAccountClosureStagingRequestHandler } from "../supabase/functions/account-closure-request-staging/_shared/account-closure-staging-request-handler.mjs";
 
-const STAGING_URL = "https://ndbqwonnbxhrcgzhnulb.supabase.co";
+const STAGING_URL = "https://vtxgzbpywzfsxuqrbcfn.supabase.co";
 const SYNTHETIC_USER = {
   id: "9a000000-0000-4000-8000-000000000001",
   email: "closure-synthetic-owner@example.invalid",
@@ -117,6 +117,16 @@ function makeRequest({
   assert.equal(response.status, 403);
   assert.equal((await response.json()).error, "synthetic_staging_identity_required");
   assert.equal(calls.some(call => call[0] === "rpc"), false);
+}
+
+{
+  const { handler, calls } = makeHandler({
+    env: { ...envBase, SUPABASE_URL: "https://ndbqwonnbxhrcgzhnulb.supabase.co" },
+  });
+  const response = await handler(makeRequest());
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error, "staging_only");
+  assert.equal(calls.length, 0);
 }
 
 {
