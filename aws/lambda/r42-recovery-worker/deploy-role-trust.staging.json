@@ -10,7 +10,7 @@
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:HamUniversal/Einsteinminds:ref:refs/heads/deploy/r42-recovery-bridge-20261229"
+          "token.actions.githubusercontent.com:sub": "repo:HamUniversal@328241045/Einsteinminds@1453784037:ref:refs/heads/deploy/r42-recovery-bridge-20261229"
         }
       }
     }
