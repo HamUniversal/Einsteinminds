@@ -27,6 +27,14 @@
 - A missing provider adapter becomes a retryable failure. It is never represented as a provider deletion receipt.
 - The worker does not claim global session revocation or activity freeze. Existing access-token JWTs may remain valid until expiry; this endpoint does not by itself install application-wide authorization denial.
 
+## Active acceptance environment — 29 December 2026
+
+The earlier R42 staging project `ndbqwonnbxhrcgzhnulb` is currently `INACTIVE`. The separate acceptance project `vtxgzbpywzfsxuqrbcfn` (Einsteinminds-R42-Acceptance, us-west-1) is `ACTIVE_HEALTHY` and has the reviewed closure persistence, v2 replay and outbox migrations applied.
+
+A read-only database inventory confirmed the 22-category catalogue and the required closure, outbox, payload, evidence, subject-reference and receipt tables. At inventory time, closure operations, events, outbox rows, work payloads, execution evidence, receipts, quarantines, replay targets and replay receipts all contained zero rows.
+
+The request and worker adapters are now pinned to this exact acceptance project. The previous paused project and production project remain rejected. This does not activate a learner-facing control and does not authorize real-account work.
+
 ## Current unimplemented adapters and release gates
 
 The staging worker deliberately does not yet call PayPal when a subscription exists, Groq/other AI processors, Cloudflare/host log sinks, Supabase/Hostinger backup inventory, or AWS/other immutable tombstone storage. These tasks stay blocked/retryable until their credentials, exact environment routing, scoped deletion operations and independently verifiable receipts are integrated.
