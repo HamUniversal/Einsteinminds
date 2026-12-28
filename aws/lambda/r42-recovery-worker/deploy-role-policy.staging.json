@@ -9,7 +9,6 @@
         "lambda:GetFunctionConfiguration",
         "lambda:GetPolicy",
         "lambda:GetFunctionUrlConfig",
-        "lambda:ListEventSourceMappings",
         "lambda:UpdateFunctionCode",
         "lambda:InvokeFunction"
       ],
