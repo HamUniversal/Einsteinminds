@@ -21,6 +21,7 @@ Run the synthetic tests from repository root:
 ```bash
 node scripts/test-r42-recovery-worker.mjs
 node scripts/test-r42-recovery-role-policy.mjs
+node scripts/test-r42-recovery-deploy-policies.mjs
 node scripts/test-r42-tombstone-storage-bridge.mjs
 node --check aws/lambda/r42-recovery-worker/index.mjs
 node --check aws/lambda/r42-recovery-worker/worker.mjs
@@ -39,3 +40,7 @@ The deployment script performs read-only preflight checks on the account, bucket
 ## Not yet implemented
 
 This isolated smoke worker is not yet connected to the Supabase account-closure outbox, the restore replay worker, real tombstone records or any learner lifecycle endpoint. Such integration requires a separately authenticated invocation bridge and explicit provider/backup-retention evidence. Production remains unchanged; account export remains unavailable.
+
+## Short-lived deployment identity
+
+The GitHub OIDC deployment role contract is defined in `deploy-role-trust.staging.json` and `deploy-role-policy.staging.json`. Its trust is pinned to `repo:HamUniversal/Einsteinminds:ref:refs/heads/deploy/r42-recovery-bridge-20261229`; permissions are limited to updating/invoking this Lambda, reading its exact execution-role policy, checking the dedicated bucket configuration and reading only tombstone object metadata. It has no `iam:PassRole`, IAM write, Lambda permission/URL/trigger, KMS, S3 write, production or broad wildcard permissions. The repository workflow uses GitHub's short-lived OIDC token; it does not require permanent AWS access keys. The AWS IAM OIDC provider and roles must exist with these exact policies before the dedicated deployment branch is pushed.
