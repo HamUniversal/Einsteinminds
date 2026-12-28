@@ -8,6 +8,8 @@ const trust = read("aws/lambda/r42-recovery-worker/deploy-role-trust.staging.jso
 const iamSetup = fs.readFileSync("aws/lambda/r42-recovery-worker/configure-staging-iam.sh", "utf8");
 const deployWorkflow = fs.readFileSync(".github/workflows/deploy-r42-recovery-bridge.yml", "utf8");
 assert.match(iamSetup, /DEPLOY_ROLE="EinsteinMindsR42BridgeDeployRole"/);
+assert.match(iamSetup, /POLICY_REF="8e4c2a40de6200afd0e34b20ba32209b15cea642"/);
+assert.equal(iamSetup.includes("4b93fd04ece787b1bbf8c61363f0c79bd8ccb7d7"), false);
 assert.match(
   deployWorkflow,
   /AWS_ROLE_ARN:\s*arn:aws:iam::809379394707:role\/EinsteinMindsR42BridgeDeployRole/,
@@ -31,7 +33,7 @@ const exactKey = "arn:aws:kms:us-west-2:809379394707:key/f4c43cbf-4a28-4aec-add5
 const deployStatement = deploy.Statement[0];
 assert.equal(deployStatement.Resource, exactLambda);
 assert.deepEqual(new Set(deployStatement.Action), new Set([
-  "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:GetPolicy",
+  "lambda:GetFunctionConfiguration", "lambda:GetPolicy",
   "lambda:GetFunctionUrlConfig", "lambda:UpdateFunctionCode", "lambda:InvokeFunction",
 ]));
 assert.equal(deployStatement.Effect, "Allow");
