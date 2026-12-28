@@ -6,7 +6,7 @@
  * work. GoTrue deletion is permitted only for a reserved synthetic identity
  * after a hash-bound closure receipt and subject-reference detachment.
  */
-const STAGING_PROJECT_REF = "ndbqwonnbxhrcgzhnulb";
+const STAGING_PROJECT_REF = "vtxgzbpywzfsxuqrbcfn";
 const MAX_BODY_BYTES = 4096;
 const MAX_TASKS = 10;
 const WORKER_REF = () => "worker_" + crypto.randomUUID().replaceAll("-", "");
