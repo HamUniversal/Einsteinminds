@@ -88,6 +88,29 @@ function makeRequest({
 }
 
 {
+  const { handler, calls } = makeHandler({
+    env: { ...envBase, SUPABASE_URL: "http://kong:8000", R42_ALLOW_LOCAL_TEST: "true" },
+  });
+  const response = await handler(new Request("https://function.test/request", {
+    method: "POST",
+    headers: { "Idempotency-Key": "r42-test-idempotency-0001", "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "request" }),
+  }));
+  assert.equal(response.status, 401);
+  assert.equal((await response.json()).error, "authentication_required");
+  assert.equal(calls.length, 0);
+}
+
+{
+  const { handler } = makeHandler({
+    env: { ...envBase, SUPABASE_URL: "http://kong:8000", R42_ALLOW_LOCAL_TEST: "false" },
+  });
+  const response = await handler(makeRequest());
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error, "staging_only");
+}
+
+{
   const ordinaryUser = { ...SYNTHETIC_USER, email: "learner@example.com" };
   const { handler, calls } = makeHandler({ user: ordinaryUser });
   const response = await handler(makeRequest());
