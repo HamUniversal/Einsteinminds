@@ -80,51 +80,9 @@ jq -e '(.AttachedPolicies | length) == 0' "$TMP/attached.json" >/dev/null || fai
 aws iam list-role-policies --role-name "$ROLE" > "$TMP/inline-names.json"
 jq -e --arg name "$POLICY_NAME" '.PolicyNames == [$name]' "$TMP/inline-names.json" >/dev/null || fail "The role must have only the expected inline policy."
 
-cat > "$TMP/policy.expected.json" <<JSON
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "ListOnlyStagingPrefix",
-      "Effect": "Allow",
-      "Action": "s3:ListBucket",
-      "Resource": "arn:aws:s3:::$BUCKET",
-      "Condition": {
-        "StringLike": {"s3:prefix": ["staging/", "staging/*"]},
-        "ArnEquals": {"lambda:SourceFunctionArn": "$FUNCTION_ARN"}
-      }
-    },
-    {
-      "Sid": "ReadWriteOnlyStagingObjects",
-      "Effect": "Allow",
-      "Action": ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload", "s3:GetObjectRetention"],
-      "Resource": "arn:aws:s3:::$BUCKET/staging/*",
-      "Condition": {"ArnEquals": {"lambda:SourceFunctionArn": "$FUNCTION_ARN"}}
-    },
-    {
-      "Sid": "UseKmsOnlyForStagingS3Objects",
-      "Effect": "Allow",
-      "Action": ["kms:Decrypt", "kms:GenerateDataKey"],
-      "Resource": "$KMS_KEY_ARN",
-      "Condition": {
-        "StringEquals": {"kms:ViaService": "s3.$REGION.amazonaws.com"},
-        "StringLike": {"kms:EncryptionContext:aws:s3:arn": "arn:aws:s3:::$BUCKET/staging/*"},
-        "ArnEquals": {"lambda:SourceFunctionArn": "$FUNCTION_ARN"}
-      }
-    },
-    {
-      "Sid": "WriteOnlyToDedicatedLambdaLogGroup",
-      "Effect": "Allow",
-      "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
-      "Resource": "arn:aws:logs:$REGION:$ACCOUNT_ID:log-group:$LOG_GROUP:log-stream:*",
-      "Condition": {"ArnEquals": {"lambda:SourceFunctionArn": "$FUNCTION_ARN"}}
-    }
-  ]
-}
-JSON
 aws iam get-role-policy --role-name "$ROLE" --policy-name "$POLICY_NAME" > "$TMP/policy.actual.json"
 jq -S '.PolicyDocument' "$TMP/policy.actual.json" > "$TMP/policy.actual.sorted.json"
-jq -S . "$TMP/policy.expected.json" > "$TMP/policy.expected.sorted.json"
+jq -S . aws/lambda/r42-recovery-worker/role-policy.staging.json > "$TMP/policy.expected.sorted.json"
 cmp -s "$TMP/policy.actual.sorted.json" "$TMP/policy.expected.sorted.json" || fail "The role inline policy differs from the exact staging-only permission contract."
 
 aws logs describe-log-groups --log-group-name-prefix "$LOG_GROUP" --region "$REGION" > "$TMP/log-groups.json"
