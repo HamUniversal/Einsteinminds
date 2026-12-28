@@ -11,6 +11,10 @@ const deployScript = fs.readFileSync("aws/lambda/r42-recovery-worker/update-stag
 assert.ok(deployScript.includes("Object SHA-256:"), "deployment smoke script must report the stored object SHA");
 assert.equal(deployScript.includes('"$ACTUAL_SHA"'), false, "deployment smoke script must not reference an undefined SHA variable");
 assert.equal(deployScript.includes('"$EXPECTED_SHA"'), true, "deployment smoke script must print the captured object SHA");
+assert.ok(deployScript.includes("EXPECTED_CODE_SHA"), "deployment script must bind the update response CodeSha256");
+assert.ok(deployScript.includes("LastUpdateStatus"), "deployment script must verify Lambda update completion");
+assert.ok(deployScript.includes("for attempt in {1..60}"), "deployment script must bound configuration polling");
+assert.equal(deployScript.includes("wait function-updated-v2"), false, "deployment script must not invoke the GetFunction-based waiter");
 assert.match(iamSetup, /DEPLOY_ROLE="EinsteinMindsR42BridgeDeployRole"/);
 assert.ok(
   iamSetup.includes('LEGACY_SUBJECT="repo:HamUniversal/Einsteinminds:ref:refs/heads/deploy/r42-recovery-bridge-20261229"'),
