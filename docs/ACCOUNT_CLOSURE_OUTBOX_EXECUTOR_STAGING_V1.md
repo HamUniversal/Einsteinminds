@@ -62,6 +62,7 @@ The request endpoint starts one bounded worker drain after a successful request.
 - `r42_account_closure_execution_evidence_lease_v2`
 - `r42_account_closure_auth_deletion_idempotent_retry_v3`
 - `r42_account_closure_auth_deletion_prepare_resume_v4`
+- `r42_account_closure_tombstone_storage_bridge_v1` (Acceptance project; AWS outbox integration remains blocked)
 
 The follow-up evidence-binding migration is applied in R42 staging only. It does not relax the synthetic-only restrictions, bypass any lifecycle receipt gate, or enable production account deletion.
 
