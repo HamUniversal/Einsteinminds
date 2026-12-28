@@ -5,7 +5,7 @@
  * identities only, then starts the staging-only outbox worker. It does not
  * freeze accounts, contact providers, delete Auth users, or issue receipts.
  */
-const STAGING_PROJECT_REF = "ndbqwonnbxhrcgzhnulb";
+const STAGING_PROJECT_REF = "vtxgzbpywzfsxuqrbcfn";
 const MAX_BODY_BYTES = 2048;
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9._:-]{16,200}$/;
 
