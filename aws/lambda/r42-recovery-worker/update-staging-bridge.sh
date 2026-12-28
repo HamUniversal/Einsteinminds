@@ -147,7 +147,7 @@ printf 'S3 object: s3://%s/%s\n' "$BUCKET" "$OBJECT_KEY"
 printf 'S3 VersionId: %s\n' "$VERSION_ID"
 printf 'AES-256-GCM envelope SHA-256: %s\n' "$EXPECTED_ENVELOPE_SHA"
 printf 'Ciphertext SHA-256: %s\n' "$EXPECTED_CIPHER_SHA"
-printf 'Object SHA-256: %s\n' "$ACTUAL_SHA"
+printf 'Object SHA-256: %s\n' "$EXPECTED_SHA"
 printf 'Retention: %s (COMPLIANCE)\n' "$EXPECTED_RETENTION"
 printf 'Invoke URL: none; triggers/schedules: none\n'
 printf 'Provider calls: 0; Auth deletions: 0; real learner data: 0\n'
