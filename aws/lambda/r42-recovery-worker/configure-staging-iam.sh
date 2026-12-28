@@ -78,13 +78,13 @@ else
   grep -q "NoSuchEntity" "$TMP/deploy-role.err" || stop "Could not safely determine whether deployment role exists."
 fi
 
-printf '4/5 Applying the exact IAM policies and immutable OIDC trust...\\n'
+printf '4/5 Applying the exact IAM policies and immutable OIDC trust...\n'
 aws iam put-role-policy --role-name "$WORKER_ROLE" --policy-name "$WORKER_POLICY" --policy-document "file://$TMP/worker-policy.json"
 if [[ "$DEPLOY_EXISTS" == "false" ]]; then
-  aws iam create-role \\
-    --role-name "$DEPLOY_ROLE" \\
-    --assume-role-policy-document "file://$TMP/deploy-trust.json" \\
-    --description "Immutable-subject branch-pinned GitHub OIDC deploy role for synthetic R42 recovery worker" \\
+  aws iam create-role \
+    --role-name "$DEPLOY_ROLE" \
+    --assume-role-policy-document "file://$TMP/deploy-trust.json" \
+    --description "Immutable-subject branch-pinned GitHub OIDC deploy role for synthetic R42 recovery worker" \
     --max-session-duration 3600 > "$TMP/deploy-created.json"
 elif [[ "$DEPLOY_TRUST_STATE" == "legacy" ]]; then
   aws iam update-assume-role-policy --role-name "$DEPLOY_ROLE" --policy-document "file://$TMP/deploy-trust.json"
