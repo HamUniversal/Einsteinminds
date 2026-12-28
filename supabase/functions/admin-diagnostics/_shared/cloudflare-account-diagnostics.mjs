@@ -1,4 +1,5 @@
 const CLOUDFLARE_API = "https://api.cloudflare.com/client/v4";
+const MODEL_ID = "@cf/deepgram/aura-2-en";
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -19,6 +20,15 @@ async function readJson(fetchImpl, url, token, timeoutMs) {
   });
   const body = await response.json().catch(() => null);
   return { response, body };
+}
+
+function successRecord(body) {
+  return isRecord(body) && body.success === true && isRecord(body.result);
+}
+
+function matchesAura2(result) {
+  const id = String(result?.model_id || result?.id || "");
+  return id === MODEL_ID || id === "deepgram/aura-2-en";
 }
 
 export async function checkCloudflareAccountBinding({
@@ -52,10 +62,11 @@ export async function checkCloudflareAccountBinding({
   }
 
   const accountRef = await accountReference(accountId);
-  const accountUrl = CLOUDFLARE_API + "/accounts/" + encodeURIComponent(accountId);
+  const accountBase = CLOUDFLARE_API + "/accounts/" + encodeURIComponent(accountId);
+
   try {
-    const { response, body } = await readJson(fetchImpl, accountUrl, token, timeoutMs);
-    if (response.ok && body?.success === true && isRecord(body.result)) {
+    const { response, body } = await readJson(fetchImpl, accountBase, token, timeoutMs);
+    if (response.ok && successRecord(body)) {
       const returnedId = String(body.result.id || "").toLowerCase();
       const name = String(body.result.name || "").trim();
       if (returnedId !== accountId.toLowerCase() || !name) {
@@ -68,38 +79,118 @@ export async function checkCloudflareAccountBinding({
           ". The raw account ID and API token are not returned.",
       );
     }
-
+    if (response.status === 401) {
+      return result("fail", "Cloudflare rejected the configured API token during account lookup.");
+    }
     if (response.status !== 403) {
-      if (response.status === 401) {
-        return result("fail", "Cloudflare rejected the configured API token. No credential values were returned.");
-      }
-      return result("fail", "Cloudflare account identity lookup failed with HTTP " + response.status + ".");
+      return result("fail", "Cloudflare account lookup failed with HTTP " + response.status + ".");
     }
   } catch {
     return result("fail", "Cloudflare account identity lookup could not be completed.");
   }
 
-  // Account Details requires an account-metadata permission. A Workers AI
-  // token may be correctly scoped to AI but intentionally lack that permission.
-  // The model metadata read is non-billable and proves access to the exact
-  // account/model used by Ask voice without sending prompts or synthesizing audio.
-  const modelUrl = CLOUDFLARE_API + "/accounts/" + encodeURIComponent(accountId) +
-    "/ai/models/@cf/deepgram/aura-2-en";
+  // Account Details needs account metadata permission. A token scoped only to
+  // Workers AI may lack it, so continue with model-specific read-only checks.
+  const modelUrl = accountBase + "/ai/models/@cf/deepgram/aura-2-en";
   try {
     const { response, body } = await readJson(fetchImpl, modelUrl, token, timeoutMs);
-    if (response.ok && body?.success === true) {
+    if (response.ok && successRecord(body)) {
+      if (!matchesAura2(body.result)) {
+        return result("fail", "Cloudflare returned model metadata that did not match the expected Ask voice model.");
+      }
       return result(
         "warn",
-        "The token can read the Ask voice Workers AI model for account reference SHA-256 prefix " +
+        "Workers AI access to " + MODEL_ID + " is verified for account reference SHA-256 prefix " +
           accountRef +
-          ", but Cloudflare denied account-name lookup. AI access is verified; branded account ownership still needs an account-details readback.",
+          ", but account-name lookup is not permitted. AI model access is confirmed; branded account ownership still needs an account-details readback.",
       );
     }
-    if (response.status === 401 || response.status === 403) {
-      return result("fail", "Cloudflare denied both account details and the Ask voice model metadata read. Check token validity, account scope and Workers AI Read permission.");
+    if (response.status === 401) {
+      return result("fail", "Cloudflare rejected the configured API token for Workers AI model metadata.");
     }
-    return result("fail", "Cloudflare model metadata verification failed with HTTP " + response.status + ".");
+    if (response.status === 403) {
+      return result("fail", "Cloudflare denied Workers AI model metadata. Check Workers AI Read or Workers AI Metadata Read permission for the configured account.");
+    }
+    if (response.status !== 404) {
+      return result("fail", "Cloudflare model metadata verification failed with HTTP " + response.status + ".");
+    }
   } catch {
     return result("fail", "Cloudflare model metadata verification could not be completed.");
   }
+
+  // Distinguish an unavailable single-model detail lookup from an account
+  // that cannot list the model at all.
+  const searchUrl = accountBase + "/ai/models/search?search=" +
+    encodeURIComponent("aura-2-en") + "&per_page=20";
+  let modelSearchStatus = 0;
+  try {
+    const { response, body } = await readJson(fetchImpl, searchUrl, token, timeoutMs);
+    modelSearchStatus = response.status;
+    if (response.ok && body?.success === true && Array.isArray(body.result)) {
+      if (body.result.some(item => isRecord(item) && matchesAura2(item))) {
+        return result(
+          "warn",
+          "Workers AI model search confirms access to " + MODEL_ID +
+            " for account reference SHA-256 prefix " + accountRef +
+            ", although the single-model metadata route returned 404 and account-name lookup is not permitted. Confirm the Cloudflare account name separately.",
+        );
+      }
+    }
+  } catch {
+    modelSearchStatus = 0;
+  }
+
+  // Cloudflare has separate verification endpoints for user-owned and
+  // account-owned API tokens. Record only active/not-active; never expose IDs.
+  let userTokenActive = false;
+  let accountTokenActive = false;
+  try {
+    const { response, body } = await readJson(
+      fetchImpl,
+      CLOUDFLARE_API + "/user/tokens/verify",
+      token,
+      timeoutMs,
+    );
+    userTokenActive = response.ok && body?.success === true && body?.result?.status === "active";
+  } catch {}
+  try {
+    const { response, body } = await readJson(
+      fetchImpl,
+      accountBase + "/tokens/verify",
+      token,
+      timeoutMs,
+    );
+    accountTokenActive = response.ok && body?.success === true && body?.result?.status === "active";
+  } catch {}
+
+  if (accountTokenActive) {
+    return result(
+      "fail",
+      "The Cloudflare API token is active for the configured account, but Workers AI model access was not found (model detail HTTP 404; model search HTTP " +
+        (modelSearchStatus || "unavailable") +
+        "). Add Workers AI Read or Workers AI Metadata Read to this account token, then rerun the check. Account reference SHA-256 prefix: " +
+        accountRef + ".",
+    );
+  }
+  if (userTokenActive) {
+    return result(
+      "fail",
+      "The Cloudflare user API token is active, but the configured account reference did not expose the Ask voice model (model detail HTTP 404; model search HTTP " +
+        (modelSearchStatus || "unavailable") +
+        "). The account ID may refer to a different Cloudflare account, or the user token may not have Workers AI Read/Metadata Read access to it. Verify account membership and token scope. Account reference SHA-256 prefix: " +
+        accountRef + ".",
+    );
+  }
+  if (modelSearchStatus === 401 || modelSearchStatus === 403) {
+    return result(
+      "fail",
+      "Cloudflare denied Workers AI model search (HTTP " + modelSearchStatus +
+        "). The token is not confirmed as active for the configured account. Check whether it is user-owned or account-owned and whether it has Workers AI Read/Metadata Read permission.",
+    );
+  }
+
+  return result(
+    "fail",
+    "Cloudflare could not verify this token as active for either a user or the configured account, and the Ask voice model was not found. The token may be expired, revoked, or paired with the wrong account reference. No credential values were returned.",
+  );
 }
