@@ -8,7 +8,7 @@ WORKER_POLICY="EinsteinMindsR42RecoveryWorkerS3Kms"
 DEPLOY_ROLE="EinsteinMindsR42BridgeDeployRole"
 DEPLOY_POLICY="EinsteinMindsR42RecoveryDeployPolicy"
 OIDC_ARN="arn:aws:iam::809379394707:oidc-provider/token.actions.githubusercontent.com"
-POLICY_REF="8e4c2a40de6200afd0e34b20ba32209b15cea642"
+POLICY_REF="e010c01b99c972d8afd389f3fe5a83093e6221e1"
 RAW_BASE="https://raw.githubusercontent.com/HamUniversal/Einsteinminds/${POLICY_REF}/aws/lambda/r42-recovery-worker"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -29,7 +29,7 @@ curl -fsSL "$RAW_BASE/role-policy.staging.json" -o "$TMP/worker-policy.json"
 curl -fsSL "$RAW_BASE/deploy-role-trust.staging.json" -o "$TMP/deploy-trust.json"
 curl -fsSL "$RAW_BASE/deploy-role-policy.staging.json" -o "$TMP/deploy-policy.json"
 [[ "$(git hash-object "$TMP/worker-policy.json")" == "9cd8f19672bfca6c0be36c236a5cf598259c7516" ]] || stop "Worker policy file hash mismatch."
-[[ "$(git hash-object "$TMP/deploy-trust.json")" == "f219852ec3e196580356c2dcb123d8f792969c13" ]] || stop "Deployment trust file hash mismatch."
+[[ "$(git hash-object "$TMP/deploy-trust.json")" == "eac18cb44a8fc0efacb7e4d3730095e718afaeac" ]] || stop "Deployment trust file hash mismatch."
 [[ "$(git hash-object "$TMP/deploy-policy.json")" == "8d289ec98f1c1e930c51962f643f72e9b08eb567" ]] || stop "Deployment policy file hash mismatch."
 jq -e . "$TMP/worker-policy.json" >/dev/null
 jq -e . "$TMP/deploy-trust.json" >/dev/null
@@ -49,28 +49,45 @@ aws iam list-role-policies --role-name "$WORKER_ROLE" > "$TMP/worker-policy-name
 jq -e --arg p "$WORKER_POLICY" '.PolicyNames == [$p]' "$TMP/worker-policy-names.json" >/dev/null || stop "Worker role does not have exactly its expected single inline policy."
 
 DEPLOY_EXISTS="false"
+DEPLOY_TRUST_STATE="new"
+LEGACY_SUBJECT="repo:HamUniversal/Einsteinminds:ref:refs/heads/deploy/r42-recovery-bridge-20261229"
 if aws iam get-role --role-name "$DEPLOY_ROLE" > "$TMP/deploy-role.json" 2> "$TMP/deploy-role.err"; then
   DEPLOY_EXISTS="true"
   aws iam list-attached-role-policies --role-name "$DEPLOY_ROLE" > "$TMP/deploy-attached.json"
   jq -e '(.AttachedPolicies | length) == 0' "$TMP/deploy-attached.json" >/dev/null || stop "Deployment role has an unexpected managed policy."
   aws iam list-role-policies --role-name "$DEPLOY_ROLE" > "$TMP/deploy-policy-names.json"
   jq -e --arg p "$DEPLOY_POLICY" '(.PolicyNames == [] or .PolicyNames == [$p])' "$TMP/deploy-policy-names.json" >/dev/null || stop "Deployment role has an unexpected inline policy."
+  if jq -e --arg p "$DEPLOY_POLICY" '.PolicyNames == [$p]' "$TMP/deploy-policy-names.json" >/dev/null; then
+    aws iam get-role-policy --role-name "$DEPLOY_ROLE" --policy-name "$DEPLOY_POLICY" --query PolicyDocument --output json > "$TMP/deploy-policy-current.json"
+    jq -S . "$TMP/deploy-policy-current.json" > "$TMP/deploy-policy-current.sorted.json"
+    jq -S . "$TMP/deploy-policy.json" > "$TMP/deploy-policy-expected.sorted.json"
+    cmp -s "$TMP/deploy-policy-current.sorted.json" "$TMP/deploy-policy-expected.sorted.json" || stop "Existing deployment inline policy is not the exact reviewed policy."
+  fi
   aws iam get-role --role-name "$DEPLOY_ROLE" --query 'Role.AssumeRolePolicyDocument' --output json > "$TMP/deploy-trust-actual.json"
   jq -S . "$TMP/deploy-trust-actual.json" > "$TMP/deploy-trust-actual.sorted.json"
   jq -S . "$TMP/deploy-trust.json" > "$TMP/deploy-trust-expected.sorted.json"
-  cmp -s "$TMP/deploy-trust-actual.sorted.json" "$TMP/deploy-trust-expected.sorted.json" || stop "Existing deployment role trust is not the exact repository-and-branch OIDC trust."
+  if cmp -s "$TMP/deploy-trust-actual.sorted.json" "$TMP/deploy-trust-expected.sorted.json"; then
+    DEPLOY_TRUST_STATE="new"
+  else
+    jq --arg sub "$LEGACY_SUBJECT" '.Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] = $sub' "$TMP/deploy-trust.json" > "$TMP/deploy-trust-legacy.json"
+    jq -S . "$TMP/deploy-trust-legacy.json" > "$TMP/deploy-trust-legacy.sorted.json"
+    cmp -s "$TMP/deploy-trust-actual.sorted.json" "$TMP/deploy-trust-legacy.sorted.json" || stop "Existing deployment role trust is neither the exact prior name-based subject nor the exact new immutable subject."
+    DEPLOY_TRUST_STATE="legacy"
+  fi
 else
   grep -q "NoSuchEntity" "$TMP/deploy-role.err" || stop "Could not safely determine whether deployment role exists."
 fi
 
-printf '4/5 Applying the exact inline policies...\n'
+printf '4/5 Applying the exact IAM policies and immutable OIDC trust...\\n'
 aws iam put-role-policy --role-name "$WORKER_ROLE" --policy-name "$WORKER_POLICY" --policy-document "file://$TMP/worker-policy.json"
 if [[ "$DEPLOY_EXISTS" == "false" ]]; then
-  aws iam create-role \
-    --role-name "$DEPLOY_ROLE" \
-    --assume-role-policy-document "file://$TMP/deploy-trust.json" \
-    --description "Branch-pinned short-lived GitHub OIDC deploy role for synthetic R42 recovery worker" \
+  aws iam create-role \\
+    --role-name "$DEPLOY_ROLE" \\
+    --assume-role-policy-document "file://$TMP/deploy-trust.json" \\
+    --description "Immutable-subject branch-pinned GitHub OIDC deploy role for synthetic R42 recovery worker" \\
     --max-session-duration 3600 > "$TMP/deploy-created.json"
+elif [[ "$DEPLOY_TRUST_STATE" == "legacy" ]]; then
+  aws iam update-assume-role-policy --role-name "$DEPLOY_ROLE" --policy-document "file://$TMP/deploy-trust.json"
 fi
 aws iam put-role-policy --role-name "$DEPLOY_ROLE" --policy-name "$DEPLOY_POLICY" --policy-document "file://$TMP/deploy-policy.json"
 
