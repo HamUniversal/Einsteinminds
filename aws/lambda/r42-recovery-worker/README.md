@@ -20,16 +20,19 @@ Run the synthetic tests from repository root:
 
 ```bash
 node scripts/test-r42-recovery-worker.mjs
+node scripts/test-r42-recovery-role-policy.mjs
 node scripts/test-r42-tombstone-storage-bridge.mjs
 node --check aws/lambda/r42-recovery-worker/index.mjs
 node --check aws/lambda/r42-recovery-worker/worker.mjs
 ```
 
-For the one-time staging smoke deployment, sign into AWS CloudShell in account `809379394707`, region `us-west-2`, check out this branch, and run:
+The original `deploy-staging.sh` is only for a function that does not yet exist. The existing Lambda must be upgraded with the new exact-policy preflight and versioned encrypted smoke path:
 
 ```bash
-bash aws/lambda/r42-recovery-worker/deploy-staging.sh
+bash aws/lambda/r42-recovery-worker/update-staging-bridge.sh
 ```
+
+That update script does not change IAM. It stops unless the role already matches `role-policy.staging.json`, the Lambda remains synthetic-only and private, and the S3 bucket remains versioned, private, SSE-KMS and Object Lock protected. If the exact role policy is absent, install that reviewed JSON on the Lambda execution role first. The script updates only the existing function code, then invokes one 45-day synthetic fixture and independently reads back the exact S3 VersionId. It creates no Function URL, resource policy, trigger or schedule.
 
 The deployment script performs read-only preflight checks on the account, bucket, role trust, exact inline policy and CloudWatch retention. It stops if the Lambda name already exists or any policy differs. It creates the function without a Function URL or trigger and invokes it once using a generated synthetic fixture. The S3 test object is immutable under the 30-day COMPLIANCE default.
 
