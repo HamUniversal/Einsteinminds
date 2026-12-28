@@ -237,7 +237,7 @@ assert.equal(policy.Statement[0].Effect, "Allow");
 const bootstrap = fs.readFileSync("aws/lambda/r42-recovery-worker/configure-runtime-oidc.sh", "utf8");
 for (const marker of [
   "AssumeRoleWithWebIdentity",
-  "vtxgzbpywzfsxuqrbcfn.supabase.co/auth/v1",
+  "PROJECT_REF=\"vtxgzbpywzfsxuqrbcfn\"",
   "OIDC_AUDIENCE=\"authenticated\"",
   "Runtime role already exists with a different trust policy",
   "list-attached-role-policies",
