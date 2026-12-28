@@ -166,6 +166,8 @@ jobs:
           bash -n aws/lambda/r42-recovery-worker/update-staging-bridge.sh
       - name: Validate least-privilege R42 AWS execution-role policy
         run: node scripts/test-r42-recovery-role-policy.mjs
+      - name: Validate private OIDC deployment role trust and permissions
+        run: node scripts/test-r42-recovery-deploy-policies.mjs
       - name: Test synthetic-only R42 recovery worker S3, encryption, retention and fail-closed gates
         run: node scripts/test-r42-recovery-worker.mjs
       - name: Validate account-wide export coverage matrix and safety gates
