@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createAccountClosureOutboxWorkerHandler } from "../supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker.mjs";
 
-const STAGING_URL = "https://ndbqwonnbxhrcgzhnulb.supabase.co";
+const STAGING_URL = "https://vtxgzbpywzfsxuqrbcfn.supabase.co";
 const SERVICE_KEY = "staging-test-service-role-key";
 const SYNTHETIC_ID = "9a000000-0000-4000-8000-000000000001";
 const SYNTHETIC_USER = {
@@ -185,6 +185,17 @@ function task(destination, version = 2) {
   const { handler, calls } = makeHarness({
     projectUrl: "http://kong:8000",
     allowLocal: false,
+  });
+  const response = await handler(makeRequest());
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error, "staging_only");
+  assert.equal(calls.length, 0);
+}
+
+{
+  const { handler, calls } = makeHarness({
+    projectUrl: "https://ndbqwonnbxhrcgzhnulb.supabase.co",
+    allowLocal: true,
   });
   const response = await handler(makeRequest());
   assert.equal(response.status, 404);
