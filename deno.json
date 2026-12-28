@@ -1,0 +1,8 @@
+{
+  "minimumDependencyAge": {
+    "age": "P1D",
+    "exclude": [
+      "npm:node-forge"
+    ]
+  }
+}
