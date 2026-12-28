@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
-import { createR42RecoveryWorker, R42_WORKER_FUNCTION_ARN, R42_WORKER_BUCKET, R42_WORKER_KMS_KEY_ARN, R42_WORKER_LOCK_DAYS } from "../aws/lambda/r42-recovery-worker/worker.mjs";
-import { ACCOUNT_CLOSURE_CATEGORY_KEYS_V2, createTombstoneEnvelopeV2 } from "../supabase/functions/_shared/account-tombstone-envelope-v2.mjs";
+import { randomBytes } from "node:crypto";
+import {
+  createR42RecoveryWorker,
+  R42_WORKER_FUNCTION_ARN,
+  R42_WORKER_BUCKET,
+  R42_WORKER_KMS_KEY_ARN,
+  R42_WORKER_LOCK_DAYS,
+  R42_WORKER_OBJECT_PREFIX,
+} from "../aws/lambda/r42-recovery-worker/worker.mjs";
+import {
+  ACCOUNT_CLOSURE_CATEGORY_KEYS_V2,
+  createTombstoneEnvelopeV2,
+} from "../supabase/functions/_shared/account-tombstone-envelope-v2.mjs";
 
 const BASE_TIME = Date.parse("2026-12-20T00:00:00.000Z");
-const opaque = (prefix, synthetic = true) => prefix + (synthetic ? "_synth_" : "_fixture_") + "0123456789abcdef";
+const opaque = (prefix, synthetic = true) =>
+  prefix + (synthetic ? "_synth_" : "_fixture_") + "0123456789abcdef";
 const env = {
   EM_R42_MODE: "synthetic-only",
   EM_R42_BUCKET: R42_WORKER_BUCKET,
@@ -12,7 +24,7 @@ const env = {
 };
 const context = { invokedFunctionArn: R42_WORKER_FUNCTION_ARN };
 
-async function makeEnvelope({ synthetic = true, retentionDays = 14 } = {}) {
+async function makeEnvelope({ synthetic = true, retentionDays = 45 } = {}) {
   const createdAt = new Date(BASE_TIME).toISOString();
   const categoryDispositions = ACCOUNT_CLOSURE_CATEGORY_KEYS_V2.map(category => ({
     category,
@@ -41,34 +53,74 @@ async function makeEnvelope({ synthetic = true, retentionDays = 14 } = {}) {
   });
 }
 
-function makeMemoryS3(now = () => BASE_TIME) {
+function makeMemoryKms() {
+  const keys = new Map();
+  const calls = { generate: 0, decrypt: 0 };
+  return {
+    calls,
+    async generateDataKey(input) {
+      calls.generate++;
+      assert.equal(input.KeyId, R42_WORKER_KMS_KEY_ARN);
+      assert.equal(input.KeySpec, "AES_256");
+      assert.deepEqual(input.EncryptionContext, {
+        purpose: "einsteinminds-r42-tombstone-sidecar-v1",
+        environment: "acceptance",
+      });
+      const plaintext = randomBytes(32);
+      const encrypted = randomBytes(48);
+      keys.set(encrypted.toString("base64"), {
+        plaintext: Buffer.from(plaintext),
+        context: JSON.stringify(input.EncryptionContext),
+      });
+      return {
+        Plaintext: new Uint8Array(plaintext),
+        CiphertextBlob: new Uint8Array(encrypted),
+      };
+    },
+    async decrypt(input) {
+      calls.decrypt++;
+      assert.equal(input.KeyId, R42_WORKER_KMS_KEY_ARN);
+      const entry = keys.get(Buffer.from(input.CiphertextBlob).toString("base64"));
+      assert.ok(entry, "only a data key created by this KMS test adapter may decrypt");
+      assert.equal(JSON.stringify(input.EncryptionContext), entry.context);
+      return { Plaintext: new Uint8Array(entry.plaintext) };
+    },
+  };
+}
+
+function makeMemoryS3({ now = () => BASE_TIME, omitVersionId = false } = {}) {
   const objects = new Map();
   const calls = { put: 0, head: 0, get: 0 };
   return {
     calls,
     objects,
-    async headObject({ Bucket, Key }) {
+    async headObject({ Bucket, Key, VersionId }) {
       calls.head++;
       const stored = objects.get(Bucket + "/" + Key);
-      if (!stored) {
+      if (!stored || (VersionId && VersionId !== stored.versionId)) {
         const error = new Error("NotFound");
         error.name = "NotFound";
         error.$metadata = { httpStatusCode: 404 };
         throw error;
       }
       return {
+        VersionId: stored.versionId,
         ServerSideEncryption: "aws:kms",
         SSEKMSKeyId: R42_WORKER_KMS_KEY_ARN,
         ObjectLockMode: "COMPLIANCE",
         ObjectLockRetainUntilDate: stored.retainUntil,
+        Metadata: { ...stored.metadata },
       };
     },
     async putObject(input) {
       calls.put++;
       assert.equal(input.Bucket, R42_WORKER_BUCKET);
-      assert.ok(input.Key.startsWith("staging/synthetic/"));
+      assert.ok(input.Key.startsWith(R42_WORKER_OBJECT_PREFIX));
       assert.equal(input.ServerSideEncryption, "aws:kms");
       assert.equal(input.SSEKMSKeyId, R42_WORKER_KMS_KEY_ARN);
+      assert.equal(input.ObjectLockMode, "COMPLIANCE");
+      assert.ok(input.ObjectLockRetainUntilDate instanceof Date);
+      assert.ok(input.ObjectLockRetainUntilDate.getTime() >= now() + R42_WORKER_LOCK_DAYS * 86400000);
       assert.equal(input.IfNoneMatch, "*");
       const id = input.Bucket + "/" + input.Key;
       if (objects.has(id)) {
@@ -77,16 +129,19 @@ function makeMemoryS3(now = () => BASE_TIME) {
         error.$metadata = { httpStatusCode: 412 };
         throw error;
       }
+      const versionId = "version-r42-synthetic-0001";
       objects.set(id, {
         body: Buffer.from(input.Body),
-        retainUntil: new Date(now() + R42_WORKER_LOCK_DAYS * 86400000),
+        versionId,
+        retainUntil: new Date(input.ObjectLockRetainUntilDate),
+        metadata: { ...input.Metadata },
       });
-      return {};
+      return { VersionId: omitVersionId ? undefined : versionId };
     },
-    async getObject({ Bucket, Key }) {
+    async getObject({ Bucket, Key, VersionId }) {
       calls.get++;
       const stored = objects.get(Bucket + "/" + Key);
-      if (!stored) throw new Error("NoSuchKey");
+      if (!stored || stored.versionId !== VersionId) throw new Error("NoSuchVersion");
       return { Body: { transformToByteArray: async () => new Uint8Array(stored.body) } };
     },
   };
@@ -105,8 +160,10 @@ async function expectReject(promise, code) {
 
 {
   const s3 = makeMemoryS3();
-  const handler = createR42RecoveryWorker({ s3, env, now: () => BASE_TIME });
-  const result = await handler(makeEvent(await makeEnvelope()), context);
+  const kms = makeMemoryKms();
+  const handler = createR42RecoveryWorker({ s3, kms, env, now: () => BASE_TIME });
+  const event = makeEvent(await makeEnvelope());
+  const result = await handler(event, context);
   assert.equal(result.ok, true);
   assert.equal(result.mode, "synthetic-only");
   assert.equal(result.categoryCount, 22);
@@ -114,65 +171,115 @@ async function expectReject(promise, code) {
   assert.equal(result.providerCalls, 0);
   assert.equal(result.authDeletionCalls, 0);
   assert.equal(result.objectLockMode, "COMPLIANCE");
-  assert.ok(result.objectKey.startsWith("staging/synthetic/"));
+  assert.equal(result.objectVersionId, "version-r42-synthetic-0001");
+  assert.equal(result.encryptionAlgorithm, "AES-256-GCM");
+  assert.equal(result.encryptionKeyRef, R42_WORKER_KMS_KEY_ARN);
+  assert.equal(result.immutableStorageVerified, true);
+  assert.equal(result.readbackVerified, true);
+  assert.ok(result.objectKey.startsWith(R42_WORKER_OBJECT_PREFIX));
+  assert.equal(result.retentionUntil, event.envelope.retentionUntil);
   assert.equal(s3.calls.put, 1);
   assert.equal(s3.calls.get, 1);
-  console.log("PASS synthetic envelope stored with SSE-KMS, COMPLIANCE retention, and read-back checksum");
+  assert.equal(kms.calls.generate, 1);
+  assert.equal(kms.calls.decrypt, 1);
+  const stored = s3.objects.get(R42_WORKER_BUCKET + "/" + result.objectKey);
+  const storedText = stored.body.toString("utf8");
+  assert.equal(storedText.includes("subjectRef"), false);
+  assert.equal(storedText.includes("sub_synth_"), false);
+  assert.equal(storedText.includes("not_applicable"), false);
+  console.log("PASS AES-256-GCM KMS data-key encryption, S3 VersionId, explicit COMPLIANCE retention, and authenticated read-back");
 }
 
 {
   const s3 = makeMemoryS3();
-  const handler = createR42RecoveryWorker({ s3, env, now: () => BASE_TIME });
+  const kms = makeMemoryKms();
+  const handler = createR42RecoveryWorker({ s3, kms, env, now: () => BASE_TIME });
   const event = makeEvent(await makeEnvelope());
   event.envelope = JSON.parse(JSON.stringify(event.envelope));
   event.envelope.integritySha256 = "0".repeat(64);
   await expectReject(handler(event, context), "tombstone_envelope_v2_invalid");
   assert.equal(s3.calls.put, 0);
-  console.log("PASS tampered envelope rejected before storage");
+  assert.equal(kms.calls.generate, 0);
+  console.log("PASS tampered envelope rejected before encryption or storage");
 }
 
 {
   const s3 = makeMemoryS3();
-  const handler = createR42RecoveryWorker({ s3, env, now: () => BASE_TIME });
+  const kms = makeMemoryKms();
+  const handler = createR42RecoveryWorker({ s3, kms, env, now: () => BASE_TIME });
   await expectReject(handler(makeEvent(await makeEnvelope({ synthetic: false })), context), "synthetic_reference_required");
   assert.equal(s3.calls.put, 0);
+  assert.equal(kms.calls.generate, 0);
   console.log("PASS non-synthetic subject/closure/tombstone references rejected");
 }
 
 {
   const s3 = makeMemoryS3();
-  const handler = createR42RecoveryWorker({ s3, env, now: () => BASE_TIME });
-  await expectReject(handler(makeEvent(await makeEnvelope({ retentionDays: 45 })), context), "retention_exceeds_verified_staging_bucket_default");
+  const kms = makeMemoryKms();
+  const handler = createR42RecoveryWorker({ s3, kms, env, now: () => BASE_TIME });
+  await expectReject(handler(makeEvent(await makeEnvelope({ retentionDays: 14 })), context), "retention_below_backup_expiry_buffer");
   assert.equal(s3.calls.put, 0);
-  console.log("PASS retention beyond the bucket's verified 30-day default rejected before storage");
+  assert.equal(kms.calls.generate, 0);
+  console.log("PASS insufficient retention rejected before encryption or storage");
 }
 
 {
   const s3 = makeMemoryS3();
-  const handler = createR42RecoveryWorker({ s3, env, now: () => BASE_TIME });
+  const kms = makeMemoryKms();
+  const handler = createR42RecoveryWorker({ s3, kms, env, now: () => BASE_TIME });
   const event = makeEvent(await makeEnvelope());
   const first = await handler(event, context);
   const second = await handler(event, context);
   assert.equal(first.duplicate, false);
   assert.equal(second.duplicate, true);
   assert.equal(s3.calls.put, 1);
-  console.log("PASS repeated request is idempotent and does not overwrite the locked object");
+  assert.equal(kms.calls.generate, 1);
+  assert.equal(kms.calls.decrypt, 2);
+  console.log("PASS repeated request is idempotent and authenticates the existing immutable object version");
 }
 
 {
   const s3 = makeMemoryS3();
-  const handler = createR42RecoveryWorker({ s3, env, now: () => BASE_TIME });
-  await expectReject(handler(makeEvent(await makeEnvelope()), { invokedFunctionArn: "arn:aws:lambda:us-west-2:809379394707:function:other" }), "invoked_function_arn_not_allowlisted");
+  const kms = makeMemoryKms();
+  const handler = createR42RecoveryWorker({ s3, kms, env, now: () => BASE_TIME });
+  await expectReject(handler(makeEvent(await makeEnvelope()), {
+    invokedFunctionArn: "arn:aws:lambda:us-west-2:809379394707:function:other",
+  }), "invoked_function_arn_not_allowlisted");
   assert.equal(s3.calls.put, 0);
-  console.log("PASS wrong Lambda function identity rejected before storage");
+  assert.equal(kms.calls.generate, 0);
+  console.log("PASS wrong Lambda function identity rejected before encryption or storage");
 }
 
 {
   const s3 = makeMemoryS3();
-  const handler = createR42RecoveryWorker({ s3, env: { ...env, EM_R42_MODE: "enabled" }, now: () => BASE_TIME });
+  const kms = makeMemoryKms();
+  const handler = createR42RecoveryWorker({
+    s3, kms, env: { ...env, EM_R42_MODE: "enabled" }, now: () => BASE_TIME,
+  });
   await expectReject(handler(makeEvent(await makeEnvelope()), context), "worker_mode_not_synthetic_only");
   assert.equal(s3.calls.put, 0);
+  assert.equal(kms.calls.generate, 0);
   console.log("PASS worker remains disabled unless exact synthetic-only mode is configured");
 }
 
-console.log("PASS all R42 staging recovery worker synthetic tests");
+{
+  const s3 = makeMemoryS3();
+  const kms = makeMemoryKms();
+  const handler = createR42RecoveryWorker({ s3, kms, env, now: () => BASE_TIME });
+  const event = makeEvent(await makeEnvelope());
+  const first = await handler(event, context);
+  const stored = s3.objects.get(R42_WORKER_BUCKET + "/" + first.objectKey);
+  stored.body[0] ^= 1;
+  await expectReject(handler(event, context), "stored_object_metadata_checksum_mismatch");
+  console.log("PASS altered stored object rejected by independent versioned read-back checksum");
+}
+
+{
+  const s3 = makeMemoryS3({ omitVersionId: true });
+  const kms = makeMemoryKms();
+  const handler = createR42RecoveryWorker({ s3, kms, env, now: () => BASE_TIME });
+  await expectReject(handler(makeEvent(await makeEnvelope()), context), "s3_put_object_version_id_missing");
+  console.log("PASS missing S3 VersionId fails closed");
+}
+
+console.log("PASS all R42 staging recovery worker AES-256-GCM, immutable version, retention, idempotency and safety tests");
