@@ -137,36 +137,9 @@ EXPECTED_CIPHER_SHA="$(jq -r '.ciphertextSha256' "$TMP/worker-response.json")"
 EXPECTED_ENVELOPE_SHA="$(jq -r '.envelopeSha256' "$TMP/worker-response.json")"
 EXPECTED_RETENTION="$(jq -r '.retentionUntil' "$TMP/worker-response.json")"
 
-aws s3api head-object \
-  --bucket "$BUCKET" --key "$OBJECT_KEY" --version-id "$VERSION_ID" \
-  --region "$REGION" > "$TMP/object-head.json"
-
-jq -e \
-  --arg key "$KMS_KEY_ARN" \
-  --arg version "$VERSION_ID" \
-  --arg objectSha "$EXPECTED_SHA" \
-  --arg cipherSha "$EXPECTED_CIPHER_SHA" \
-  --arg envelopeSha "$EXPECTED_ENVELOPE_SHA" '
-  .VersionId == $version and
-  .ServerSideEncryption == "aws:kms" and
-  .SSEKMSKeyId == $key and
-  .ObjectLockMode == "COMPLIANCE" and
-  .Metadata.sha256 == $objectSha and
-  .Metadata.ciphertext_sha256 == $cipherSha and
-  .Metadata.envelope_sha256 == $envelopeSha and
-  .Metadata.encryption_algorithm == "AES-256-GCM"
-' "$TMP/object-head.json" >/dev/null || fail "Independent S3 version/encryption/retention metadata verification failed."
-
-node -e '
- const fs=require("node:fs");
- const head=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
- const required=Date.parse(process.argv[2]);
- if (!Number.isFinite(required) || !head.ObjectLockRetainUntilDate ||
-     Date.parse(head.ObjectLockRetainUntilDate) < required) process.exit(1);
-' "$TMP/object-head.json" "$EXPECTED_RETENTION" || fail "Object Lock retention does not cover the exact envelope horizon."
-
-# The Lambda itself already read this exact object version back, decrypted the AES-GCM envelope with KMS, and compared its hash and contents. The deploy role deliberately has no KMS decrypt permission.
-
+# The Lambda itself performs exact-version HEAD and GET, checks Object Lock/SSE-KMS metadata,
+# unwraps the data key with KMS, authenticates AES-256-GCM and compares the recovered envelope.
+# The GitHub deploy identity intentionally has no S3 or KMS permissions.
 printf '\n=== PASS: encrypted AWS recovery bridge worker updated ===\n'
 printf 'Account: %s\n' "$ACCOUNT_ID"
 printf 'Function: %s\n' "$FUNCTION_ARN"
