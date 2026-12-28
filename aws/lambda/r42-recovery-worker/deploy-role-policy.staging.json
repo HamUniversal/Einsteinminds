@@ -1,0 +1,39 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "UpdateAndInvokeOnlyTheR42SyntheticWorker",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetFunction",
+        "lambda:GetFunctionConfiguration",
+        "lambda:GetPolicy",
+        "lambda:GetFunctionUrlConfig",
+        "lambda:ListEventSourceMappings",
+        "lambda:UpdateFunctionCode",
+        "lambda:InvokeFunction"
+      ],
+      "Resource": "arn:aws:lambda:us-west-2:809379394707:function:einsteinminds-r42-recovery-worker"
+    },
+    {
+      "Sid": "ReadOnlyInspectOnlyTheWorkerExecutionRole",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRolePolicies",
+        "iam:GetRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::809379394707:role/EinsteinMindsR42RecoveryWorkerRole"
+    },
+    {
+      "Sid": "ReadBackOnlyVersionedStagingTombstones",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObjectVersion",
+        "s3:GetObjectRetention"
+      ],
+      "Resource": "arn:aws:s3:::einsteinminds-r42-recovery-809379394707-us-west-2/staging/tombstones/*"
+    }
+  ]
+}
