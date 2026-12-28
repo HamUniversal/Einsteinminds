@@ -8,9 +8,11 @@ This Lambda is an isolated **synthetic-only tombstone sidecar publisher**. It is
 - synthetic-only opaque references (`*_synth_*`)
 - a valid v2 tombstone envelope with all 22 category dispositions
 
-It currently writes plaintext JSON bytes under `staging/synthetic/` in the dedicated R42 recovery bucket. S3 bucket default SSE-KMS and 30-day COMPLIANCE retention are verified by AWS readback, and the handler reads the object back to verify bytes/checksum. The current worker does **not** meet the Supabase tombstone bridge contract: it does not use AES-256-GCM data-key encryption, the `staging/tombstones/` prefix, per-object retention beyond the 30-day bucket default, or return an S3 VersionId. Do not route outbox tombstone work to this version.
+The **current PR branch source** has been upgraded to write only `staging/tombstones/` objects. It uses KMS `GenerateDataKey` to wrap an AES-256 data key, encrypts the tombstone envelope using AES-256-GCM, sets explicit S3 COMPLIANCE retention through the envelope's retention horizon, requires the returned S3 VersionId, reads that exact object version back, decrypts it through KMS, authenticates the GCM tag and compares the restored envelope before reporting evidence. It continues to use S3 SSE-KMS as a second at-rest layer.
 
-The handler has no HTTP endpoint, Function URL, event source mapping or schedule, and the Lambda has no resource-based invocation permission. It makes no Supabase, Auth, PayPal or other provider calls and performs no learner deletion. AWS Console inspection on 29 December 2026 confirmed the execution role has no direct `kms:GenerateDataKey` / `kms:Decrypt` grant; an updated application-level encryption design must add only minimum scoped KMS and Object Lock permissions. The worker role's permissions are scoped to the exact Lambda function ARN through `lambda:SourceFunctionArn`.
+**Live AWS status is not yet updated:** the deployed Lambda still runs the earlier plaintext JSON implementation and must not be used for Supabase outbox tombstone tasks until the updated package and exact role policy are deployed and the synthetic smoke is independently passed.
+
+The handler has no HTTP endpoint, Function URL, event source mapping or schedule, and the live Lambda currently has no resource-based invocation permission. The PR source makes no Supabase, Auth, PayPal or other provider calls and performs no learner deletion. The separate Supabase-to-AWS caller role remains unconfigured. AWS Console inspection on 29 December 2026 confirmed the execution role has no direct `kms:GenerateDataKey` / `kms:Decrypt` grant; an updated application-level encryption design must add only minimum scoped KMS and Object Lock permissions. The worker role's permissions are scoped to the exact Lambda function ARN through `lambda:SourceFunctionArn`.
 
 ## Test and deploy
 
@@ -18,6 +20,7 @@ Run the synthetic tests from repository root:
 
 ```bash
 node scripts/test-r42-recovery-worker.mjs
+node scripts/test-r42-tombstone-storage-bridge.mjs
 node --check aws/lambda/r42-recovery-worker/index.mjs
 node --check aws/lambda/r42-recovery-worker/worker.mjs
 ```
