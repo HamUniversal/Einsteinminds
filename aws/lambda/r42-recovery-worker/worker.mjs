@@ -71,12 +71,6 @@ async function readObjectBytes(output) {
   fail("s3_readback_body_missing");
 }
 
-function objectNotFound(error) {
-  return error?.name === "NotFound" ||
-    error?.name === "NoSuchKey" ||
-    error?.$metadata?.httpStatusCode === 404;
-}
-
 function preconditionFailed(error) {
   return error?.name === "PreconditionFailed" ||
     error?.$metadata?.httpStatusCode === 412;
@@ -317,48 +311,42 @@ export function createR42RecoveryWorker({ s3, kms, env = process.env, now = () =
 
     const bucket = R42_WORKER_BUCKET;
     const key = R42_WORKER_OBJECT_PREFIX + event.envelope.tombstoneRef + ".json";
-    let existingVersionId = null;
+    // Do not HEAD an absent key: without s3:ListBucket, S3 intentionally
+    // masks a missing-object 404 as 403. Use a conditional create instead.
+    // An existing object produces 412, after which HEAD is safe because the
+    // key is known to exist and the object-level read permissions apply.
+    let objectVersionId = null;
+    let duplicate = false;
+    const encrypted = await createEncryptedSidecar({
+      kms, envelope: event.envelope, retentionUntil,
+    });
     try {
-      const existing = await s3.headObject({ Bucket: bucket, Key: key });
-      existingVersionId = existing.VersionId;
-    } catch (error) {
-      if (!objectNotFound(error)) throw error;
-    }
-
-    let objectVersionId = existingVersionId;
-    let duplicate = Boolean(existingVersionId);
-    if (!objectVersionId) {
-      const encrypted = await createEncryptedSidecar({
-        kms, envelope: event.envelope, retentionUntil,
+      const written = await s3.putObject({
+        Bucket: bucket,
+        Key: key,
+        Body: encrypted.body,
+        ContentType: "application/vnd.einsteinminds.r42-encrypted-tombstone+json",
+        ServerSideEncryption: "aws:kms",
+        SSEKMSKeyId: R42_WORKER_KMS_KEY_ARN,
+        ObjectLockMode: "COMPLIANCE",
+        ObjectLockRetainUntilDate: new Date(retentionMs),
+        IfNoneMatch: "*",
+        Metadata: {
+          sha256: encrypted.bodySha256,
+          ciphertext_sha256: encrypted.ciphertextSha256,
+          envelope_sha256: encrypted.envelopeSha256,
+          encryption_algorithm: "AES-256-GCM",
+        },
       });
-      try {
-        const written = await s3.putObject({
-          Bucket: bucket,
-          Key: key,
-          Body: encrypted.body,
-          ContentType: "application/vnd.einsteinminds.r42-encrypted-tombstone+json",
-          ServerSideEncryption: "aws:kms",
-          SSEKMSKeyId: R42_WORKER_KMS_KEY_ARN,
-          ObjectLockMode: "COMPLIANCE",
-          ObjectLockRetainUntilDate: new Date(retentionMs),
-          IfNoneMatch: "*",
-          Metadata: {
-            sha256: encrypted.bodySha256,
-            ciphertext_sha256: encrypted.ciphertextSha256,
-            envelope_sha256: encrypted.envelopeSha256,
-            encryption_algorithm: "AES-256-GCM",
-          },
-        });
-        objectVersionId = written?.VersionId;
-        if (typeof objectVersionId !== "string" || objectVersionId.length === 0 || objectVersionId === "null") {
-          fail("s3_put_object_version_id_missing");
-        }
-      } catch (error) {
-        if (!preconditionFailed(error)) throw error;
-        const existing = await s3.headObject({ Bucket: bucket, Key: key });
-        objectVersionId = existing.VersionId;
-        duplicate = true;
+      objectVersionId = written?.VersionId;
+      if (typeof objectVersionId !== "string" || objectVersionId.length === 0 || objectVersionId === "null") {
+        fail("s3_put_object_version_id_missing");
       }
+    } catch (error) {
+      if (!preconditionFailed(error)) throw error;
+      const existing = await s3.headObject({ Bucket: bucket, Key: key });
+      objectVersionId = existing.VersionId;
+      duplicate = true;
     }
 
     const verified = await verifyStoredObject({
