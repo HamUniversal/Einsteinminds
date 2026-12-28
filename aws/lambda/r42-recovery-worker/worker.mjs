@@ -162,7 +162,7 @@ async function createEncryptedSidecar({ kms, envelope, retentionUntil }) {
     };
   } finally {
     key.fill(0);
-    Buffer.from(dataKey.Plaintext).fill(0);
+    dataKey.Plaintext.fill(0);
     plaintext.fill(0);
   }
 }
@@ -238,7 +238,7 @@ async function verifyEncryptedSidecar({ kms, body, expectedEnvelope, expectedRet
     fail("stored_sidecar_authenticated_decryption_failed");
   } finally {
     key.fill(0);
-    Buffer.from(decrypted.Plaintext).fill(0);
+    decrypted.Plaintext.fill(0);
     plaintext?.fill(0);
   }
 
