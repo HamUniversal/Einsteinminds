@@ -7,6 +7,13 @@ const deploy = read("aws/lambda/r42-recovery-worker/deploy-role-policy.staging.j
 const trust = read("aws/lambda/r42-recovery-worker/deploy-role-trust.staging.json");
 const iamSetup = fs.readFileSync("aws/lambda/r42-recovery-worker/configure-staging-iam.sh", "utf8");
 const deployWorkflow = fs.readFileSync(".github/workflows/deploy-r42-recovery-bridge.yml", "utf8");
+const deployScript = fs.readFileSync("aws/lambda/r42-recovery-worker/update-staging-bridge.sh", "utf8");
+assert.match(
+  deployScript,
+  /printf 'Object SHA-256: %s\\\\n' "\\$EXPECTED_SHA"/,
+  "deployment smoke output must print the captured object SHA value",
+);
+assert.equal(deployScript.includes('"$ACTUAL_SHA"'), false, "deployment smoke script must not reference an undefined SHA variable");
 assert.match(iamSetup, /DEPLOY_ROLE="EinsteinMindsR42BridgeDeployRole"/);
 assert.match(iamSetup, /POLICY_REF="8e4c2a40de6200afd0e34b20ba32209b15cea642"/);
 assert.equal(iamSetup.includes("4b93fd04ece787b1bbf8c61363f0c79bd8ccb7d7"), false);
