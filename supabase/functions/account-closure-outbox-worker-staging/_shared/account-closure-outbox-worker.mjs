@@ -104,9 +104,11 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
     let localCiAllowed = false;
     try {
       const parsedUrl = new URL(url);
+      // Local Supabase Edge Functions resolve the gateway through the
+      // Docker-network alias "kong". Require the explicit synthetic CI flag.
       localCiAllowed = env("R42_ALLOW_LOCAL_TEST") === "true"
         && parsedUrl.protocol === "http:"
-        && ["127.0.0.1", "localhost"].includes(parsedUrl.hostname);
+        && ["127.0.0.1", "localhost", "kong"].includes(parsedUrl.hostname);
     } catch {
       localCiAllowed = false;
     }
