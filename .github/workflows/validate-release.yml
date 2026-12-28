@@ -152,6 +152,8 @@ jobs:
         run: deno check --no-config supabase/functions/_shared/account-tombstone-envelope-v2.mjs
       - name: Test versioned account tombstone envelope v2
         run: node scripts/test-account-tombstone-envelope-v2.mjs
+      - name: Validate AWS tombstone storage bridge contract boundaries
+        run: node scripts/test-r42-tombstone-storage-bridge.mjs
       - name: Type-check account tombstone replay v2 orchestrator
         run: deno check --no-config supabase/functions/_shared/account-tombstone-replay-v2.mjs
       - name: Test account tombstone replay v2 orchestration
@@ -340,6 +342,11 @@ jobs:
           restore_replay_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_restore_replay_v2.sql' -print -quit)"
           test -n "$restore_replay_migration_file"
           cat supabase/r42/account_restore_replay_v2.sql > "$restore_replay_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_tombstone_storage_bridge_v1
+          tombstone_bridge_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_tombstone_storage_bridge_v1.sql' -print -quit)"
+          test -n "$tombstone_bridge_migration_file"
+          cat supabase/r42/account_closure_tombstone_storage_bridge_v1.sql > "$tombstone_bridge_migration_file"
           # CI creates already-confirmed synthetic Auth users and never reads inbox mail.
           # Exclude Mailpit to avoid the runner's occupied legacy Inbucket port 54324.
           supabase start --exclude mailpit
@@ -439,6 +446,12 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-account-closure-outbox-executor.sql
+      - name: Validate AWS tombstone storage bridge RPC ACL and negative paths
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-r42-tombstone-storage-bridge.sql
       - name: Validate evidence-bound synthetic Auth deletion attestation
         run: |
           set -euo pipefail
