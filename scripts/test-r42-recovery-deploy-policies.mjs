@@ -6,6 +6,13 @@ const execution = read("aws/lambda/r42-recovery-worker/role-policy.staging.json"
 const deploy = read("aws/lambda/r42-recovery-worker/deploy-role-policy.staging.json");
 const trust = read("aws/lambda/r42-recovery-worker/deploy-role-trust.staging.json");
 const iamSetup = fs.readFileSync("aws/lambda/r42-recovery-worker/configure-staging-iam.sh", "utf8");
+const deployWorkflow = fs.readFileSync(".github/workflows/deploy-r42-recovery-bridge.yml", "utf8");
+assert.match(iamSetup, /DEPLOY_ROLE="EinsteinMindsR42BridgeDeployRole"/);
+assert.match(
+  deployWorkflow,
+  /AWS_ROLE_ARN:\s*arn:aws:iam::809379394707:role\/EinsteinMindsR42BridgeDeployRole/,
+  "deployment workflow must assume the dedicated recovery bridge IAM role",
+);
 assert.match(
   iamSetup,
   /RAW_BASE="https:\/\/raw\.githubusercontent\.com\/HamUniversal\/Einsteinminds\/\$\{POLICY_REF\}\/aws\/lambda\/r42-recovery-worker"/,
