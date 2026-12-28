@@ -8,7 +8,7 @@ WORKER_POLICY="EinsteinMindsR42RecoveryWorkerS3Kms"
 DEPLOY_ROLE="EinsteinMindsR42BridgeDeployRole"
 DEPLOY_POLICY="EinsteinMindsR42RecoveryDeployPolicy"
 OIDC_ARN="arn:aws:iam::809379394707:oidc-provider/token.actions.githubusercontent.com"
-POLICY_REF="e93cfe9e5b0fd39b4bd3ab1b7a9ebee7a83a0096"
+POLICY_REF="8e4c2a40de6200afd0e34b20ba32209b15cea642"
 RAW_BASE="https://raw.githubusercontent.com/HamUniversal/Einsteinminds/${POLICY_REF}/aws/lambda/r42-recovery-worker"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -30,7 +30,7 @@ curl -fsSL "$RAW_BASE/deploy-role-trust.staging.json" -o "$TMP/deploy-trust.json
 curl -fsSL "$RAW_BASE/deploy-role-policy.staging.json" -o "$TMP/deploy-policy.json"
 [[ "$(git hash-object "$TMP/worker-policy.json")" == "9cd8f19672bfca6c0be36c236a5cf598259c7516" ]] || stop "Worker policy file hash mismatch."
 [[ "$(git hash-object "$TMP/deploy-trust.json")" == "f219852ec3e196580356c2dcb123d8f792969c13" ]] || stop "Deployment trust file hash mismatch."
-[[ "$(git hash-object "$TMP/deploy-policy.json")" == "4b93fd04ece787b1bbf8c61363f0c79bd8ccb7d7" ]] || stop "Deployment policy file hash mismatch."
+[[ "$(git hash-object "$TMP/deploy-policy.json")" == "8d289ec98f1c1e930c51962f643f72e9b08eb567" ]] || stop "Deployment policy file hash mismatch."
 jq -e . "$TMP/worker-policy.json" >/dev/null
 jq -e . "$TMP/deploy-trust.json" >/dev/null
 jq -e . "$TMP/deploy-policy.json" >/dev/null
