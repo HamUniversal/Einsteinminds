@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 20
     env:
       AWS_REGION: us-west-2
-      AWS_ROLE_ARN: arn:aws:iam::809379394707:role/EinsteinMindsR42RecoveryDeployRole
+      AWS_ROLE_ARN: arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeDeployRole
     steps:
       - name: Checkout exact deployment branch
         uses: actions/checkout@v4
