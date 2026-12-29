@@ -212,6 +212,7 @@ DECLARE
   v_hash text;
   v_existing_outbox_id text;
   v_existing_payload_sha256 text;
+  v_existing_payload_body jsonb;
 BEGIN
   SELECT * INTO v_closure
   FROM private.account_closure_operations
@@ -325,8 +326,8 @@ BEGIN
   );
   v_hash := encode(extensions.digest(convert_to(v_body::text,'UTF8'),'sha256'),'hex');
 
-  SELECT o.outbox_id,p.payload_sha256
-  INTO v_existing_outbox_id,v_existing_payload_sha256
+  SELECT o.outbox_id,p.payload_sha256,p.payload_body
+  INTO v_existing_outbox_id,v_existing_payload_sha256,v_existing_payload_body
   FROM private.account_closure_outbox o
   JOIN private.account_closure_work_payloads p
     ON p.payload_ref=o.payload_ref
@@ -338,15 +339,10 @@ BEGIN
       extensions.digest(convert_to(p_closure_id || ':tombstone_publish:r42-v1','UTF8'),'sha256'),'hex'
     );
   IF FOUND THEN
-    IF v_existing_payload_sha256 <>
-      encode(extensions.digest(convert_to((
-        SELECT p.payload_body::text
-        FROM private.account_closure_work_payloads p
-        WHERE p.payload_ref=(
-          SELECT o.payload_ref FROM private.account_closure_outbox o
-          WHERE o.outbox_id=v_existing_outbox_id
-        )
-      ),'UTF8'),'sha256'),'hex') THEN
+    IF v_existing_payload_body IS DISTINCT FROM v_body
+      OR v_existing_payload_sha256<>v_hash
+      OR v_existing_payload_sha256<>
+        encode(extensions.digest(convert_to(v_existing_payload_body::text,'UTF8'),'sha256'),'hex') THEN
       RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='tombstone_existing_payload_integrity_failed';
     END IF;
     outbox_id:=v_existing_outbox_id;
