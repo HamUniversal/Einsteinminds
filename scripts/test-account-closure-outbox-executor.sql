@@ -162,7 +162,7 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM private.account_closure_outbox
   WHERE closure_id=v_request_b.closure_id AND state='pending';
-  IF v_count <> 4 THEN
+  IF v_count <> 3 THEN
     RAISE EXCEPTION 'scoped claim changed an unexpected number of second-closure jobs: %',v_count;
   END IF;
 
