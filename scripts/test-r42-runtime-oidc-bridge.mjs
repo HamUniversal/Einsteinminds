@@ -17,15 +17,15 @@ const ref = (prefix, suffix = "0123456789ab") => prefix + "_synth_" + suffix;
 const categoryDispositions = ACCOUNT_CLOSURE_CATEGORY_KEYS_V2.map((category, i) => ({
   category,
   status: category === "shared_catalogue" ? "not_applicable" : "completed",
-  evidenceRef: ref("evd", String(i + 1).padStart(12, "0")),
+  evidenceRef: "evd_" + String(i + 1).padStart(16, "0"),
   retentionBasisCode: null,
   retentionUntil: null,
 }));
 
 const envelope = await createTombstoneEnvelopeV2({
   tombstoneRef: ref("tmb"),
-  closureRef: ref("clo"),
-  subjectRef: ref("sub"),
+  closureRef: "clo_1234567890abcdef",
+  subjectRef: "sub_1234567890abcdef",
   closureEpoch: 1,
   policyVersion: "1.1.0",
   createdAt: iso(now.getTime() - 60_000),
@@ -33,8 +33,8 @@ const envelope = await createTombstoneEnvelopeV2({
     verified: true,
     retentionUntil: iso(now.getTime() + 40 * 24 * 60 * 60 * 1000),
     bufferDays: 30,
-    inventoryEvidenceRef: ref("evd", "999999999999"),
-    backupSnapshotRefs: [ref("snap")],
+    inventoryEvidenceRef: "evd_9999999999999999",
+    backupSnapshotRefs: ["snap_1234567890abcdef"],
   },
   overallStatus: "completed_with_retention",
   allDataErasedClaimAllowed: false,
