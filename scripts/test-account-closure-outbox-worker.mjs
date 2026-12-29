@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createAccountClosureOutboxWorkerHandler } from "../supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker.mjs";
+import { ACCOUNT_CLOSURE_CATEGORY_KEYS_V2 } from "../supabase/functions/_shared/account-tombstone-envelope-v2.mjs";
 
 const STAGING_URL = "https://vtxgzbpywzfsxuqrbcfn.supabase.co";
 const SERVICE_KEY = "staging-test-service-role-key";
@@ -13,16 +14,37 @@ const AUTH_HASH = "a".repeat(64);
 
 function makeRequest(body = { action: "drain", closureId: "clo_1234567890abcdef" }, {
   authorization = "Bearer " + SERVICE_KEY,
+  identityToken = null,
 } = {}) {
+  const headers = {
+    Authorization: authorization,
+    "Content-Type": "application/json",
+  };
+  if (identityToken) headers["x-r42-identity-token"] = identityToken;
   return new Request("https://worker.test/drain", {
     method: "POST",
-    headers: {
-      Authorization: authorization,
-      "Content-Type": "application/json",
-    },
+    headers,
     body: JSON.stringify(body),
   });
 }
+
+const TOMBSTONE_CLOSURE_ID = "clo_1234567890abcdef";
+const TOMBSTONE_SUBJECT_REF = "sub_1234567890abcdef";
+const TOMBSTONE_PAYLOAD = {
+  closureId: TOMBSTONE_CLOSURE_ID,
+  destination: "tombstone_publish",
+  scope: "synthetic-staging-only",
+  categoryDispositions: ACCOUNT_CLOSURE_CATEGORY_KEYS_V2.map((category, index) => ({
+    category,
+    status: category === "shared_catalogue" ? "not_applicable" : "completed",
+    evidenceRef: "evd_" + String(index + 1).padStart(16, "0"),
+    retentionBasisCode: null,
+    retentionUntil: null,
+  })),
+  backupInventoryEvidenceRef: "evd_tombstone_inventory_0001",
+  backupSnapshotRefs: ["snap_tombstone_snapshot_0001"],
+  requiredRetentionUntil: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+};
 
 function makeHarness({
   state = "requested",
@@ -35,6 +57,9 @@ function makeHarness({
   lookupErrors = [],
   projectUrl = STAGING_URL,
   allowLocal = false,
+  identityUser = SYNTHETIC_USER,
+  identityError = null,
+  bridgeStatus = 200,
 } = {}) {
   const calls = [];
   let authLookups = 0;
@@ -62,6 +87,13 @@ function makeHarness({
       case "mark_account_auth_deleted_v1":
       case "set_account_closure_disposition_v1":
         return { data: true, error: null };
+      case "get_account_closure_tombstone_publish_payload_v1":
+        return { data: [{
+          subject_ref: TOMBSTONE_SUBJECT_REF,
+          closure_version: 10,
+          payload_body: TOMBSTONE_PAYLOAD,
+          payload_sha256: "c".repeat(64),
+        }], error: null };
       case "record_account_closure_execution_evidence_v1":
         return { data: [{
           evidence_ref: "evd_1234567890abcdef",
@@ -82,6 +114,12 @@ function makeHarness({
   const admin = {
     rpc,
     auth: {
+      getUser: async token => {
+        calls.push(["getUser", token]);
+        return identityError
+          ? { data: { user: null }, error: identityError }
+          : { data: { user: identityUser }, error: null };
+      },
       admin: {
         getUserById: async id => {
           authLookups++;
@@ -117,6 +155,22 @@ function makeHarness({
       R42_ALLOW_LOCAL_TEST: allowLocal ? "true" : "false",
     })[name],
     createAdminClient: () => admin,
+    invokeAwsBridge: async input => {
+      calls.push(["invokeAwsBridge", input]);
+      return {
+        status: bridgeStatus,
+        body: bridgeStatus === 200 ? {
+          ok: true,
+          databaseReceipt: {
+            evidenceRef: "evd_1234567890abcdef",
+            evidenceSha256: "d".repeat(64),
+            tombstoneRef: input.body.envelope.tombstoneRef,
+            verified: true,
+            duplicate: false,
+          },
+        } : { error: "bridge_unavailable" },
+      };
+    },
   });
   return { handler, calls, admin };
 }
@@ -263,6 +317,47 @@ function task(destination, version = 2) {
   assert.equal(settlement[2].p_outcome, "retryable_failure");
   assert.equal(settlement[2].p_error_code, "processor_deletion_adapter_not_configured");
   assert.equal(calls.some(call => call[1] === "mark_account_auth_deleted_v1"), false);
+}
+
+{
+  const { handler, calls } = makeHarness({
+    state: "backup_expiry_pending",
+    claims: [task("tombstone_publish")],
+  });
+  const response = await handler(makeRequest(undefined, {
+    identityToken: "verified-synthetic-user-session",
+  }));
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.claimed, 1);
+  assert.equal(result.processed, 1);
+  assert.equal(result.tombstonePublish, "verified");
+  const bridgeCall = calls.find(call => call[0] === "invokeAwsBridge");
+  assert.ok(bridgeCall, "tombstone task must invoke the private AWS bridge");
+  assert.equal(bridgeCall[1].accessToken, "verified-synthetic-user-session");
+  assert.equal(bridgeCall[1].body.closureId, TOMBSTONE_CLOSURE_ID);
+  assert.equal(bridgeCall[1].body.outboxId, "out_1234567890abcdef");
+  assert.equal(bridgeCall[1].body.outboxVersion, 2);
+  assert.equal(bridgeCall[1].body.envelope.categoryDispositions.length, 22);
+  assert.equal(calls.some(call => call[1] === "settle_account_closure_outbox_v1"), false,
+    "atomic bridge completion must not use the separate settlement RPC");
+}
+
+{
+  const { handler, calls } = makeHarness({
+    state: "backup_expiry_pending",
+    claims: [task("tombstone_publish")],
+    identityError: { status: 401, code: "invalid_token" },
+  });
+  const response = await handler(makeRequest());
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.claimed, 1);
+  assert.equal(result.retryScheduled, 1);
+  assert.equal(calls.some(call => call[0] === "invokeAwsBridge"), false);
+  const settlement = calls.find(call => call[1] === "settle_account_closure_outbox_v1");
+  assert.equal(settlement[2].p_outcome, "retryable_failure");
+  assert.equal(settlement[2].p_error_code, "synthetic_identity_session_required");
 }
 
 {
