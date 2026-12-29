@@ -227,11 +227,15 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
       return response({ error: "invalid_bridge_request" }, 400);
     }
 
+    let failureStage = "envelope_verification";
     try {
       const verifiedEnvelope = await verifyTombstoneEnvelopeV2(body.envelope);
       if (!verifiedEnvelope) return response({ error: "tombstone_envelope_verification_failed" }, 409);
+
+      failureStage = "synthetic_envelope_assertion";
       assertSyntheticEnvelope(body.envelope, Date.now());
 
+      failureStage = "aws_sts_assume_role";
       const sessionName = "emr42-" + crypto.randomUUID().replaceAll("-", "").slice(0, 30);
       const credentials = await assumeRoleWithWebIdentity({
         roleArn: ROLE_ARN,
@@ -248,6 +252,7 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
         return response({ error: "runtime_federation_failed" }, 503);
       }
 
+      failureStage = "aws_lambda_invoke";
       const event = {
         mode: "synthetic-only",
         operation: "publish_synthetic_tombstone",
@@ -264,6 +269,8 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
           invocation.functionError != null) {
         return response({ error: "aws_worker_invocation_failed" }, 502);
       }
+
+      failureStage = "aws_worker_result_verification";
       let workerResult = invocation.payload;
       if (workerResult instanceof Uint8Array) {
         workerResult = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(workerResult));
@@ -273,6 +280,12 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
       const verified = validateWorkerResult(workerResult, body.envelope);
       return response({ ok: true, result: verified });
     } catch {
+      // Log only a fixed stage label. Never log the JWT, envelope, credentials,
+      // AWS SDK exception text, request body, or any user/provider data.
+      console.error(JSON.stringify({
+        event: "r42_bridge_internal_failure",
+        stage: failureStage,
+      }));
       return response({ error: "runtime_federation_or_storage_verification_failed" }, 502);
     }
   };
