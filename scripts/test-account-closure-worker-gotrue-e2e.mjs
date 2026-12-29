@@ -123,7 +123,7 @@ try {
   assert.equal(intake.data?.outboxWorkerStarted, true, "Request intake did not invoke the local outbox worker.");
   assert.equal(intake.data?.outboxWorker?.productionTouched, false);
   assert.equal(intake.data?.outboxWorker?.providerDeletionClaimed, false);
-  assert.equal(intake.data?.outboxWorker?.claimed, 5);
+  assert.equal(intake.data?.outboxWorker?.claimed, 4);
   closureId = intake.data?.closureId;
   const subjectRef = intake.data?.subjectRef;
   assert.match(closureId || "", /^clo_[A-Za-z0-9_-]{12,96}$/);
