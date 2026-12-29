@@ -13,7 +13,7 @@
 
 - Exact-head release CI run #3248 passed 120 steps.
 - The previous hosted Acceptance Tutor/MCP smoke #475 passed before v8 deployment.
-- A new hosted smoke is required after this deployment to prove the live v8 endpoint and synthetic cleanup path. This record is updated when that run completes.
+- Hosted Acceptance Tutor/MCP smoke #476 passed all 11 steps on commit `06d6c4362d507458678fe7d13c7ec2f7e663ae39` after the v8 deployment: https://github.com/HamUniversal/Einsteinminds/actions/runs/52522868081. The live synthetic JWT/selection guards and MCP catalogue checks passed, and the synthetic Auth user cleanup was verified.
 
 ## Safety
 
