@@ -193,7 +193,7 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
     // reaches the function. AWS STS independently verifies the same JWT/JWKS
     // when exchanging it for the least-privilege runtime role.
     const authorization = request.headers.get("Authorization") || "";
-    const bearer = /^Bearer ([^\\s]+)$/.exec(authorization);
+    const bearer = /^Bearer (\\S+)$/.exec(authorization);
     const accessToken = bearer?.[1] || "";
     try {
       inspectSupabaseAccessToken(accessToken, {
