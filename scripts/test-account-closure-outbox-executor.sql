@@ -58,15 +58,15 @@ BEGIN
 
   SELECT * INTO v_enqueued_b
   FROM public.enqueue_account_closure_workflow_v1(v_request_b.closure_id);
-  IF v_enqueued_b.enqueued <> 5 OR v_enqueued_b.duplicate THEN
-    RAISE EXCEPTION 'second synthetic closure should have its own five work items';
+  IF v_enqueued_b.enqueued <> 4 OR v_enqueued_b.duplicate THEN
+    RAISE EXCEPTION 'second synthetic closure should have its own four initial evidence-gathering work items';
   END IF;
 
   SELECT * INTO v_enqueued
   FROM public.enqueue_account_closure_workflow_v1(v_request.closure_id);
 
-  IF v_enqueued.enqueued <> 5 OR v_enqueued.duplicate THEN
-    RAISE EXCEPTION 'expected five new deterministic work items, got % / duplicate %',
+  IF v_enqueued.enqueued <> 4 OR v_enqueued.duplicate THEN
+    RAISE EXCEPTION 'expected four new deterministic work items, got % / duplicate %',
       v_enqueued.enqueued,v_enqueued.duplicate;
   END IF;
 
@@ -80,8 +80,15 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM private.account_closure_outbox
   WHERE closure_id=v_request.closure_id AND state='pending';
-  IF v_count <> 5 THEN
-    RAISE EXCEPTION 'expected five pending outbox jobs, got %',v_count;
+  IF v_count <> 4 THEN
+    RAISE EXCEPTION 'expected four pending initial evidence-gathering jobs, got %',v_count;
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM private.account_closure_outbox
+  WHERE closure_id=v_request.closure_id AND destination='tombstone_publish';
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'initial workflow enqueued tombstone publication before evidence gates';
   END IF;
 
   SELECT count(*) INTO v_hash_mismatch
