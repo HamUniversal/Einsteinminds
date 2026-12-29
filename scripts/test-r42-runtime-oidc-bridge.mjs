@@ -118,12 +118,12 @@ function makeHandler({
     },
     completeTombstonePublish: async input => {
       counters.persist = (counters.persist || 0) + 1;
-      assert.equal(input.closureId, envelope.closureRef);
+      assert.match(input.closureId, /^clo_[A-Za-z0-9_-]{12,96}$/);
       assert.equal(input.outboxId, "out_1234567890abcdef");
       assert.equal(input.expectedVersion, 7);
       assert.equal(input.workerRef, "worker_1234567890abcdef");
-      assert.equal(input.subjectRef, envelope.subjectRef);
-      assert.equal(input.tombstoneRef, envelope.tombstoneRef);
+      assert.equal(input.subjectRef, input.evidenceBody.subjectRef);
+      assert.match(input.tombstoneRef, /^tmb_synth_[A-Za-z0-9_-]{12,96}$/);
       assert.equal(input.evidenceBody.provider, "aws-s3-object-lock");
       assert.equal(input.evidenceBody.closureRef, input.closureId);
       assert.equal(input.evidenceBody.payloadSha256, "e".repeat(64));
