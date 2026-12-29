@@ -1,3 +1,5 @@
+import { createTombstoneEnvelopeV2 } from "../../_shared/account-tombstone-envelope-v2.mjs";
+
 /**
  * Staging-only account-closure outbox executor.
  *
@@ -95,6 +97,7 @@ function isUserNotFound(error) {
 export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
   const env = typeof dependencies.env === "function" ? dependencies.env : () => undefined;
   const createAdminClient = dependencies.createAdminClient;
+  const invokeAwsBridge = dependencies.invokeAwsBridge;
 
   return async function handleAccountClosureOutboxWorker(request) {
     if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
@@ -156,6 +159,7 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
     const closureId = body.closureId;
     const workerRef = WORKER_REF();
     const actorRef = ACTOR_REF();
+    const identityToken = request.headers.get("x-r42-identity-token") || "";
     const summary = {
       closureId,
       claimed: 0,
@@ -248,6 +252,103 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
         ...summary,
         error: error?.message || "closure_preflight_failed",
       }, error?.message === "closure_not_found" ? 404 : 409);
+    }
+
+    async function sha256Hex(value) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+      return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function processTombstoneTask(task) {
+      if (!identityToken || identityToken.length > 8192) {
+        throw new Error("synthetic_identity_session_required");
+      }
+      if (!initial?.auth_user_id || typeof admin.auth?.getUser !== "function") {
+        throw new Error("synthetic_identity_session_verification_unavailable");
+      }
+      const verifiedSession = await admin.auth.getUser(identityToken);
+      const identity = verifiedSession?.data?.user;
+      if (verifiedSession?.error || !identity ||
+        identity.id !== initial.auth_user_id ||
+        typeof identity.email !== "string" ||
+        !identity.email.toLowerCase().endsWith("@example.invalid") ||
+        !identity.email_confirmed_at) {
+        throw new Error("synthetic_identity_session_invalid");
+      }
+      if (typeof invokeAwsBridge !== "function") {
+        throw new Error("aws_bridge_not_configured");
+      }
+
+      const payload = rows(await rpc("get_account_closure_tombstone_publish_payload_v1", {
+        p_closure_id: closureId,
+        p_outbox_id: task.outbox_id,
+        p_worker_ref: workerRef,
+        p_expected_version: Number(task.version),
+      }))[0];
+      if (!payload || payload.subject_ref !== initial.subject_ref ||
+        !Number.isSafeInteger(Number(payload.closure_version)) ||
+        !isRecord(payload.payload_body) ||
+        payload.payload_body.closureId !== closureId ||
+        payload.payload_body.destination !== "tombstone_publish" ||
+        payload.payload_body.scope !== "synthetic-staging-only" ||
+        !/^[a-f0-9]{64}$/.test(payload.payload_sha256 || "")) {
+        throw new Error("immutable_tombstone_work_payload_invalid");
+      }
+
+      const suffix = (await sha256Hex(closureId + ":" + task.outbox_id)).slice(0, 32);
+      const tombstoneRef = "tmb_synth_" + suffix;
+      const requestId = "req_synth_" + suffix;
+      const work = payload.payload_body;
+      const envelope = await createTombstoneEnvelopeV2({
+        tombstoneRef,
+        closureRef: closureId,
+        subjectRef: payload.subject_ref,
+        closureEpoch: Number(payload.closure_version),
+        policyVersion: "1.1.0",
+        createdAt: new Date().toISOString(),
+        retention: {
+          verified: true,
+          retentionUntil: work.requiredRetentionUntil,
+          bufferDays: 30,
+          inventoryEvidenceRef: work.backupInventoryEvidenceRef,
+          backupSnapshotRefs: work.backupSnapshotRefs,
+        },
+        overallStatus: "completed_with_retention",
+        allDataErasedClaimAllowed: false,
+        categoryDispositions: work.categoryDispositions,
+      });
+
+      const bridge = await invokeAwsBridge({
+        accessToken: identityToken,
+        body: {
+          action: "publish_synthetic_tombstone",
+          requestId,
+          envelope,
+          closureId,
+          outboxId: task.outbox_id,
+          outboxVersion: Number(task.version),
+          workerRef,
+        },
+      });
+      if (!isRecord(bridge) || bridge.status !== 200 ||
+        !isRecord(bridge.body) || bridge.body.ok !== true ||
+        !isRecord(bridge.body.databaseReceipt)) {
+        throw new Error("aws_tombstone_bridge_receipt_failed");
+      }
+      const receipt = bridge.body.databaseReceipt;
+      if (!/^evd_[A-Za-z0-9_-]{12,96}$/.test(receipt.evidenceRef || "") ||
+        !/^[a-f0-9]{64}$/.test(receipt.evidenceSha256 || "") ||
+        receipt.tombstoneRef !== tombstoneRef ||
+        receipt.verified !== true) {
+        throw new Error("aws_tombstone_database_receipt_invalid");
+      }
+
+      // The bridge's atomic RPC persisted evidence + sidecar + outbox settlement.
+      // Do not call the separate settlement RPC for this task.
+      summary.processed++;
+      summary.tombstonePublish = receipt.duplicate === true
+        ? "verified_duplicate"
+        : "verified";
     }
 
     async function recordEvidence(task, kind, evidenceBody) {
@@ -357,6 +458,11 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
         return;
       }
 
+      if (task.destination === "tombstone_publish") {
+        await processTombstoneTask(task);
+        return;
+      }
+
       if (task.destination === "auth_identity_delete") {
         const prepared = rows(await rpc("prepare_account_auth_deletion_v1", {
           p_closure_id: closureId,
@@ -417,7 +523,6 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
         processor_disposition: "processor_deletion_adapter_not_configured",
         log_disposition: "log_deletion_adapter_not_configured",
         backup_inventory: "backup_inventory_adapter_not_configured",
-        tombstone_publish: "tombstone_storage_adapter_not_configured",
       };
       const code = missingAdapters[task.destination];
       if (!code) {
