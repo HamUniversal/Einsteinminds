@@ -5,6 +5,7 @@ import { buildEinsteinGpuChatRequest, isEinsteinGpuPilotCommand, resolveEinstein
 import { EINSTEIN_GPU_R2_CASES, evaluateEinsteinGpuR2Response, isEinsteinGpuR2BenchmarkCommand, summarizeEinsteinGpuR2Provider } from "../_shared/einstein-gpu-benchmark-r2.mjs";
 import { buildTutorAssessmentSession, getLatestLearningRecordConsent, hasTrustedLearningRecordEligibility, isExplicitTutorSupportRequest, sha256, shouldCarryTutorAssessmentSupport, shouldStartTutorAssessmentSupported, tutorAssessmentQuestionMatches, tutorAssessmentResultMatches, tutorAssessmentSessionBlockReason, verifySimpleIntegerAdditionAssessment } from "../_shared/learning-evidence.js";
 import { hasLearnerFacingReply, parseProviderCompletion, readProviderRateLimitMetadata, requestProviderSafely } from "../_shared/provider-resilience.mjs";
+import { getTutorCapacityRetryDelayMs, selectTutorCapacityFallbackModel } from "../_shared/tutor-capacity-fallback.mjs";
 import { getPrimaryProviderHostname, resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";
 import { hasConsistentSubtractionDirection } from "../_shared/math-integrity.mjs";
 import { buildCurriculumTutorContext, resolveCurriculumSelection } from "../_shared/curriculum-context.mjs";
@@ -1123,15 +1124,44 @@ Deno.serve(async(req:Request)=>{
         const invalidToolCall=failedStatus===400 && /tool_use_failed|tool choice is none|called a tool/i.test(failedDetail);
         providerErrorDetail=failedDetail;
         if(capacityLimited || invalidToolCall) {
-          const alternate=modelUsed===tutorModels.economical ? tutorModels.deep : tutorModels.economical;
           const available=modelCache?.ids || [tutorModels.economical,tutorModels.deep];
-          if(available.includes(alternate)) {
+          // Capacity fallback is strictly one-way: 120B may step down to 20B,
+          // but a 20B capacity response never escalates to 120B. Tool-format
+          // compatibility keeps its separate existing alternate-model behavior.
+          const alternate=capacityLimited
+            ? selectTutorCapacityFallbackModel({
+                modelUsed,
+                economicalModel:tutorModels.economical,
+                deepModel:tutorModels.deep,
+                availableModels:available,
+              })
+            : (modelUsed===tutorModels.economical ? tutorModels.deep : tutorModels.economical);
+          if(alternate && available.includes(alternate)) {
             const fallbackAttempt=await requestSafely(alternate,"groq",controller.signal);
             modelUsed=alternate;
             activeProvider="groq";
             response=fallbackAttempt.response;
-            providerErrorDetail=response ? (response.ok ? "" : await response.text().catch(()=>"")) : "Alternate Groq model request failed before a response was received.";
-            if(response?.ok) console.warn("Tutor provider compatibility fallback succeeded",{requestId,modelUsed,reason:invalidToolCall?"invalid_tool_call":"capacity"});
+
+            // One additional attempt is allowed only when Groq explicitly asks
+            // for at most two seconds. No unbounded retries or model escalation.
+            if(capacityLimited && alternate===tutorModels.economical &&
+              response?.status===429 && !controller.signal.aborted) {
+              const retryDelayMs=getTutorCapacityRetryDelayMs(response.headers?.get?.("retry-after"));
+              if(retryDelayMs>0) {
+                await new Promise(resolve=>setTimeout(resolve,retryDelayMs));
+                if(!controller.signal.aborted) {
+                  const retryAttempt=await requestSafely(alternate,"groq",controller.signal);
+                  response=retryAttempt.response;
+                }
+              }
+            }
+
+            providerErrorDetail=response
+              ? (response.ok ? "" : await response.text().catch(()=>""))
+              : "Alternate Groq model request failed before a response was received.";
+            if(response?.ok) console.warn("Tutor provider compatibility fallback succeeded",{
+              requestId,modelUsed,reason:invalidToolCall?"invalid_tool_call":"capacity_downgrade"
+            });
           }
         }
       }

@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - engineering/r42-gea-export-completeness-20261225
+      - fix/tutor-staging-capacity-guard-20261229
   workflow_dispatch:
 
 concurrency:
@@ -17,7 +18,7 @@ permissions:
 
 jobs:
   hosted-acceptance-tutor:
-    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225')
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225' || github.event.pull_request.head.ref == 'fix/tutor-staging-capacity-guard-20261229')
     name: Authenticated Tutor guards, read-only MCP and cleanup
     runs-on: ubuntu-latest
     timeout-minutes: 10
