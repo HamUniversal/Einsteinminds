@@ -32,7 +32,7 @@ INSERT INTO r42_expected_fk_indexes VALUES
   ('public','resource_contribution_items','resource_contribution_items_category_id_fkey',ARRAY['category_id']),
   ('public','resource_contribution_items','resource_contribution_items_resource_id_fkey',ARRAY['resource_id']),
   ('public','resource_contribution_submissions','resource_contribution_submissions_reviewed_by_fkey',ARRAY['reviewed_by']),
-  ('public','user_entitlements','user_entitlements_created_by_fkey',ARRAY['created_by']);
+  ('public','user_entitlements','user_entitlements_created_by_fkey',ARRAY['created_by']),
   ('private','account_closure_disposition_events','account_closure_disposition_events_closure_id_category_key_fkey',ARRAY['closure_id','category_key']),
   ('private','account_closure_dispositions','account_closure_dispositions_category_key_fkey',ARRAY['category_key']),
   ('private','account_closure_outbox','account_closure_outbox_category_key_fkey',ARRAY['category_key']),
