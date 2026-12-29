@@ -216,6 +216,49 @@ const noIdentityConfig = await makeHandler({
 })(request());
 assert.equal(noIdentityConfig.status, 503);
 
+// A correctly digested envelope with no snapshot references must fail closed
+// before STS, with only a fixed stage label written to runtime logs.
+const noSnapshotEnvelope = await createTombstoneEnvelopeV2({
+  tombstoneRef: ref("tmb", "no-snapshot-0123"),
+  closureRef: ref("clo", "no-snapshot-0123"),
+  subjectRef: ref("sub", "no-snapshot-0123"),
+  closureEpoch: 2,
+  policyVersion: "1.1.0",
+  createdAt: iso(now.getTime() - 60_000),
+  retention: {
+    verified: true,
+    retentionUntil: iso(now.getTime() + 40 * 24 * 60 * 60 * 1000),
+    bufferDays: 30,
+    inventoryEvidenceRef: ref("evd", "no-snapshot-0123"),
+    backupSnapshotRefs: [],
+  },
+  overallStatus: "completed_with_retention",
+  allDataErasedClaimAllowed: false,
+  categoryDispositions,
+});
+const diagnosticRows = [];
+const originalConsoleError = console.error;
+console.error = (...args) => diagnosticRows.push(args.map(String).join(" "));
+try {
+  const preAwsCounters = {};
+  const preAwsFailure = await makeHandler({ counters: preAwsCounters })(request({
+    action: "publish_synthetic_tombstone",
+    requestId: "req_synth_no_snapshot_0123",
+    envelope: noSnapshotEnvelope,
+  }));
+  assert.equal(preAwsFailure.status, 502);
+  assert.deepEqual(preAwsCounters, {});
+  const diagnostic = diagnosticRows.map(row => JSON.parse(row)).find(
+    row => row.event === "r42_bridge_internal_failure",
+  );
+  assert.deepEqual(diagnostic, {
+    event: "r42_bridge_internal_failure",
+    stage: "synthetic_envelope_assertion",
+  });
+} finally {
+  console.error = originalConsoleError;
+}
+
 const policy = JSON.parse(fs.readFileSync("aws/lambda/r42-recovery-worker/runtime-invoke-policy.json", "utf8"));
 assert.equal(policy.Statement.length, 1);
 assert.deepEqual(policy.Statement[0].Action, ["lambda:InvokeFunction"]);
