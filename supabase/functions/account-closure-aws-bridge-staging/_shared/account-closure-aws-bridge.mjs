@@ -25,13 +25,6 @@ function response(body, status = 200) {
   });
 }
 
-function secureEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -175,18 +168,11 @@ function validateWorkerResult(result, envelope) {
 
 export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
   const env = typeof dependencies.env === "function" ? dependencies.env : () => undefined;
-  const fetchFn = dependencies.fetchFn || globalThis.fetch;
   const assumeRoleWithWebIdentity = dependencies.assumeRoleWithWebIdentity;
   const invokeRecoveryWorker = dependencies.invokeRecoveryWorker;
 
   return async function handleAccountClosureAwsBridge(request) {
     if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
-    const serviceRoleKey = env("SUPABASE_SERVICE_ROLE_KEY") || "";
-    if (!serviceRoleKey ||
-        !secureEqual(request.headers.get("Authorization") || "", "Bearer " + serviceRoleKey)) {
-      return response({ error: "service_authorization_required" }, 401);
-    }
-
     const url = env("SUPABASE_URL") || "";
     let projectUrl;
     try { projectUrl = new URL(url); } catch { return response({ error: "bridge_not_configured" }, 503); }
@@ -196,16 +182,27 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
       return response({ error: "acceptance_project_required" }, 404);
     }
 
-    const anonKey = env("SUPABASE_ANON_KEY") || "";
-    const identityEmail = env("R42_AWS_OIDC_EMAIL") || "";
-    const identityPassword = env("R42_AWS_OIDC_PASSWORD") || "";
     const expectedSubject = env("R42_AWS_OIDC_SUBJECT") || "";
-    if (!anonKey || !identityEmail.toLowerCase().endsWith("@example.invalid") ||
-        !identityPassword || !UUID.test(expectedSubject) ||
-        typeof fetchFn !== "function" ||
+    if (!UUID.test(expectedSubject) ||
         typeof assumeRoleWithWebIdentity !== "function" ||
         typeof invokeRecoveryWorker !== "function") {
       return response({ error: "bridge_not_configured" }, 503);
+    }
+
+    // Supabase's Edge Gateway verifies this asymmetric JWT before the request
+    // reaches the function. AWS STS independently verifies the same JWT/JWKS
+    // when exchanging it for the least-privilege runtime role.
+    const authorization = request.headers.get("Authorization") || "";
+    const bearer = /^Bearer ([^\\s]+)$/.exec(authorization);
+    const accessToken = bearer?.[1] || "";
+    try {
+      inspectSupabaseAccessToken(accessToken, {
+        issuer: projectUrl.origin + "/auth/v1",
+        subject: expectedSubject,
+        now: Math.floor(Date.now() / 1000),
+      });
+    } catch {
+      return response({ error: "synthetic_identity_required" }, 401);
     }
 
     let body;
@@ -234,27 +231,6 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
       const verifiedEnvelope = await verifyTombstoneEnvelopeV2(body.envelope);
       if (!verifiedEnvelope) return response({ error: "tombstone_envelope_verification_failed" }, 409);
       assertSyntheticEnvelope(body.envelope, Date.now());
-
-      const tokenResponse = await fetchFn(
-        projectUrl.origin + "/auth/v1/token?grant_type=password",
-        {
-          method: "POST",
-          headers: {
-            "apikey": anonKey,
-            "Content-Type": "application/json",
-            "Cache-Control": "no-store",
-          },
-          body: JSON.stringify({ email: identityEmail, password: identityPassword }),
-        },
-      );
-      if (!tokenResponse?.ok) return response({ error: "runtime_identity_login_failed" }, 503);
-      const tokenBody = await tokenResponse.json();
-      const accessToken = tokenBody?.access_token;
-      inspectSupabaseAccessToken(accessToken, {
-        issuer: projectUrl.origin + "/auth/v1",
-        subject: expectedSubject,
-        now: Math.floor(Date.now() / 1000),
-      });
 
       const sessionName = "emr42-" + crypto.randomUUID().replaceAll("-", "").slice(0, 30);
       const credentials = await assumeRoleWithWebIdentity({
