@@ -1,0 +1,20 @@
+# Tutor staging capacity guard deployment — 29 December 2026
+
+## Acceptance deployment
+
+- Project: isolated Einstein Minds Acceptance (`vtxgzbpywzfsxuqrbcfn`).
+- Function: `agent-tutor-curriculum-preview-staging`.
+- Deployed version: **v8**, ACTIVE, `verify_jwt=true`.
+- Bundle SHA-256: `13add1dd113117f058696f049987e9a1953fd2b0529fa9c6275d6eacc9c7fe5f`.
+- All 11 existing function files were retained; the only additional runtime file is `_shared/tutor-capacity-fallback.mjs`.
+- Deployed source read-back confirms directional 120B-to-20B capacity fallback and one retry only where Groq `Retry-After` is explicit and at most two seconds.
+
+## Validation
+
+- Exact-head release CI run #3248 passed 120 steps.
+- The previous hosted Acceptance Tutor/MCP smoke #475 passed before v8 deployment.
+- A new hosted smoke is required after this deployment to prove the live v8 endpoint and synthetic cleanup path. This record is updated when that run completes.
+
+## Safety
+
+Acceptance only. Production Tutor/Agent functions, prompts, provider settings, learner data, quotas and traffic are unchanged. JWT verification remains enabled.
