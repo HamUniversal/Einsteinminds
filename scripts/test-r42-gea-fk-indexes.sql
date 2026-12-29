@@ -33,6 +33,11 @@ INSERT INTO r42_expected_fk_indexes VALUES
   ('public','resource_contribution_items','resource_contribution_items_resource_id_fkey',ARRAY['resource_id']),
   ('public','resource_contribution_submissions','resource_contribution_submissions_reviewed_by_fkey',ARRAY['reviewed_by']),
   ('public','user_entitlements','user_entitlements_created_by_fkey',ARRAY['created_by']);
+  ('private','account_closure_disposition_events','account_closure_disposition_events_closure_id_category_key_fkey',ARRAY['closure_id','category_key']),
+  ('private','account_closure_dispositions','account_closure_dispositions_category_key_fkey',ARRAY['category_key']),
+  ('private','account_closure_outbox','account_closure_outbox_category_key_fkey',ARRAY['category_key']),
+  ('private','account_closure_outbox','account_closure_outbox_subject_ref_fkey',ARRAY['subject_ref']),
+  ('private','account_closure_tombstone_sidecars','account_closure_tombstone_sidecars_subject_ref_fkey',ARRAY['subject_ref']);
 
 DO $r42_fk_index_audit$
 DECLARE
@@ -41,7 +46,7 @@ DECLARE
   v_missing_indexes integer;
 BEGIN
   SELECT count(*) INTO v_expected FROM r42_expected_fk_indexes;
-  IF v_expected <> 24 THEN
+  IF v_expected <> 29 THEN
     RAISE EXCEPTION 'r42_fk_index_expected_fixture_count_invalid: %', v_expected;
   END IF;
 
@@ -96,7 +101,7 @@ BEGIN
     RAISE EXCEPTION 'r42_fk_index_coverage_missing: %', v_missing_indexes;
   END IF;
 
-  RAISE NOTICE 'R42_GEA_FK_INDEX_AUDIT_PASS: all 24 production-baseline and GEA foreign keys have valid leading-column btree coverage';
+  RAISE NOTICE 'R42_GEA_FK_INDEX_AUDIT_PASS: all 29 production-baseline, GEA and account-closure foreign keys have valid leading-column btree coverage';
 END;
 $r42_fk_index_audit$;
 ROLLBACK;
