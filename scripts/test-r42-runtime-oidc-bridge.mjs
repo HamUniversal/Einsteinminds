@@ -274,6 +274,9 @@ const noSnapshotEnvelope = await createTombstoneEnvelopeV2({
 const noSnapshotCounters = {};
 const noSnapshotResponse = await makeHandler({
   counters: noSnapshotCounters,
+  result: workerResult({
+    objectKey: "staging/tombstones/" + noSnapshotEnvelope.tombstoneRef + ".json",
+  }),
 })(request({
   closureId: noSnapshotEnvelope.closureRef,
   envelope: noSnapshotEnvelope,
