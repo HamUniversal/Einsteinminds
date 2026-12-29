@@ -187,6 +187,7 @@ BEGIN
     'ciphertextSha256',repeat('a',64),
     'envelopeSha256',repeat('b',64),
     'objectSha256',repeat('c',64),
+    'payloadSha256',v_payload.payload_sha256,
     'immutableStorageVerified',true,
     'readbackVerified',true,
     'objectLockMode','COMPLIANCE',
