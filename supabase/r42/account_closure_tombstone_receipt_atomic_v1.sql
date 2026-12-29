@@ -2,6 +2,49 @@
 -- Additive Acceptance/staging migration only. No provider deletion or Auth deletion occurs here.
 BEGIN;
 
+-- Canonicalize the backup-expiry horizon to the millisecond precision used by the v2 envelope.
+-- Without this, to_char(..., 'MS') can round down by microseconds and falsely reject an exact payload receipt.
+CREATE OR REPLACE FUNCTION public.get_account_closure_tombstone_context_v1(
+  p_closure_id text
+)
+RETURNS TABLE(
+  subject_ref text,
+  closure_version bigint,
+  requested_at timestamptz,
+  required_retention_until timestamptz
+)
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+  SELECT
+    o.subject_ref,
+    o.version,
+    o.requested_at,
+    date_trunc('milliseconds',
+      greatest(coalesce(max(s.expires_at), o.requested_at), o.requested_at)
+        + interval '30 days'
+    )
+  FROM private.account_closure_operations o
+  JOIN private.account_subject_refs sref
+    ON sref.subject_ref = o.subject_ref
+  JOIN auth.users u
+    ON u.id = sref.auth_user_id
+  LEFT JOIN private.account_closure_backup_snapshots s
+    ON s.closure_id = o.closure_id
+  WHERE o.closure_id = p_closure_id
+    AND o.state IN (
+      'requested','verified','activity_frozen','export_prepared',
+      'billing_resolved','primary_data_disposition',
+      'processor_disposition_pending','backup_expiry_pending'
+    )
+    AND sref.binding_state = 'active'
+    AND sref.auth_user_id IS NOT NULL
+    AND lower(coalesce(u.email, '')) LIKE '%@example.invalid'
+    AND u.email_confirmed_at IS NOT NULL
+  GROUP BY o.subject_ref, o.version, o.requested_at;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.get_account_closure_tombstone_publish_payload_v1(
   p_closure_id text,
   p_outbox_id text,
