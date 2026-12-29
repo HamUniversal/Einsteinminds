@@ -9,7 +9,7 @@
 1. The authenticated request endpoint verifies the caller against Supabase Auth and accepts only confirmed addresses ending in \`@example.invalid\`.
 2. It persists the closure request using \`create_account_closure_request_v1\`.
 3. It invokes \`account-closure-outbox-worker-staging\` server-to-server using the staging service-role client. The worker requires the exact service-role bearer value, re-checks the staging project ref and re-verifies the synthetic Auth user.
-4. \`enqueue_account_closure_workflow_v1\` creates five deterministic work items and immutable \`wrk_\` payload records. Enqueue is idempotent.
+4. \`enqueue_account_closure_workflow_v1\` creates four initial evidence-gathering work items and immutable \`wrk_\` payload records. Enqueue is idempotent. Tombstone publication is deliberately excluded and is created later only by the evidence-gated \`enqueue_account_closure_tombstone_task_v1\` RPC.
 5. \`claim_account_closure_outbox_for_closure_v1\` leases only work for the closure being drained, using row locking / \`SKIP LOCKED\`. Each settlement checks the worker identity, lease expiry and optimistic version.
 6. Every execution attempt records bounded JSON evidence and a SHA-256 digest in append-only \`account_closure_execution_evidence\`. Evidence writes and the final Auth-deletion marker require a live outbox lease. Unsupported operations are retryable; no provider deletion is inferred.
 7. A \`paypal_subscription_cancel\` task is marked \`not_applicable\` only after the staging database lookup succeeds and returns no subscription rows for that synthetic Auth user. If any row exists, this build does not call PayPal; it leaves a retryable blocker.
