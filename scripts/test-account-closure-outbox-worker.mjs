@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { createAccountClosureOutboxWorkerHandler } from "../supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker.mjs";
 import { ACCOUNT_CLOSURE_CATEGORY_KEYS_V2 } from "../supabase/functions/_shared/account-tombstone-envelope-v2.mjs";
+
+const canonicalEnvelopeModule = fs.readFileSync(
+  "supabase/functions/_shared/account-tombstone-envelope-v2.mjs",
+  "utf8",
+);
+const bundledEnvelopeModule = fs.readFileSync(
+  "supabase/functions/account-closure-outbox-worker-staging/_shared/account-tombstone-envelope-v2.mjs",
+  "utf8",
+);
+assert.equal(bundledEnvelopeModule, canonicalEnvelopeModule,
+  "worker-bundled tombstone envelope validator must match canonical shared source");
 
 const STAGING_URL = "https://vtxgzbpywzfsxuqrbcfn.supabase.co";
 const SERVICE_KEY = "staging-test-service-role-key";
