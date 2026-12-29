@@ -358,6 +358,11 @@ jobs:
           tombstone_enqueue_gate_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_tombstone_enqueue_gate_v1.sql' -print -quit)"
           test -n "$tombstone_enqueue_gate_migration_file"
           cat supabase/r42/account_closure_tombstone_enqueue_gate_v1.sql > "$tombstone_enqueue_gate_migration_file"
+          sleep 1
+          supabase migration new r42_account_closure_tombstone_receipt_atomic_v1
+          tombstone_receipt_migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_r42_account_closure_tombstone_receipt_atomic_v1.sql' -print -quit)"
+          test -n "$tombstone_receipt_migration_file"
+          cat supabase/r42/account_closure_tombstone_receipt_atomic_v1.sql > "$tombstone_receipt_migration_file"
           # CI creates already-confirmed synthetic Auth users and never reads inbox mail.
           # Exclude Mailpit to avoid the runner's occupied legacy Inbucket port 54324.
           supabase start --exclude mailpit
@@ -463,6 +468,12 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file scripts/test-r42-tombstone-storage-bridge.sql
+      - name: Validate atomic AWS tombstone receipt persistence and idempotent settlement
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file scripts/test-account-closure-tombstone-receipt-atomic.sql
       - name: Validate delayed evidence-gated tombstone enqueue
         run: |
           set -euo pipefail
