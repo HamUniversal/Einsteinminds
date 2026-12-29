@@ -300,8 +300,7 @@ BEGIN
 
   SELECT * INTO v_existing
   FROM private.account_closure_tombstone_sidecars s
-  WHERE s.tombstone_ref=p_tombstone_ref
-  FOR UPDATE;
+  WHERE s.tombstone_ref=p_tombstone_ref;
 
   IF FOUND THEN
     IF v_existing.closure_id IS DISTINCT FROM p_closure_id
