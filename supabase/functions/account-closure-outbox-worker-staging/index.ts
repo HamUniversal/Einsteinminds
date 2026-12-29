@@ -14,7 +14,7 @@ Deno.serve(createAccountClosureOutboxWorkerHandler({
     const apiKey = Deno.env.get("SUPABASE_ANON_KEY") ||
       Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
     if (!url || !apiKey) throw new Error("aws_bridge_not_configured");
-    const endpoint = url.replace(/\\/$/, "") +
+    const endpoint = url.replace(/\/$/, "") +
       "/functions/v1/account-closure-aws-bridge-staging";
     const result = await fetch(endpoint, {
       method: "POST",
