@@ -81,3 +81,14 @@ The SQL ACL/negative-path regression passed on Acceptance; the static contract c
 - Created and read back the AWS IAM OIDC provider `token.actions.githubusercontent.com` for audience `sts.amazonaws.com`.
 - Verified the existing Lambda role has Lambda-only trust, no attached managed policies and exactly one inline policy `EinsteinMindsR42RecoveryWorkerS3Kms`.
 - The role policy replacement and branch-bound deployment role creation were **not** applied. The IAM console JSON editor was not reliably editable through TinyFish; CloudShell repeatedly detached before command execution. No IAM policy or role (other than the OIDC provider) was changed. The existing Lambda code, S3 objects, KMS key policy, Function URL and triggers remain unchanged.
+
+
+## Delayed tombstone enqueue gate — 29 December 2026
+
+Initial request intake now creates only four evidence-gathering jobs: PayPal subscription lookup/cancellation, processor disposition, runtime-log disposition and backup inventory. It does **not** create a `tombstone_publish` job.
+
+The separate service-role-only `enqueue_account_closure_tombstone_task_v1` RPC is the sole supported tombstone enqueue path. It requires the closure to be in `backup_expiry_pending`, an active confirmed synthetic identity, all 22 category dispositions terminal with evidence references, a complete backup inventory and inventory evidence, every snapshot expiry independently verified (or an explicit attestation that there were no pre-closure backups), and the four pre-publication assurances: primary data, provider, logs and backup expiry. It writes a hash-bound work payload containing only opaque references and disposition metadata. A repeated valid call returns the same outbox item.
+
+The generic outbox enqueue RPC expressly rejects `tombstone_publish`, preventing callers from bypassing the evidence gate. The fifth `tombstone_replay` assurance remains a downstream completion requirement: it is not demanded before the sidecar exists. The final closure receipt still requires the existing independent sidecar/read-back and all five assurance records.
+
+A rollback-only PostgreSQL 17 test covers premature enqueue rejection, each incomplete evidence gate, the successful idempotent enqueue, payload hash validation, the generic-path bypass rejection and service-role-only ACLs. No production schema or live account is modified by this code change.
