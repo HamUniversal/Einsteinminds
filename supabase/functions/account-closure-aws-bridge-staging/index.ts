@@ -1,3 +1,4 @@
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import {
   AssumeRoleWithWebIdentityCommand,
   STSClient,
@@ -39,6 +40,49 @@ Deno.serve(createAccountClosureAwsBridgeHandler({
     } finally {
       sts.destroy();
     }
+  },
+  completeTombstonePublish: async (input: {
+    closureId: string;
+    outboxId: string;
+    expectedVersion: number;
+    workerRef: string;
+    subjectRef: string;
+    tombstoneRef: string;
+    evidenceBody: Record<string, unknown>;
+  }) => {
+    const url = Deno.env.get("SUPABASE_URL") || "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    if (!url || !serviceRoleKey) throw new Error("supabase_receipt_store_not_configured");
+    const admin = createClient(url, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await admin.rpc("complete_account_closure_tombstone_publish_v1", {
+      p_closure_id: input.closureId,
+      p_outbox_id: input.outboxId,
+      p_expected_version: input.expectedVersion,
+      p_worker_ref: input.workerRef,
+      p_subject_ref: input.subjectRef,
+      p_tombstone_ref: input.tombstoneRef,
+      p_evidence_body: input.evidenceBody,
+    });
+    if (error) {
+      // Do not log the database error body; it may contain identifiers or payload details.
+      throw new Error("supabase_tombstone_receipt_persistence_failed");
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row || typeof row.evidence_ref !== "string" ||
+      typeof row.evidence_sha256 !== "string" ||
+      row.tombstone_ref !== input.tombstoneRef ||
+      row.verified !== true) {
+      throw new Error("supabase_tombstone_receipt_not_verified");
+    }
+    return {
+      evidenceRef: row.evidence_ref,
+      evidenceSha256: row.evidence_sha256,
+      tombstoneRef: row.tombstone_ref,
+      verified: row.verified,
+      duplicate: row.duplicate === true,
+    };
   },
   invokeRecoveryWorker: async (input: {
     functionArn: string;
