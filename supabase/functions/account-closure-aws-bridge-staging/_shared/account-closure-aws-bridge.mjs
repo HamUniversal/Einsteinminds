@@ -170,6 +170,7 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
   const env = typeof dependencies.env === "function" ? dependencies.env : () => undefined;
   const assumeRoleWithWebIdentity = dependencies.assumeRoleWithWebIdentity;
   const invokeRecoveryWorker = dependencies.invokeRecoveryWorker;
+  const completeTombstonePublish = dependencies.completeTombstonePublish;
 
   return async function handleAccountClosureAwsBridge(request) {
     if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
@@ -185,7 +186,8 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
     const expectedSubject = env("R42_AWS_OIDC_SUBJECT") || "";
     if (!UUID.test(expectedSubject) ||
         typeof assumeRoleWithWebIdentity !== "function" ||
-        typeof invokeRecoveryWorker !== "function") {
+        typeof invokeRecoveryWorker !== "function" ||
+        typeof completeTombstonePublish !== "function") {
       return response({ error: "bridge_not_configured" }, 503);
     }
 
@@ -219,11 +221,21 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
     }
 
     if (!isRecord(body) ||
-        Object.keys(body).sort().join(",") !== "action,envelope,requestId" ||
+        Object.keys(body).sort().join(",") !== "action,closureId,envelope,outboxId,outboxVersion,requestId,workerRef" ||
         body.action !== "publish_synthetic_tombstone" ||
         typeof body.requestId !== "string" ||
         !/^req_synth_[A-Za-z0-9_-]{12,96}$/.test(body.requestId) ||
-        !isRecord(body.envelope)) {
+        typeof body.closureId !== "string" ||
+        !/^clo_[A-Za-z0-9_-]{12,96}$/.test(body.closureId) ||
+        typeof body.outboxId !== "string" ||
+        !/^out_[A-Za-z0-9_-]{12,96}$/.test(body.outboxId) ||
+        typeof body.workerRef !== "string" ||
+        !/^worker_[A-Za-z0-9_-]{12,96}$/.test(body.workerRef) ||
+        !Number.isSafeInteger(body.outboxVersion) || body.outboxVersion < 1 ||
+        !isRecord(body.envelope) ||
+        body.envelope.closureRef !== body.closureId ||
+        !syntheticReference(body.envelope.subjectRef, "sub") ||
+        !syntheticReference(body.envelope.tombstoneRef, "tmb")) {
       return response({ error: "invalid_bridge_request" }, 400);
     }
 
@@ -278,7 +290,43 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
         workerResult = JSON.parse(workerResult);
       }
       const verified = validateWorkerResult(workerResult, body.envelope);
-      return response({ ok: true, result: verified });
+
+      failureStage = "supabase_receipt_persistence";
+      const evidenceBody = Object.freeze({
+        ...verified,
+        closureRef: body.closureId,
+        subjectRef: body.envelope.subjectRef,
+        tombstoneRef: body.envelope.tombstoneRef,
+        requestId: body.requestId,
+      });
+      const persisted = await completeTombstonePublish({
+        closureId: body.closureId,
+        outboxId: body.outboxId,
+        expectedVersion: body.outboxVersion,
+        workerRef: body.workerRef,
+        subjectRef: body.envelope.subjectRef,
+        tombstoneRef: body.envelope.tombstoneRef,
+        evidenceBody,
+      });
+      const receipt = Array.isArray(persisted) ? persisted[0] : persisted;
+      if (!isRecord(receipt) ||
+          !/^evd_[A-Za-z0-9_-]{12,96}$/.test(receipt.evidenceRef || "") ||
+          !HASH.test(receipt.evidenceSha256 || "") ||
+          receipt.tombstoneRef !== body.envelope.tombstoneRef ||
+          receipt.verified !== true) {
+        throw new Error("supabase_tombstone_receipt_unverified");
+      }
+      return response({
+        ok: true,
+        result: verified,
+        databaseReceipt: {
+          evidenceRef: receipt.evidenceRef,
+          evidenceSha256: receipt.evidenceSha256,
+          tombstoneRef: receipt.tombstoneRef,
+          verified: true,
+          duplicate: receipt.duplicate === true,
+        },
+      });
     } catch {
       // Log only a fixed stage label. Never log the JWT, envelope, credentials,
       // AWS SDK exception text, request body, or any user/provider data.
