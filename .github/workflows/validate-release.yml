@@ -368,8 +368,13 @@ jobs:
             20261227170950_r42_prod_account_closure_persistence_v1.sql \
             20261229183000_r42_account_closure_fk_indexes_v1.sql
           do
-            test -s "supabase/migrations/$migration"
-            cp "supabase/migrations/$migration" "$candidate_migrations_dir/"
+            if [ "$migration" = "20261229183000_r42_account_closure_fk_indexes_v1.sql" ]; then
+              test -s "supabase/r42/account_closure_fk_indexes_v1.sql"
+              cp "supabase/r42/account_closure_fk_indexes_v1.sql" "$candidate_migrations_dir/$migration"
+            else
+              test -s "supabase/migrations/$migration"
+              cp "supabase/migrations/$migration" "$candidate_migrations_dir/"
+            fi
           done
           candidate_count="$(find "$candidate_migrations_dir" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
           test "$candidate_count" = "13"
