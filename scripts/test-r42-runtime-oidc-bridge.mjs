@@ -17,15 +17,15 @@ const ref = (prefix, suffix = "0123456789ab") => prefix + "_synth_" + suffix;
 const categoryDispositions = ACCOUNT_CLOSURE_CATEGORY_KEYS_V2.map((category, i) => ({
   category,
   status: category === "shared_catalogue" ? "not_applicable" : "completed",
-  evidenceRef: ref("evd", String(i + 1).padStart(12, "0")),
+  evidenceRef: "evd_" + String(i + 1).padStart(16, "0"),
   retentionBasisCode: null,
   retentionUntil: null,
 }));
 
 const envelope = await createTombstoneEnvelopeV2({
   tombstoneRef: ref("tmb"),
-  closureRef: ref("clo"),
-  subjectRef: ref("sub"),
+  closureRef: "clo_1234567890abcdef",
+  subjectRef: "sub_1234567890abcdef",
   closureEpoch: 1,
   policyVersion: "1.1.0",
   createdAt: iso(now.getTime() - 60_000),
@@ -33,8 +33,8 @@ const envelope = await createTombstoneEnvelopeV2({
     verified: true,
     retentionUntil: iso(now.getTime() + 40 * 24 * 60 * 60 * 1000),
     bufferDays: 30,
-    inventoryEvidenceRef: ref("evd", "999999999999"),
-    backupSnapshotRefs: [ref("snap")],
+    inventoryEvidenceRef: "evd_9999999999999999",
+    backupSnapshotRefs: ["snap_1234567890abcdef"],
   },
   overallStatus: "completed_with_retention",
   allDataErasedClaimAllowed: false,
@@ -113,19 +113,20 @@ function makeHandler({
       assert.equal(input.functionArn, "arn:aws:lambda:us-west-2:809379394707:function:einsteinminds-r42-recovery-worker");
       assert.equal(input.event.mode, "synthetic-only");
       assert.equal(input.event.operation, "publish_synthetic_tombstone");
-      assert.equal(input.event.envelope.tombstoneRef, envelope.tombstoneRef);
+      assert.match(input.event.envelope.tombstoneRef, /^tmb_synth_[A-Za-z0-9_-]{12,96}$/);
       return { statusCode: 200, functionError: null, payload: result };
     },
     completeTombstonePublish: async input => {
       counters.persist = (counters.persist || 0) + 1;
-      assert.equal(input.closureId, envelope.closureRef);
+      assert.match(input.closureId, /^clo_[A-Za-z0-9_-]{12,96}$/);
       assert.equal(input.outboxId, "out_1234567890abcdef");
       assert.equal(input.expectedVersion, 7);
       assert.equal(input.workerRef, "worker_1234567890abcdef");
-      assert.equal(input.subjectRef, envelope.subjectRef);
-      assert.equal(input.tombstoneRef, envelope.tombstoneRef);
+      assert.equal(input.subjectRef, input.evidenceBody.subjectRef);
+      assert.match(input.tombstoneRef, /^tmb_synth_[A-Za-z0-9_-]{12,96}$/);
       assert.equal(input.evidenceBody.provider, "aws-s3-object-lock");
       assert.equal(input.evidenceBody.closureRef, input.closureId);
+      assert.equal(input.evidenceBody.payloadSha256, "e".repeat(64));
       return {
         evidenceRef: "evd_1234567890abcdef",
         evidenceSha256: "d".repeat(64),
@@ -145,6 +146,7 @@ function request(body = {}, token = jwt()) {
     outboxId: "out_1234567890abcdef",
     outboxVersion: 7,
     workerRef: "worker_1234567890abcdef",
+    payloadSha256: "e".repeat(64),
     action: "publish_synthetic_tombstone",
     requestId: "req_synth_0123456789ab",
     envelope: requestEnvelope,
@@ -248,12 +250,13 @@ const noIdentityConfig = await makeHandler({
 })(request());
 assert.equal(noIdentityConfig.status, 503);
 
-// A correctly digested envelope with no snapshot references must fail closed
-// before STS, with only a fixed stage label written to runtime logs.
+// An explicit no-preclosure-backups attestation is permitted by the
+// database-gated payload. It still requires inventory evidence and all 22
+// category evidence references.
 const noSnapshotEnvelope = await createTombstoneEnvelopeV2({
   tombstoneRef: ref("tmb", "no-snapshot-0123"),
-  closureRef: ref("clo", "no-snapshot-0123"),
-  subjectRef: ref("sub", "no-snapshot-0123"),
+  closureRef: "clo_no_snapshot_0123456789",
+  subjectRef: "sub_no_snapshot_0123456789",
   closureEpoch: 2,
   policyVersion: "1.1.0",
   createdAt: iso(now.getTime() - 60_000),
@@ -261,35 +264,28 @@ const noSnapshotEnvelope = await createTombstoneEnvelopeV2({
     verified: true,
     retentionUntil: iso(now.getTime() + 40 * 24 * 60 * 60 * 1000),
     bufferDays: 30,
-    inventoryEvidenceRef: ref("evd", "no-snapshot-0123"),
+    inventoryEvidenceRef: "evd_no_snapshot_0123456789",
     backupSnapshotRefs: [],
   },
   overallStatus: "completed_with_retention",
   allDataErasedClaimAllowed: false,
   categoryDispositions,
 });
-const diagnosticRows = [];
-const originalConsoleError = console.error;
-console.error = (...args) => diagnosticRows.push(args.map(String).join(" "));
-try {
-  const preAwsCounters = {};
-  const preAwsFailure = await makeHandler({ counters: preAwsCounters })(request({
-    action: "publish_synthetic_tombstone",
-    requestId: "req_synth_no_snapshot_0123",
-    envelope: noSnapshotEnvelope,
-  }));
-  assert.equal(preAwsFailure.status, 502);
-  assert.deepEqual(preAwsCounters, {});
-  const diagnostic = diagnosticRows.map(row => JSON.parse(row)).find(
-    row => row.event === "r42_bridge_internal_failure",
-  );
-  assert.deepEqual(diagnostic, {
-    event: "r42_bridge_internal_failure",
-    stage: "synthetic_envelope_assertion",
-  });
-} finally {
-  console.error = originalConsoleError;
-}
+const noSnapshotCounters = {};
+const noSnapshotResponse = await makeHandler({
+  counters: noSnapshotCounters,
+  result: workerResult({
+    objectKey: "staging/tombstones/" + noSnapshotEnvelope.tombstoneRef + ".json",
+  }),
+})(request({
+  closureId: noSnapshotEnvelope.closureRef,
+  envelope: noSnapshotEnvelope,
+}));
+assert.equal(noSnapshotResponse.status, 200);
+const noSnapshotBody = await noSnapshotResponse.json();
+assert.equal(noSnapshotBody.ok, true);
+assert.equal(noSnapshotBody.databaseReceipt.verified, true);
+assert.deepEqual(noSnapshotCounters, { assume: 1, invoke: 1, persist: 1 });
 
 const policy = JSON.parse(fs.readFileSync("aws/lambda/r42-recovery-worker/runtime-invoke-policy.json", "utf8"));
 assert.equal(policy.Statement.length, 1);

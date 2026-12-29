@@ -85,6 +85,11 @@ function inspectSupabaseAccessToken(token, { issuer, subject, now }) {
   return claims;
 }
 
+function opaqueReference(value, prefix) {
+  return typeof value === "string" &&
+    new RegExp("^" + prefix + "_[A-Za-z0-9_-]{12,96}$").test(value);
+}
+
 function syntheticReference(value, prefix) {
   return typeof value === "string" && value.startsWith(prefix + "_synth_") &&
     value.length >= prefix.length + 19 && value.length <= 112;
@@ -93,15 +98,14 @@ function syntheticReference(value, prefix) {
 function assertSyntheticEnvelope(envelope, nowMs) {
   if (!(verifyTombstoneEnvelopeV2 instanceof Function)) throw new Error("envelope_verifier_unavailable");
   if (!syntheticReference(envelope.tombstoneRef, "tmb") ||
-      !syntheticReference(envelope.closureRef, "clo") ||
-      !syntheticReference(envelope.subjectRef, "sub") ||
-      !syntheticReference(envelope.backupInventoryEvidenceRef, "evd") ||
+      !opaqueReference(envelope.closureRef, "clo") ||
+      !opaqueReference(envelope.subjectRef, "sub") ||
+      !opaqueReference(envelope.backupInventoryEvidenceRef, "evd") ||
       !Array.isArray(envelope.backupSnapshotRefs) ||
-      envelope.backupSnapshotRefs.length < 1 ||
-      envelope.backupSnapshotRefs.some(ref => !syntheticReference(ref, "snap")) ||
+      envelope.backupSnapshotRefs.some(ref => !opaqueReference(ref, "snap")) ||
       !Array.isArray(envelope.categoryDispositions) ||
       envelope.categoryDispositions.length !== 22 ||
-      envelope.categoryDispositions.some(item => !syntheticReference(item?.evidenceRef, "evd"))) {
+      envelope.categoryDispositions.some(item => !opaqueReference(item?.evidenceRef, "evd"))) {
     throw new Error("synthetic_tombstone_references_required");
   }
   const retentionMs = Date.parse(envelope.retentionUntil);
@@ -221,7 +225,7 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
     }
 
     if (!isRecord(body) ||
-        Object.keys(body).sort().join(",") !== "action,closureId,envelope,outboxId,outboxVersion,requestId,workerRef" ||
+        Object.keys(body).sort().join(",") !== "action,closureId,envelope,outboxId,outboxVersion,payloadSha256,requestId,workerRef" ||
         body.action !== "publish_synthetic_tombstone" ||
         typeof body.requestId !== "string" ||
         !/^req_synth_[A-Za-z0-9_-]{12,96}$/.test(body.requestId) ||
@@ -232,9 +236,10 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
         typeof body.workerRef !== "string" ||
         !/^worker_[A-Za-z0-9_-]{12,96}$/.test(body.workerRef) ||
         !Number.isSafeInteger(body.outboxVersion) || body.outboxVersion < 1 ||
+        typeof body.payloadSha256 !== "string" || !HASH.test(body.payloadSha256) ||
         !isRecord(body.envelope) ||
         body.envelope.closureRef !== body.closureId ||
-        !syntheticReference(body.envelope.subjectRef, "sub") ||
+        !opaqueReference(body.envelope.subjectRef, "sub") ||
         !syntheticReference(body.envelope.tombstoneRef, "tmb")) {
       return response({ error: "invalid_bridge_request" }, 400);
     }
@@ -298,6 +303,7 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
         subjectRef: body.envelope.subjectRef,
         tombstoneRef: body.envelope.tombstoneRef,
         requestId: body.requestId,
+        payloadSha256: body.payloadSha256,
       });
       const persisted = await completeTombstonePublish({
         closureId: body.closureId,

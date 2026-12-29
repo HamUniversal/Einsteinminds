@@ -328,6 +328,7 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
           outboxId: task.outbox_id,
           outboxVersion: Number(task.version),
           workerRef,
+          payloadSha256: payload.payload_sha256,
         },
       });
       if (!isRecord(bridge) || bridge.status !== 200 ||
