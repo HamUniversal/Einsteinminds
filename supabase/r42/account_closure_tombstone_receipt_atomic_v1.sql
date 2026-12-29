@@ -162,6 +162,7 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_outbox private.account_closure_outbox%rowtype;
+  v_payload private.account_closure_work_payloads%rowtype;
   v_context record;
   v_evidence record;
   v_sidecar record;
@@ -179,14 +180,14 @@ BEGIN
     OR p_subject_ref IS NULL OR p_subject_ref !~ '^sub_[A-Za-z0-9_-]{12,96}$'
     OR p_tombstone_ref IS NULL OR p_tombstone_ref !~ '^tmb_[A-Za-z0-9_-]{12,96}$'
     OR p_evidence_body IS NULL OR jsonb_typeof(p_evidence_body)<>'object'
-    OR (SELECT count(*) FROM jsonb_object_keys(p_evidence_body))<>24
+    OR (SELECT count(*) FROM jsonb_object_keys(p_evidence_body))<>25
     OR EXISTS (
       SELECT 1
       FROM jsonb_object_keys(p_evidence_body) AS k(key)
       WHERE k.key NOT IN (
         'provider','scope','region','bucketName','objectKey','objectVersionId',
         'encryptionAlgorithm','encryptionKeyRef','ciphertextSha256','envelopeSha256',
-        'objectSha256','immutableStorageVerified','readbackVerified','objectLockMode',
+        'objectSha256','payloadSha256','immutableStorageVerified','readbackVerified','objectLockMode',
         'retentionUntil','categoryCount','personalDataFieldsStored','providerCalls',
         'authDeletionCalls','duplicate','closureRef','subjectRef','tombstoneRef','requestId'
       )
@@ -288,6 +289,27 @@ BEGIN
     AND o.state='leased';
   IF v_leased_count<>1 THEN
     RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='single_leased_tombstone_task_required';
+  END IF;
+
+  -- Bind the external receipt to the exact immutable work payload associated
+  -- with this leased job. This prevents a valid AWS receipt for a caller-built
+  -- envelope from being attached to a different closure task.
+  SELECT * INTO v_payload
+  FROM private.account_closure_work_payloads p
+  WHERE p.payload_ref=v_outbox.payload_ref
+    AND p.closure_id=p_closure_id
+    AND p.destination='tombstone_publish'
+    AND p.category_key='auth_identity';
+  IF NOT FOUND
+    OR v_payload.payload_sha256 IS DISTINCT FROM p_evidence_body->>'payloadSha256'
+    OR v_payload.payload_sha256 IS DISTINCT FROM
+      encode(extensions.digest(convert_to(v_payload.payload_body::text,'UTF8'),'sha256'),'hex')
+    OR v_payload.payload_body->>'closureId' IS DISTINCT FROM p_closure_id
+    OR v_payload.payload_body->>'destination' IS DISTINCT FROM 'tombstone_publish'
+    OR v_payload.payload_body->>'scope' IS DISTINCT FROM 'synthetic-staging-only'
+    OR jsonb_typeof(v_payload.payload_body->'categoryDispositions') IS DISTINCT FROM 'array'
+    OR jsonb_array_length(v_payload.payload_body->'categoryDispositions')<>22 THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='immutable_tombstone_work_payload_mismatch';
   END IF;
 
   SELECT * INTO v_context
