@@ -1,4 +1,4 @@
-import { createTombstoneEnvelopeV2 } from "../../_shared/account-tombstone-envelope-v2.mjs";
+import { createTombstoneEnvelopeV2 } from "./account-tombstone-envelope-v2.mjs";
 
 /**
  * Staging-only account-closure outbox executor.
