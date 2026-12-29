@@ -10,7 +10,6 @@ import {
 
 const projectRef = "vtxgzbpywzfsxuqrbcfn";
 const subject = "12345678-1234-4123-8123-123456789abc";
-const serviceKey = "service-role-test-key";
 const now = new Date();
 const iso = value => new Date(value).toISOString();
 
@@ -95,27 +94,12 @@ function makeHandler({
 } = {}) {
   const values = {
     SUPABASE_URL: `https://${projectRef}.supabase.co`,
-    SUPABASE_ANON_KEY: "anon-test-key",
-    SUPABASE_SERVICE_ROLE_KEY: serviceKey,
-    R42_AWS_OIDC_EMAIL: "r42-aws-runtime@example.invalid",
-    R42_AWS_OIDC_PASSWORD: "test-only-password",
     R42_AWS_OIDC_SUBJECT: subject,
     ...envOverrides,
   };
   const env = name => values[name];
   const handler = createAccountClosureAwsBridgeHandler({
     env,
-    fetchFn: async (url, init) => {
-      counters.authFetch = (counters.authFetch || 0) + 1;
-      assert.equal(url, `https://${projectRef}.supabase.co/auth/v1/token?grant_type=password`);
-      assert.equal(init.method, "POST");
-      assert.equal(init.headers.apikey, "anon-test-key");
-      assert.equal(JSON.parse(init.body).email, "r42-aws-runtime@example.invalid");
-      return {
-        ok: true,
-        json: async () => ({ access_token: token, expires_in: 3600, token_type: "bearer" }),
-      };
-    },
     assumeRoleWithWebIdentity: async input => {
       counters.assume = (counters.assume || 0) + 1;
       assert.equal(input.roleArn, "arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeRuntimeRole");
@@ -136,11 +120,12 @@ function makeHandler({
   return handler;
 }
 
-function request(body = { action: "publish_synthetic_tombstone", requestId: "req_synth_0123456789ab", envelope }) {
+function request(body = { action: "publish_synthetic_tombstone", requestId: "req_synth_0123456789ab", envelope }, token = jwt()) {
   return new Request("https://vtxgzbpywzfsxuqrbcfn.supabase.co/functions/v1/account-closure-aws-bridge-staging", {
     method: "POST",
     headers: {
-      Authorization: "Bearer " + serviceKey,
+      Authorization: "Bearer " + token,
+      apikey: "anon-test-key",
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
@@ -148,7 +133,7 @@ function request(body = { action: "publish_synthetic_tombstone", requestId: "req
 }
 
 const counters = {};
-const success = await makeHandler({ counters })(request());
+const success = await makeHandler({ counters })(request(undefined, jwt()));
 assert.equal(success.status, 200);
 const successBody = await success.json();
 assert.equal(successBody.ok, true);
@@ -158,7 +143,7 @@ assert.equal(successBody.result.readbackVerified, true);
 assert.equal(successBody.result.categoryCount, 22);
 assert.equal(successBody.result.providerCalls, 0);
 assert.equal(successBody.result.authDeletionCalls, 0);
-assert.deepEqual(counters, { authFetch: 1, assume: 1, invoke: 1 });
+assert.deepEqual(counters, { assume: 1, invoke: 1 });
 
 const unauthorizedCounters = {};
 const unauthorizedHandler = makeHandler({ counters: unauthorizedCounters });
@@ -171,20 +156,22 @@ assert.equal(unauthorized.status, 401);
 assert.deepEqual(unauthorizedCounters, {});
 
 const wrongAlgCounters = {};
-const wrongAlg = await makeHandler({ token: jwt({ alg: "HS256" }), counters: wrongAlgCounters })(request());
-assert.equal(wrongAlg.status, 502);
-assert.equal(wrongAlgCounters.authFetch, 1);
+const wrongAlgToken = jwt({ alg: "HS256" });
+const wrongAlg = await makeHandler({ token: wrongAlgToken, counters: wrongAlgCounters })(request(undefined, wrongAlgToken));
+assert.equal(wrongAlg.status, 401);
 assert.equal(wrongAlgCounters.assume, undefined);
 assert.equal(wrongAlgCounters.invoke, undefined);
 
 const wrongSubjectCounters = {};
-const wrongSubject = await makeHandler({ token: jwt({ sub: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }), counters: wrongSubjectCounters })(request());
-assert.equal(wrongSubject.status, 502);
+const wrongSubjectToken = jwt({ sub: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" });
+const wrongSubject = await makeHandler({ token: wrongSubjectToken, counters: wrongSubjectCounters })(request(undefined, wrongSubjectToken));
+assert.equal(wrongSubject.status, 401);
 assert.equal(wrongSubjectCounters.assume, undefined);
 
 const wrongAudienceCounters = {};
-const wrongAudience = await makeHandler({ token: jwt({ aud: "other" }), counters: wrongAudienceCounters })(request());
-assert.equal(wrongAudience.status, 502);
+const wrongAudienceToken = jwt({ aud: "other" });
+const wrongAudience = await makeHandler({ token: wrongAudienceToken, counters: wrongAudienceCounters })(request(undefined, wrongAudienceToken));
+assert.equal(wrongAudience.status, 401);
 assert.equal(wrongAudienceCounters.assume, undefined);
 
 const nonSynthetic = structuredClone(envelope);
@@ -216,15 +203,16 @@ const badAction = await makeHandler()(request({
 }));
 assert.equal(badAction.status, 400);
 
-const badBody = await makeHandler()(new Request("https://x", {
-  method: "POST",
-  headers: { Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
-  body: JSON.stringify({ action: "publish_synthetic_tombstone", requestId: "req_synth_0123456789ab", envelope, injected: true }),
+const badBody = await makeHandler()(request({
+  action: "publish_synthetic_tombstone",
+  requestId: "req_synth_0123456789ab",
+  envelope,
+  injected: true,
 }));
 assert.equal(badBody.status, 400);
 
 const noIdentityConfig = await makeHandler({
-  envOverrides: { R42_AWS_OIDC_PASSWORD: "" },
+  envOverrides: { R42_AWS_OIDC_SUBJECT: "" },
 })(request());
 assert.equal(noIdentityConfig.status, 503);
 
@@ -248,5 +236,5 @@ for (const marker of [
 }
 assert.equal(/lambda:GetFunction|lambda:UpdateFunctionCode|iam:PassRole|s3:PutObject|kms:Decrypt/.test(policy.Statement[0].Action.join(" ")), false);
 
-console.log("PASS: R42 Supabase RS256 OIDC bridge authorizes only the service identity, assumes a 15-minute exact Lambda role, validates synthetic envelopes, and rejects incomplete storage evidence.");
+console.log("PASS: R42 Supabase RS256 OIDC bridge authorizes only the exact synthetic Auth JWT, assumes a 15-minute exact Lambda role, validates synthetic envelopes, and rejects incomplete storage evidence.");
 console.log("PASS: runtime IAM policy is one action on one Lambda; no static AWS credentials are included.");
