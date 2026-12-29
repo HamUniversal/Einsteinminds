@@ -302,18 +302,6 @@ BEGIN
   v_external_object_ref :=
     (p_evidence_body->>'objectKey') || ':' || (p_evidence_body->>'objectVersionId');
 
-  SELECT * INTO v_recorded
-  FROM public.record_account_closure_execution_evidence_v1(
-    p_closure_id,
-    p_outbox_id,
-    'tombstone_publish',
-    'aws_tombstone_published_verified',
-    p_evidence_body
-  );
-  IF NOT FOUND OR v_recorded.evidence_ref IS NULL OR v_recorded.evidence_sha256 IS NULL THEN
-    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='tombstone_execution_evidence_write_failed';
-  END IF;
-
   SELECT * INTO v_existing
   FROM private.account_closure_tombstone_sidecars s
   WHERE s.tombstone_ref=p_tombstone_ref;
