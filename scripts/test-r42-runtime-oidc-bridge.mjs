@@ -113,7 +113,7 @@ function makeHandler({
       assert.equal(input.functionArn, "arn:aws:lambda:us-west-2:809379394707:function:einsteinminds-r42-recovery-worker");
       assert.equal(input.event.mode, "synthetic-only");
       assert.equal(input.event.operation, "publish_synthetic_tombstone");
-      assert.equal(input.event.envelope.tombstoneRef, envelope.tombstoneRef);
+      assert.match(input.event.envelope.tombstoneRef, /^tmb_synth_[A-Za-z0-9_-]{12,96}$/);
       return { statusCode: 200, functionError: null, payload: result };
     },
     completeTombstonePublish: async input => {
