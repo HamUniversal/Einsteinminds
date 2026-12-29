@@ -154,7 +154,7 @@ DECLARE
   v_expected_object_key text;
   v_external_object_ref text;
   v_recorded record;
-  v_sidecar_result record;
+  v_existing private.account_closure_tombstone_sidecars%rowtype;
 BEGIN
   IF p_closure_id IS NULL OR p_closure_id !~ '^clo_[A-Za-z0-9_-]{12,96}$'
     OR p_outbox_id IS NULL OR p_outbox_id !~ '^out_[A-Za-z0-9_-]{12,96}$'
@@ -298,22 +298,66 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='tombstone_execution_evidence_write_failed';
   END IF;
 
-  SELECT * INTO v_sidecar_result
-  FROM public.record_account_closure_tombstone_sidecar_v1(
-    p_closure_id,
-    p_subject_ref,
-    p_tombstone_ref,
-    p_evidence_body->>'bucketName',
-    v_external_object_ref,
-    p_evidence_body->>'encryptionKeyRef',
-    p_evidence_body->>'ciphertextSha256',
-    p_evidence_body->>'envelopeSha256',
-    v_retention,
-    v_recorded.evidence_ref
-  );
-  IF NOT FOUND OR v_sidecar_result.tombstone_ref IS DISTINCT FROM p_tombstone_ref
-    OR v_sidecar_result.verified IS DISTINCT FROM true THEN
-    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='tombstone_sidecar_write_not_verified';
+  SELECT * INTO v_existing
+  FROM private.account_closure_tombstone_sidecars s
+  WHERE s.tombstone_ref=p_tombstone_ref
+  FOR UPDATE;
+
+  IF FOUND THEN
+    IF v_existing.closure_id IS DISTINCT FROM p_closure_id
+      OR v_existing.subject_ref IS DISTINCT FROM p_subject_ref
+      OR v_existing.external_store_code IS DISTINCT FROM 'aws_s3_object_lock'
+      OR v_existing.external_account_ref IS DISTINCT FROM p_evidence_body->>'bucketName'
+      OR v_existing.external_object_ref IS DISTINCT FROM v_external_object_ref
+      OR v_existing.encryption_algorithm IS DISTINCT FROM 'AES-256-GCM'
+      OR v_existing.encryption_key_ref IS DISTINCT FROM p_evidence_body->>'encryptionKeyRef'
+      OR v_existing.ciphertext_sha256 IS DISTINCT FROM p_evidence_body->>'ciphertextSha256'
+      OR v_existing.envelope_sha256 IS DISTINCT FROM p_evidence_body->>'envelopeSha256'
+      OR v_existing.immutable_storage_verified IS DISTINCT FROM true
+      OR v_existing.readback_verified IS DISTINCT FROM true
+      OR v_existing.retention_until IS DISTINCT FROM v_retention
+      OR v_existing.verified_at IS NULL THEN
+      RAISE EXCEPTION USING ERRCODE='23505', MESSAGE='tombstone_sidecar_idempotency_conflict';
+    END IF;
+
+    SELECT e.evidence_ref,e.evidence_sha256
+    INTO v_recorded
+    FROM private.account_closure_execution_evidence e
+    WHERE e.evidence_ref=v_existing.evidence_ref
+      AND e.closure_id=p_closure_id
+      AND e.outbox_id=p_outbox_id
+      AND e.destination='tombstone_publish'
+      AND e.evidence_kind='aws_tombstone_published_verified'
+      AND e.evidence_body-'duplicate'=p_evidence_body-'duplicate';
+    IF NOT FOUND THEN
+      RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='matching_tombstone_execution_evidence_required';
+    END IF;
+  ELSE
+    SELECT * INTO v_recorded
+    FROM public.record_account_closure_execution_evidence_v1(
+      p_closure_id,
+      p_outbox_id,
+      'tombstone_publish',
+      'aws_tombstone_published_verified',
+      p_evidence_body
+    );
+    IF NOT FOUND OR v_recorded.evidence_ref IS NULL OR v_recorded.evidence_sha256 IS NULL THEN
+      RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='tombstone_execution_evidence_write_failed';
+    END IF;
+
+    INSERT INTO private.account_closure_tombstone_sidecars(
+      tombstone_ref,closure_id,subject_ref,external_store_code,
+      external_account_ref,external_object_ref,encryption_algorithm,
+      encryption_key_ref,ciphertext_sha256,envelope_sha256,
+      immutable_storage_verified,readback_verified,retention_until,
+      evidence_ref,verified_at
+    ) VALUES (
+      p_tombstone_ref,p_closure_id,p_subject_ref,'aws_s3_object_lock',
+      p_evidence_body->>'bucketName',v_external_object_ref,'AES-256-GCM',
+      p_evidence_body->>'encryptionKeyRef',p_evidence_body->>'ciphertextSha256',
+      p_evidence_body->>'envelopeSha256',true,true,v_retention,
+      v_recorded.evidence_ref,clock_timestamp()
+    );
   END IF;
 
   PERFORM public.settle_account_closure_outbox_v1(
