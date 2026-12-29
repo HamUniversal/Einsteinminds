@@ -139,14 +139,15 @@ function makeHandler({
 }
 
 function request(body = {}, token = jwt()) {
+  const requestEnvelope = body?.envelope || envelope;
   const requestBody = {
-    closureId: envelope.closureRef,
+    closureId: body?.closureId || requestEnvelope.closureRef,
     outboxId: "out_1234567890abcdef",
     outboxVersion: 7,
     workerRef: "worker_1234567890abcdef",
     action: "publish_synthetic_tombstone",
     requestId: "req_synth_0123456789ab",
-    envelope,
+    envelope: requestEnvelope,
     ...body,
   };
   return new Request("https://vtxgzbpywzfsxuqrbcfn.supabase.co/functions/v1/account-closure-aws-bridge-staging", {
