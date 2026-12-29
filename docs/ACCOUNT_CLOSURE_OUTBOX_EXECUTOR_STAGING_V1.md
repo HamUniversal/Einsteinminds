@@ -9,7 +9,7 @@
 1. The authenticated request endpoint verifies the caller against Supabase Auth and accepts only confirmed addresses ending in \`@example.invalid\`.
 2. It persists the closure request using \`create_account_closure_request_v1\`.
 3. It invokes \`account-closure-outbox-worker-staging\` server-to-server using the staging service-role client. The worker requires the exact service-role bearer value, re-checks the staging project ref and re-verifies the synthetic Auth user.
-4. \`enqueue_account_closure_workflow_v1\` creates five deterministic work items and immutable \`wrk_\` payload records. Enqueue is idempotent.
+4. \`enqueue_account_closure_workflow_v1\` creates four initial evidence-gathering work items and immutable \`wrk_\` payload records. Enqueue is idempotent. Tombstone publication is deliberately excluded and is created later only by the evidence-gated \`enqueue_account_closure_tombstone_task_v1\` RPC.
 5. \`claim_account_closure_outbox_for_closure_v1\` leases only work for the closure being drained, using row locking / \`SKIP LOCKED\`. Each settlement checks the worker identity, lease expiry and optimistic version.
 6. Every execution attempt records bounded JSON evidence and a SHA-256 digest in append-only \`account_closure_execution_evidence\`. Evidence writes and the final Auth-deletion marker require a live outbox lease. Unsupported operations are retryable; no provider deletion is inferred.
 7. A \`paypal_subscription_cancel\` task is marked \`not_applicable\` only after the staging database lookup succeeds and returns no subscription rows for that synthetic Auth user. If any row exists, this build does not call PayPal; it leaves a retryable blocker.
@@ -48,7 +48,7 @@ The request endpoint starts one bounded worker drain after a successful request.
 ## Test coverage
 
 - Synthetic HTTP adapter tests: service-role-only access, staging-project guard, synthetic identity verification, idempotent queue start, separate lease ownership, retry scheduling and post-receipt Auth deletion verification.
-- Transactional PostgreSQL tests: synthetic Auth fixtures, deterministic five-job enqueue, immutable payload-hash verification, independent closure-scoped leases, wrong-owner settlement denial, retry scheduling, payload-to-task binding, unleased evidence rejection, false/missing evidence rejection, hash/subject mismatch rejection, resumable target preparation after a simulated crash before detachment, idempotent Auth-deletion attestation across a fresh lease/actor after a simulated settlement crash, and rollback of all fixtures.
+- Transactional PostgreSQL tests: synthetic Auth fixtures, deterministic four-job initial enqueue, immutable payload-hash verification, independent closure-scoped leases, wrong-owner settlement denial, retry scheduling, payload-to-task binding, unleased evidence rejection, false/missing evidence rejection, hash/subject mismatch rejection, resumable target preparation after a simulated crash before detachment, idempotent Auth-deletion attestation across a fresh lease/actor after a simulated settlement crash, and rollback of all fixtures.
 - A local CI-only end-to-end test drives the actual Edge Function worker against a loopback Supabase stack: it creates and signs in a disposable `@example.invalid` identity, uses an explicitly test-only receipt to isolate the downstream executor, invokes the worker, and verifies GoTrue Admin hard deletion, identity/session/refresh-token cascade, detached subject binding, cleared raw Auth ID, immutable execution evidence and processed outbox settlement. The CI-only escape hatch requires an explicit environment flag and a literal loopback HTTP host; it cannot enable a remote or production endpoint.
 - GitHub Actions also runs the independent GoTrue deletion/refresh-token cascade and full Auth/JWT/Edge Function/RLS integration tests.
 
@@ -81,3 +81,14 @@ The SQL ACL/negative-path regression passed on Acceptance; the static contract c
 - Created and read back the AWS IAM OIDC provider `token.actions.githubusercontent.com` for audience `sts.amazonaws.com`.
 - Verified the existing Lambda role has Lambda-only trust, no attached managed policies and exactly one inline policy `EinsteinMindsR42RecoveryWorkerS3Kms`.
 - The role policy replacement and branch-bound deployment role creation were **not** applied. The IAM console JSON editor was not reliably editable through TinyFish; CloudShell repeatedly detached before command execution. No IAM policy or role (other than the OIDC provider) was changed. The existing Lambda code, S3 objects, KMS key policy, Function URL and triggers remain unchanged.
+
+
+## Delayed tombstone enqueue gate — 29 December 2026
+
+Initial request intake now creates only four evidence-gathering jobs: PayPal subscription lookup/cancellation, processor disposition, runtime-log disposition and backup inventory. It does **not** create a `tombstone_publish` job.
+
+The separate service-role-only `enqueue_account_closure_tombstone_task_v1` RPC is the sole supported tombstone enqueue path. It requires the closure to be in `backup_expiry_pending`, an active confirmed synthetic identity, all 22 category dispositions terminal with evidence references, a complete backup inventory and inventory evidence, every snapshot expiry independently verified (or an explicit attestation that there were no pre-closure backups), and the four pre-publication assurances: primary data, provider, logs and backup expiry. It writes a hash-bound work payload containing only opaque references and disposition metadata. A repeated valid call returns the same outbox item.
+
+The generic outbox enqueue RPC expressly rejects `tombstone_publish`, preventing callers from bypassing the evidence gate. The fifth `tombstone_replay` assurance remains a downstream completion requirement: it is not demanded before the sidecar exists. The final closure receipt still requires the existing independent sidecar/read-back and all five assurance records.
+
+A rollback-only PostgreSQL 17 test covers premature enqueue rejection, each incomplete evidence gate, the successful idempotent enqueue, payload hash validation, the generic-path bypass rejection and service-role-only ACLs. No production schema or live account is modified by this code change.

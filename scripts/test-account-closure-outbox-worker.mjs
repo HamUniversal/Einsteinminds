@@ -52,7 +52,7 @@ function makeHarness({
           auth_deletion_state: null,
         }], error: null };
       case "enqueue_account_closure_workflow_v1":
-        return { data: [{ enqueued: 5, duplicate: false }], error: null };
+        return { data: [{ enqueued: 4, duplicate: false }], error: null };
       case "prepare_account_auth_deletion_v1":
         return { data: prepareRows, error: null };
       case "get_account_closure_subject_binding_v1":
