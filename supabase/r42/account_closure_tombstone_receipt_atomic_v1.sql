@@ -2,6 +2,22 @@
 -- Additive Acceptance/staging migration only. No provider deletion or Auth deletion occurs here.
 BEGIN;
 
+-- Align sidecar storage constraints with the actual pinned AWS KMS key ARN and bounded object version reference.
+-- The old key-ref regex rejected ARN slashes, while the old {2,511} quantifier is not portable in PostgreSQL regex.
+ALTER TABLE private.account_closure_tombstone_sidecars
+  DROP CONSTRAINT IF EXISTS account_closure_tombstone_sidecars_encryption_key_ref_check,
+  DROP CONSTRAINT IF EXISTS account_closure_tombstone_sidecars_external_object_ref_check;
+
+ALTER TABLE private.account_closure_tombstone_sidecars
+  ADD CONSTRAINT account_closure_tombstone_sidecars_encryption_key_ref_check
+    CHECK (encryption_key_ref =
+      'arn:aws:kms:us-west-2:809379394707:key/f4c43cbf-4a28-4aec-add5-0f112778360c'),
+  ADD CONSTRAINT account_closure_tombstone_sidecars_external_object_ref_check
+    CHECK (
+      char_length(external_object_ref) BETWEEN 3 AND 512
+      AND external_object_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:/-]*$'
+    );
+
 -- Canonicalize the backup-expiry horizon to the millisecond precision used by the v2 envelope.
 -- Without this, to_char(..., 'MS') can round down by microseconds and falsely reject an exact payload receipt.
 CREATE OR REPLACE FUNCTION public.get_account_closure_tombstone_context_v1(
