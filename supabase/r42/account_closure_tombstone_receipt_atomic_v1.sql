@@ -120,7 +120,7 @@ BEGIN
     OR p_subject_ref IS NULL OR p_subject_ref !~ '^sub_[A-Za-z0-9_-]{12,96}$'
     OR p_tombstone_ref IS NULL OR p_tombstone_ref !~ '^tmb_[A-Za-z0-9_-]{12,96}$'
     OR p_evidence_body IS NULL OR jsonb_typeof(p_evidence_body)<>'object'
-    OR jsonb_object_length(p_evidence_body)<>24
+    OR (SELECT count(*) FROM jsonb_object_keys(p_evidence_body))<>24
     OR EXISTS (
       SELECT 1
       FROM jsonb_object_keys(p_evidence_body) AS k(key)
@@ -154,7 +154,155 @@ BEGIN
     OR p_evidence_body->>'closureRef' IS DISTINCT FROM p_closure_id
     OR p_evidence_body->>'subjectRef' IS DISTINCT FROM p_subject_ref
     OR p_evidence_body->>'tombstoneRef' IS DISTINCT FROM p_tombstone_ref
-    OR p_evidence_body->>'requestId' !~ '^req_synth_[A-Za-z0-9_-]{12,96}$'
+    OR p_evidence_body->>'requestId' IS NULL
+    OR p_evidence_body->>'requestId' !~ '^req_synth_[A-Za-z0-9_-]{12,96}
+    OR p_evidence_body->>'objectVersionId' !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,255}$'
+    OR p_evidence_body->>'ciphertextSha256' !~ '^[a-f0-9]{64}$'
+    OR p_evidence_body->>'envelopeSha256' !~ '^[a-f0-9]{64}$'
+    OR p_evidence_body->>'objectSha256' !~ '^[a-f0-9]{64}$'
+    OR p_evidence_body->>'retentionUntil' !~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$' THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='verified_aws_tombstone_receipt_required';
+  END IF;
+
+  v_expected_object_key := 'staging/tombstones/' || p_tombstone_ref || '.json';
+  IF p_evidence_body->>'objectKey' IS DISTINCT FROM v_expected_object_key THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='tombstone_object_key_mismatch';
+  END IF;
+
+  v_retention := (p_evidence_body->>'retentionUntil')::timestamptz;
+
+  SELECT * INTO v_outbox
+  FROM private.account_closure_outbox o
+  WHERE o.outbox_id=p_outbox_id
+    AND o.closure_id=p_closure_id
+    AND o.destination='tombstone_publish'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='tombstone_outbox_task_not_found';
+  END IF;
+
+  -- Lost HTTP responses may retry after the DB transaction committed. Accept
+  -- only the exact previously persisted receipt/sidecar tuple; never write a
+  -- second evidence row or settle a different task.
+  IF v_outbox.state='processed' THEN
+    SELECT e.evidence_ref,e.evidence_sha256,s.verified_at,
+           s.immutable_storage_verified,s.readback_verified
+    INTO v_evidence
+    FROM private.account_closure_execution_evidence e
+    JOIN private.account_closure_tombstone_sidecars s
+      ON s.evidence_ref=e.evidence_ref
+    WHERE e.outbox_id=p_outbox_id
+      AND e.closure_id=p_closure_id
+      AND e.destination='tombstone_publish'
+      AND e.evidence_kind='aws_tombstone_published_verified'
+      AND s.tombstone_ref=p_tombstone_ref
+      AND s.subject_ref=p_subject_ref
+      AND e.evidence_body-'duplicate'=p_evidence_body-'duplicate'
+    ORDER BY e.created_at DESC
+    LIMIT 1;
+    IF NOT FOUND OR v_evidence.verified_at IS NULL
+      OR v_evidence.immutable_storage_verified IS DISTINCT FROM true
+      OR v_evidence.readback_verified IS DISTINCT FROM true THEN
+      RAISE EXCEPTION USING ERRCODE='23505', MESSAGE='tombstone_receipt_idempotency_conflict';
+    END IF;
+    evidence_ref:=v_evidence.evidence_ref;
+    evidence_sha256:=v_evidence.evidence_sha256;
+    tombstone_ref:=p_tombstone_ref;
+    verified:=true;
+    duplicate:=true;
+    RETURN NEXT;
+    RETURN;
+  END IF;
+
+  IF v_outbox.state<>'leased'
+    OR v_outbox.version<>p_expected_version
+    OR v_outbox.lease_owner IS DISTINCT FROM p_worker_ref
+    OR v_outbox.lease_expires_at IS NULL
+    OR v_outbox.lease_expires_at<=clock_timestamp() THEN
+    RAISE EXCEPTION USING ERRCODE='40001', MESSAGE='outbox_lease_not_owned_or_expired';
+  END IF;
+
+  SELECT count(*)::integer INTO v_leased_count
+  FROM private.account_closure_outbox o
+  WHERE o.closure_id=p_closure_id
+    AND o.destination='tombstone_publish'
+    AND o.state='leased';
+  IF v_leased_count<>1 THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='single_leased_tombstone_task_required';
+  END IF;
+
+  SELECT * INTO v_context
+  FROM public.get_account_closure_tombstone_context_v1(p_closure_id);
+  IF NOT FOUND OR v_context.subject_ref IS DISTINCT FROM p_subject_ref THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='synthetic_tombstone_context_not_found';
+  END IF;
+  IF v_retention < v_context.required_retention_until THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='tombstone_retention_below_required_horizon';
+  END IF;
+
+  v_external_object_ref :=
+    (p_evidence_body->>'objectKey') || ':' || (p_evidence_body->>'objectVersionId');
+
+  SELECT * INTO v_recorded
+  FROM public.record_account_closure_execution_evidence_v1(
+    p_closure_id,
+    p_outbox_id,
+    'tombstone_publish',
+    'aws_tombstone_published_verified',
+    p_evidence_body
+  );
+  IF NOT FOUND OR v_recorded.evidence_ref IS NULL OR v_recorded.evidence_sha256 IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='tombstone_execution_evidence_write_failed';
+  END IF;
+
+  SELECT * INTO v_sidecar_result
+  FROM public.record_account_closure_tombstone_sidecar_v1(
+    p_closure_id,
+    p_subject_ref,
+    p_tombstone_ref,
+    p_evidence_body->>'bucketName',
+    v_external_object_ref,
+    p_evidence_body->>'encryptionKeyRef',
+    p_evidence_body->>'ciphertextSha256',
+    p_evidence_body->>'envelopeSha256',
+    v_retention,
+    v_recorded.evidence_ref
+  );
+  IF NOT FOUND OR v_sidecar_result.tombstone_ref IS DISTINCT FROM p_tombstone_ref
+    OR v_sidecar_result.verified IS DISTINCT FROM true THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='tombstone_sidecar_write_not_verified';
+  END IF;
+
+  PERFORM public.settle_account_closure_outbox_v1(
+    p_outbox_id,
+    p_expected_version,
+    p_worker_ref,
+    'processed',
+    NULL,
+    NULL
+  );
+
+  evidence_ref:=v_recorded.evidence_ref;
+  evidence_sha256:=v_recorded.evidence_sha256;
+  tombstone_ref:=p_tombstone_ref;
+  verified:=true;
+  duplicate:=false;
+  RETURN NEXT;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_account_closure_tombstone_publish_payload_v1(text,text,text,bigint)
+  FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.get_account_closure_tombstone_publish_payload_v1(text,text,text,bigint)
+  TO service_role;
+
+REVOKE ALL ON FUNCTION public.complete_account_closure_tombstone_publish_v1(text,text,bigint,text,text,text,jsonb)
+  FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.complete_account_closure_tombstone_publish_v1(text,text,bigint,text,text,text,jsonb)
+  TO service_role;
+
+COMMIT;
+
     OR p_evidence_body->>'objectVersionId' !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{2,255}$'
     OR p_evidence_body->>'ciphertextSha256' !~ '^[a-f0-9]{64}$'
     OR p_evidence_body->>'envelopeSha256' !~ '^[a-f0-9]{64}$'
