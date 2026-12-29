@@ -116,11 +116,39 @@ function makeHandler({
       assert.equal(input.event.envelope.tombstoneRef, envelope.tombstoneRef);
       return { statusCode: 200, functionError: null, payload: result };
     },
+    completeTombstonePublish: async input => {
+      counters.persist = (counters.persist || 0) + 1;
+      assert.equal(input.closureId, "clo_1234567890abcdef");
+      assert.equal(input.outboxId, "out_1234567890abcdef");
+      assert.equal(input.expectedVersion, 7);
+      assert.equal(input.workerRef, "worker_1234567890abcdef");
+      assert.equal(input.subjectRef, envelope.subjectRef);
+      assert.equal(input.tombstoneRef, envelope.tombstoneRef);
+      assert.equal(input.evidenceBody.provider, "aws-s3-object-lock");
+      assert.equal(input.evidenceBody.closureRef, input.closureId);
+      return {
+        evidenceRef: "evd_1234567890abcdef",
+        evidenceSha256: "d".repeat(64),
+        tombstoneRef: input.tombstoneRef,
+        verified: true,
+        duplicate: false,
+      };
+    },
   });
   return handler;
 }
 
-function request(body = { action: "publish_synthetic_tombstone", requestId: "req_synth_0123456789ab", envelope }, token = jwt()) {
+function request(body = {}, token = jwt()) {
+  const requestBody = {
+    closureId: "clo_1234567890abcdef",
+    outboxId: "out_1234567890abcdef",
+    outboxVersion: 7,
+    workerRef: "worker_1234567890abcdef",
+    action: "publish_synthetic_tombstone",
+    requestId: "req_synth_0123456789ab",
+    envelope,
+    ...body,
+  };
   return new Request("https://vtxgzbpywzfsxuqrbcfn.supabase.co/functions/v1/account-closure-aws-bridge-staging", {
     method: "POST",
     headers: {
@@ -128,7 +156,7 @@ function request(body = { action: "publish_synthetic_tombstone", requestId: "req
       apikey: "anon-test-key",
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(requestBody),
   });
 }
 
@@ -143,7 +171,9 @@ assert.equal(successBody.result.readbackVerified, true);
 assert.equal(successBody.result.categoryCount, 22);
 assert.equal(successBody.result.providerCalls, 0);
 assert.equal(successBody.result.authDeletionCalls, 0);
-assert.deepEqual(counters, { assume: 1, invoke: 1 });
+assert.deepEqual(counters, { assume: 1, invoke: 1, persist: 1 });
+assert.equal(successBody.databaseReceipt.evidenceRef, "evd_1234567890abcdef");
+assert.equal(successBody.databaseReceipt.verified, true);
 
 const unauthorizedCounters = {};
 const unauthorizedHandler = makeHandler({ counters: unauthorizedCounters });
