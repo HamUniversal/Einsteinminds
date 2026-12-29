@@ -118,7 +118,7 @@ function makeHandler({
     },
     completeTombstonePublish: async input => {
       counters.persist = (counters.persist || 0) + 1;
-      assert.equal(input.closureId, "clo_1234567890abcdef");
+      assert.equal(input.closureId, envelope.closureRef);
       assert.equal(input.outboxId, "out_1234567890abcdef");
       assert.equal(input.expectedVersion, 7);
       assert.equal(input.workerRef, "worker_1234567890abcdef");
@@ -140,7 +140,7 @@ function makeHandler({
 
 function request(body = {}, token = jwt()) {
   const requestBody = {
-    closureId: "clo_1234567890abcdef",
+    closureId: envelope.closureRef,
     outboxId: "out_1234567890abcdef",
     outboxVersion: 7,
     workerRef: "worker_1234567890abcdef",
