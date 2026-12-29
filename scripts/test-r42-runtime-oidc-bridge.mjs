@@ -212,7 +212,8 @@ const nonSyntheticRequest = await makeHandler()(request({
   requestId: "req_synth_0123456789ab",
   envelope: nonSynthetic,
 }));
-assert.equal(nonSyntheticRequest.status, 409);
+assert.equal(nonSyntheticRequest.status, 400);
+assert.equal((await nonSyntheticRequest.json()).error, "invalid_bridge_request");
 
 const badStorageCounters = {};
 const badStorage = await makeHandler({
