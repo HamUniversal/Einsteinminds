@@ -335,7 +335,8 @@ const revokedRequest = await invoke(unprivileged, {
   resource_ref: classRef,
 });
 assertHttp(revokedRequest, 401, "Revoked JWT cannot call tenant authority");
-assert.equal(revokedRequest.data.code, "SESSION_REVOKED_OR_ACCOUNT_HELD");
+assert.ok(["INVALID_SESSION", "SESSION_REVOKED_OR_ACCOUNT_HELD"].includes(revokedRequest.data.code),
+  "Revoked JWT must be denied either by Supabase Auth or by the request-time session guard.");
 
 console.log("PASS active-session and closure-hold guards reject requests at the Edge Function boundary");
 console.log("PASS tenant authority local Supabase integration");
