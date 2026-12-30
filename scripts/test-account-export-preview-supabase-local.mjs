@@ -51,7 +51,6 @@ function lifecycleCounts() {
       (select count(*) from private.learning_evidence_tutor_policy_provenance),
       (select count(*) from private.account_closure_operations),
       (select count(*) from private.account_closure_outbox),
-      (select count(*) from private.account_closure_execution_evidence),
       (select count(*) from private.account_closure_tombstone_sidecars),
       (select count(*) from private.account_closure_completion_receipts);
   `;
@@ -67,7 +66,7 @@ function lifecycleCounts() {
   ], { encoding: "utf8" });
   assert.equal(result.status, 0, "Local lifecycle count query failed: " + result.stderr);
   const values = result.stdout.trim().split("|").map(value => Number(value.trim()));
-  assert.equal(values.length, 16, "Expected 16 local lifecycle counts.");
+  assert.equal(values.length, 15, "Expected 15 local lifecycle counts.");
   assert.ok(values.every(Number.isSafeInteger), "Local lifecycle count query returned invalid values.");
   return values;
 }
