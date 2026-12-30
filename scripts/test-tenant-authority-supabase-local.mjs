@@ -303,6 +303,15 @@ const closureHold = await jsonRequest("/auth/v1/admin/users/" + encodeURICompone
 assert.equal(closureHold.response.status, 200,
   "Synthetic account closure hold could not be set: " + JSON.stringify(closureHold.data));
 await checkActiveSession(learner.id, learnerSessionId, false, "Account closure hold");
+const heldRequest = await invoke(learner, {
+  action: "authorize",
+  tenant_ref: tenantRef,
+  capability: "class.roster.read.assigned",
+  scope_type: "class",
+  resource_ref: classRef,
+});
+assertHttp(heldRequest, 401, "Held account cannot call tenant authority");
+assert.equal(heldRequest.data.code, "SESSION_REVOKED_OR_ACCOUNT_HELD");
 
 // Global sign-out removes Auth sessions; a still-present JWT must then fail
 // the server-side session lookup, not merely wait for JWT expiry.
@@ -318,7 +327,17 @@ const signedOut = await jsonRequest("/auth/v1/logout?scope=global", {
 assert.ok([200, 204].includes(signedOut.response.status),
   "Global synthetic sign-out failed: " + signedOut.response.status + " " + JSON.stringify(signedOut.data));
 await checkActiveSession(unprivileged.id, unprivilegedSessionId, false, "Revoked JWT session");
+const revokedRequest = await invoke(unprivileged, {
+  action: "authorize",
+  tenant_ref: tenantRef,
+  capability: "class.roster.read.assigned",
+  scope_type: "class",
+  resource_ref: classRef,
+});
+assertHttp(revokedRequest, 401, "Revoked JWT cannot call tenant authority");
+assert.equal(revokedRequest.data.code, "SESSION_REVOKED_OR_ACCOUNT_HELD");
 
+console.log("PASS active-session and closure-hold guards reject requests at the Edge Function boundary");
 console.log("PASS tenant authority local Supabase integration");
 console.log("PASS tenant provision + idempotent replay + independent verification");
 console.log("PASS scoped grant + current-state authorization + deny by default");
