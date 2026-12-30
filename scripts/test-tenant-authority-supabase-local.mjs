@@ -222,6 +222,69 @@ assertHttp(grantReplay, 201, "Idempotent role grant replay");
 assert.equal(grantReplay.data.grant_id, grantId);
 assert.equal(grantReplay.data.replayed, true);
 
+
+
+const allowed = await invoke(learner, {
+  action: "authorize",
+  tenant_ref: tenantRef,
+  capability: "class.roster.read.assigned",
+  scope_type: "class",
+  resource_ref: classRef,
+});
+assertHttp(allowed, 200, "In-scope capability decision");
+assert.equal(allowed.data.allowed, true);
+assert.equal(allowed.data.role_key, "educator");
+
+const outOfScope = await invoke(learner, {
+  action: "authorize",
+  tenant_ref: tenantRef,
+  capability: "class.roster.read.assigned",
+  scope_type: "class",
+  resource_ref: "class:other-tenant-grade-5",
+});
+assertHttp(outOfScope, 200, "Out-of-scope capability decision");
+assert.equal(outOfScope.data.allowed, false);
+assert.equal(outOfScope.data.reason_code, "capability_not_granted");
+
+const unmappedUser = await invoke(unprivileged, {
+  action: "authorize",
+  tenant_ref: tenantRef,
+  capability: "class.roster.read.assigned",
+  scope_type: "class",
+  resource_ref: classRef,
+});
+assertHttp(unmappedUser, 200, "Unmapped principal capability decision");
+assert.equal(unmappedUser.data.allowed, false);
+assert.equal(unmappedUser.data.reason_code, "principal_not_active");
+
+const invalidRoleCapabilities = await invoke(verifier, {
+  ...grantBody,
+  role_key: "learner",
+  capabilities: ["learning.work.review.assigned"],
+  idempotency_key: randomUUID(),
+});
+assertHttp(invalidRoleCapabilities, 409, "Role/capability mismatch");
+
+const revoked = await invoke(verifier, {
+  action: "revoke_role_grant",
+  tenant_ref: tenantRef,
+  grant_id: grantId,
+});
+assertHttp(revoked, 200, "Role grant revocation");
+assert.equal(revoked.data.ok, true);
+assert.equal(revoked.data.status, "revoked");
+
+const afterRevocation = await invoke(learner, {
+  action: "authorize",
+  tenant_ref: tenantRef,
+  capability: "class.roster.read.assigned",
+  scope_type: "class",
+  resource_ref: classRef,
+});
+assertHttp(afterRevocation, 200, "Revoked capability decision");
+assert.equal(afterRevocation.data.allowed, false);
+assert.equal(afterRevocation.data.reason_code, "capability_not_granted");
+
 async function testNonEmptyGeaExportSnapshot(owner, expectedPosition, ownerMarker, otherMarker) {
   const localApiHost = new URL(baseUrl).hostname;
   const localDatabaseHost = new URL(databaseUrl).hostname;
@@ -322,66 +385,6 @@ assert.notEqual(
   "Two synthetic owners must receive different consent rows.");
 console.log("PASS non-empty GEA export snapshot: all 10 tenant/evidence collections are owner-scoped across two synthetic Auth subjects.");
 
-const allowed = await invoke(learner, {
-  action: "authorize",
-  tenant_ref: tenantRef,
-  capability: "class.roster.read.assigned",
-  scope_type: "class",
-  resource_ref: classRef,
-});
-assertHttp(allowed, 200, "In-scope capability decision");
-assert.equal(allowed.data.allowed, true);
-assert.equal(allowed.data.role_key, "educator");
-
-const outOfScope = await invoke(learner, {
-  action: "authorize",
-  tenant_ref: tenantRef,
-  capability: "class.roster.read.assigned",
-  scope_type: "class",
-  resource_ref: "class:other-tenant-grade-5",
-});
-assertHttp(outOfScope, 200, "Out-of-scope capability decision");
-assert.equal(outOfScope.data.allowed, false);
-assert.equal(outOfScope.data.reason_code, "capability_not_granted");
-
-const unmappedUser = await invoke(unprivileged, {
-  action: "authorize",
-  tenant_ref: tenantRef,
-  capability: "class.roster.read.assigned",
-  scope_type: "class",
-  resource_ref: classRef,
-});
-assertHttp(unmappedUser, 200, "Unmapped principal capability decision");
-assert.equal(unmappedUser.data.allowed, false);
-assert.equal(unmappedUser.data.reason_code, "principal_not_active");
-
-const invalidRoleCapabilities = await invoke(verifier, {
-  ...grantBody,
-  role_key: "learner",
-  capabilities: ["learning.work.review.assigned"],
-  idempotency_key: randomUUID(),
-});
-assertHttp(invalidRoleCapabilities, 409, "Role/capability mismatch");
-
-const revoked = await invoke(verifier, {
-  action: "revoke_role_grant",
-  tenant_ref: tenantRef,
-  grant_id: grantId,
-});
-assertHttp(revoked, 200, "Role grant revocation");
-assert.equal(revoked.data.ok, true);
-assert.equal(revoked.data.status, "revoked");
-
-const afterRevocation = await invoke(learner, {
-  action: "authorize",
-  tenant_ref: tenantRef,
-  capability: "class.roster.read.assigned",
-  scope_type: "class",
-  resource_ref: classRef,
-});
-assertHttp(afterRevocation, 200, "Revoked capability decision");
-assert.equal(afterRevocation.data.allowed, false);
-assert.equal(afterRevocation.data.reason_code, "capability_not_granted");
 
 // The active-session RPC is callable only by service_role and uses the
 // session_id claim of the already Auth-verified JWT, not a caller-supplied subject.
