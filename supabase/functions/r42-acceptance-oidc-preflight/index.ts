@@ -304,6 +304,10 @@ Deno.serve(async (request: Request) => {
     const awsErrorCode = stage === "aws_sts_federation" && safeAwsCodes.has(candidate)
       ? candidate
       : null;
+    const awsErrorType = stage === "aws_sts_federation" &&
+      /^[A-Za-z][A-Za-z0-9]{0,79}$/.test(candidate)
+      ? candidate
+      : null;
     const awsHttpStatus = stage === "aws_sts_federation" &&
       typeof value?.$metadata?.httpStatusCode === "number"
       ? value.$metadata.httpStatusCode
@@ -314,6 +318,7 @@ Deno.serve(async (request: Request) => {
       stage,
       ...verified,
       ...(awsErrorCode ? { awsErrorCode } : {}),
+      ...(awsErrorType ? { awsErrorType } : {}),
       ...(awsHttpStatus ? { awsHttpStatus } : {}),
     };
     status = 502;
