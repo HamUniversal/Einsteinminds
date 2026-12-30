@@ -374,20 +374,21 @@ jobs:
             20261227150637_r42_fk_supporting_indexes_v1.sql \
             20261227151230_r42_gea_consent_fk_indexes_followup.sql \
             20261227170950_r42_prod_account_closure_persistence_v1.sql \
-            20261229122452_r42_account_closure_fk_indexes_v1.sql
+            20261229122452_r42_account_closure_fk_indexes_v1.sql \
+            20261230203832_gea_active_session_guard_v1.sql
           do
             test -s "supabase/migrations/$migration"
             cp "supabase/migrations/$migration" "$candidate_migrations_dir/"
           done
           candidate_count="$(find "$candidate_migrations_dir" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$candidate_count" = "13"
+          test "$candidate_count" = "14"
           find supabase/migrations -maxdepth 1 -type f -name '*.sql' -delete
           cp supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/*.sql supabase/migrations/
           cp "$candidate_migrations_dir"/*.sql supabase/migrations/
           cp scripts/r42-production-pre-migration-profiles.sql supabase/migrations/20261114000000_ci_production_profiles_baseline.sql
           replay_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$replay_count" = "43"
-          echo "Prepared CI pre-migration profiles scaffold (1), exact production baseline (29), and thirteen post-baseline production migrations: $replay_count total"
+          test "$replay_count" = "44"
+          echo "Prepared CI pre-migration profiles scaffold (1), exact production baseline (29), and fourteen post-baseline production migrations (including the pending session-guard candidate): $replay_count total"
           supabase start
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
