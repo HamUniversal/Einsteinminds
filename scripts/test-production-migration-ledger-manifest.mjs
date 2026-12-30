@@ -25,8 +25,8 @@ assert.equal(previousApplied.snapshot_date, "2026-12-29");
 assert.equal(previousApplied.migration_count, 42);
 assert.equal(previousApplied.migrations.length, 42);
 assert.equal(applied.snapshot_date, "2026-12-31");
-assert.equal(applied.migration_count, 43);
-assert.equal(applied.migrations.length, 43);
+assert.equal(applied.migration_count, 44);
+assert.equal(applied.migrations.length, 44);
 assert.deepEqual(applied.migrations.slice(0, 42), previousApplied.migrations,
   "The 43-entry ledger must preserve the complete 42-entry production history.");
 assert.equal(candidate.status, "applied");
@@ -37,9 +37,11 @@ function gitBlobSha(buffer) {
   return createHash("sha1").update("blob " + buffer.length + "\0").update(buffer).digest("hex");
 }
 
+const credentialPattern = /\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i;
+
 const versions = applied.migrations.map(entry => entry.version);
 assert.deepEqual(versions, [...versions].sort(), "Applied production migration versions must be strictly ordered.");
-assert.equal(new Set(versions).size, 43, "Applied production migration versions must be unique.");
+assert.equal(new Set(versions).size, 44, "Applied production migration versions must be unique.");
 const entry = candidate.migrations[0];
 assert.equal(entry.version, "20261227170950");
 assert.equal(entry.name, "r42_prod_account_closure_persistence_v1");
@@ -58,27 +60,27 @@ assert.equal(fkIndexEntry.git_blob_sha, "44c09751166617dffd1a4723b540bdb00802662
 
 const rlsEntry = rlsCandidate.migrations[0];
 assert.equal(rlsCandidate.snapshot_date, "2026-12-31");
-assert.equal(rlsCandidate.status, "pending_not_applied");
+assert.equal(rlsCandidate.status, "applied");
+assert.equal(rlsCandidate.applied_version, "20261230214228");
 assert.equal(rlsCandidate.migration_count, 1);
-assert.equal(rlsEntry.version, "20261231220000");
+assert.equal(rlsEntry.version, "20261230214228");
 assert.equal(rlsEntry.name, "gea_rls_active_session_freeze_v1");
-assert.equal(rlsEntry.path, "supabase/migrations/20261231220000_gea_rls_active_session_freeze_v1.sql");
-assert.equal(rlsEntry.deployment_state, "candidate_not_applied");
-assert.equal(applied.migrations.some(item => item.version === rlsEntry.version), false,
-  "The RLS session-freeze candidate must not be misrepresented as production-applied.");
-
-const expectedFiles = [
-  ...applied.migrations.map(item => path.basename(item.path)),
-  path.basename(rlsEntry.path),
-].sort();
+assert.equal(rlsEntry.path, "supabase/migrations/20261230214228_gea_rls_active_session_freeze_v1.sql");
+assert.equal(rlsEntry.deployment_state, "applied");
+const appliedRlsEntry = applied.migrations.find(item => item.version === rlsEntry.version);
+assert.ok(appliedRlsEntry, "The RLS session-freeze migration must be present in the applied production ledger.");
+for (const key of ["version", "name", "path", "statement_count", "sql_character_count", "git_blob_sha"]) {
+  assert.equal(appliedRlsEntry[key], rlsEntry[key], "Applied ledger and RLS freeze evidence must match for " + key + ".");
+}
+const expectedFiles = applied.migrations.map(item => path.basename(item.path)).sort();
 const actualFiles = fs.readdirSync(migrationDir).filter(name => name.endsWith(".sql")).sort();
 assert.deepEqual(actualFiles, expectedFiles,
-  "supabase/migrations must contain the exact 43 applied production migrations plus one hash-pinned pending RLS session-freeze candidate.");
+  "supabase/migrations must exactly reproduce the 44-entry applied production migration ledger.");
 const rlsBuffer = fs.readFileSync(path.join(root, rlsEntry.path));
-assert.equal(gitBlobSha(rlsBuffer), rlsEntry.git_blob_sha, "RLS session-freeze candidate Git blob SHA mismatch.");
-assert.equal(rlsBuffer.toString("utf8").length, rlsEntry.sql_character_count, "RLS session-freeze candidate SQL character-count mismatch.");
-assert.doesNotMatch(rlsBuffer.toString("utf8"), /\\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,})\\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,
-  "Credential-like content is not allowed in the pending RLS session-freeze candidate.");
+assert.equal(gitBlobSha(rlsBuffer), rlsEntry.git_blob_sha, "RLS session-freeze source Git blob SHA mismatch.");
+assert.equal(rlsBuffer.toString("utf8").length, rlsEntry.sql_character_count, "RLS session-freeze SQL character-count mismatch.");
+assert.doesNotMatch(rlsBuffer.toString("utf8"), credentialPattern,
+  "Credential-like content is not allowed in the applied RLS session-freeze migration.");
 assert.equal(sessionCandidate.snapshot_date, "2026-12-31");
 assert.equal(sessionCandidate.status, "applied");
 assert.equal(sessionCandidate.applied_version, "20261230205831");
@@ -100,7 +102,6 @@ assert.equal(sessionBuffer.toString("utf8").length, sessionEntry.sql_character_c
 assert.doesNotMatch(sessionBuffer.toString("utf8"), /\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,
   "Credential-like content is not allowed in the applied guard migration.");
 
-const credentialPattern = /\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i;
 for (const migration of applied.migrations) {
   assert.equal(migration.statement_count, 1, migration.path + " must retain one applied SQL statement.");
   assert.equal(migration.path, "supabase/migrations/" + migration.version + "_" + migration.name + ".sql");
@@ -112,10 +113,10 @@ for (const migration of applied.migrations) {
   assert.doesNotMatch(sql, credentialPattern, "Credential-like content is not allowed: " + migration.path);
 }
 
-console.log("PASS: exact 43-entry applied production migration ledger and source hashes match.");
+console.log("PASS: exact 44-entry applied production migration ledger and source hashes match.");
 console.log("PASS: prior 41-entry and 42-entry production ledgers remain preserved as history.");
 console.log("PASS: closure persistence migration matches the actual database-generated version and applied source.");
 console.log("PASS: active-session guard source hash and Supabase-assigned applied version match the production ledger.");
-console.log("PASS: exactly one hash-pinned RLS session-freeze migration candidate is explicitly pending and not misrepresented as applied.");
+console.log("PASS: RLS session-freeze migration is recorded as applied at Supabase-assigned version 20261230214228.");
 console.log("PASS: no missing, extra, duplicate, misordered or credential-bearing applied migration files.");
 console.log("PASS: validation is source-provenance only; no production database writes.");
