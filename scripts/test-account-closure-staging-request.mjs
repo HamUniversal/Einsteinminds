@@ -85,6 +85,7 @@ function makeRequest({
   const workerCall = calls.find(call => call[0] === "invoke");
   assert.equal(workerCall[1], "account-closure-outbox-worker-staging");
   assert.equal(workerCall[2].body.closureId, result.closureId);
+  assert.equal(workerCall[2].headers["x-r42-identity-token"], "synthetic-jwt");
 }
 
 {
