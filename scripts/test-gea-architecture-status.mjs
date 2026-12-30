@@ -66,7 +66,7 @@ for (const route of [
 assert.ok(doc.includes("121/121 checks"));
 assert.ok(doc.includes("no cross-owner leakage"));
 assert.ok(doc.includes("zero rows"));
-assert.ok(doc.includes("No production closure request"));
+assert.ok(doc.includes("no production closure request"));
 assert.ok(doc.includes("AWS recovery work is staging-only"));
 assert.ok(doc.includes("Supabase Auth session required by the outbox worker"));
 
