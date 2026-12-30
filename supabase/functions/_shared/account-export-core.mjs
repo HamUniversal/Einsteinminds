@@ -815,6 +815,9 @@ export async function buildAccountExportArchive(input = {}) {
     }));
   const lifecycleExportComplete = lifecycleExportCoverage.length > 0
     && lifecycleExportCoverage.every(source => source.readiness === "complete" && source.status === "completed");
+  const deviceWorkspacePresent = parentManaged
+    ? isRecord(deviceSnapshot?.parentLocalState)
+    : currentWorkspaceState !== null;
   const deviceComplete = deviceWorkspacePresent && (!parentManaged || deviceStatus.status === "completed");
   const workspaceWithinLimit = workspaceStatus === "completed";
   const status = requiredComplete && lifecycleExportComplete && deviceComplete && workspaceWithinLimit
