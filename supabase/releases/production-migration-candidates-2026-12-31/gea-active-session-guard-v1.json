@@ -1,18 +1,21 @@
 {
   "snapshot_date": "2026-12-31",
-  "status": "pending_not_applied",
+  "status": "applied",
   "migration_count": 1,
   "migrations": [
     {
-      "version": "20261230203832",
+      "version": "20261230205831",
       "name": "gea_active_session_guard_v1",
-      "path": "supabase/migrations/20261230203832_gea_active_session_guard_v1.sql",
+      "path": "supabase/migrations/20261230205831_gea_active_session_guard_v1.sql",
       "statement_count": 1,
       "sql_character_count": 1426,
       "git_blob_sha": "16ff634d2c30c712c78cdf7ed01e84364a120889",
-      "deployment_state": "candidate_not_applied",
+      "deployment_state": "applied",
       "purpose": "Validate Auth session_id existence and deny GEA requests during a server-owned account closure hold.",
       "exposure": "service_role only; PUBLIC, anon and authenticated execution revoked."
     }
-  ]
+  ],
+  "applied_version": "20261230205831",
+  "purpose": "Validate Auth session_id existence and deny GEA requests during a server-owned account closure hold.",
+  "exposure": "service_role only; PUBLIC, anon and authenticated execution revoked."
 }
