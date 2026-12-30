@@ -780,9 +780,6 @@ export async function buildAccountExportArchive(input = {}) {
     },
   };
 
-  const deviceWorkspacePresent = parentManaged
-    ? isRecord(deviceSnapshot?.parentLocalState)
-    : currentWorkspaceState !== null;
   if (preferencesRead.ok && preferences.length === 1 && isRecord(devicePreferences)) {
     statuses.set("ordinary_device_preferences", sourceStatus(
       "ordinary_device_preferences", "conditional_device", "completed", 1,
