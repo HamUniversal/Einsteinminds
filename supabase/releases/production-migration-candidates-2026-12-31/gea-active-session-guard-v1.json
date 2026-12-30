@@ -15,5 +15,7 @@
       "exposure": "service_role only; PUBLIC, anon and authenticated execution revoked."
     }
   ],
-  "applied_version": "20261230205831"
+  "applied_version": "20261230205831",
+  "purpose": "Validate Auth session_id existence and deny GEA requests during a server-owned account closure hold.",
+  "exposure": "service_role only; PUBLIC, anon and authenticated execution revoked."
 }
