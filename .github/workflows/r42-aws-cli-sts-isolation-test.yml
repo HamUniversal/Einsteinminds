@@ -1,7 +1,9 @@
 name: R42 AWS CLI STS isolation test
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - r42-acceptance-oidc-preflight-20261230
 
 permissions:
   contents: read
@@ -72,3 +74,5 @@ jobs:
           printf 'AWS_STS_CLI_ASSUME_ROLE=PASS ephemeral_session_revoked=%s token_expiry=%s\n' "$session_revoked" "$token_exp"
           printf '%s\n' "$assume_output" | jq -c '{assumedRoleArn,expiration}'
           unset assume_output
+
+# Re-run after the repaired synthetic token-handoff function was deployed.
