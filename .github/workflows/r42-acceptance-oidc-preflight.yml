@@ -128,3 +128,5 @@ jobs:
 # Run against deployed JWT-claims diagnostic v11.
 
 # Verify AWS federation after optional metadata removal for synthetic identity.
+
+# Final retry after verified AWS OIDC intermediate thumbprint update.
