@@ -46,8 +46,13 @@ function lifecycleCounts() {
       (select count(*) from public.learning_record_consent_events),
       (select count(*) from public.learning_assessment_sessions),
       (select count(*) from private.learning_evidence_disclosure_events),
+      (select count(*) from private.learning_evidence_identity_refs),
+      (select count(*) from private.learning_evidence_tenant_event_refs),
+      (select count(*) from private.learning_evidence_tutor_policy_provenance),
       (select count(*) from private.account_closure_operations),
       (select count(*) from private.account_closure_outbox),
+      (select count(*) from private.account_closure_execution_evidence),
+      (select count(*) from private.account_closure_tombstone_sidecars),
       (select count(*) from private.account_closure_completion_receipts);
   `;
   const result = spawnSync("psql", [
@@ -62,7 +67,7 @@ function lifecycleCounts() {
   ], { encoding: "utf8" });
   assert.equal(result.status, 0, "Local lifecycle count query failed: " + result.stderr);
   const values = result.stdout.trim().split("|").map(value => Number(value.trim()));
-  assert.equal(values.length, 11, "Expected 11 local lifecycle counts.");
+  assert.equal(values.length, 16, "Expected 16 local lifecycle counts.");
   assert.ok(values.every(Number.isSafeInteger), "Local lifecycle count query returned invalid values.");
   return values;
 }
