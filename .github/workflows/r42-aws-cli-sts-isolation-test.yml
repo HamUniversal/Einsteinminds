@@ -1,9 +1,7 @@
 name: R42 AWS CLI STS isolation test
 
 on:
-  push:
-    branches:
-      - r42-acceptance-oidc-preflight-20261230
+  workflow_dispatch:
 
 permissions:
   contents: read
