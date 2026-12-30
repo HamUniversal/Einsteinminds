@@ -261,7 +261,6 @@ Deno.serve(async (request: Request) => {
 
     const actualAmr = userClaims.amr;
     const actualAud = userClaims.aud;
-    const nowSeconds = Math.floor(Date.now() / 1000);
     const jwtHeader = decodeProtectedHeader(authData.session.access_token);
     tokenChecks = {
       issuerExact: userClaims.iss === issuer,
