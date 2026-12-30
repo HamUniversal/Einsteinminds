@@ -80,7 +80,7 @@ Deno.serve(async (request: Request) => {
       algorithms: ["RS256"],
     });
     const claims = payload as Record<string, unknown>;
-    const expectedSubject = `repo:${REPOSITORY}:ref:refs/heads/${BRANCH}`;
+    const expectedSubject = `repo:HamUniversal@328241045/Einsteinminds@1453784037:ref:refs/heads/${BRANCH}`;
     const expectedWorkflowRef = `${REPOSITORY}/${WORKFLOW_PATH}@refs/heads/${BRANCH}`;
 
     const claimChecks = {
