@@ -27,7 +27,6 @@ on:
       - engineering/r42-gea-export-sources-verified-20261231
       - engineering/r42-gea-export-mapping-complete-20261231
       - engineering/r42-gea-device-export-sources-20261231
-      - engineering/r42-gea-closure-gotrue-e2e-20261231
   workflow_dispatch:
 
 permissions:
