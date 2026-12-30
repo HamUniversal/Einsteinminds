@@ -78,6 +78,26 @@ begin
     raise exception 'Service role has destructive authority registry or journal access';
   end if;
 
+  if has_function_privilege('anon', 'public.gea_is_active_account_session_v1(uuid,uuid)', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.gea_is_active_account_session_v1(uuid,uuid)', 'EXECUTE') then
+    raise exception 'Browser role can execute the GEA active-session guard';
+  end if;
+  if not has_function_privilege('service_role', 'public.gea_is_active_account_session_v1(uuid,uuid)', 'EXECUTE') then
+    raise exception 'Service role cannot execute the GEA active-session guard';
+  end if;
+  if not exists (
+    select 1
+    from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'gea_is_active_account_session_v1'
+      and p.prosecdef
+      and p.provolatile = 's'
+      and p.proconfig @> array['search_path=""']::text[]
+  ) then
+    raise exception 'GEA active-session guard must be STABLE SECURITY DEFINER with an empty search_path';
+  end if;
+
   if (select count(*) from private.tenant_authority_operators) <> 0 then
     raise exception 'The migration must not seed a real authority operator';
   end if;
