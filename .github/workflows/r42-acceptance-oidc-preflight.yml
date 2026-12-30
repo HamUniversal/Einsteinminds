@@ -131,3 +131,5 @@ jobs:
 # Verify AWS federation after optional metadata removal for synthetic identity.
 
 # Final retry after verified AWS OIDC intermediate thumbprint update.
+
+# Final run against AWS OIDC provider with both root and WE6 intermediate thumbprints.
