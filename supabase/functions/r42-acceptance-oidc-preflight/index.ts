@@ -374,16 +374,15 @@ Deno.serve(async (request: Request) => {
       typeof messageValue === "string" ? messageValue : String(error)
     ).toLowerCase();
     const awsMessageSanitized = stage === "aws_sts_federation" && typeof messageValue === "string"
-      ? messageValue
-        .replace(/https?:\\/\\/[^\\s"'<>]+/gi, "[url]")
-        .replace(/arn:[^\\s"'<>]+/gi, "[arn]")
-        .replace(/\\bASIA[A-Z0-9]{16}\\b|\\bAKIA[A-Z0-9]{16}\\b/g, "[aws-key]")
-        .replace(/\\b[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}\\b/g, "[uuid]")
-        .replace(/\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi, "[email]")
-        .replace(/\\b[0-9]{12}\\b/g, "[account]")
-        .replace(/\\b[A-Za-z0-9_+\\/-]{80,}={0,2}\\b/g, "[long-token]")
-        .replace(/\\b[A-Za-z0-9_-]{32,}\\b/g, "[long-identifier]")
-        .slice(0, 240)
+      ? messageValue.split(" ").map(part => {
+        const clean = part.replace(/[.,;:()]/g, "");
+        if (clean.includes("://")) return "[url]";
+        if (clean.includes("@")) return "[email]";
+        if (clean.length === 36 && clean.split("-").length === 5) return "[uuid]";
+        if (clean.length === 12 && [...clean].every(ch => ch >= "0" && ch <= "9")) return "[account]";
+        if (clean.length >= 32) return "[long-value]";
+        return clean;
+      }).join(" ").slice(0, 240)
       : null;
     const awsErrorShape = stage === "aws_sts_federation" ? {
       ownProperties: Object.getOwnPropertyNames(error as object),
