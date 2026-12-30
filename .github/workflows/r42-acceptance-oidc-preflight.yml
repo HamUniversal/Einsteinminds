@@ -25,7 +25,7 @@ jobs:
           host="vtxgzbpywzfsxuqrbcfn.supabase.co"
           temp_dir="$(mktemp -d)"
           trap 'rm -rf "$temp_dir"' EXIT
-          openssl s_client -connect "${host}:443" -servername "$host" -showcerts </dev/null 2>/dev/null \
+          openssl s_client -connect "${host}:443" -servername "$host" -showcerts </dev/null 2>&1 \
             | awk -v dir="$temp_dir" '
                 /-----BEGIN CERTIFICATE-----/ { n++ }
                 n > 0 { print > (dir "/cert-" n ".pem") }
