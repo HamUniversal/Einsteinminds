@@ -11,7 +11,8 @@
       "sql_character_count": 3499,
       "deployment_state": "candidate_not_applied",
       "purpose": "Add an authenticated restrictive RLS policy to each public RLS table; deny direct REST reads/writes for revoked sessions and accounts on closure hold.",
-      "exposure": "gea_request_session_is_active_v1 executable by authenticated only; anon denied; SECURITY DEFINER with empty search_path."
+      "exposure": "gea_request_session_is_active_v1 executable by authenticated only; anon denied; SECURITY DEFINER with empty search_path.",
+      "git_blob_sha": "7834cf490638c1d068fac59ed8be68f1e827df3d"
     }
   ]
 }
