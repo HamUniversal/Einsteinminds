@@ -373,6 +373,18 @@ Deno.serve(async (request: Request) => {
     const safeMessage = (
       typeof messageValue === "string" ? messageValue : String(error)
     ).toLowerCase();
+    const awsMessageSanitized = stage === "aws_sts_federation" && typeof messageValue === "string"
+      ? messageValue
+        .replace(/https?:\\/\\/[^\\s"'<>]+/gi, "[url]")
+        .replace(/arn:[^\\s"'<>]+/gi, "[arn]")
+        .replace(/\\bASIA[A-Z0-9]{16}\\b|\\bAKIA[A-Z0-9]{16}\\b/g, "[aws-key]")
+        .replace(/\\b[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}\\b/g, "[uuid]")
+        .replace(/\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi, "[email]")
+        .replace(/\\b[0-9]{12}\\b/g, "[account]")
+        .replace(/\\b[A-Za-z0-9_+\\/-]{80,}={0,2}\\b/g, "[long-token]")
+        .replace(/\\b[A-Za-z0-9_-]{32,}\\b/g, "[long-identifier]")
+        .slice(0, 240)
+      : null;
     const awsErrorShape = stage === "aws_sts_federation" ? {
       ownProperties: Object.getOwnPropertyNames(error as object),
       hasLowercaseMessage: typeof errorObject.message === "string",
@@ -382,6 +394,7 @@ Deno.serve(async (request: Request) => {
       hasCauseMessage: typeof nestedCause.message === "string" ||
         typeof nestedCause.Message === "string",
       messageLength: typeof messageValue === "string" ? messageValue.length : 0,
+      sanitizedMessage: awsMessageSanitized,
     } : null;
     const awsDiagnostics = stage === "aws_sts_federation" ? {
       mentionsAudience: safeMessage.includes("audience"),
