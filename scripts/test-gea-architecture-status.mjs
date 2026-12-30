@@ -51,10 +51,13 @@ assert.equal(productionLedger.migrations.at(-1).version, "20261230214228");
 assert.equal(productionLedger.migrations.at(-1).name, "gea_rls_active_session_freeze_v1");
 
 const lifecycleInventory = read("supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs");
-assert.ok(lifecycleInventory.includes('ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.5.0"'));
-assert.ok(lifecycleInventory.includes("acceptance_fixture_nonempty_owner_scope_verified_production_empty"));
-assert.ok(lifecycleInventory.includes("acceptance_fixture_nonempty_owner_scope_verified_capture_disabled"));
+assert.ok(lifecycleInventory.includes('ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.6.0"'));
+assert.ok(lifecycleInventory.includes('["tenant_relationships","required_owner_data",true,"complete"'));
+assert.ok(lifecycleInventory.includes('["learning_evidence_and_consent","required_owner_data",true,"complete"'));
+assert.ok(lifecycleInventory.includes("source_scope_verified"));
+assert.ok(lifecycleInventory.includes("52841516597"));
 assert.ok(lifecycleInventory.includes('asOf:"2026-12-31"'));
+assert.ok(doc.includes("20 required export sources remain incomplete"));
 
 for (const route of [
   "`tenant-authority` v2",

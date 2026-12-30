@@ -63,6 +63,7 @@ const required = [
   "scripts/test-verify-supabase-backup-package.mjs",
   "scripts/test-backup-supabase-storage.mjs",
   "scripts/test-r42-data-lifecycle-inventory.mjs",
+  "scripts/test-account-data-lifecycle-inventory.mjs",
   "scripts/test-r42-classic-saved-resource-snapshot.sql",
   "scripts/test-r42-tombstone-storage-bridge.sql",
   "scripts/test-r42-tombstone-storage-bridge.mjs",
@@ -194,6 +195,7 @@ for (const [label, script] of [
   ["GEA Tutor/consent/policy provenance", "scripts/test-gea-tutor-policy-provenance.mjs"],
   ["R42 tombstone storage bridge security contract", "scripts/test-r42-tombstone-storage-bridge.mjs"],
   ["R42 shared account-data lifecycle inventory", "scripts/test-r42-data-lifecycle-inventory.mjs"],
+  ["Account lifecycle export/deletion/recovery readiness evidence", "scripts/test-account-data-lifecycle-inventory.mjs"],
   ["Supabase Storage backup integrity contract", "scripts/test-backup-supabase-storage.mjs"],
   ["Supabase backup package recovery preflight", "scripts/test-verify-supabase-backup-package.mjs"],
 ]) {

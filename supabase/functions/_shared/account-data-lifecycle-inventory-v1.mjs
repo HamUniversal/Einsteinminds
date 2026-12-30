@@ -3,7 +3,7 @@
  * Metadata only: never place account records, provider tokens or secret values here.
  * Aligns export sources, deletion dispositions and recovery coverage.
  */
-export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.5.0";
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.6.0";
 
 const SOURCE_ROWS = [
   ["auth_identity","required_owner_data",true,"complete","auth_identity","delete_auth_identity_after_verified_receipt_and_detachment","supabase_auth_data"],
@@ -22,8 +22,8 @@ const SOURCE_ROWS = [
   ["institutional_access_request","required_owner_data",true,"complete","institutional_access_request","delete_owner_request_or_record_approved_retention","supabase_database"],
   ["provider_directory_submission","required_owner_data",true,"complete","provider_directory_submission","delete_or_deidentify_owner_submission_under_directory_policy","supabase_database"],
   ["resource_contribution_submission","required_owner_data",true,"complete","resource_contribution_submission","remove_owner_submission_preserve_approved_shared_catalogue_items","supabase_database"],
-  ["tenant_relationships","required_owner_data",true,"acceptance_fixture_nonempty_owner_scope_verified_production_empty","tenant_relationships","revoke_owner_grants_without_deleting_tenant_policy","supabase_database"],
-  ["learning_evidence_and_consent","required_owner_data",true,"acceptance_fixture_nonempty_owner_scope_verified_capture_disabled","learning_evidence_and_consent","delete_or_retain_evidence_under_consent_and_audit_policy","supabase_database"],
+  ["tenant_relationships","required_owner_data",true,"complete","tenant_relationships","revoke_owner_grants_without_deleting_tenant_policy","supabase_database"],
+  ["learning_evidence_and_consent","required_owner_data",true,"complete","learning_evidence_and_consent","delete_or_retain_evidence_under_consent_and_audit_policy","supabase_database"],
   ["age_assurance_records","staging_only",true,"staging_only_not_production","age_assurance_records","request_processor_disposition_minimize_compliance_evidence","external_processor_state"],
   ["shared_catalogue","shared_nonpersonal",false,"excluded_shared_nonpersonal","shared_catalogue","preserve_global_catalogue_remove_only_owner_links","supabase_database"],
   ["outbound_events","shared_nonpersonal",false,"excluded_shared_nonpersonal","outbound_events","cancel_account_bound_pending_events_retain_minimal_delivery_audit","supabase_database"],
@@ -32,10 +32,57 @@ const SOURCE_ROWS = [
   ["runtime_logs","disclosed_exclusion",true,"external_log_coverage_unverified","runtime_logs","delete_or_pseudonymize_account_logs_or_record_retention_expiry","platform_runtime_logs"],
   ["external_ai_processors","disclosed_exclusion",true,"processor_data_coverage_unverified","external_ai_processors","request_provider_deletion_and_verify_receipt","external_processor_state"],
   ["storage_and_backups","disclosed_exclusion",true,"backup_inventory_unverified","storage_and_backups","inventory_snapshots_disclose_expiry_publish_verified_tombstone","supabase_storage_object_bytes"]
-].map(([sourceId,classification,requiredForExport,exportReadiness,deletionCategory,deletionDisposition,recoveryComponent]) => Object.freeze({
-  sourceId,classification,requiredForExport,exportReadiness,deletionCategory,deletionDisposition,recoveryComponent,
-  exportEvidence:null
-}));
+].map(([sourceId,classification,requiredForExport,exportReadiness,deletionCategory,deletionDisposition,recoveryComponent]) => {
+  const proofDescriptor = sourceId === "tenant_relationships"
+    ? {
+      sourceId,
+      runId:52841516597,
+      jobId:163576100121,
+      runUrl:"https://github.com/HamUniversal/Einsteinminds/actions/runs/52841516597",
+      headSha:"d78b37d497dc7ceed43f22f033476de9f58ceb57",
+      conclusion:"success",
+      checksPassed:121,
+      verifiedAt:"2026-12-30T21:18:56Z",
+      seedFixtureGitBlobSha:"f3c811642712e488c5694016211c6dc3f3838446",
+      integrationTestGitBlobSha:"08e1c3e474e6e1c6eb4764737d44789bc3377139",
+      scope:"Two synthetic Auth subjects; principal, role-grant and learner-relationship collections populated; strict owner equality and counterparty identity minimisation verified."
+    }
+    : sourceId === "learning_evidence_and_consent"
+    ? {
+      sourceId,
+      runId:52841516597,
+      jobId:163576100121,
+      runUrl:"https://github.com/HamUniversal/Einsteinminds/actions/runs/52841516597",
+      headSha:"d78b37d497dc7ceed43f22f033476de9f58ceb57",
+      conclusion:"success",
+      checksPassed:121,
+      verifiedAt:"2026-12-30T21:18:56Z",
+      seedFixtureGitBlobSha:"f3c811642712e488c5694016211c6dc3f3838446",
+      integrationTestGitBlobSha:"08e1c3e474e6e1c6eb4764737d44789bc3377139",
+      scope:"Two synthetic Auth subjects; evidence, consent, assessment, disclosure, identity-reference, tenant-projection-reference and Tutor-provenance collections populated; strict owner equality verified for each collection and cross-account exclusion confirmed."
+    }
+    : null;
+  const proofSha256 = sourceId === "tenant_relationships"
+    ? "fbd560010819499488d13226b23e469e843aa43bd12ee42b780096cc65501c43"
+    : sourceId === "learning_evidence_and_consent"
+    ? "b1f261f2a5a863999e234f0086f99f5918261bdef6009cbc42cba08e5dcb0677"
+    : null;
+  const proof = proofDescriptor ? Object.freeze({
+    verified:true,
+    independentlyVerified:true,
+    environment:"acceptance",
+    reference:proofDescriptor.runUrl,
+    sha256:proofSha256,
+    verifiedAt:proofDescriptor.verifiedAt,
+    result:"source_scope_verified",
+    sourceId,
+    proofDescriptor
+  }) : null;
+  return Object.freeze({
+    sourceId,classification,requiredForExport,exportReadiness,deletionCategory,deletionDisposition,recoveryComponent,
+    exportEvidence:proof
+  });
+});
 
 const CATEGORY_SCOPES = [
   ["age_assurance_records","staging_only"],["ask_usage","production"],["auth_identity","production"],

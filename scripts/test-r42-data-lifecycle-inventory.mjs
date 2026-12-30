@@ -29,7 +29,7 @@ assert.equal(await verifyAccountExportArchive(forgedCompleteArchive),false,
   "The verifier must reject a complete label while any required lifecycle source is incomplete.");
 
 const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
-assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.5.0");
+assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.6.0");
 assert.equal(inv.asOf,"2026-12-31");
 assert.equal(inv.productionClosureSchemaFoundation.status,"verified_deployed");
 assert.equal(inv.productionClosureSchemaFoundation.migrationVersion,"20261227170950");
@@ -123,6 +123,10 @@ for(const code of ["processor_disposition","log_disposition","backup_inventory",
 assert.deepEqual(readiness.deletion.pendingProcessors,["groq","cloudflare_workers_ai","openai_realtime"]);
 assert.equal(readiness.export.ready,false);
 assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
+assert.ok(!readiness.export.pendingSources.includes("tenant_relationships"));
+assert.ok(!readiness.export.pendingSources.includes("learning_evidence_and_consent"));
+assert.equal(readiness.export.pendingSources.length,20);
+
 assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_state"));
 assert.equal(readiness.recovery.ready,false);
 assert.ok(readiness.recovery.pendingComponents.includes("supabase_storage_object_bytes"));
