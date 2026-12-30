@@ -72,6 +72,8 @@ Deno.serve(async (request: Request) => {
   let success: Record<string, unknown> | null = null;
   let failure: Record<string, unknown> | null = null;
   let status = 502;
+  let discoveryChecks: Record<string, boolean> | null = null;
+  let jwksChecks: Record<string, boolean> | null = null;
   const verified: Record<string, boolean> = {
     githubWorkflowAuthorized: false,
     syntheticIdentityMatched: false,
@@ -205,7 +207,7 @@ Deno.serve(async (request: Request) => {
     });
     if (!discoveryResponse.ok) throw new Error("oidc_discovery_not_publicly_readable");
     const discovery = await discoveryResponse.json();
-    const discoveryChecks = {
+    discoveryChecks = {
       discoveryIssuerMatches: discovery.issuer === issuer,
       jwksUriSameProject: typeof discovery.jwks_uri === "string" &&
         discovery.jwks_uri.startsWith(`${issuer}/`),
@@ -227,7 +229,7 @@ Deno.serve(async (request: Request) => {
       (key.use === undefined || key.use === "sig")
     );
     const privateJwksFields = ["d", "p", "q", "dp", "dq", "qi", "oth", "k"];
-    const jwksChecks = {
+    jwksChecks = {
       jwksHasAtLeastOneKey: jwksKeys.length > 0,
       jwksWithinAwsRsaKeyLimit: jwksKeys.filter((key: Record<string, unknown>) =>
         key.kty === "RSA"
@@ -415,6 +417,8 @@ Deno.serve(async (request: Request) => {
       ...(awsErrorReason ? { awsErrorReason } : {}),
       ...(awsDiagnostics ? { awsDiagnostics } : {}),
       ...(awsErrorShape ? { awsErrorShape } : {}),
+      ...(discoveryChecks ? { discoveryChecks } : {}),
+      ...(jwksChecks ? { jwksChecks } : {}),
     };
     status = 502;
   } finally {
