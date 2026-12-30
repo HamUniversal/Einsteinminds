@@ -33,33 +33,51 @@ const SOURCE_ROWS = [
   ["external_ai_processors","disclosed_exclusion",true,"processor_data_coverage_unverified","external_ai_processors","request_provider_deletion_and_verify_receipt","external_processor_state"],
   ["storage_and_backups","disclosed_exclusion",true,"backup_inventory_unverified","storage_and_backups","inventory_snapshots_disclose_expiry_publish_verified_tombstone","supabase_storage_object_bytes"]
 ].map(([sourceId,classification,requiredForExport,exportReadiness,deletionCategory,deletionDisposition,recoveryComponent]) => {
-  const proof = sourceId === "tenant_relationships"
+  const proofDescriptor = sourceId === "tenant_relationships"
     ? {
-      verified:true, independentlyVerified:true, environment:"acceptance",
-      reference:"https://github.com/HamUniversal/Einsteinminds/actions/runs/52841516597",
-      sha256:"a4cad3d19d0019d0bfa059b69b11eec8114ee6568922b0ea986a0252bb27b635",
-      verifiedAt:"2026-12-30T21:18:56Z", result:"source_scope_verified", sourceId,
-      verificationRunId:52841516597, verificationJobId:163576100121,
-      verificationHead:"d78b37d497dc7ceed43f22f033476de9f58ceb57",
+      sourceId,
+      runId:52841516597,
+      jobId:163576100121,
+      runUrl:"https://github.com/HamUniversal/Einsteinminds/actions/runs/52841516597",
+      headSha:"d78b37d497dc7ceed43f22f033476de9f58ceb57",
+      conclusion:"success",
       checksPassed:121,
-      fixtureGitBlobSha:"f3c811642712e488c5694016211c6dc3f3838446",
+      verifiedAt:"2026-12-30T21:18:56Z",
+      seedFixtureGitBlobSha:"f3c811642712e488c5694016211c6dc3f3838446",
       integrationTestGitBlobSha:"08e1c3e474e6e1c6eb4764737d44789bc3377139",
-      scope:"Two synthetic Auth subjects; principals, role grants and learner relationships populated; exact owner equality and counterparty identity exclusion verified."
+      scope:"Two synthetic Auth subjects; principal, role-grant and learner-relationship collections populated; strict owner equality and counterparty identity minimisation verified."
     }
     : sourceId === "learning_evidence_and_consent"
     ? {
-      verified:true, independentlyVerified:true, environment:"acceptance",
-      reference:"https://github.com/HamUniversal/Einsteinminds/actions/runs/52841516597",
-      sha256:"018ee8894f7e485b6606ac7ab12ff172f1c3beb24678f4b203eab2003c2fa5b4",
-      verifiedAt:"2026-12-30T21:18:56Z", result:"source_scope_verified", sourceId,
-      verificationRunId:52841516597, verificationJobId:163576100121,
-      verificationHead:"d78b37d497dc7ceed43f22f033476de9f58ceb57",
+      sourceId,
+      runId:52841516597,
+      jobId:163576100121,
+      runUrl:"https://github.com/HamUniversal/Einsteinminds/actions/runs/52841516597",
+      headSha:"d78b37d497dc7ceed43f22f033476de9f58ceb57",
+      conclusion:"success",
       checksPassed:121,
-      fixtureGitBlobSha:"f3c811642712e488c5694016211c6dc3f3838446",
+      verifiedAt:"2026-12-30T21:18:56Z",
+      seedFixtureGitBlobSha:"f3c811642712e488c5694016211c6dc3f3838446",
       integrationTestGitBlobSha:"08e1c3e474e6e1c6eb4764737d44789bc3377139",
-      scope:"Two synthetic Auth subjects; evidence, consent, assessment, disclosure, identity, tenant-projection and Tutor-policy rows populated; exact owner equality and cross-account exclusion verified."
+      scope:"Two synthetic Auth subjects; evidence, consent, assessment, disclosure, identity-reference, tenant-projection-reference and Tutor-provenance collections populated; strict owner equality verified for each collection and cross-account exclusion confirmed."
     }
     : null;
+  const proofSha256 = sourceId === "tenant_relationships"
+    ? "fbd560010819499488d13226b23e469e843aa43bd12ee42b780096cc65501c43"
+    : sourceId === "learning_evidence_and_consent"
+    ? "b1f261f2a5a863999e234f0086f99f5918261bdef6009cbc42cba08e5dcb0677"
+    : null;
+  const proof = proofDescriptor ? Object.freeze({
+    verified:true,
+    independentlyVerified:true,
+    environment:"acceptance",
+    reference:proofDescriptor.runUrl,
+    sha256:proofSha256,
+    verifiedAt:proofDescriptor.verifiedAt,
+    result:"source_scope_verified",
+    sourceId,
+    proofDescriptor
+  }) : null;
   return Object.freeze({
     sourceId,classification,requiredForExport,exportReadiness,deletionCategory,deletionDisposition,recoveryComponent,
     exportEvidence:proof
