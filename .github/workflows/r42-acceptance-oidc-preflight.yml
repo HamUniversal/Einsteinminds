@@ -91,3 +91,5 @@ jobs:
 # Run against deployed Acceptance preflight v10.
 
 # Run after synthetic-only AMR claim hook activation.
+
+# Run after string-array AMR hook update.
