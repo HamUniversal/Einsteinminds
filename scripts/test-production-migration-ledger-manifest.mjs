@@ -37,6 +37,8 @@ function gitBlobSha(buffer) {
   return createHash("sha1").update("blob " + buffer.length + "\0").update(buffer).digest("hex");
 }
 
+const credentialPattern = /\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i;
+
 const versions = applied.migrations.map(entry => entry.version);
 assert.deepEqual(versions, [...versions].sort(), "Applied production migration versions must be strictly ordered.");
 assert.equal(new Set(versions).size, 44, "Applied production migration versions must be unique.");
@@ -100,7 +102,6 @@ assert.equal(sessionBuffer.toString("utf8").length, sessionEntry.sql_character_c
 assert.doesNotMatch(sessionBuffer.toString("utf8"), /\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,
   "Credential-like content is not allowed in the applied guard migration.");
 
-const credentialPattern = /\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i;
 for (const migration of applied.migrations) {
   assert.equal(migration.statement_count, 1, migration.path + " must retain one applied SQL statement.");
   assert.equal(migration.path, "supabase/migrations/" + migration.version + "_" + migration.name + ".sql");
