@@ -1,0 +1,56 @@
+name: GEA export snapshot Acceptance smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/test-r42-gea-export-snapshot-acceptance.mjs"
+      - ".github/workflows/r42-gea-export-snapshot-acceptance.yml"
+  workflow_dispatch:
+    inputs:
+      run_snapshot:
+        description: "Run the synthetic-only export snapshot check against Acceptance (no tenant or learner writes)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax-check the isolated Acceptance snapshot test
+        run: node --check scripts/test-r42-gea-export-snapshot-acceptance.mjs
+
+  acceptance-snapshot:
+    if: github.repository == 'HamUniversal/Einsteinminds' && github.actor == 'HamUniversal' && github.ref == 'refs/heads/main' && inputs.run_snapshot == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify required Acceptance secret exists without printing it
+        env:
+          SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          if [[ -z "$SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY" ]]; then
+            echo "::error::Dedicated Acceptance service-role secret is missing. No Auth identity was created."
+            exit 1
+          fi
+          echo "Dedicated Acceptance secret is present and remains masked."
+      - name: Run owner-scoped GEA export snapshot smoke with synthetic identity
+        env:
+          SUPABASE_ACCEPTANCE_URL: https://vtxgzbpywzfsxuqrbcfn.supabase.co
+          SUPABASE_ACCEPTANCE_ANON_KEY: sb_publishable_KbdIijEWPBe15TvDS0w8zA_tiC8ZnhT
+          SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_ACCEPTANCE_SERVICE_ROLE_KEY }}
+        run: node scripts/test-r42-gea-export-snapshot-acceptance.mjs
