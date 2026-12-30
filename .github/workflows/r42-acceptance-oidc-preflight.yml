@@ -1,0 +1,74 @@
+name: R42 Acceptance OIDC preflight (synthetic only)
+
+on:
+  push:
+    branches:
+      - r42-acceptance-oidc-preflight-20261230
+
+permissions:
+  id-token: write
+
+concurrency:
+  group: r42-acceptance-oidc-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.repository == 'HamUniversal/Einsteinminds' && github.actor == 'HamUniversal' && github.ref == 'refs/heads/r42-acceptance-oidc-preflight-20261230'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify exact synthetic Supabase to AWS OIDC trust
+        env:
+          OIDC_AUDIENCE: urn:einsteinminds:r42:acceptance-preflight:v1
+          SUPABASE_URL: https://vtxgzbpywzfsxuqrbcfn.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_KbdIijEWPBe15TvDS0w8zA_tiC8ZnhT
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+
+          TOKEN_JSON="$(curl -fsS --retry 2 --max-time 20 \
+            -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_AUDIENCE}")"
+          OIDC_TOKEN="$(printf '%s' "$TOKEN_JSON" | jq -er '.value')"
+          unset TOKEN_JSON
+          echo "::add-mask::$OIDC_TOKEN"
+
+          RESPONSE="$(curl -sS --max-time 120 \
+            -X POST "${SUPABASE_URL}/functions/v1/r42-acceptance-oidc-preflight" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Authorization: Bearer ${OIDC_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data-binary '{"action":"preflight"}')"
+          unset OIDC_TOKEN
+
+          printf '%s' "$RESPONSE" | jq -e '
+            .ok == true and
+            .githubWorkflowAuthorized == true and
+            .syntheticIdentityMatched == true and
+            .supabaseJwtSignatureVerified == true and
+            .supabaseJwtAudienceVerified == true and
+            .awsOidcAssumptionVerified == true and
+            .ephemeralSessionRevoked == true and
+            .lambdaInvoked == false and
+            .closureRequested == false and
+            .providerCalls == 0 and
+            .authDeletionCalls == 0
+          ' >/dev/null
+
+          printf '%s\n' "$RESPONSE" | jq -c '{
+            ok,
+            githubWorkflowAuthorized,
+            syntheticIdentityMatched,
+            supabaseJwtSignatureVerified,
+            supabaseJwtAudienceVerified,
+            awsOidcAssumptionVerified,
+            awsAccount,
+            awsRole,
+            ephemeralSessionRevoked,
+            lambdaInvoked,
+            closureRequested,
+            providerCalls,
+            authDeletionCalls
+          }' | tee -a "$GITHUB_STEP_SUMMARY"
