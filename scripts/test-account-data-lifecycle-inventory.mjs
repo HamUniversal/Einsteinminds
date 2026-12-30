@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
 
 import {
@@ -114,28 +115,39 @@ test("production closure persistence is deployed without enabling deletion execu
   assert.ok(readiness.deletion.pendingProcessors.length > 0);
 });
 
-test("verified two-owner GEA snapshot proofs complete both source mappings while production remains empty and capture-disabled", () => {
+test("two-owner acceptance evidence completes GEA tenant/evidence export mappings while production remains empty and capture-disabled", () => {
   const sources = new Map(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources.map(source => [source.sourceId, source]));
   for (const sourceId of ["tenant_relationships", "learning_evidence_and_consent"]) {
     const source = sources.get(sourceId);
+    const evidence = source?.exportEvidence;
     assert.equal(source?.exportReadiness, "complete");
-    assert.equal(source?.exportEvidence?.verified, true);
-    assert.equal(source?.exportEvidence?.independentlyVerified, true);
-    assert.equal(source?.exportEvidence?.environment, "acceptance");
-    assert.equal(source?.exportEvidence?.result, "source_scope_verified");
-    assert.equal(source?.exportEvidence?.sourceId, sourceId);
-    assert.equal(source?.exportEvidence?.verificationRunId, 52841516597);
-    assert.equal(source?.exportEvidence?.checksPassed, 121);
-    assert.match(source?.exportEvidence?.sha256 || "", /^[a-f0-9]{64}$/);
+    assert.equal(evidence?.verified, true);
+    assert.equal(evidence?.independentlyVerified, true);
+    assert.equal(evidence?.environment, "acceptance");
+    assert.equal(evidence?.result, "source_scope_verified");
+    assert.equal(evidence?.sourceId, sourceId);
+    assert.equal(evidence?.reference, "https://github.com/HamUniversal/Einsteinminds/actions/runs/52841516597");
+    assert.equal(evidence?.proofDescriptor?.runId, 52841516597);
+    assert.equal(evidence?.proofDescriptor?.jobId, 163576100121);
+    assert.equal(evidence?.proofDescriptor?.checksPassed, 121);
+    assert.equal(evidence?.proofDescriptor?.sourceId, sourceId);
+    assert.equal(
+      createHash("sha256").update(JSON.stringify(evidence.proofDescriptor)).digest("hex"),
+      evidence.sha256,
+      sourceId + " evidence descriptor must match its recorded SHA-256."
+    );
   }
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.export.ready, false);
   assert.ok(!readiness.export.pendingSources.includes("tenant_relationships"));
   assert.ok(!readiness.export.pendingSources.includes("learning_evidence_and_consent"));
+  assert.equal(readiness.export.pendingSources.length, 11);
   assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
   assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_state"));
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources.find(x=>x.sourceId==="learning_evidence_and_consent")?.exportEvidence?.scope
-    ?.includes("Two synthetic Auth subjects"), true);
+  const tenantScope = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.closureCategories.find(x=>x.categoryKey==="tenant_relationships");
+  const evidenceScope = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.closureCategories.find(x=>x.categoryKey==="learning_evidence_and_consent");
+  assert.equal(tenantScope?.environmentScope, "production_schema_empty");
+  assert.equal(evidenceScope?.environmentScope, "production_schema_empty_capture_disabled");
 });
 
 test("recovery inventory reflects current backup presence without claiming a restore", () => {
