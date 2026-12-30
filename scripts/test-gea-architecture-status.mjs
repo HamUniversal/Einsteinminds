@@ -67,6 +67,8 @@ assert.ok(doc.includes("121/121 checks"));
 assert.ok(doc.includes("no cross-owner leakage"));
 assert.ok(doc.includes("zero rows"));
 assert.ok(doc.includes("No production closure request"));
+assert.ok(doc.includes("AWS recovery work is staging-only"));
+assert.ok(doc.includes("Supabase Auth session required by the outbox worker"));
 
 
 const flag = app.match(/const EM_R42_LEARNING_RECORDS_ENABLED = (true|false);/);
