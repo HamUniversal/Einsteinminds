@@ -29,8 +29,8 @@ assert.equal(await verifyAccountExportArchive(forgedCompleteArchive),false,
   "The verifier must reject a complete label while any required lifecycle source is incomplete.");
 
 const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
-assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.4.0");
-assert.equal(inv.asOf,"2026-12-28");
+assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.5.0");
+assert.equal(inv.asOf,"2026-12-31");
 assert.equal(inv.productionClosureSchemaFoundation.status,"verified_deployed");
 assert.equal(inv.productionClosureSchemaFoundation.migrationVersion,"20261227170950");
 assert.equal(inv.productionClosureSchemaFoundation.privateTables,14);

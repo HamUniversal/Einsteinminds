@@ -3,7 +3,7 @@
  * Metadata only: never place account records, provider tokens or secret values here.
  * Aligns export sources, deletion dispositions and recovery coverage.
  */
-export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.4.0";
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.5.0";
 
 const SOURCE_ROWS = [
   ["auth_identity","required_owner_data",true,"complete","auth_identity","delete_auth_identity_after_verified_receipt_and_detachment","supabase_auth_data"],
@@ -22,8 +22,8 @@ const SOURCE_ROWS = [
   ["institutional_access_request","required_owner_data",true,"complete","institutional_access_request","delete_owner_request_or_record_approved_retention","supabase_database"],
   ["provider_directory_submission","required_owner_data",true,"complete","provider_directory_submission","delete_or_deidentify_owner_submission_under_directory_policy","supabase_database"],
   ["resource_contribution_submission","required_owner_data",true,"complete","resource_contribution_submission","remove_owner_submission_preserve_approved_shared_catalogue_items","supabase_database"],
-  ["tenant_relationships","required_owner_data",true,"production_schema_empty","tenant_relationships","revoke_owner_grants_without_deleting_tenant_policy","supabase_database"],
-  ["learning_evidence_and_consent","required_owner_data",true,"production_schema_empty_capture_disabled","learning_evidence_and_consent","delete_or_retain_evidence_under_consent_and_audit_policy","supabase_database"],
+  ["tenant_relationships","required_owner_data",true,"acceptance_fixture_nonempty_owner_scope_verified_production_empty","tenant_relationships","revoke_owner_grants_without_deleting_tenant_policy","supabase_database"],
+  ["learning_evidence_and_consent","required_owner_data",true,"acceptance_fixture_nonempty_owner_scope_verified_capture_disabled","learning_evidence_and_consent","delete_or_retain_evidence_under_consent_and_audit_policy","supabase_database"],
   ["age_assurance_records","staging_only",true,"staging_only_not_production","age_assurance_records","request_processor_disposition_minimize_compliance_evidence","external_processor_state"],
   ["shared_catalogue","shared_nonpersonal",false,"excluded_shared_nonpersonal","shared_catalogue","preserve_global_catalogue_remove_only_owner_links","supabase_database"],
   ["outbound_events","shared_nonpersonal",false,"excluded_shared_nonpersonal","outbound_events","cancel_account_bound_pending_events_retain_minimal_delivery_audit","supabase_database"],
@@ -41,13 +41,13 @@ const CATEGORY_SCOPES = [
   ["age_assurance_records","staging_only"],["ask_usage","production"],["auth_identity","production"],
   ["cloud_workspace","production"],["device_unscoped_resource_state","device"],["entitlements","production"],
   ["external_ai_processors","external"],["institutional_access_request","production"],
-  ["learning_evidence_and_consent","staging_only"],["managed_auth_security_artifacts","production"],
+  ["learning_evidence_and_consent","production_schema_empty_capture_disabled"],["managed_auth_security_artifacts","production"],
   ["ordinary_device_preferences","device"],["outbound_events","production"],
   ["parent_managed_device_state","device"],["paypal_subscription_metadata","production"],
   ["paypal_webhook_ledger","production"],["profile","production"],
   ["provider_directory_submission","production"],["resource_contribution_submission","production"],
   ["runtime_logs","external"],["shared_catalogue","production"],["storage_and_backups","external"],
-  ["tenant_relationships","staging_only"]
+  ["tenant_relationships","production_schema_empty"]
 ];
 const CLOSURE_CATEGORIES = Object.freeze(CATEGORY_SCOPES.map(([categoryKey,environmentScope]) => Object.freeze({
   categoryKey,environmentScope,required:true,dispositionStatus:"not_verified",evidence:null
@@ -111,7 +111,7 @@ const RECOVERY_COMPONENTS = Object.freeze([
 
 export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1 = Object.freeze({
   schemaVersion:ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
-  asOf:"2026-12-28",
+  asOf:"2026-12-31",
   purpose:"Shared source, deletion, export and recovery inventory for GEA release assurance.",
   accountSources:Object.freeze(SOURCE_ROWS),
   productionClosureSchemaFoundation:PRODUCTION_ACCOUNT_CLOSURE_SCHEMA_FOUNDATION,

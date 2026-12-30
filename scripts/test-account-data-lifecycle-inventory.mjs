@@ -78,7 +78,7 @@ function fullyEvidencedInventory() {
 }
 
 test("the checked-in lifecycle inventory fails closed for deletion, export and recovery", () => {
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.4.0");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.5.0");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.deletion.ready, false);
   assert.equal(readiness.export.ready, false);
@@ -90,7 +90,7 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   assert.ok(readiness.export.pendingSources.length > 0);
   assert.ok(readiness.recovery.pendingComponents.length > 0);
   assert.equal(PROCESSOR_DISPOSITION_TARGETS.length, 3);
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2026-12-28");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2026-12-31");
 });
 
 test("production closure persistence is deployed without enabling deletion execution", () => {
@@ -114,10 +114,10 @@ test("production closure persistence is deployed without enabling deletion execu
   assert.ok(readiness.deletion.pendingProcessors.length > 0);
 });
 
-test("production tenant and evidence schemas exist but no learner records are currently captured", () => {
+test("non-empty acceptance fixtures verify owner-scoped GEA sources while production remains empty and capture-disabled", () => {
   const sources = new Map(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources.map(source => [source.sourceId, source]));
-  assert.equal(sources.get("tenant_relationships")?.exportReadiness, "production_schema_empty");
-  assert.equal(sources.get("learning_evidence_and_consent")?.exportReadiness, "production_schema_empty_capture_disabled");
+  assert.equal(sources.get("tenant_relationships")?.exportReadiness, "acceptance_fixture_nonempty_owner_scope_verified_production_empty");
+  assert.equal(sources.get("learning_evidence_and_consent")?.exportReadiness, "acceptance_fixture_nonempty_owner_scope_verified_capture_disabled");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.export.ready, false);
   assert.ok(readiness.export.pendingSources.includes("tenant_relationships"));
