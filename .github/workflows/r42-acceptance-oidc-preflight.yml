@@ -46,6 +46,8 @@ jobs:
           printf '%s\n' "$RESPONSE" | jq -c '{
             ok,
             error,
+            claimChecks,
+            observed,
             stage,
             githubWorkflowAuthorized,
             syntheticIdentityMatched,
