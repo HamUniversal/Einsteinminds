@@ -19,6 +19,7 @@ on:
       - engineering/r42-production-gea-migrations-20261224
       - engineering/r42-gea-export-completeness-20261225
       - main
+      - test/account-export-preview-local-http-20261230
   workflow_dispatch:
 
 permissions:
