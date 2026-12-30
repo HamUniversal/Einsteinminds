@@ -141,7 +141,7 @@ test("two-owner acceptance evidence completes GEA tenant/evidence export mapping
   assert.equal(readiness.export.ready, false);
   assert.ok(!readiness.export.pendingSources.includes("tenant_relationships"));
   assert.ok(!readiness.export.pendingSources.includes("learning_evidence_and_consent"));
-  assert.equal(readiness.export.pendingSources.length, 11);
+  assert.equal(readiness.export.pendingSources.length, 20);
   assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
   assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_state"));
   const tenantScope = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.closureCategories.find(x=>x.categoryKey==="tenant_relationships");
