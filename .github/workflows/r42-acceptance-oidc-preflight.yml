@@ -43,22 +43,10 @@ jobs:
             --data-binary '{"action":"preflight"}')"
           unset OIDC_TOKEN
 
-          printf '%s' "$RESPONSE" | jq -e '
-            .ok == true and
-            .githubWorkflowAuthorized == true and
-            .syntheticIdentityMatched == true and
-            .supabaseJwtSignatureVerified == true and
-            .supabaseJwtAudienceVerified == true and
-            .awsOidcAssumptionVerified == true and
-            .ephemeralSessionRevoked == true and
-            .lambdaInvoked == false and
-            .closureRequested == false and
-            .providerCalls == 0 and
-            .authDeletionCalls == 0
-          ' >/dev/null
-
           printf '%s\n' "$RESPONSE" | jq -c '{
             ok,
+            error,
+            stage,
             githubWorkflowAuthorized,
             syntheticIdentityMatched,
             supabaseJwtSignatureVerified,
@@ -72,3 +60,17 @@ jobs:
             providerCalls,
             authDeletionCalls
           }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+          printf '%s' "$RESPONSE" | jq -e '
+            .ok == true and
+            .githubWorkflowAuthorized == true and
+            .syntheticIdentityMatched == true and
+            .supabaseJwtSignatureVerified == true and
+            .supabaseJwtAudienceVerified == true and
+            .awsOidcAssumptionVerified == true and
+            .ephemeralSessionRevoked == true and
+            .lambdaInvoked == false and
+            .closureRequested == false and
+            .providerCalls == 0 and
+            .authDeletionCalls == 0
+          ' >/dev/null
