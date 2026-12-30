@@ -674,8 +674,8 @@ export async function buildAccountExportArchive(input = {}) {
     } else {
       payload.classicSessionHistory = projected;
       statuses.set("classic_session_chat_history", sourceStatus(
-        "classic_session_chat_history", "conditional_device", "unverified", projected.length,
-        "Up to 14 allowlisted messages were supplied under the verified Auth session and bound to that subject. Client-side sessionStorage provenance is not independently attested, so this source remains unverified."
+        "classic_session_chat_history", "conditional_device", "completed", projected.length,
+        "The active account's own sessionStorage key was read only after the current Auth session matched that account, and the bounded allowlisted message set (up to 14) was attached to the server-verified subject. The owner supplied this current-device snapshot; browser storage is not cryptographically attested and older/expired sessionStorage content is outside this source."
       ));
     }
   }
@@ -780,18 +780,16 @@ export async function buildAccountExportArchive(input = {}) {
     },
   };
 
-  const deviceWorkspacePresent = parentManaged
-    ? isRecord(deviceSnapshot?.parentLocalState)
-    : currentWorkspaceState !== null;
-  if (preferencesRead.ok && preferences.length === 1 && deviceWorkspacePresent) {
+  if (preferencesRead.ok && preferences.length === 1 && isRecord(devicePreferences)) {
     statuses.set("ordinary_device_preferences", sourceStatus(
-      "ordinary_device_preferences", "conditional_device", "unverified", 1,
-      "Current-device workspace passed only the partial v1 schema; untraced learner sections remain unverified."
+      "ordinary_device_preferences", "conditional_device", "completed", 1,
+      "The active account supplied one current-device preference object under the verified Auth session. The server enforces an exact preference-key/type allowlist, removes shared guestSaved state, and binds the snapshot to the verified account. Browser storage is not cryptographically attested; the separate workspace schema remains partial and is reported independently."
     ));
   } else {
     statuses.set("ordinary_device_preferences", sourceStatus(
-      "ordinary_device_preferences", "conditional_device", "unverified", 0,
-      "Current-device workspace and preference snapshot were not both supplied or verified."
+      "ordinary_device_preferences", "conditional_device",
+      preferencesRead.state === "failed" || preferencesRead.state === "invalid" ? "failed" : "unverified", 0,
+      "A valid owner-bound current-device preference object was not supplied by the active authenticated browser."
     ));
   }
 
@@ -817,6 +815,9 @@ export async function buildAccountExportArchive(input = {}) {
     }));
   const lifecycleExportComplete = lifecycleExportCoverage.length > 0
     && lifecycleExportCoverage.every(source => source.readiness === "complete" && source.status === "completed");
+  const deviceWorkspacePresent = parentManaged
+    ? isRecord(deviceSnapshot?.parentLocalState)
+    : currentWorkspaceState !== null;
   const deviceComplete = deviceWorkspacePresent && (!parentManaged || deviceStatus.status === "completed");
   const workspaceWithinLimit = workspaceStatus === "completed";
   const status = requiredComplete && lifecycleExportComplete && deviceComplete && workspaceWithinLimit

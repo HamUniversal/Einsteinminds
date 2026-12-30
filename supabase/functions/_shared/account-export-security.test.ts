@@ -592,7 +592,7 @@ Deno.test("workspace schema validates account-owned domain progress and generate
 });
 
 
-Deno.test("account export preview accepts bounded authenticated Classic session history and keeps it unverified", async () => {
+Deno.test("account export preview completes owner-supplied bounded Classic session history with explicit provenance", async () => {
   const deviceSnapshot = {
     workspaceState: { lang: "en", theme: "dark", saved: ["synthetic-saved-id"] },
     preferences: { lang: "en", theme: "dark" },
@@ -630,15 +630,49 @@ Deno.test("account export preview accepts bounded authenticated Classic session 
     "The sanitized user message should be preserved.");
   assert(body.archive.payload.classicSessionHistory[1].resources[0].url === "https://learn.example.invalid/fractions",
     "Only the allowlisted HTTPS resource metadata should be preserved.");
-  assert(body.archive.manifest.perSourceStatus.find((item: Record<string, unknown>) =>
-    item.sourceId === "classic_session_chat_history")?.status === "unverified",
-    "Client sessionStorage provenance must remain unverified.");
+  const classicHistoryStatus = body.archive.manifest.perSourceStatus.find((item: Record<string, unknown>) =>
+    item.sourceId === "classic_session_chat_history");
+  assert(classicHistoryStatus?.status === "completed",
+    "A valid owner-bound current-device handoff must complete the retained session-history source.");
+  assert(String(classicHistoryStatus?.disclosure || "").includes("not cryptographically attested"),
+    "The archive must disclose that browser sessionStorage provenance is owner-supplied, not cryptographically attested.");
+  const preferenceStatus = body.archive.manifest.perSourceStatus.find((item: Record<string, unknown>) =>
+    item.sourceId === "ordinary_device_preferences");
+  assert(preferenceStatus?.status === "completed",
+    "The strictly allowlisted owner-bound device preference object should export independently of workspace-schema completeness.");
+  assert(body.archive.payload.devicePreferences.lang === "en");
   assert(body.archive.manifest.status === "incomplete",
     "Supplying session history must not promote the overall archive to complete.");
   assert(body.executionReceipt.sessionHistoryHandoff === "client_supplied_under_verified_auth_session",
     "The execution receipt must disclose the history handoff mode.");
   assert(getRpcOwner() === OWNER, "The snapshot owner must still be derived exclusively from verified Auth.");
   assert(calls.adminClient === 1 && calls.rpc === 1, "A valid handoff must still use one read-only owner-bound snapshot RPC.");
+});
+
+Deno.test("account export preview treats an explicit empty retained Ask history array as a completed empty source", async () => {
+  const deviceSnapshot = {
+    workspaceState: {},
+    preferences: {},
+    classicWorkspace: true,
+    revision: "synthetic-classic-empty-history-r1",
+    sessionHistory: [],
+  };
+  const { handler, getRpcOwner } = createPreviewHandler({ enabled: true });
+  const response = await handler(makeRequest(JSON.stringify({ deviceSnapshot })));
+  const body = await response.json();
+
+  assert(response.status === 200, "An explicit empty current-device history handoff should be accepted.");
+  assert(body.archive.payload.classicSessionHistory.length === 0,
+    "An account with no retained Ask history should receive an empty history array.");
+  assert(body.archive.manifest.perSourceStatus.find((item: Record<string, unknown>) =>
+    item.sourceId === "classic_session_chat_history")?.status === "completed",
+    "An explicit empty history array is a successful empty export, not a missing/unverified source.");
+  assert(body.archive.manifest.perSourceStatus.find((item: Record<string, unknown>) =>
+    item.sourceId === "ordinary_device_preferences")?.status === "completed",
+    "An explicit empty preference object is a valid empty preference export.");
+  assert(body.archive.manifest.status === "incomplete",
+    "Completing empty device sources must not bypass the remaining archive coverage gates.");
+  assert(getRpcOwner() === OWNER, "The empty device handoff must still use the Auth-verified account owner.");
 });
 
 Deno.test("account export preview rejects unsafe or over-scoped session history before service-role reads", async () => {
