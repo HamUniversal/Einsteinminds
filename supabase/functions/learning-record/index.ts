@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requireActiveGeaSession } from "../_shared/gea-session-guard.ts";
 import {
   fetchProjectionHistory,
   getLatestLearningRecordConsent,
@@ -60,6 +61,13 @@ Deno.serve(async (req: Request) => {
     });
     const { data: { user }, error: authError } = await db.auth.getUser(token);
     if (authError || !user) return response({ error: "Your session is invalid or expired.", code: "INVALID_SESSION" }, 401, origin, requestId);
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    if (!serviceKey) return response({ error: "Learning record access is not configured.", code: "SESSION_GUARD_CONFIG" }, 503, origin, requestId);
+    const sessionDb = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const sessionGate = await requireActiveGeaSession(sessionDb, token, user.id);
+    if (!sessionGate.ok) return response({ error: sessionGate.message, code: sessionGate.code }, sessionGate.status, origin, requestId);
     const raw = await req.text();
     if (raw.length > 8000) return response({ error: "Request is too large.", code: "PAYLOAD_TOO_LARGE" }, 413, origin, requestId);
     let body: any;
