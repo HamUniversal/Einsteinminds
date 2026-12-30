@@ -87,3 +87,5 @@ jobs:
           ' >/dev/null
 
 # Re-run against the deployed Acceptance preflight function v9.
+
+# Run against deployed Acceptance preflight v10.
