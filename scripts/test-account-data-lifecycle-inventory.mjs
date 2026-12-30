@@ -78,7 +78,7 @@ function fullyEvidencedInventory() {
 }
 
 test("the checked-in lifecycle inventory fails closed for deletion, export and recovery", () => {
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.5.0");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.6.0");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.deletion.ready, false);
   assert.equal(readiness.export.ready, false);
@@ -114,14 +114,28 @@ test("production closure persistence is deployed without enabling deletion execu
   assert.ok(readiness.deletion.pendingProcessors.length > 0);
 });
 
-test("non-empty acceptance fixtures verify owner-scoped GEA sources while production remains empty and capture-disabled", () => {
+test("verified two-owner GEA snapshot proofs complete both source mappings while production remains empty and capture-disabled", () => {
   const sources = new Map(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources.map(source => [source.sourceId, source]));
-  assert.equal(sources.get("tenant_relationships")?.exportReadiness, "acceptance_fixture_nonempty_owner_scope_verified_production_empty");
-  assert.equal(sources.get("learning_evidence_and_consent")?.exportReadiness, "acceptance_fixture_nonempty_owner_scope_verified_capture_disabled");
+  for (const sourceId of ["tenant_relationships", "learning_evidence_and_consent"]) {
+    const source = sources.get(sourceId);
+    assert.equal(source?.exportReadiness, "complete");
+    assert.equal(source?.exportEvidence?.verified, true);
+    assert.equal(source?.exportEvidence?.independentlyVerified, true);
+    assert.equal(source?.exportEvidence?.environment, "acceptance");
+    assert.equal(source?.exportEvidence?.result, "source_scope_verified");
+    assert.equal(source?.exportEvidence?.sourceId, sourceId);
+    assert.equal(source?.exportEvidence?.verificationRunId, 52841516597);
+    assert.equal(source?.exportEvidence?.checksPassed, 121);
+    assert.match(source?.exportEvidence?.sha256 || "", /^[a-f0-9]{64}$/);
+  }
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.export.ready, false);
-  assert.ok(readiness.export.pendingSources.includes("tenant_relationships"));
-  assert.ok(readiness.export.pendingSources.includes("learning_evidence_and_consent"));
+  assert.ok(!readiness.export.pendingSources.includes("tenant_relationships"));
+  assert.ok(!readiness.export.pendingSources.includes("learning_evidence_and_consent"));
+  assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
+  assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_state"));
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources.find(x=>x.sourceId==="learning_evidence_and_consent")?.exportEvidence?.scope
+    ?.includes("Two synthetic Auth subjects"), true);
 });
 
 test("recovery inventory reflects current backup presence without claiming a restore", () => {
