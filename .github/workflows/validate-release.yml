@@ -441,6 +441,8 @@ jobs:
           LLM_BASE_URL=http://kong:8000/functions/v1/mock-openai
           ALLOW_LOCAL_LLM_BASE_URL=true
           R42_TEST_MOCK_PROVIDER=true
+          # Explicit local-only allow flag; the handler still rejects every non-loopback host.
+          R42_ALLOW_LOCAL_TEST=true
           EOF
           chmod 600 supabase/functions/.env
           {
@@ -471,7 +473,7 @@ jobs:
           # The functions validate user JWTs in their handlers; disable only the local gateway pre-check
           # so the mock provider can receive the CI-only provider bearer token without a Supabase JWT.
           nohup supabase functions serve --no-verify-jwt --env-file supabase/functions/.env > /tmp/r42-edge-functions.log 2>&1 &
-          for slug in learning-record-consent learning-record agent agent-tutor-preview agent-tutor-curriculum-preview-staging ask-voice tenant-authority learning-evidence-disclosure tenant-learning-evidence account-export-preview; do
+          for slug in learning-record-consent learning-record agent agent-tutor-preview agent-tutor-curriculum-preview-staging ask-voice tenant-authority learning-evidence-disclosure tenant-learning-evidence account-export-preview account-closure-request-staging account-closure-outbox-worker-staging; do
             ready=false
             for attempt in $(seq 1 90); do
               code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
@@ -540,6 +542,14 @@ jobs:
             exit 1
           }
           psql "$SUPABASE_LOCAL_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/verify-tenant-authority-audit.sql
+      - name: Verify synthetic account-closure worker deletes GoTrue identity end to end
+        if: (github.event_name != 'pull_request' && github.ref != 'refs/heads/architecture/gea-completion-control-plane-20261223') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'architecture/gea-completion-control-plane-20261223' || github.event.pull_request.head.ref == 'engineering/r42-clean-room-migration-replay-20261224' || github.event.pull_request.head.ref == 'engineering/r42-production-gea-migrations-20261224' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-completeness-20261225' || github.event.pull_request.head.ref == 'fix/tutor-staging-capacity-guard-20261229' || github.event.pull_request.head.ref == 'fix/production-account-closure-schema-foundation-20261228' || github.event.pull_request.head.ref == 'fix/reconcile-production-closure-migration-ledger-20261228' || github.event.pull_request.head.ref == 'docs/current-account-lifecycle-production-status-20261228-v2' || github.event.pull_request.head.ref == 'fix/cloudflare-token-scope-and-model-discovery-20261228' || github.event.pull_request.head.ref == 'feat/openai-realtime-provider-diagnostics-20261228' || github.event.pull_request.head.ref == 'fix/cloudflare-provider-binding-diagnostics-20261228' || github.event.pull_request.head.ref == 'fix/full-supabase-replay-ledger-20261227' || github.event.pull_request.head.ref == 'fix/r42-account-closure-fk-indexes-20261229' || github.event.pull_request.head.ref == 'fix/production-ledger-sync-20261229' || github.event.pull_request.head.ref == 'engineering/r42-gea-nonempty-export-20261231' || github.event.pull_request.head.ref == 'engineering/r42-gea-active-session-guard-20261231' || github.event.pull_request.head.ref == 'engineering/r42-gea-session-guard-ledger-20261231' || github.event.pull_request.head.ref == 'engineering/r42-gea-rls-session-freeze-20261231' || github.event.pull_request.head.ref == 'engineering/r42-gea-rls-freeze-ledger-20261231' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-sources-verified-20261231' || github.event.pull_request.head.ref == 'engineering/r42-gea-export-mapping-complete-20261231' || github.event.pull_request.head.ref == 'engineering/r42-gea-device-export-sources-20261231'))
+        run: node scripts/test-account-closure-worker-gotrue-e2e.mjs
+        env:
+          SUPABASE_LOCAL_URL: ${{ env.SUPABASE_LOCAL_URL }}
+          SUPABASE_LOCAL_ANON_KEY: ${{ env.SUPABASE_LOCAL_ANON_KEY }}
+          SUPABASE_LOCAL_SERVICE_ROLE_KEY: ${{ env.SUPABASE_LOCAL_SERVICE_ROLE_KEY }}
+          SUPABASE_LOCAL_DATABASE_URL: ${{ env.SUPABASE_LOCAL_DB_URL }}
         env:
           SUPABASE_LOCAL_URL: ${{ env.SUPABASE_LOCAL_URL }}
           SUPABASE_LOCAL_ANON_KEY: ${{ env.SUPABASE_LOCAL_ANON_KEY }}
