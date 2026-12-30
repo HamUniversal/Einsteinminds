@@ -18,6 +18,24 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: Read-only Supabase Auth TLS certificate chain
+        shell: bash
+        run: |
+          set -euo pipefail
+          host="vtxgzbpywzfsxuqrbcfn.supabase.co"
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          openssl s_client -connect "${host}:443" -servername "$host" -showcerts </dev/null 2>/dev/null \
+            | awk -v dir="$temp_dir" '
+                /-----BEGIN CERTIFICATE-----/ { n++ }
+                n > 0 { print > (dir "/cert-" n ".pem") }
+                /-----END CERTIFICATE-----/ { close(dir "/cert-" n ".pem") }
+              '
+          count="$(find "$temp_dir" -name 'cert-*.pem' | wc -l | tr -d ' ')"
+          test "$count" -ge 2
+          for cert in "$temp_dir"/cert-*.pem; do
+            openssl x509 -in "$cert" -noout -subject -issuer -fingerprint -sha1
+          done
       - name: Verify exact synthetic Supabase to AWS OIDC trust
         env:
           OIDC_AUDIENCE: urn:einsteinminds:r42:acceptance-preflight:v1
