@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requireActiveGeaSession } from "../_shared/gea-session-guard.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://einsteinminds.com",
@@ -131,6 +132,10 @@ Deno.serve(async (req: Request) => {
     const serviceDb = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const sessionGate = await requireActiveGeaSession(serviceDb, token, userId);
+    if (!sessionGate.ok) {
+      return respond({ ok: false, error: sessionGate.message, code: sessionGate.code }, sessionGate.status, origin, requestId);
+    }
 
     if (action === "authorize") {
       if (!onlyKeys(body, ["tenant_ref", "capability", "scope_type", "resource_ref"])) {
