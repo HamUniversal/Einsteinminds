@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "use": "sig",
+      "alg": "RS256",
+      "kid": "r42-acceptance-oidc-20261230",
+      "n": "qVKIHqqrRwjLgdBc926chiPm0vBgAESQiwUdq7TfFuv4q4xIS7LhMeHe3Pdzn-fbNm7xblDGnWmBrVHj_8KRTNykUdoVFPjwB-cdU5GyoRDd9izPGp9LVox_NrzXsjywkBlc-KASwH_8eSDAlVQ5utxL_bdLc1iPjChmVe1TTJAkeWc0_mPGYIVhBas3alymFcMhz8xOXwZguOo23_BY24jcSfh32CIgGmlwJkksyg3IOMDpJu5z6DEWuX9xFISFCNSkga5MrYSOSTgGRdhd6QjEoNmS4GUQ4JVskV4QXe1EcGGZTvNGleueGvSguvH3qADJ-zBB4dRmhaMI8OmyQw",
+      "e": "AQAB"
+    }
+  ]
+}
