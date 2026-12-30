@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requireActiveGeaSession } from "../_shared/gea-session-guard.ts";
 import {
   getLatestLearningRecordConsent,
   hasTrustedLearningRecordEligibility,
@@ -106,6 +107,10 @@ Deno.serve(async (req: Request) => {
       return fail("Your session is invalid or expired.", "INVALID_SESSION", 401, origin, requestId);
     }
     const userId = authData.user.id;
+    const sessionGate = await requireActiveGeaSession(adminDb, token, userId);
+    if (!sessionGate.ok) {
+      return fail(sessionGate.message, sessionGate.code, sessionGate.status, origin, requestId);
+    }
     const { data: freshData, error: freshError } = await adminDb.auth.admin.getUserById(userId);
     if (freshError || !freshData?.user) {
       return fail("Your account eligibility could not be verified.", "ELIGIBILITY_LOOKUP_FAILED", 503, origin, requestId);
