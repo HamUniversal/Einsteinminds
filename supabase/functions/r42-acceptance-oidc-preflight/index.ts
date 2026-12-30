@@ -1,9 +1,4 @@
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
-import {
-  AssumeRoleWithWebIdentityCommand,
-  GetCallerIdentityCommand,
-  STSClient,
-} from "npm:@aws-sdk/client-sts@3.1197.0";
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify } from "npm:jose@6.1.0";
 
 const PROJECT_REF = "vtxgzbpywzfsxuqrbcfn";
@@ -11,7 +6,7 @@ const PROJECT_URL = "https://vtxgzbpywzfsxuqrbcfn.supabase.co";
 const SYNTHETIC_EMAIL = "r42-aws-oidc@synthetic.example.invalid";
 const REPOSITORY = "HamUniversal/Einsteinminds";
 const BRANCH = "r42-acceptance-oidc-preflight-20261230";
-const WORKFLOW_PATH = ".github/workflows/r42-acceptance-oidc-preflight.yml";
+const WORKFLOW_PATH = ".github/workflows/r42-aws-cli-sts-isolation-test.yml";
 const OIDC_ISSUER = "https://token.actions.githubusercontent.com";
 const OIDC_AUDIENCE = "urn:einsteinminds:r42:acceptance-preflight:v1";
 const AWS_REGION = "us-west-2";
@@ -308,66 +303,17 @@ Deno.serve(async (request: Request) => {
     verified.supabaseJwtSignatureVerified = true;
     verified.supabaseJwtAudienceVerified = true;
 
-    stage = "aws_sts_federation";
-    const sts = new STSClient({ region: AWS_REGION });
-    let assumed;
-    try {
-      assumed = await sts.send(new AssumeRoleWithWebIdentityCommand({
-        RoleArn: ROLE_ARN,
-        RoleSessionName: "r42-preflight-" + crypto.randomUUID().replaceAll("-", "").slice(0, 24),
-        WebIdentityToken: authData.session.access_token,
-        DurationSeconds: 900,
-      }));
-    } finally {
-      sts.destroy();
-    }
-
-    const credentials = assumed.Credentials;
-    if (
-      !credentials?.AccessKeyId ||
-      !credentials.SecretAccessKey ||
-      !credentials.SessionToken ||
-      !(credentials.Expiration instanceof Date) ||
-      credentials.Expiration.getTime() <= Date.now()
-    ) {
-      throw new Error("aws_federated_credentials_missing");
-    }
-
-    verified.awsOidcAssumptionVerified = true;
-
-    stage = "aws_role_identity_check";
-    const roleSession = new STSClient({
-      region: AWS_REGION,
-      credentials: {
-        accessKeyId: credentials.AccessKeyId,
-        secretAccessKey: credentials.SecretAccessKey,
-        sessionToken: credentials.SessionToken,
-        expiration: credentials.Expiration,
-      },
-    });
-    let caller;
-    try {
-      caller = await roleSession.send(new GetCallerIdentityCommand({}));
-    } finally {
-      roleSession.destroy();
-    }
-    const expectedArnPrefix = `arn:aws:sts::${AWS_ACCOUNT}:assumed-role/${ROLE_NAME}/`;
-    if (
-      caller.Account !== AWS_ACCOUNT ||
-      typeof caller.Arn !== "string" ||
-      !caller.Arn.startsWith(expectedArnPrefix)
-    ) {
-      throw new Error("aws_assumed_role_identity_mismatch");
-    }
-
-    verified.awsRoleIdentityVerified = true;
+    stage = "supabase_jwt_ready_for_independent_sts_test";
     success = {
       ok: true,
-      ...verified,
-      awsAccount: AWS_ACCOUNT,
-      awsRole: ROLE_NAME,
-      lambdaInvoked: false,
-      closureRequested: false,
+      githubWorkflowAuthorized: verified.githubWorkflowAuthorized,
+      syntheticIdentityMatched: verified.syntheticIdentityMatched,
+      supabaseJwtSignatureVerified: true,
+      supabaseJwtAudienceVerified: true,
+      supabaseAccessToken: authData.session.access_token,
+      tokenExpiresAtUnix: userClaims.exp,
+      awsLambdaInvoked: false,
+      accountClosureRequested: false,
       providerCalls: 0,
       authDeletionCalls: 0,
     };
