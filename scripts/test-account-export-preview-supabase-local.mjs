@@ -85,7 +85,7 @@ function runSql(statement, variables = {}) {
   assert.equal(result.status, 0, "Synthetic GEA export fixture failed: " + result.stderr + "\n" + result.stdout);
 }
 
-function seedSyntheticLearningEvidence(userId, label) {
+function seedSyntheticLearningEvidence(userId, label, learnerUserId = null) {
   const suffix = randomUUID().replaceAll("-", "");
   const consentId = randomUUID();
   const consentIdempotency = randomUUID();
@@ -98,8 +98,34 @@ function seedSyntheticLearningEvidence(userId, label) {
   const conceptKey = "r42-export-" + label + "-" + suffix;
   const attemptKey = "r42-export-" + label + "-" + suffix;
   const noticeHash = randomBytes(32).toString("hex");
+  const principalRef = "principal:r42-export-" + label + "-" + suffix + "-owner";
+  const learnerPrincipalRef = learnerUserId
+    ? "principal:r42-export-" + label + "-" + suffix + "-learner"
+    : null;
+  const tenantRef = learnerUserId ? "tenant:r42-export-" + label + "-" + suffix : null;
+  const roleIdempotency = learnerUserId ? randomUUID() : null;
 
   const statement = [
+    ...(learnerUserId ? [
+      "insert into private.learning_principal_refs (principal_ref, auth_user_id) values",
+      "(:'principal_ref', :'user_id'::uuid), (:'learner_principal_ref', :'learner_user_id'::uuid);",
+      "insert into private.tenant_registry (tenant_ref, tenant_type, display_name, jurisdiction, policy_version)",
+      "values (:'tenant_ref', 'school', 'Synthetic GEA export fixture', 'US-CA', '1.0.0');",
+      "insert into private.tenant_role_grants (",
+      "principal_ref, tenant_ref, role_key, scope_type, resource_refs, capabilities,",
+      "issuer_ref, policy_version, idempotency_key, expires_at",
+      ") values (",
+      ":'principal_ref', :'tenant_ref', 'educator', 'tenant',",
+      "array[:'tenant_ref']::text[], array['class.roster.read.assigned']::text[],",
+      "'issuer:r42-gea-export-ci', '1.0.0', :'role_idempotency'::uuid, clock_timestamp() + interval '1 day'",
+      ");",
+      "insert into private.learner_relationships (",
+      "principal_ref, learner_ref, tenant_ref, relationship_type, jurisdiction, policy_version, expires_at",
+      ") values (",
+      ":'principal_ref', :'learner_principal_ref', :'tenant_ref', 'guardian_of',",
+      "'US-CA', '1.0.0', clock_timestamp() + interval '1 day'",
+      ");",
+    ] : []),
     "insert into public.learning_record_consent_events (",
     "id, user_id, actor_user_id, actor_type, decision, purpose,",
     "consent_policy_version, notice_sha256, eligibility_policy_version,",
@@ -144,9 +170,19 @@ function seedSyntheticLearningEvidence(userId, label) {
     attempt_key: attemptKey,
     assessment_row_id: assessmentRowId,
     assessment_id: assessmentId,
+    ...(learnerUserId ? {
+      principal_ref: principalRef,
+      learner_principal_ref: learnerPrincipalRef,
+      learner_user_id: learnerUserId,
+      tenant_ref: tenantRef,
+      role_idempotency: roleIdempotency,
+    } : {}),
   });
 
-  return { consentId, evidenceId, assessmentId, attemptKey, conceptKey };
+  return {
+    consentId, evidenceId, assessmentId, attemptKey, conceptKey,
+    principalRef, learnerPrincipalRef, tenantRef,
+  };
 }
 
 async function createSyntheticUser() {
@@ -197,6 +233,10 @@ async function deleteSyntheticUser(id) {
     "Synthetic local Auth cleanup failed: " + result.response.status + " " + JSON.stringify(result.data));
 }
 
+function deleteSyntheticTenant(tenantRef) {
+  runSql("delete from private.tenant_registry where tenant_ref = :'tenant_ref'", { tenant_ref: tenantRef });
+}
+
 function authenticatedHeaders(user) {
   return {
     apikey: anonKey,
@@ -208,6 +248,7 @@ function authenticatedHeaders(user) {
 const beforeCounts = lifecycleCounts();
 let syntheticUser = null;
 let outsiderUser = null;
+let ownerFixture = null;
 let testError = null;
 
 try {
@@ -223,7 +264,7 @@ try {
 
   syntheticUser = await createSyntheticUser();
   outsiderUser = await createSyntheticUser();
-  const ownerFixture = seedSyntheticLearningEvidence(syntheticUser.id, "owner");
+  ownerFixture = seedSyntheticLearningEvidence(syntheticUser.id, "owner", outsiderUser.id);
   const outsiderFixture = seedSyntheticLearningEvidence(outsiderUser.id, "outsider");
 
   const forgedIdentity = await jsonRequest("/functions/v1/account-export-preview", {
@@ -262,6 +303,25 @@ try {
   assert.ok(Array.isArray(preview.data?.archive?.payload?.learningEvidenceAndConsent?.consentEvents),
     "Consent collection must be present.");
 
+  const tenancy = preview.data.archive.payload.tenantRelationships;
+  assert.equal(tenancy.principals.length, 1,
+    "The verified owner's non-empty GEA principal must be exported.");
+  assert.equal(tenancy.principals[0].userId, syntheticUser.id,
+    "Principal export must retain the verified owner binding.");
+  assert.equal(tenancy.principals[0].principalRef, ownerFixture.principalRef,
+    "Principal export must preserve the exact synthetic owner's principal.");
+  assert.equal(tenancy.roleGrants.length, 1,
+    "The verified owner's non-empty GEA role grant must be exported.");
+  assert.equal(tenancy.roleGrants[0].userId, syntheticUser.id,
+    "Role-grant export must retain the verified owner binding.");
+  assert.equal(tenancy.roleGrants[0].tenantRef, ownerFixture.tenantRef,
+    "Role-grant export must preserve the exact synthetic tenant reference.");
+  assert.equal(tenancy.learnerRelationships.length, 1,
+    "The verified owner's non-empty guardian/learner relationship must be exported.");
+  assert.equal(tenancy.learnerRelationships[0].userId, syntheticUser.id,
+    "Relationship export must retain the verified owner binding.");
+  assert.equal(tenancy.learnerRelationships[0].accountPosition, "account_is_principal",
+    "Relationship export must identify the verified account's position without exporting another user's identity.");
   const learning = preview.data.archive.payload.learningEvidenceAndConsent;
   assert.equal(learning.evidenceEvents.length, 1,
     "The verified owner's non-empty GEA evidence event must be exported.");
@@ -324,6 +384,13 @@ try {
     if (!user?.id) continue;
     try {
       await deleteSyntheticUser(user.id);
+    } catch (cleanupError) {
+      testError ??= cleanupError;
+    }
+  }
+  if (ownerFixture?.tenantRef) {
+    try {
+      deleteSyntheticTenant(ownerFixture.tenantRef);
     } catch (cleanupError) {
       testError ??= cleanupError;
     }
