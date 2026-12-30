@@ -378,7 +378,7 @@ jobs:
             20261227151230_r42_gea_consent_fk_indexes_followup.sql \
             20261227170950_r42_prod_account_closure_persistence_v1.sql \
             20261229122452_r42_account_closure_fk_indexes_v1.sql \
-            20261230205831_gea_active_session_guard_v1.sql \\
+            20261230205831_gea_active_session_guard_v1.sql \
             20261231220000_gea_rls_active_session_freeze_v1.sql
           do
             test -s "supabase/migrations/$migration"
