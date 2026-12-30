@@ -133,7 +133,9 @@ function getProjectRef(url) {
 function isLocalSupabase(url) {
   try {
     const parsed = new URL(url);
-    return ["localhost", "127.0.0.1", "host.docker.internal"].includes(parsed.hostname);
+    // Supabase CLI routes local Edge Functions to its internal Kong gateway.
+    // This hostname is confined to the disposable local Docker network.
+    return ["localhost", "127.0.0.1", "host.docker.internal", "kong"].includes(parsed.hostname);
   } catch {
     return false;
   }
