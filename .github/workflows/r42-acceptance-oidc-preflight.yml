@@ -93,6 +93,7 @@ jobs:
             discoveryChecks,
             jwksChecks,
             jwtDiagnostics,
+            tokenChecks,
             awsErrorShape,
             awsAccount,
             awsRole,
