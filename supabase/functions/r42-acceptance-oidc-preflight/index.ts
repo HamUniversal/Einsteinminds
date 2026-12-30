@@ -1,0 +1,289 @@
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
+import {
+  AssumeRoleWithWebIdentityCommand,
+  GetCallerIdentityCommand,
+  STSClient,
+} from "npm:@aws-sdk/client-sts@3.1197.0";
+import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
+
+const PROJECT_REF = "vtxgzbpywzfsxuqrbcfn";
+const PROJECT_URL = "https://vtxgzbpywzfsxuqrbcfn.supabase.co";
+const SYNTHETIC_EMAIL = "r42-aws-oidc@synthetic.example.invalid";
+const REPOSITORY = "HamUniversal/Einsteinminds";
+const BRANCH = "r42-acceptance-oidc-preflight-20261230";
+const WORKFLOW_PATH = ".github/workflows/r42-acceptance-oidc-preflight.yml";
+const OIDC_ISSUER = "https://token.actions.githubusercontent.com";
+const OIDC_AUDIENCE = "urn:einsteinminds:r42:acceptance-preflight:v1";
+const AWS_REGION = "us-west-2";
+const AWS_ACCOUNT = "809379394707";
+const ROLE_ARN = "arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeRuntimeRole";
+const ROLE_NAME = "EinsteinMindsR42BridgeRuntimeRole";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const githubJwks = createRemoteJWKSet(
+  new URL("https://token.actions.githubusercontent.com/.well-known/jwks"),
+);
+
+function reply(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method !== "POST") return reply({ ok: false, error: "method_not_allowed" }, 405);
+
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\s+(\S+)$/i);
+  if (!match || match[1].length > 16_384) {
+    return reply({ ok: false, error: "github_oidc_required" }, 401);
+  }
+
+  let body: unknown;
+  try {
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > 512) {
+      return reply({ ok: false, error: "request_too_large" }, 413);
+    }
+    body = JSON.parse(raw);
+  } catch {
+    return reply({ ok: false, error: "invalid_json" }, 400);
+  }
+
+  if (
+    body === null ||
+    typeof body !== "object" ||
+    Array.isArray(body) ||
+    Object.keys(body).length !== 1 ||
+    (body as Record<string, unknown>).action !== "preflight"
+  ) {
+    return reply({ ok: false, error: "unsupported_request" }, 400);
+  }
+
+  let stage = "github_oidc_validation";
+  let publicClient: ReturnType<typeof createClient> | null = null;
+  let sessionCreated = false;
+  let sessionRevoked = false;
+  let success: Record<string, unknown> | null = null;
+  let failure: Record<string, unknown> | null = null;
+  let status = 502;
+
+  try {
+    const { payload } = await jwtVerify(match[1], githubJwks, {
+      issuer: OIDC_ISSUER,
+      audience: OIDC_AUDIENCE,
+      algorithms: ["RS256"],
+    });
+    const claims = payload as Record<string, unknown>;
+    const expectedSubject = `repo:${REPOSITORY}:ref:refs/heads/${BRANCH}`;
+    const expectedWorkflowRef = `${REPOSITORY}/${WORKFLOW_PATH}@refs/heads/${BRANCH}`;
+
+    if (
+      claims.repository !== REPOSITORY ||
+      claims.repository_owner !== "HamUniversal" ||
+      claims.actor !== "HamUniversal" ||
+      claims.ref !== `refs/heads/${BRANCH}` ||
+      claims.sub !== expectedSubject ||
+      claims.event_name !== "push" ||
+      claims.workflow_ref !== expectedWorkflowRef
+    ) {
+      failure = { ok: false, error: "workflow_identity_not_authorized" };
+      status = 403;
+      return reply(failure, status);
+    }
+
+    stage = "acceptance_configuration";
+    const url = Deno.env.get("SUPABASE_URL") || "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    const expectedUserId = Deno.env.get("R42_AWS_OIDC_SUBJECT") || "";
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      throw new Error("acceptance_configuration_invalid");
+    }
+    if (
+      parsedUrl.origin !== PROJECT_URL ||
+      parsedUrl.pathname !== "/" ||
+      !anonKey ||
+      !serviceRoleKey ||
+      !UUID.test(expectedUserId)
+    ) {
+      failure = { ok: false, error: "acceptance_configuration_not_ready" };
+      status = 503;
+      return reply(failure, status);
+    }
+
+    stage = "synthetic_identity_check";
+    const admin = createClient(url, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    publicClient = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+
+    const { data: identityData, error: identityError } = await admin.auth.admin.getUserById(expectedUserId);
+    const syntheticUser = identityData?.user;
+    if (
+      identityError ||
+      !syntheticUser ||
+      syntheticUser.id !== expectedUserId ||
+      syntheticUser.email?.toLowerCase() !== SYNTHETIC_EMAIL ||
+      !syntheticUser.email_confirmed_at
+    ) {
+      failure = { ok: false, error: "reserved_synthetic_identity_mismatch" };
+      status = 409;
+      return reply(failure, status);
+    }
+
+    stage = "ephemeral_magiclink";
+    const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email: SYNTHETIC_EMAIL,
+    });
+    const tokenHash = linkData?.properties?.hashed_token;
+    if (linkError || typeof tokenHash !== "string" || tokenHash.length < 16) {
+      throw new Error("synthetic_magiclink_generation_failed");
+    }
+
+    stage = "ephemeral_supabase_session";
+    const { data: authData, error: authError } = await publicClient.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: "magiclink",
+    });
+    if (
+      authError ||
+      !authData?.session?.access_token ||
+      !authData?.session?.refresh_token ||
+      authData.user?.id !== expectedUserId ||
+      authData.user?.email?.toLowerCase() !== SYNTHETIC_EMAIL
+    ) {
+      throw new Error("synthetic_session_creation_failed");
+    }
+    sessionCreated = true;
+
+    stage = "supabase_jwt_verification";
+    const authJwks = createRemoteJWKSet(
+      new URL(`${PROJECT_URL}/auth/v1/.well-known/jwks.json`),
+    );
+    const { payload: userClaims } = await jwtVerify(authData.session.access_token, authJwks, {
+      issuer: `${PROJECT_URL}/auth/v1`,
+      audience: "authenticated",
+      algorithms: ["RS256"],
+    });
+    if (
+      userClaims.sub !== expectedUserId ||
+      userClaims.email !== SYNTHETIC_EMAIL ||
+      userClaims.role !== "authenticated"
+    ) {
+      throw new Error("synthetic_user_jwt_claims_mismatch");
+    }
+
+    stage = "aws_sts_federation";
+    const sts = new STSClient({ region: AWS_REGION });
+    let assumed;
+    try {
+      assumed = await sts.send(new AssumeRoleWithWebIdentityCommand({
+        RoleArn: ROLE_ARN,
+        RoleSessionName: "r42-preflight-" + crypto.randomUUID().replaceAll("-", "").slice(0, 24),
+        WebIdentityToken: authData.session.access_token,
+        DurationSeconds: 900,
+      }));
+    } finally {
+      sts.destroy();
+    }
+
+    const credentials = assumed.Credentials;
+    if (
+      !credentials?.AccessKeyId ||
+      !credentials.SecretAccessKey ||
+      !credentials.SessionToken ||
+      !(credentials.Expiration instanceof Date) ||
+      credentials.Expiration.getTime() <= Date.now()
+    ) {
+      throw new Error("aws_federated_credentials_missing");
+    }
+
+    stage = "aws_role_identity_check";
+    const roleSession = new STSClient({
+      region: AWS_REGION,
+      credentials: {
+        accessKeyId: credentials.AccessKeyId,
+        secretAccessKey: credentials.SecretAccessKey,
+        sessionToken: credentials.SessionToken,
+        expiration: credentials.Expiration,
+      },
+    });
+    let caller;
+    try {
+      caller = await roleSession.send(new GetCallerIdentityCommand({}));
+    } finally {
+      roleSession.destroy();
+    }
+    const expectedArnPrefix = `arn:aws:sts::${AWS_ACCOUNT}:assumed-role/${ROLE_NAME}/`;
+    if (
+      caller.Account !== AWS_ACCOUNT ||
+      typeof caller.Arn !== "string" ||
+      !caller.Arn.startsWith(expectedArnPrefix)
+    ) {
+      throw new Error("aws_assumed_role_identity_mismatch");
+    }
+
+    success = {
+      ok: true,
+      githubWorkflowAuthorized: true,
+      syntheticIdentityMatched: true,
+      supabaseJwtSignatureVerified: true,
+      supabaseJwtAudienceVerified: true,
+      awsOidcAssumptionVerified: true,
+      awsAccount: AWS_ACCOUNT,
+      awsRole: ROLE_NAME,
+      lambdaInvoked: false,
+      closureRequested: false,
+      providerCalls: 0,
+      authDeletionCalls: 0,
+    };
+    status = 200;
+  } catch {
+    // Emit only a fixed stage label; never log JWTs, magic-link hashes,
+    // refresh tokens, AWS credentials, user data, or provider payloads.
+    failure = { ok: false, error: "acceptance_oidc_preflight_failed", stage };
+    status = 502;
+  } finally {
+    if (publicClient && sessionCreated) {
+      try {
+        const { error } = await publicClient.auth.signOut({ scope: "local" });
+        sessionRevoked = !error;
+      } catch {
+        sessionRevoked = false;
+      }
+    } else {
+      sessionRevoked = true;
+    }
+  }
+
+  if (success) {
+    if (!sessionRevoked) {
+      return reply({
+        ok: false,
+        error: "preflight_passed_but_ephemeral_session_cleanup_failed",
+        awsOidcAssumptionVerified: true,
+        sessionRevoked: false,
+        lambdaInvoked: false,
+        closureRequested: false,
+      }, 503);
+    }
+    return reply({ ...success, ephemeralSessionRevoked: true }, 200);
+  }
+
+  return reply({
+    ...(failure || { ok: false, error: "acceptance_oidc_preflight_failed", stage }),
+    ephemeralSessionRevoked: sessionRevoked,
+  }, status);
+});
