@@ -20,6 +20,7 @@ on:
       - engineering/r42-gea-export-completeness-20261225
       - main
       - engineering/r42-gea-nonempty-export-20261231
+      - engineering/r42-gea-active-session-guard-20261231
   workflow_dispatch:
 
 permissions:
