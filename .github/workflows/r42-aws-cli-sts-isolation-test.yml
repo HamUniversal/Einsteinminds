@@ -37,74 +37,21 @@ jobs:
           unset gh_token_json
           echo "::add-mask::$gh_token"
 
-          response_with_status="$(curl -sS --max-time 40 \
-            -w '\n__HTTP_STATUS__%{http_code}' \
+          response_file="$(mktemp)"
+          http_status="$(curl -sS --max-time 40 -o "$response_file" -w '%{http_code}' \
             -X POST "${SUPABASE_URL}/functions/v1/r42-acceptance-oidc-preflight" \
             -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
             -H "Authorization: Bearer ${gh_token}" \
             -H "Content-Type: application/json" \
             --data-binary '{"action":"preflight"}')"
           unset gh_token
-          http_status="${response_with_status##*          echo "::add-mask::$supabase_jwt"
+          response="$(cat "$response_file")"
+          rm -f "$response_file"
 
-          now="$(date +%s)"
-          test "$session_revoked" = "true"
-          test "$token_exp" -gt "$now"
-          test "$((token_exp - now))" -gt 60
-
-          aws --version
-          assume_output="$(aws sts assume-role-with-web-identity \
-            --region us-west-2 \
-            --role-arn "$ROLE_ARN" \
-            --role-session-name "r42-cli-${GITHUB_RUN_ID}" \
-            --web-identity-token "$supabase_jwt" \
-            --duration-seconds 900 \
-            --query '{assumedRoleArn:AssumedRoleUser.Arn,expiration:Credentials.Expiration}' \
-            --output json \
-            --no-cli-pager)"
-          unset supabase_jwt
-
-          printf '%s' "$assume_output" | jq -e --arg prefix "arn:aws:sts::809379394707:assumed-role/EinsteinMindsR42BridgeRuntimeRole/" '
-            .assumedRoleArn | startswith($prefix)
-          ' >/dev/null
-          printf 'AWS_STS_CLI_ASSUME_ROLE=PASS ephemeral_session_revoked=%s token_expiry=%s\n' "$session_revoked" "$token_exp"
-          printf '%s\n' "$assume_output" | jq -c '{assumedRoleArn,expiration}'
-          unset assume_output
-
-# Re-run after the repaired synthetic token-handoff function was deployed.
-\n__HTTP_STATUS__'}"
-          response="${response_with_status%          echo "::add-mask::$supabase_jwt"
-
-          now="$(date +%s)"
-          test "$session_revoked" = "true"
-          test "$token_exp" -gt "$now"
-          test "$((token_exp - now))" -gt 60
-
-          aws --version
-          assume_output="$(aws sts assume-role-with-web-identity \
-            --region us-west-2 \
-            --role-arn "$ROLE_ARN" \
-            --role-session-name "r42-cli-${GITHUB_RUN_ID}" \
-            --web-identity-token "$supabase_jwt" \
-            --duration-seconds 900 \
-            --query '{assumedRoleArn:AssumedRoleUser.Arn,expiration:Credentials.Expiration}' \
-            --output json \
-            --no-cli-pager)"
-          unset supabase_jwt
-
-          printf '%s' "$assume_output" | jq -e --arg prefix "arn:aws:sts::809379394707:assumed-role/EinsteinMindsR42BridgeRuntimeRole/" '
-            .assumedRoleArn | startswith($prefix)
-          ' >/dev/null
-          printf 'AWS_STS_CLI_ASSUME_ROLE=PASS ephemeral_session_revoked=%s token_expiry=%s\n' "$session_revoked" "$token_exp"
-          printf '%s\n' "$assume_output" | jq -c '{assumedRoleArn,expiration}'
-          unset assume_output
-
-# Re-run after the repaired synthetic token-handoff function was deployed.
-\n__HTTP_STATUS__'*}"
-          unset response_with_status
           if [ "$http_status" != "200" ]; then
             printf 'token_handoff_http_status=%s\n' "$http_status"
             printf '%s' "$response" | jq -c '{ok,error,stage,claimChecks,observed,ephemeralSessionRevoked}' || echo "token_handoff_response_not_json"
+            unset response
             exit 1
           fi
 
@@ -137,5 +84,3 @@ jobs:
           printf 'AWS_STS_CLI_ASSUME_ROLE=PASS ephemeral_session_revoked=%s token_expiry=%s\n' "$session_revoked" "$token_exp"
           printf '%s\n' "$assume_output" | jq -c '{assumedRoleArn,expiration}'
           unset assume_output
-
-# Re-run after the repaired synthetic token-handoff function was deployed.
