@@ -634,7 +634,7 @@ Deno.test("account export preview completes owner-supplied bounded Classic sessi
     item.sourceId === "classic_session_chat_history");
   assert(classicHistoryStatus?.status === "completed",
     "A valid owner-bound current-device handoff must complete the retained session-history source.");
-  assert(String(classicHistoryStatus?.reason || "").includes("not cryptographically attested"),
+  assert(String(classicHistoryStatus?.disclosure || "").includes("not cryptographically attested"),
     "The archive must disclose that browser sessionStorage provenance is owner-supplied, not cryptographically attested.");
   const preferenceStatus = body.archive.manifest.perSourceStatus.find((item: Record<string, unknown>) =>
     item.sourceId === "ordinary_device_preferences");
