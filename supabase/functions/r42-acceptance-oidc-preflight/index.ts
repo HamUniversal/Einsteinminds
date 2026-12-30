@@ -313,16 +313,30 @@ Deno.serve(async (request: Request) => {
       typeof value?.$metadata?.httpStatusCode === "number"
       ? value.$metadata.httpStatusCode
       : null;
-    const safeMessage = typeof value?.message === "string"
-      ? value.message.toLowerCase()
-      : "";
+    const safeMessage = (
+      typeof value?.message === "string" ? value.message : String(error)
+    ).toLowerCase();
+    const awsDiagnostics = stage === "aws_sts_federation" ? {
+      mentionsAudience: safeMessage.includes("audience"),
+      mentionsIssuer: safeMessage.includes("issuer"),
+      mentionsProvider: safeMessage.includes("provider"),
+      mentionsJwks: safeMessage.includes("jwks"),
+      mentionsDiscovery: safeMessage.includes("well-known"),
+      mentionsVerificationKey: safeMessage.includes("verification key"),
+      mentionsThumbprint: safeMessage.includes("thumbprint"),
+      mentionsSignature: safeMessage.includes("signature"),
+      mentionsExpired: safeMessage.includes("expired"),
+      mentionsSubject: safeMessage.includes("subject"),
+      mentionsJwtFormat: safeMessage.includes("jwt") || safeMessage.includes("token"),
+    } : null;
     const awsErrorReason = stage === "aws_sts_federation"
       ? safeMessage.includes("audience") ? "audience_mismatch"
       : safeMessage.includes("issuer") || safeMessage.includes("provider") ? "issuer_or_provider_mismatch"
-      : safeMessage.includes("signature") || safeMessage.includes("key") || safeMessage.includes("thumbprint") ? "signing_key_or_thumbprint_validation"
+      : safeMessage.includes("verification key") || safeMessage.includes("jwks") || safeMessage.includes("well-known") ? "jwks_retrieval_failed"
+      : safeMessage.includes("signature") || safeMessage.includes("thumbprint") ? "signing_key_or_thumbprint_validation"
       : safeMessage.includes("expired") ? "token_expired"
       : safeMessage.includes("subject") || safeMessage.includes("sub") ? "subject_mismatch"
-      : safeMessage.includes("token") ? "token_validation_failed"
+      : safeMessage.includes("jwt") || safeMessage.includes("token") ? "token_validation_failed"
       : "unclassified"
       : null;
     failure = {
@@ -334,6 +348,7 @@ Deno.serve(async (request: Request) => {
       ...(awsErrorType ? { awsErrorType } : {}),
       ...(awsHttpStatus ? { awsHttpStatus } : {}),
       ...(awsErrorReason ? { awsErrorReason } : {}),
+      ...(awsDiagnostics ? { awsDiagnostics } : {}),
     };
     status = 502;
   } finally {
