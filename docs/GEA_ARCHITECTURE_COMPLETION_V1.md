@@ -1,7 +1,7 @@
 # Global Education Architecture — Completion and Release Control v1
 
-**Audit date:** 23 December 2026  
-**Status:** **NOT production-complete.** This document is the current engineering control record, not a declaration that GEA is launched.  
+**Audit date:** 31 December 2026  
+**Status:** **NOT production-complete.** Production hosts GEA schema foundations and seven guarded authenticated routes, but learner capture, user-facing export, account deletion, processor receipts and full physical recovery remain blocked.  
 **Production application:** https://www.einsteinminds.com/  
 **Source of truth:** `main`  
 **Production Supabase:** `fxxjainrhtdezyzbqynn`  
@@ -13,26 +13,26 @@ Einstein Minds has a functioning production application and the Universal Person
 
 UPE is one layer of the Global Education Architecture (GEA); it is **not** GEA completion.
 
-The remaining GEA work is split across staged source and database increments. The database and functions for institutional tenancy, consented evidence disclosure, educator-scoped evidence reads, account export, account closure and restore quarantine exist in the isolated R42 staging project. They are not deployed in the production project. The staging registries are not provisioned for real institutions, and the evidence events remain undisclosed. Export remains incomplete and disabled. External deletion receipts and full-platform recovery proof remain absent.
+The remaining GEA work is split across production foundations and outstanding release gates. Production has 43 recorded migrations, including institutional tenancy, learner evidence/consent, disclosure, assigned evidence reads, the server-only GEA export snapshot, account-closure persistence and the active-session guard. Seven authenticated production routes are ACTIVE with `verify_jwt=true`: `tenant-authority` v2, `tenant-learning-evidence` v2, `learning-evidence-disclosure` v2, `learning-record-consent` v2, `learning-record` v2, `agent` v100 and `agent-tutor-preview` v88. The public Einstein MCP remains read-only. Production tenant, principal, role-grant, learner-relationship, consent, evidence, assessment and disclosure tables are empty; `EM_R42_LEARNING_RECORDS_ENABLED` remains `false`. The GEA snapshot RPC has ten mapped tenant/evidence collections, and two synthetic owners pass non-empty owner-isolation tests in disposable local Supabase, but this is not a complete 22-category export or a user-facing export endpoint. Closure persistence exists without a live request/outbox/provider-deletion workflow. External deletion receipts and full-platform physical recovery proof remain absent.
 
-**Release decision:** Keep production R42 learner-record capture disabled, do not seed real tenant or learner records, do not enable learner export, do not run real account closure, and do not promote staging schema/functions to production until the acceptance gates in this document pass and the release is separately approved.
+**Release decision:** Keep production R42 learner-record capture disabled, do not seed real tenant or learner records for acceptance testing, do not enable learner export, and do not run real account closure. Further production promotion requires the remaining acceptance gates, privacy/jurisdiction review, a rollback plan and separate release approval.
 
 ## 2. Verified environment boundary
 
 | Area | Production — verified | R42 staging — verified | Release interpretation |
 |---|---|---|---|
 | App hosting | Hostinger Node.js site auto-deploys repository `main`; UPE commit `b55fe998b6fb5bf44c554fbe5a159094c7405486` deployed successfully on 23 Dec. | Staging is a separate Supabase project; not the public app production environment. | A merge to `main` is a production event because Hostinger auto-deploy is enabled. |
-| Database migration history | 29 recorded migrations; current sequence includes base app and Global Curriculum migrations. No R42 tenancy, evidence-consent, tenant-disclosure, account-closure or restore-quarantine migrations. | 52 recorded migrations, including R42 tenancy, consent provenance, authority services, evidence disclosure, account export, closure and restore replay. | Staging database changes do not imply production schema exists. |
-| Institutional tenancy | No tenant registry, principal mapping, tenant role grants, hierarchy or institutional learner relationship schema in production. | Private tenancy/authority tables exist with RLS and server-only access; tenant/principal/role/hierarchy registries are empty. | No real institution is provisioned or authorized. |
-| Learner evidence | No production R42 learning-evidence or consent-ledger tables; production client flag remains `EM_R42_LEARNING_RECORDS_ENABLED = false`. | 18 pre-existing evidence events and one consent event were counted. No disclosure events exist; the events remain held and were not projected or modified by this audit. | No portable learner record or institutional disclosure is released. |
-| Evidence authorization | No tenant-aware production route or institutional membership service. | Tenant authority, disclosure resolver and assigned-evidence-read functions are ACTIVE with JWT verification; synthetic negative authorization checks are documented. | Staging APIs do not prove all production routes are tenant-isolated. |
-| Account export | No production account-wide export endpoint; the complete 22-category archive is unavailable. | Export core, source map, snapshot RPC and staging preview exist. | Export remains `incomplete`, `deployable: false`, and disabled. |
-| Account closure | No production closure ledger, scoped outbox, tombstone sidecar, completion receipt or restore quarantine. | Durable closure/outbox, Auth-deletion evidence binding and restore replay/quarantine structures exist. Staging closure/receipt/evidence/restore queues were empty at the audit. | Synthetic staging tests do not authorize deletion of a real account. |
-| Recovery | Production logical backups and a Hostinger archive have been exercised separately; managed Auth/Storage, Storage object bytes, secrets/configuration, provider data and full restore are not covered by those proofs. | Restore replay v2 and quarantine/release-check structures exist. No active restore quarantine or release checks were present in the audit. | Full-platform recovery and tombstone replay remain unproven. |
+| Database migration history | 43 recorded production migrations as of 31 Dec 2026, preserved in `supabase/releases/production-migration-ledger-2026-12-31/manifest.json`; includes GEA tenancy/evidence, consent/disclosure, export snapshot, closure persistence and session guard. | 52 original R42 staging SQL sources are archived and pass a clean-room replay in disposable local Supabase. | Replay proves migration executability, not full staging-to-production schema parity or production promotion safety. |
+| Institutional tenancy | Private production tenant registry, principal references, role grants, hierarchy links and learner relationships exist with RLS and server-only authority. Current production tenant/principal/grant/relationship counts are zero. | Synthetic provisioning, dual-control verification, scoped grant and denial tests run in disposable local Supabase. | No real institution is provisioned or authorized; production registries remain empty. |
+| Learner evidence | Production learning-evidence, consent, assessment, disclosure and provenance tables exist with RLS. Current production counts are zero. The client flag remains `EM_R42_LEARNING_RECORDS_ENABLED = false`. | Historical staging evidence remains held; newer local fixtures are generated only inside disposable CI. | No learner record is collected or institutionally disclosed in production. |
+| Evidence authorization | Seven production routes are ACTIVE with `verify_jwt=true` and share the request-time session/closure-hold guard. | Local Auth/JWT/RLS tests prove active session, revoked session, closure hold, tenant scope and disclosure-denial behaviour. | Production has authenticated backend foundations; no real institutional membership or learner data is provisioned. |
+| Account export | `account_export_snapshot_v2` is a server-role-only production RPC, not a user-facing export endpoint. It includes ten GEA tenant/evidence collections with owner filters. Production source tables are empty. | Two synthetic Auth owners pass non-empty tests across all ten collections, with counterparty principal/learner references excluded. The 22-category archive remains incomplete. | Export remains `incomplete`, `deployable: false`, and disabled. |
+| Account closure | The production persistence foundation is deployed (14 private tables with RLS and ten invoker-rights functions), but there are zero closure operations, unresolved outbox items or completion receipts; request, worker, provider and Auth-deletion flags remain off. | Staging closure/outbox, synthetic Auth deletion and restore/quarantine workflows remain test-only. | No real account closure or Auth hard-delete is authorized. |
+| Recovery | Production logical backups and a Hostinger archive have been exercised separately; managed Auth/Storage, Storage object bytes, secrets/configuration, provider data and full restore are not covered by those proofs. | A synthetic AWS S3/KMS tombstone object passed encrypted hash/read-back and Object Lock retention checks. The Supabase Auth session-to-outbox worker bridge and full physical restore remain unproven. | Full-platform recovery and tombstone replay remain unproven. |
 
 ### Staging source reconciliation snapshot
 
-The 23 December source audit records **52 applied staging migrations**. All 52 exact original SQL statement payloads were recovered read-only from staging `supabase_migrations.schema_migrations.statements[1]` and are archived under `supabase/releases/r42-staging-2026-12-23/exact-migration-sources/`, with Git blob SHA, version/name, ledger order and byte/character counts. The archive also retains 21 supporting R42 SQL modules and four historical eligibility/age-assurance candidates (77 SQL artifacts in total). A Git-blob comparison against production `main` commit `b55fe998b6fb5bf44c554fbe5a159094c740548` found **14 exact content matches**: 13 Global Curriculum migration sources and the consent-provenance SQL module. `global_curriculum_registry_v1` has a same-name `main` migration whose only normalized non-comment differences are two additions in `main`: explicit creation of the `private` schema and revocation of public/anon/authenticated schema access. The staging baseline had created the schema earlier. The other **37 staging SQL sources have no exact blob match** in the current `main` tree. These results are recorded in the manifest. All recovered staging sources remain outside `supabase/migrations`; source recovery and hash comparison do not establish schema-effect parity, safe dependency order or successful clean-room replay. Those gates remain open; no hosted staging or production migration has been executed.
+The 23 December source audit records **52 applied staging migrations**. All 52 exact original SQL statement payloads were recovered read-only from staging `supabase_migrations.schema_migrations.statements[1]` and are archived under `supabase/releases/r42-staging-2026-12-23/exact-migration-sources/`, with Git blob SHA, version/name, ledger order and byte/character counts. The archive also retains 21 supporting R42 SQL modules and four historical eligibility/age-assurance candidates (77 SQL artifacts in total). A Git-blob comparison against production `main` commit `b55fe998b6fb5bf44c554fbe5a159094c740548` found **14 exact content matches**: 13 Global Curriculum migration sources and the consent-provenance SQL module. `global_curriculum_registry_v1` has a same-name `main` migration whose only normalized non-comment differences are two additions in `main`: explicit creation of the `private` schema and revocation of public/anon/authenticated schema access. The staging baseline had created the schema earlier. The other **37 staging SQL sources have no exact blob match** in the current `main` tree. These results are recorded in the manifest. All recovered staging sources remain outside `supabase/migrations`. The exact 52-file staging chain has since passed a clean-room replay in disposable local Supabase (PR #211, 121/121 checks). Source recovery and replay do not establish exact schema-effect parity with the 43-entry production ledger, safe production promotion or hosted staging deployment. Those parity and rollout gates remain open; later production migrations and function deployments were executed separately and are recorded in the production ledger.
 
 ### Current-head local integration acceptance — 23 December 2026
 
@@ -47,9 +47,21 @@ The current clean-main GEA branch head `2fca34c310a67c6f1da1f76964bf47a2417b178e
 
 These synthetic records were created only in the temporary CI database and removed with that disposable stack. This is source-level/local integration acceptance; it is not a hosted staging deployment, not production rollout approval, and does not resolve the incomplete exact 52-migration source parity described above.
 
+### Production GEA foundations — verified 31 December 2026
+
+The production migration ledger contains 43 applied entries. The 43rd is `20261230205831_gea_active_session_guard_v1`. Its function `public.gea_is_active_account_session_v1(uuid,uuid)` is `STABLE SECURITY DEFINER` with an empty `search_path`; execution is denied to `PUBLIC`, `anon` and `authenticated`, and granted only to `service_role`. It checks the verified JWT `session_id` against `auth.sessions` and rejects accounts carrying the server-owned `gea_account_closure_hold` flag.
+
+The seven authenticated GEA/Ask routes listed above were redeployed with the guard and verified ACTIVE, retaining `verify_jwt=true`. The production app source still sets `EM_R42_LEARNING_RECORDS_ENABLED = false` and short-circuits consent polling and learner-record actions. A read-only production count query confirmed zero rows in tenant registry, principal refs, hierarchy links, role grants, learner relationships, consent events, evidence events, assessment sessions and disclosure events.
+
+PRs #207, #209, #210 and #211 are merged. The final non-empty export-source validation on PR #211 passed 121/121 checks, including the two-owner local Auth snapshot test and a fresh replay of the 52 exact R42 staging SQL sources. The test fixture writes only to a disposable local Supabase stack and is discarded before the independent replay. These results prove source mapping and owner isolation; they do not populate production or mark the export archive complete.
+
+The production closure persistence schema is present, but its release flags remain disabled and no production closure request, outbox item, provider receipt, tombstone or completion receipt exists. The existing encrypted database backup has not been physically restored with Auth, Storage, secrets/configuration and external processors. A complete account export, real deletion workflow and full-platform recovery remain release blockers.
+
+The AWS recovery work is staging-only: the encrypted synthetic S3 object and Object Lock read-back are verified, but the federated bridge does not yet provide the Supabase Auth session required by the outbox worker. There is no production deletion trigger or scheduled retry. A connected S3 smoke test is not a completed account-deletion receipt or a full restore.
+
 ### Production database inventory note
 
-The production application inventory confirms the existing profiles, workspaces, resource catalogue, contribution and curriculum-related tables. The R42 tenant, consent/evidence, closure and restore structures are absent. This is why staging-only R42 features must not be described as production capabilities.
+The production application inventory confirms the existing profiles, workspaces, resource catalogue, contribution and curriculum-related tables. GEA tenancy, evidence/consent, disclosure and closure-persistence schema foundations are now deployed. The corresponding tenant and learner data sets remain empty, and the capture flag is false. Presence of schema and authenticated routes is not evidence of live institutional usage, portable learner records or deletion readiness.
 
 ### Global Curriculum note
 
@@ -59,11 +71,11 @@ The production curriculum registry is an initial source/metadata and progression
 
 ### GEA-0 — Canonical source and deployment parity
 
-**Current state: EXACT 52-VERSION STAGING SQL SOURCE SET RECOVERED; REPLAY AND PROMOTION GATES OPEN**
+**Current state: PRODUCTION GEA FOUNDATIONS DEPLOYED; ORIGINAL 52-SOURCE REPLAY PASSED; FULL PARITY AND PROMOTION REVIEW OPEN**
 
-The R42 migration history and GEA-related Edge Functions deployed to staging are now inventoried on this clean main-based review branch. All 52 applied staging SQL statements are archived with exact hashes. All 15 relevant staging Edge Function bundles are recorded by version, bundle SHA-256 and JWT setting. Exact deployed source snapshots for the 10 files that were different or absent from the active branch are preserved under `supabase/releases/r42-staging-2026-12-23/deployed-edge-function-sources/`; seven complete bundles match the branch source exactly. Two additional staging candidates remove the stale Netlify origin from age assurance and preserve bounded PKCE callback parameters without allowing arbitrary redirects. Both candidates passed exact-head CI and full local Supabase/Auth/JWT integration (98/98 each), but neither has been deployed; a real hosted staging PKCE round-trip remains open. The branch includes the exact staged account-export preview and closure request/outbox function bundles from their historical review branches. No hosted staging or production migration/function deployment has been performed. Migration schema-effect review, clean-room replay and rollout parity remain open.
+The 23 December R42 staging source audit recovered and archived all 52 applied SQL statements with exact hashes, and inventoried 15 staging Edge Function bundles. Ten deployed source snapshots and the historical bundle comparisons remain preserved under `supabase/releases/r42-staging-2026-12-23/`. The two historical age-assurance/Auth-callback candidates still require hosted staging round-trip and provider-mode checks; neither is part of the seven production routes listed above. PR #211 later replayed all 52 archived staging SQL files in a fresh local Supabase stack and passed 121/121 checks. The production project has its own exact 43-entry migration ledger and seven guarded authenticated routes. Exact staging-to-production schema-effect reconciliation and any further rollout still require review.
 
-Current source integration on PR #177:
+Historical source integration record — PR #177 (23 December 2026):
 
 - Adds tenant registry, tenant-authority, learner-relationship and data-flow governance contracts and schemas.
 - Adds private tenancy/authority, consent-provenance, disclosure-resolver and assigned-evidence-read SQL modules, plus the three corresponding JWT-authenticated Edge Functions.
@@ -76,16 +88,16 @@ Current source integration on PR #177:
 Acceptance status:
 
 1. [x] Recover all 52 applied staging migration SQL payloads from the staging migration ledger. Preserve exact timestamped version/name, ledger order, Git blob SHA, byte count and character count. The 52 files are in the protected release archive and are deliberately outside deployable migrations.
-2. [ ] Compare each exact staging SQL payload with the current `main` migration baseline; resolve existing canonical counterparts, dependency ordering, duplicate effects and migration safety. Perform a clean-room replay against a fresh isolated Supabase project before considering a deployable ordered chain.
+2. [partial] The exact 52-source chain now passes clean-room replay in disposable local Supabase. Exact blob/schema-effect comparison against the 43-entry production ledger, dependency/duplicate review and production-promotion safety remain open; the staging chain is not copied wholesale into production migrations.
 3. [partial] Inventory all 15 deployed staging Edge Functions by version, bundle SHA-256 and `verify_jwt`, and hash-check exact snapshots for changed/untracked deployed files. Seven complete deployed bundles match current branch source; the remaining bundles need separate reconciliation/rollout. The two `verify_jwt=false` routes use explicit alternative request handling: age assurance validates learner Bearer tokens and provider webhook HMAC; the Auth callback is GET-only and redirect-only. Source candidates now remove the stale Netlify origin and preserve bounded PKCE/email-verification parameters, with both candidate suites passing 98/98 PR and 98/98 full local Supabase CI. These candidates are not deployed; real staging PKCE round-trip, provider mode/secrets verification and exact staged parity remain open.
-4. [x] Run full PostgreSQL 17 schema/RLS/ACL and disposable local Supabase Auth/JWT/Edge Function integration, including cross-tenant negative tests (run #51307127427). Re-run on the final archive/documentation head before marking this gate complete.
-5. [x] Keep production migrations and deployments separate from staging validation. No production or hosted-staging migration/function deployment is performed by PR #177.
+4. [x] PostgreSQL 17 schema/RLS/ACL, local Auth/JWT/Edge Function integration, two-owner non-empty GEA export snapshot, session-revocation/closure-hold denial and 52-source clean-room replay passed on PR #211 (push run #52841481724 and required PR run #52841516597, 121/121 each).
+5. [x] Keep production migrations and deployments separate from staging validation. The production 43-entry migration ledger and seven guarded production function deployments are recorded separately; the PR #211 acceptance fixture/replay made no production or hosted-staging writes.
 
 ### GEA-1 — Institutional tenancy and authority
 
-**Current state: STAGING FOUNDATION ONLY**
+**Current state: PRODUCTION BACKEND FOUNDATION DEPLOYED; REAL INSTITUTION ONBOARDING OPEN**
 
-Staging foundations were originally introduced in PRs #104–#107 and #109–#110. Their schemas, SQL modules, Edge Functions and tests are now integrated on clean current-main review branch PR #177, and the local dual-control/tenant-scope integration suite passed. This is not a hosted staging deployment or proof of complete educator UI, roster or institutional route coverage.
+Production contains the private tenancy schema and tenant-authority service, with RLS and service-only access. The `tenant-authority` route is ACTIVE with JWT verification and the request-time session/closure-hold guard. Local tests cover dual-control tenant provisioning, independent verification, exact scoped role grants, denial by default, revocation and session invalidation. Production tenant/principal/grant/relationship registries remain empty. This is not real institution onboarding or proof of a complete educator UI, roster integration or institutional identity-provider flow.
 
 Acceptance requires:
 
@@ -99,9 +111,9 @@ No tenant, principal, role grant, hierarchy link or learner relationship may be 
 
 ### GEA-2 — Consent-bound portable learning evidence
 
-**Current state: STAGING FOUNDATION; UNIVERSAL PROJECTION HELD**
+**Current state: PRODUCTION SCHEMA AND GUARDED ROUTES DEPLOYED; CAPTURE AND DISCLOSURE HELD**
 
-Staging work includes consent provenance (#106), fail-closed adapter (#108), disclosure resolver (#109) and educator evidence read (#110). PR #177 imports those backend sources and adds the current UPE Agent/preview-compatible provenance changes: exact consent event ID on source evidence, Tutor policy version `52.0.0`, policy reference `tutor-policy-r52-adaptive-cadence`, and a server execution reference bound at assessment issuance. The Agent and Tutor-preview bundles remain byte-identical. The current-head local Auth/JWT integration passed for source evidence, consent withdrawal, per-tenant pseudonymisation, institution-specific disclosure, assigned educator reads and withdrawal denial. The PR remains undeployed to hosted staging/production; exact staging migration parity and mapping/release gates remain separate.
+Production has the learning-evidence and consent ledgers, assessment sessions, Tutor-policy provenance, disclosure events and per-tenant projection/identity-reference schema with RLS. The consent, learner-record, disclosure and assigned-evidence routes are ACTIVE with JWT verification and the shared session guard. Local Auth/JWT tests cover consent withdrawal, evidence lifecycle, per-tenant pseudonymisation, institution-specific disclosure, assigned educator reads, tenant isolation and revoked-session denial. The final non-empty export snapshot test also covers all seven learning/evidence collections for two synthetic owners. Production collections remain empty and `EM_R42_LEARNING_RECORDS_ENABLED` remains `false`; curriculum pack/crosswalk approval and real educator/institution onboarding remain separate gates.
 
 Acceptance requires:
 
@@ -116,9 +128,9 @@ The 18 existing staging evidence events remain held until they independently sat
 
 ### GEA-3 — Complete account export and deletion lifecycle
 
-**Current state: PARTIAL STAGING IMPLEMENTATION; RELEASE BLOCKED**
+**Current state: PRODUCTION SNAPSHOT RPC AND CLOSURE SCHEMA DEPLOYED; USER EXPORT AND DELETION BLOCKED**
 
-The source work is split across PR #41, #114–#116 and #144. The archive contract has a 22-category coverage model; it remains incomplete and not deployable. Staging provides an Auth-verified preview and a synthetic-only closure worker, not a production lifecycle.
+The production `account_export_snapshot_v2` RPC is service-role-only and returns owner-scoped GEA arrays, but no production user-facing export endpoint is deployed. PR #211 adds non-empty two-owner local tests for all ten tenant/evidence collections and verifies counterparty identity minimisation. The 22-category archive remains incomplete and `deployable: false`; workspace/device-local, legacy archive, age-assurance, runtime-log, external-processor and backup categories remain unresolved. Production account-closure persistence tables exist, but no production request intake, outbox execution, external processor adapter, verified deletion receipt or Auth hard-delete path is enabled.
 
 Acceptance requires:
 
@@ -134,9 +146,9 @@ Until these gates pass, learner export remains disabled and real account closure
 
 ### GEA-4 — Full backup, restore and deletion-replay assurance
 
-**Current state: PARTIAL DATABASE / SYNTHETIC RESTORE PROOF; FULL RECOVERY UNPROVEN**
+**Current state: LOGICAL BACKUP AND CLEAN-ROOM SQL REPLAY; FULL PHYSICAL RESTORE UNPROVEN**
 
-The staging restore replay v2 has quarantine, tombstone replay, six release checks and Auth/RLS/foreign-key/billing/export/provider-egress gates. The existing AWS recovery worker was a synthetic S3/KMS smoke component, not a production outbox bridge.
+The 52 original R42 staging SQL sources pass clean-room replay in disposable local Supabase, and the local restore rehearsal validates database replay semantics. The AWS S3/KMS worker evidence is synthetic staging-only. Production has an encrypted logical backup and recovery artifacts, but a full isolated physical restore covering Auth identities/sessions, Storage bytes, Edge Function configuration, project secrets, DNS/hosting and external processor state has not been completed. The closure worker is not connected to a verified production outbox/receipt bridge.
 
 Acceptance requires:
 
@@ -157,11 +169,11 @@ UPE and the Universal Learning Kernel provide a personalization and contract lay
 
 ## 4. Promotion sequence
 
-1. **Source reconciliation:** complete GEA-0; bring the ordered R42 SQL/function sources under version control on an updated branch and run exact-head CI.
-2. **Tenant isolation:** finish GEA-1 in disposable local CI and isolated staging with synthetic identities only.
-3. **Evidence portability:** finish GEA-2, leaving unqualified historical events held.
+1. **Source reconciliation:** preserve the exact production 43-migration ledger, review remaining staging/production schema-effect differences, and keep the 52-source replay evidence reproducible.
+2. **Tenant isolation:** complete real institution onboarding/verification, educator UI and institution-specific negative testing; production data remains empty.
+3. **Evidence portability:** complete curriculum/rights/educator approval and explicit consent/release gates before enabling any capture or disclosure; keep unqualified evidence held.
 4. **Account lifecycle:** complete the 22-category export and all real deletion/processor receipts under GEA-3.
-5. **Recovery:** complete GEA-4 with full physical restore and tombstone replay.
+5. **Recovery:** complete full physical restore including Auth, Storage, secrets/configuration, external processors and tombstone replay.
 6. **Curriculum coverage:** continue GEA-5 as a separately versioned content/rights/educator approval programme.
 7. **Release review:** approve a production migration and function rollout only after all applicable release gates, security review, rollback plan, privacy/jurisdiction review and exact-head validation pass.
 
@@ -175,7 +187,11 @@ A green unit test, empty staging registry, successful staging function deploy or
 | #104–#107 | Governance contracts, private tenancy, immutable consent, tenant authority | Draft stacked work; staging foundations exist; tenant registries remain empty. |
 | #108–#110 | Canonical adapter, disclosure resolver, assigned educator evidence read | Draft stacked work; portions deployed to staging only; projection held and no educator UI. |
 | #114–#116 | Account impact, production directory source baseline, closure policy/export map | Draft stacked work; export incomplete; closure release gates remain open. |
-| #144 | Staging-only closure outbox/worker and restore guardrails | Draft source; deployed staging request/outbox bundles now match the imported source exactly and are validated in PR #177's latest 98-step full local integration. No hosted function deployment or real account deletion. |
+| #144 | Account-closure lifecycle and restore guardrails | Open draft release stack; staging AWS/S3/KMS and local replay evidence do not prove a production outbox bridge, provider receipts or physical restore. No real account deletion. |
+| #207 | Isolated GEA export snapshot smoke | Merged; verifies exact synthetic subject binding, all ten GEA arrays and cleanup in Acceptance. Snapshot-only, not non-empty source proof. |
+| #209 | GEA active Auth session and closure-hold guard | Merged and deployed; seven protected production routes use the service-only session guard and retain `verify_jwt=true`. |
+| #210 | Exact 43-entry production migration ledger | Merged; records Supabase-assigned migration version `20261230205831` and preserves prior 41/42-entry history. |
+| #211 | Non-empty owner-scoped GEA export snapshot proof | Merged; 121/121 checks passed with two synthetic owners, all ten collections non-empty, no cross-owner leakage and clean 52-source replay. Production remains empty and export incomplete. |
 | #142 | Production/current-state architecture map | Draft documentation branch; its base predates the 23 Dec UPE merge and needs refresh before use as a canonical current-state record. |
 | #41 | Learner-owned learning-record export/deletion | Draft; limited evidence lifecycle operation, not complete account-wide export/deletion. |
 
@@ -188,7 +204,7 @@ The source and deployment state must be reconciled as a dependency chain. Do not
 - No staging learner event is promoted or disclosed merely because a new route exists.
 - No real account is deleted and no provider deletion is claimed without independent evidence.
 - Learner account export remains disabled while the 22-category archive is incomplete.
-- No production database migration, Edge Function deployment, Auth deletion, DNS/hosting change or provider-side configuration change is part of this source-reconciliation work.
+- Further production schema/function deployments must be separate, reviewed and recorded in the exact production migration/source ledger; no Auth deletion, DNS/hosting change or provider-side deletion action is permitted without its separate approved release and evidence.
 - New client-visible tables require RLS and narrowly scoped policies; private/internal relations remain unavailable to `anon` and `authenticated`; service-role credentials never enter browser code.
 - Any production promotion must be a separate reviewed release after the acceptance gates above are evidenced.
 
@@ -204,4 +220,4 @@ GEA may be marked complete only when:
 - the curriculum coverage statement matches actual approved jurisdiction/subject content;
 - the production release passes exact-head CI, security review and a separate owner-authorized rollout.
 
-**Until then, Einstein Minds is production-live with UPE enabled, while GEA remains in staged, partial implementation.**
+**Until then, Einstein Minds is production-live with UPE enabled and GEA tenancy/evidence backend foundations deployed, while full GEA remains incomplete. Learner capture is off; export, real account deletion, provider receipts and full physical recovery are not launch-ready.**

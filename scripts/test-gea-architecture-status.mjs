@@ -24,18 +24,52 @@ for (const heading of [
 
 for (const requiredFact of [
   "NOT production-complete",
-  "R42 learner-record capture disabled",
+  "production R42 learner-record capture disabled",
   "EM_R42_LEARNING_RECORDS_ENABLED = false",
   "deployable: false",
-  "18 pre-existing evidence events",
-  "one consent event",
-  "No production tenant",
+  "43 recorded production migrations",
+  "seven authenticated production routes",
+  "verify_jwt=true",
+  "account_export_snapshot_v2",
+  "two synthetic owners",
+  "all ten collections",
+  "No real institution is provisioned",
   "provider deletion",
-  "physical restore",
-  "source reconciliation"
+  "full-platform physical recovery",
+  "schema-effect reconciliation"
 ]) {
   assert.ok(doc.toLowerCase().includes(requiredFact.toLowerCase()), `GEA status register is missing a release boundary: ${requiredFact}`);
 }
+
+const productionLedger = JSON.parse(read("supabase/releases/production-migration-ledger-2026-12-31/manifest.json"));
+assert.equal(productionLedger.migration_count, 43);
+assert.equal(productionLedger.migrations.length, 43);
+assert.equal(productionLedger.migrations.at(-1).version, "20261230205831");
+assert.equal(productionLedger.migrations.at(-1).name, "gea_active_session_guard_v1");
+
+const lifecycleInventory = read("supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs");
+assert.ok(lifecycleInventory.includes('ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.5.0"'));
+assert.ok(lifecycleInventory.includes("acceptance_fixture_nonempty_owner_scope_verified_production_empty"));
+assert.ok(lifecycleInventory.includes("acceptance_fixture_nonempty_owner_scope_verified_capture_disabled"));
+assert.ok(lifecycleInventory.includes('asOf:"2026-12-31"'));
+
+for (const route of [
+  "`tenant-authority` v2",
+  "`tenant-learning-evidence` v2",
+  "`learning-evidence-disclosure` v2",
+  "`learning-record-consent` v2",
+  "`learning-record` v2",
+  "`agent` v100",
+  "`agent-tutor-preview` v88"
+]) assert.ok(doc.includes(route), `GEA production route inventory is missing ${route}`);
+
+assert.ok(doc.includes("121/121 checks"));
+assert.ok(doc.includes("no cross-owner leakage"));
+assert.ok(doc.includes("zero rows"));
+assert.ok(doc.includes("no production closure request"));
+assert.ok(doc.includes("AWS recovery work is staging-only"));
+assert.ok(doc.includes("Supabase Auth session required by the outbox worker"));
+
 
 const flag = app.match(/const EM_R42_LEARNING_RECORDS_ENABLED = (true|false);/);
 assert.ok(flag, "The production app must define the R42 learner-record gate explicitly.");
@@ -45,11 +79,11 @@ assert.ok(homepage.includes("einsteinminds-app.js"), "Production homepage must c
 assert.ok(!/GEA is (?:fully )?complete in production/i.test(doc), "The GEA status document must not claim production completion.");
 assert.ok(!/learner export is (?:complete|enabled) in production/i.test(doc), "The GEA status document must not imply production learner export is enabled.");
 
-console.log("PASS: GEA workstreams and acceptance gates are all recorded.");
-console.log("PASS: Production R42 learner-record capture remains explicitly disabled.");
-console.log("PASS: Account export and deletion remain fail-closed until their evidence gates pass.");
-console.log("PASS: Staging-only tenancy/evidence/closure work is distinguished from production.");
-console.log("RESULT: PASS — GEA release-status and safety-boundary regression checks.");
+console.log("PASS: current production GEA migration ledger and seven guarded routes are accurately recorded.");
+console.log("PASS: non-empty two-owner GEA export acceptance proof is recorded without marking the full export ready.");
+console.log("PASS: production learner capture and institutional data tables remain empty/disabled.");
+console.log("PASS: account deletion, provider receipts and physical recovery remain fail-closed.");
+console.log("RESULT: PASS — GEA production-status and safety-boundary regression checks.");
 
 const migrationManifest = JSON.parse(read("supabase/releases/r42-staging-2026-12-23/source-reconciliation-manifest.json"));
 assert.equal(migrationManifest.stagingMigrationCount, 52);
@@ -161,7 +195,7 @@ for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationMa
   const blobSha = createHash("sha1").update(gitObject).digest("hex");
   assert.equal(blobSha, source.gitBlobSha, `R42 SQL source snapshot changed: ${sourcePath}`);
 }
-console.log("PASS: all 52 exact staging migrations completed clean-room replay in disposable local Supabase; hosted staging and production remain unchanged.");
+console.log("PASS: all 52 exact staging migrations completed clean-room replay in disposable local Supabase; the replay itself made no hosted staging or production changes.");
 console.log("PASS: all 77 archived SQL artifacts, including all 52 exact staging migrations, match their recorded Git blob identities.");
 console.log("PASS: the complete ordered staging SQL source set remains outside deployable migrations.");
 console.log("PASS: all 15 GEA-related staging Edge Function bundles are inventoried; exact deployed source snapshots are hash-checked.");
