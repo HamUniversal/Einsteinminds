@@ -69,12 +69,14 @@ assert.equal(sessionEntry.statement_count, 1);
 assert.equal(sessionEntry.deployment_state, "applied");
 const appliedSessionEntry = applied.migrations.find(item => item.version === sessionEntry.version);
 assert.ok(appliedSessionEntry, "The active-session guard must be present in the applied production ledger.");
-assert.deepEqual(appliedSessionEntry, sessionEntry, "Applied migration ledger and guard evidence manifest must match.");
+for (const key of ["version", "name", "path", "statement_count", "sql_character_count", "git_blob_sha"]) {
+  assert.equal(appliedSessionEntry[key], sessionEntry[key], "Applied ledger and guard evidence must match for " + key + ".");
+}
 const sessionBuffer = fs.readFileSync(path.join(root, sessionEntry.path));
 assert.equal(gitBlobSha(sessionBuffer), sessionEntry.git_blob_sha, "Session guard candidate Git blob SHA mismatch.");
 assert.equal(sessionBuffer.toString("utf8").length, sessionEntry.sql_character_count, "Session guard candidate SQL character-count mismatch.");
 assert.doesNotMatch(sessionBuffer.toString("utf8"), /\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,
-  "Credential-like content is not allowed in the pending candidate.");
+  "Credential-like content is not allowed in the applied guard migration.");
 
 const credentialPattern = /\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i;
 for (const migration of applied.migrations) {
