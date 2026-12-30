@@ -71,6 +71,13 @@ async function invoke(user, body) {
   });
 }
 
+async function authenticatedRest(user, path, options = {}) {
+  return jsonRequest("/rest/v1/" + path, {
+    ...options,
+    headers: { apikey: anonKey, Authorization: "Bearer " + user.token, ...(options.headers || {}) },
+  });
+}
+
 function sessionIdFromToken(token) {
   const payload = token.split(".")[1];
   assert.ok(payload, "Synthetic access token must contain a JWT payload.");
@@ -392,6 +399,30 @@ const learnerSessionId = sessionIdFromToken(learner.token);
 await checkActiveSession(learner.id, learnerSessionId, true, "Active JWT session");
 await checkActiveSession(unprivileged.id, learnerSessionId, false, "Cross-account session mismatch");
 
+// Direct PostgREST access must enforce the same active session as Edge Functions.
+const activeRlsRpc = await authenticatedRest(learner, "rpc/gea_request_session_is_active_v1", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+});
+assert.equal(activeRlsRpc.response.status, 200);
+assert.equal(activeRlsRpc.data, true, "An active Auth session must pass the RLS freeze predicate.");
+const learnerWorkspaceInsert = await authenticatedRest(learner, "user_workspaces", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+  body: JSON.stringify({ user_id: learner.id, state: { synthetic_marker: "owner-workspace-before-hold" } }),
+});
+assert.equal(learnerWorkspaceInsert.response.status, 201,
+  "Active learner session could not insert its own workspace: " + JSON.stringify(learnerWorkspaceInsert.data));
+assert.equal(learnerWorkspaceInsert.data?.[0]?.user_id, learner.id);
+const learnerWorkspaceRead = await authenticatedRest(learner,
+  "user_workspaces?select=user_id,state&user_id=eq." + encodeURIComponent(learner.id));
+assert.equal(learnerWorkspaceRead.response.status, 200);
+assert.equal(learnerWorkspaceRead.data.length, 1);
+const crossOwnerWorkspaceRead = await authenticatedRest(unprivileged,
+  "user_workspaces?select=user_id,state&user_id=eq." + encodeURIComponent(learner.id));
+assert.equal(crossOwnerWorkspaceRead.response.status, 200);
+assert.equal(crossOwnerWorkspaceRead.data.length, 0,
+  "A different active Auth session must not read another owner's workspace.");
+
 // A server-owned closure hold immediately denies sensitive GEA requests,
 // even while the original Auth session row still exists.
 const closureHold = await jsonRequest("/auth/v1/admin/users/" + encodeURIComponent(learner.id), {
@@ -406,6 +437,23 @@ const closureHold = await jsonRequest("/auth/v1/admin/users/" + encodeURICompone
 assert.equal(closureHold.response.status, 200,
   "Synthetic account closure hold could not be set: " + JSON.stringify(closureHold.data));
 await checkActiveSession(learner.id, learnerSessionId, false, "Account closure hold");
+const heldRlsRpc = await authenticatedRest(learner, "rpc/gea_request_session_is_active_v1", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+});
+assert.equal(heldRlsRpc.response.status, 200);
+assert.equal(heldRlsRpc.data, false);
+const heldWorkspaceRead = await authenticatedRest(learner,
+  "user_workspaces?select=user_id,state&user_id=eq." + encodeURIComponent(learner.id));
+assert.equal(heldWorkspaceRead.response.status, 200);
+assert.equal(heldWorkspaceRead.data.length, 0,
+  "A closure-held account must lose direct PostgREST read access immediately.");
+const heldWorkspaceWrite = await authenticatedRest(learner, "user_workspaces", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+  body: JSON.stringify({ user_id: learner.id, state: { synthetic_marker: "must-be-denied-after-hold" } }),
+});
+assert.ok(heldWorkspaceWrite.response.status >= 400,
+  "A closure-held account must not write through direct PostgREST.");
 const heldRequest = await invoke(learner, {
   action: "authorize",
   tenant_ref: tenantRef,
@@ -430,6 +478,26 @@ const signedOut = await jsonRequest("/auth/v1/logout?scope=global", {
 assert.ok([200, 204].includes(signedOut.response.status),
   "Global synthetic sign-out failed: " + signedOut.response.status + " " + JSON.stringify(signedOut.data));
 await checkActiveSession(unprivileged.id, unprivilegedSessionId, false, "Revoked JWT session");
+const revokedRlsRpc = await authenticatedRest(unprivileged, "rpc/gea_request_session_is_active_v1", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+});
+assert.equal(revokedRlsRpc.response.status, 200);
+assert.equal(revokedRlsRpc.data, false);
+const revokedWorkspaceRead = await authenticatedRest(unprivileged,
+  "user_workspaces?select=user_id,state&user_id=eq." + encodeURIComponent(unprivileged.id));
+if (revokedWorkspaceRead.response.status === 200) {
+  assert.equal(revokedWorkspaceRead.data.length, 0,
+    "A revoked JWT must not read via PostgREST even while its signature remains unexpired.");
+} else {
+  assert.ok([401, 403].includes(revokedWorkspaceRead.response.status));
+}
+const revokedWorkspaceWrite = await authenticatedRest(unprivileged, "user_workspaces", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+  body: JSON.stringify({ user_id: unprivileged.id, state: { synthetic_marker: "must-be-denied-after-signout" } }),
+});
+assert.ok(revokedWorkspaceWrite.response.status >= 400,
+  "A globally signed-out JWT must not write through direct PostgREST.");
 const revokedRequest = await invoke(unprivileged, {
   action: "authorize",
   tenant_ref: tenantRef,
