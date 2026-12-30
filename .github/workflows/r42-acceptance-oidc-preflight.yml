@@ -142,3 +142,5 @@ jobs:
 # Final run against AWS OIDC provider with both root and WE6 intermediate thumbprints.
 
 # Final propagation retry: new synthetic Supabase session, no closure or provider actions.
+
+# Test synthetic token after boolean claim serialization experiment.
