@@ -246,12 +246,17 @@ Deno.serve(async (request: Request) => {
       audience: "authenticated",
       algorithms: ["RS256"],
     });
+    const nowSeconds = Math.floor(Date.now() / 1000);
     if (
+      userClaims.iss !== issuer ||
+      userClaims.aud !== "authenticated" ||
       userClaims.sub !== expectedUserId ||
-      userClaims.email !== SYNTHETIC_EMAIL ||
-      userClaims.role !== "authenticated"
+      userClaims.role !== "authenticated" ||
+      typeof userClaims.iat !== "number" ||
+      typeof userClaims.exp !== "number" ||
+      userClaims.exp <= nowSeconds
     ) {
-      throw new Error("synthetic_user_jwt_claims_mismatch");
+      throw new Error("synthetic_minimal_oidc_claims_mismatch");
     }
 
     const actualAmr = userClaims.amr;
@@ -312,6 +317,7 @@ Deno.serve(async (request: Request) => {
       supabaseJwtAudienceVerified: true,
       supabaseAccessToken: authData.session.access_token,
       tokenExpiresAtUnix: userClaims.exp,
+      verifiedClaimNames: Object.keys(userClaims).sort(),
       awsLambdaInvoked: false,
       accountClosureRequested: false,
       providerCalls: 0,
