@@ -58,6 +58,7 @@ jobs:
             awsErrorCode,
             awsErrorType,
             awsHttpStatus,
+            awsErrorReason,
             awsAccount,
             awsRole,
             ephemeralSessionRevoked,
