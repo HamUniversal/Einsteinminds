@@ -72,6 +72,14 @@ Deno.serve(async (request: Request) => {
   let success: Record<string, unknown> | null = null;
   let failure: Record<string, unknown> | null = null;
   let status = 502;
+  const verified: Record<string, boolean> = {
+    githubWorkflowAuthorized: false,
+    syntheticIdentityMatched: false,
+    supabaseJwtSignatureVerified: false,
+    supabaseJwtAudienceVerified: false,
+    awsOidcAssumptionVerified: false,
+    awsRoleIdentityVerified: false,
+  };
 
   try {
     const { payload } = await jwtVerify(match[1], githubJwks, {
@@ -113,6 +121,8 @@ Deno.serve(async (request: Request) => {
       status = 403;
       return reply(failure, status);
     }
+
+    verified.githubWorkflowAuthorized = true;
 
     stage = "acceptance_configuration";
     const url = Deno.env.get("SUPABASE_URL") || "";
@@ -159,6 +169,8 @@ Deno.serve(async (request: Request) => {
       return reply(failure, status);
     }
 
+    verified.syntheticIdentityMatched = true;
+
     stage = "ephemeral_magiclink";
     const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
       type: "magiclink",
@@ -202,6 +214,9 @@ Deno.serve(async (request: Request) => {
       throw new Error("synthetic_user_jwt_claims_mismatch");
     }
 
+    verified.supabaseJwtSignatureVerified = true;
+    verified.supabaseJwtAudienceVerified = true;
+
     stage = "aws_sts_federation";
     const sts = new STSClient({ region: AWS_REGION });
     let assumed;
@@ -226,6 +241,8 @@ Deno.serve(async (request: Request) => {
     ) {
       throw new Error("aws_federated_credentials_missing");
     }
+
+    verified.awsOidcAssumptionVerified = true;
 
     stage = "aws_role_identity_check";
     const roleSession = new STSClient({
@@ -252,13 +269,10 @@ Deno.serve(async (request: Request) => {
       throw new Error("aws_assumed_role_identity_mismatch");
     }
 
+    verified.awsRoleIdentityVerified = true;
     success = {
       ok: true,
-      githubWorkflowAuthorized: true,
-      syntheticIdentityMatched: true,
-      supabaseJwtSignatureVerified: true,
-      supabaseJwtAudienceVerified: true,
-      awsOidcAssumptionVerified: true,
+      ...verified,
       awsAccount: AWS_ACCOUNT,
       awsRole: ROLE_NAME,
       lambdaInvoked: false,
@@ -267,10 +281,41 @@ Deno.serve(async (request: Request) => {
       authDeletionCalls: 0,
     };
     status = 200;
-  } catch {
-    // Emit only a fixed stage label; never log JWTs, magic-link hashes,
-    // refresh tokens, AWS credentials, user data, or provider payloads.
-    failure = { ok: false, error: "acceptance_oidc_preflight_failed", stage };
+  } catch (error: unknown) {
+    // Emit only a fixed stage label and a tightly allowlisted AWS error code;
+    // never log JWTs, hashes, credentials, message text, or provider payloads.
+    const value = error as {
+      name?: unknown;
+      Code?: unknown;
+      $metadata?: { httpStatusCode?: unknown };
+    };
+    const candidate = typeof value?.name === "string"
+      ? value.name
+      : typeof value?.Code === "string" ? value.Code : "";
+    const safeAwsCodes = new Set([
+      "AccessDenied",
+      "InvalidIdentityToken",
+      "IDPRejectedClaim",
+      "ExpiredToken",
+      "RegionDisabled",
+      "InvalidParameterValue",
+      "ValidationError",
+    ]);
+    const awsErrorCode = stage === "aws_sts_federation" && safeAwsCodes.has(candidate)
+      ? candidate
+      : null;
+    const awsHttpStatus = stage === "aws_sts_federation" &&
+      typeof value?.$metadata?.httpStatusCode === "number"
+      ? value.$metadata.httpStatusCode
+      : null;
+    failure = {
+      ok: false,
+      error: "acceptance_oidc_preflight_failed",
+      stage,
+      ...verified,
+      ...(awsErrorCode ? { awsErrorCode } : {}),
+      ...(awsHttpStatus ? { awsHttpStatus } : {}),
+    };
     status = 502;
   } finally {
     if (publicClient && sessionCreated) {
