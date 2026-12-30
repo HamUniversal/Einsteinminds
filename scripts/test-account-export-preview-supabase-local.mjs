@@ -71,6 +71,84 @@ function lifecycleCounts() {
   return values;
 }
 
+function runSql(statement, variables = {}) {
+  let sql = statement;
+  for (const [key, value] of Object.entries(variables)) {
+    assert.match(key, /^[A-Za-z_][A-Za-z0-9_]*$/, "Invalid SQL fixture variable name.");
+    const escaped = String(value).replaceAll("'", "''");
+    sql = sql.replaceAll(":'" + key + "'", "'" + escaped + "'");
+  }
+  assert.ok(!/:'[A-Za-z_][A-Za-z0-9_]*'/.test(sql), "Unresolved SQL fixture variable.");
+  const result = spawnSync("psql", [
+    databaseUrl, "--no-psqlrc", "--set=ON_ERROR_STOP=1", "--command", sql,
+  ], { encoding: "utf8" });
+  assert.equal(result.status, 0, "Synthetic GEA export fixture failed: " + result.stderr + "\n" + result.stdout);
+}
+
+function seedSyntheticLearningEvidence(userId, label) {
+  const suffix = randomUUID().replaceAll("-", "");
+  const consentId = randomUUID();
+  const consentIdempotency = randomUUID();
+  const eligibilityRef = randomUUID();
+  const evidenceId = randomUUID();
+  const assessmentRowId = randomUUID();
+  const assessmentId = randomUUID();
+  const hash = randomBytes(32).toString("hex");
+  const threadId = "r42-export-" + label + "-" + suffix;
+  const conceptKey = "r42-export-" + label + "-" + suffix;
+  const attemptKey = "r42-export-" + label + "-" + suffix;
+  const noticeHash = randomBytes(32).toString("hex");
+
+  const statement = [
+    "insert into public.learning_record_consent_events (",
+    "id, user_id, actor_user_id, actor_type, decision, purpose,",
+    "consent_policy_version, notice_sha256, eligibility_policy_version,",
+    "eligibility_reference_id, idempotency_key",
+    ") values (",
+    ":'consent_id'::uuid, :'user_id'::uuid, :'user_id'::uuid, 'self', 'granted',",
+    "'longitudinal_learning_evidence', 'r42-export-ci-v1', :'notice_hash',",
+    "'r42-export-eligibility-ci-v1', :'eligibility_ref'::uuid, :'consent_idempotency'::uuid",
+    ");",
+    "insert into public.learning_evidence_events (",
+    "id, user_id, consent_event_id, thread_id, subject_area, concept_key, concept,",
+    "event_type, outcome, independence, independence_basis, support_level,",
+    "assessment_key, context_key, attempt_key, source, evidence_note",
+    ") values (",
+    ":'evidence_id'::uuid, :'user_id'::uuid, :'consent_id'::uuid, :'thread_id',",
+    "'mathematics', :'concept_key', 'Synthetic GEA export mapping fixture',",
+    "'check_assessed', 'correct', 'unknown', 'unknown', 'unknown',",
+    ":'hash', :'hash', :'attempt_key', 'tutor_check', 'Synthetic local CI fixture only'",
+    ");",
+    "insert into public.learning_assessment_sessions (",
+    "id, user_id, thread_id, assessment_id, consent_event_id, subject_area,",
+    "concept_key, concept, question_sha256, assessment_key, context_key,",
+    "support_seen, status",
+    ") values (",
+    ":'assessment_row_id'::uuid, :'user_id'::uuid, :'thread_id',",
+    ":'assessment_id'::uuid, :'consent_id'::uuid, 'mathematics',",
+    ":'concept_key', 'Synthetic GEA export mapping fixture',",
+    ":'hash', :'hash', :'hash', false, 'completed'",
+    ");",
+  ].join(" ");
+
+  runSql(statement, {
+    consent_id: consentId,
+    user_id: userId,
+    notice_hash: noticeHash,
+    eligibility_ref: eligibilityRef,
+    consent_idempotency: consentIdempotency,
+    evidence_id: evidenceId,
+    thread_id: threadId,
+    concept_key: conceptKey,
+    hash,
+    attempt_key: attemptKey,
+    assessment_row_id: assessmentRowId,
+    assessment_id: assessmentId,
+  });
+
+  return { consentId, evidenceId, assessmentId, attemptKey, conceptKey };
+}
+
 async function createSyntheticUser() {
   const idempotency = randomUUID();
   const password = "Account-Export-Local-" + randomBytes(20).toString("hex") + "aA1!";
@@ -129,6 +207,7 @@ function authenticatedHeaders(user) {
 
 const beforeCounts = lifecycleCounts();
 let syntheticUser = null;
+let outsiderUser = null;
 let testError = null;
 
 try {
@@ -143,6 +222,9 @@ try {
     "Missing Auth bearer token must be rejected by the preview handler.");
 
   syntheticUser = await createSyntheticUser();
+  outsiderUser = await createSyntheticUser();
+  const ownerFixture = seedSyntheticLearningEvidence(syntheticUser.id, "owner");
+  const outsiderFixture = seedSyntheticLearningEvidence(outsiderUser.id, "outsider");
 
   const forgedIdentity = await jsonRequest("/functions/v1/account-export-preview", {
     method: "POST",
@@ -179,6 +261,39 @@ try {
     "Learning evidence collection must be present.");
   assert.ok(Array.isArray(preview.data?.archive?.payload?.learningEvidenceAndConsent?.consentEvents),
     "Consent collection must be present.");
+
+  const learning = preview.data.archive.payload.learningEvidenceAndConsent;
+  assert.equal(learning.evidenceEvents.length, 1,
+    "The verified owner's non-empty GEA evidence event must be exported.");
+  assert.equal(learning.evidenceEvents[0].userId, syntheticUser.id,
+    "Evidence export must retain the server-verified owner binding.");
+  assert.equal(learning.evidenceEvents[0].attemptKey, ownerFixture.attemptKey,
+    "Evidence export must preserve the exact synthetic owner's record.");
+  assert.equal(learning.consentEvents.length, 1,
+    "The verified owner's non-empty consent event must be exported.");
+  assert.equal(learning.consentEvents[0].userId, syntheticUser.id,
+    "Consent export must retain the server-verified owner binding.");
+  assert.equal(learning.consentEvents[0].id, ownerFixture.consentId,
+    "Consent export must preserve the exact synthetic owner's event.");
+  assert.equal(learning.assessmentSessions.length, 1,
+    "The verified owner's non-empty assessment session must be exported.");
+  assert.equal(learning.assessmentSessions[0].userId, syntheticUser.id,
+    "Assessment export must retain the server-verified owner binding.");
+  assert.equal(learning.assessmentSessions[0].assessmentId, ownerFixture.assessmentId,
+    "Assessment export must preserve the exact synthetic owner's session.");
+  for (const collection of [
+    learning.evidenceEvents, learning.consentEvents, learning.assessmentSessions,
+    learning.disclosureEvents, learning.identityRefs, learning.tenantProjectionRefs,
+    learning.tutorPolicyProvenance,
+  ]) {
+    assert.ok(collection.every(record => record.userId === syntheticUser.id),
+      "GEA export leaked a record outside the verified owner scope.");
+  }
+  const exportedLearningJson = JSON.stringify(learning);
+  assert.ok(!exportedLearningJson.includes(outsiderFixture.attemptKey),
+    "A second synthetic account's evidence leaked into the first owner's export.");
+  assert.ok(!exportedLearningJson.includes(outsiderFixture.consentId),
+    "A second synthetic account's consent leaked into the first owner's export.");
   for (const sourceId of ["tenant_relationships", "learning_evidence_and_consent"]) {
     const source = preview.data.archive.manifest.perSourceStatus.find(item => item.sourceId === sourceId);
     assert.equal(source?.status, "completed",
@@ -197,19 +312,24 @@ try {
 
   console.log("PASS: local Auth bearer verification and owner binding");
   console.log("PASS: request-supplied identity rejected");
+  console.log("PASS: non-empty evidence, consent and assessment rows export for the verified synthetic owner only");
+  console.log("PASS: second synthetic account's GEA records are excluded from the owner's archive");
   console.log("PASS: read-only Postgres snapshot includes owner-scoped GEA sources");
   console.log("PASS: archive remains incomplete and non-deployable");
   console.log("PASS: source checksums and no-write/no-delete disclosure");
 } catch (error) {
   testError = error;
 } finally {
-  if (syntheticUser?.id) {
+  for (const user of [outsiderUser, syntheticUser]) {
+    if (!user?.id) continue;
     try {
-      await deleteSyntheticUser(syntheticUser.id);
-      console.log("PASS: synthetic Auth identity and sessions cleaned up");
+      await deleteSyntheticUser(user.id);
     } catch (cleanupError) {
       testError ??= cleanupError;
     }
+  }
+  if (syntheticUser?.id && outsiderUser?.id) {
+    console.log("PASS: both disposable synthetic Auth identities and their GEA fixtures cleaned up");
   }
 }
 
