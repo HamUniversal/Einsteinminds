@@ -15,7 +15,7 @@ This runbook describes the active Einsteinminds.com hosting configuration verifi
 - Node.js entry file / custom start command: none configured.
 - Repository root contains the production `index.html`, `.htaccess` and required root-level files. The dashboard is a browser application; the Node.js runtime label does not mean a separate custom Node server is required.
 
-The Hostinger build observed for production cloned `main`, installed the declared npm dependency, published the site files and completed the deployment. The package pins `node-forge` directly and through the npm override to `1.5.0`, with the verified tarball integrity recorded in `package-lock.json`.
+The latest observed production build cloned `main` and published successfully while `main` still pinned `node-forge` 1.5.0. PR #202 updates the direct dependency, npm override, lockfile and CI assertions to 1.6.0; the production site must not be considered patched until that PR passes validation, merges and Hostinger confirms the new deployment.
 
 ## Release procedure
 
