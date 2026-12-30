@@ -74,6 +74,7 @@ Deno.serve(async (request: Request) => {
   let status = 502;
   let discoveryChecks: Record<string, boolean> | null = null;
   let jwksChecks: Record<string, boolean> | null = null;
+  let jwtDiagnostics: Record<string, unknown> | null = null;
   const verified: Record<string, boolean> = {
     githubWorkflowAuthorized: false,
     syntheticIdentityMatched: false,
@@ -257,6 +258,33 @@ Deno.serve(async (request: Request) => {
       throw new Error("synthetic_user_jwt_claims_mismatch");
     }
 
+    const actualAmr = userClaims.amr;
+    const actualAud = userClaims.aud;
+    const jwtHeader = decodeProtectedHeader(authData.session.access_token);
+    jwtDiagnostics = {
+      tokenLength: authData.session.access_token.length,
+      headerAlg: jwtHeader.alg ?? null,
+      headerType: jwtHeader.typ ?? null,
+      headerFieldNames: Object.keys(jwtHeader).sort(),
+      claimNames: Object.keys(userClaims).sort(),
+      claimTypes: Object.fromEntries(
+        Object.entries(userClaims).map(([key, value]) => [
+          key,
+          Array.isArray(value) ? "array" : value === null ? "null" : typeof value,
+        ])
+      ),
+      amrType: Array.isArray(actualAmr) ? "array" : typeof actualAmr,
+      amrItemTypes: Array.isArray(actualAmr)
+        ? actualAmr.map((value: unknown) => value === null ? "null" : typeof value)
+        : [],
+      amrIsStringArray: Array.isArray(actualAmr) &&
+        actualAmr.every((value: unknown) => typeof value === "string"),
+      audienceIsString: typeof actualAud === "string",
+      audienceMatchesAuthenticated: actualAud === "authenticated",
+      issuedAtType: typeof userClaims.iat,
+      expiresAtType: typeof userClaims.exp,
+    };
+
     verified.supabaseJwtSignatureVerified = true;
     verified.supabaseJwtAudienceVerified = true;
 
@@ -431,6 +459,7 @@ Deno.serve(async (request: Request) => {
       ...(awsErrorShape ? { awsErrorShape } : {}),
       ...(discoveryChecks ? { discoveryChecks } : {}),
       ...(jwksChecks ? { jwksChecks } : {}),
+      ...(jwtDiagnostics ? { jwtDiagnostics } : {}),
     };
     status = 502;
   } finally {
