@@ -481,6 +481,28 @@ Deno.test("account export preview is default-off before Auth or service-role cli
   assertEquals(calls, { authClient: 0, adminClient: 0, getUser: 0, rpc: 0 }, "The disabled route must perform no Auth or database work.");
 });
 
+Deno.test("account export preview accepts only the active Acceptance project as an additional staging target", async () => {
+  const { handler, calls } = createPreviewHandler({
+    enabled: true,
+    url: "https://vtxgzbpywzfsxuqrbcfn.supabase.co",
+    authError: true,
+  });
+  const response = await handler(makeRequest());
+  assert(response.status === 401, "Acceptance must pass the project allowlist and reach Supabase Auth verification.");
+  assert(calls.authClient === 1 && calls.getUser === 1, "Acceptance must be checked with the provided bearer token.");
+  assert(calls.adminClient === 0 && calls.rpc === 0, "Failed Auth must not reach the service-role snapshot RPC.");
+});
+
+Deno.test("account export preview remains default-off on the active Acceptance project", async () => {
+  const { handler, calls } = createPreviewHandler({
+    enabled: false,
+    url: "https://vtxgzbpywzfsxuqrbcfn.supabase.co",
+  });
+  const response = await handler(makeRequest());
+  assert(response.status === 404, "Acceptance preview must remain disabled unless explicitly enabled.");
+  assertEquals(calls, { authClient: 0, adminClient: 0, getUser: 0, rpc: 0 }, "The disabled Acceptance route must perform no Auth or database work.");
+});
+
 Deno.test("account export preview rejects production project URLs even when its flag is enabled", async () => {
   const { handler, calls } = createPreviewHandler({
     enabled: true,
