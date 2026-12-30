@@ -4,7 +4,7 @@ import {
   GetCallerIdentityCommand,
   STSClient,
 } from "npm:@aws-sdk/client-sts@3.1197.0";
-import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
+import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify } from "npm:jose@6.1.0";
 
 const PROJECT_REF = "vtxgzbpywzfsxuqrbcfn";
 const PROJECT_URL = "https://vtxgzbpywzfsxuqrbcfn.supabase.co";
@@ -198,11 +198,52 @@ Deno.serve(async (request: Request) => {
     sessionCreated = true;
 
     stage = "supabase_jwt_verification";
-    const authJwks = createRemoteJWKSet(
-      new URL(`${PROJECT_URL}/auth/v1/.well-known/jwks.json`),
+    const issuer = `${PROJECT_URL}/auth/v1`;
+    const discoveryResponse = await fetch(`${issuer}/.well-known/openid-configuration`, {
+      headers: { "Cache-Control": "no-cache" },
+      redirect: "error",
+    });
+    if (!discoveryResponse.ok) throw new Error("oidc_discovery_not_publicly_readable");
+    const discovery = await discoveryResponse.json();
+    const discoveryChecks = {
+      discoveryIssuerMatches: discovery.issuer === issuer,
+      jwksUriSameProject: typeof discovery.jwks_uri === "string" &&
+        discovery.jwks_uri.startsWith(`${issuer}/`),
+      supportsRs256: Array.isArray(discovery.id_token_signing_alg_values_supported) &&
+        discovery.id_token_signing_alg_values_supported.includes("RS256"),
+    };
+    if (Object.values(discoveryChecks).some(value => value !== true)) {
+      throw new Error("oidc_discovery_metadata_mismatch");
+    }
+
+    const jwksResponse = await fetch(discovery.jwks_uri, { redirect: "error" });
+    if (!jwksResponse.ok) throw new Error("oidc_jwks_not_publicly_readable");
+    const jwksBody = await jwksResponse.json();
+    const jwksKeys = Array.isArray(jwksBody.keys) ? jwksBody.keys : [];
+    const protectedHeader = decodeProtectedHeader(authData.session.access_token);
+    const matchingJwksKey = jwksKeys.find((key: Record<string, unknown>) =>
+      key.kid === protectedHeader.kid && key.kty === "RSA" &&
+      (key.alg === undefined || key.alg === "RS256") &&
+      (key.use === undefined || key.use === "sig")
     );
+    const privateJwksFields = ["d", "p", "q", "dp", "dq", "qi", "oth", "k"];
+    const jwksChecks = {
+      jwksHasAtLeastOneKey: jwksKeys.length > 0,
+      jwksWithinAwsRsaKeyLimit: jwksKeys.filter((key: Record<string, unknown>) =>
+        key.kty === "RSA"
+      ).length <= 100,
+      signingKeyPublished: Boolean(matchingJwksKey),
+      jwksContainsNoPrivateKeyMaterial: jwksKeys.every((key: Record<string, unknown>) =>
+        privateJwksFields.every(field => !(field in key))
+      ),
+    };
+    if (Object.values(jwksChecks).some(value => value !== true)) {
+      throw new Error("oidc_jwks_metadata_mismatch");
+    }
+
+    const authJwks = createRemoteJWKSet(new URL(discovery.jwks_uri));
     const { payload: userClaims } = await jwtVerify(authData.session.access_token, authJwks, {
-      issuer: `${PROJECT_URL}/auth/v1`,
+      issuer,
       audience: "authenticated",
       algorithms: ["RS256"],
     });
@@ -313,9 +354,33 @@ Deno.serve(async (request: Request) => {
       typeof value?.$metadata?.httpStatusCode === "number"
       ? value.$metadata.httpStatusCode
       : null;
+    const errorObject = error && typeof error === "object"
+      ? error as Record<string, unknown>
+      : {};
+    const nestedError = errorObject.Error && typeof errorObject.Error === "object"
+      ? errorObject.Error as Record<string, unknown>
+      : {};
+    const nestedCause = errorObject.cause && typeof errorObject.cause === "object"
+      ? errorObject.cause as Record<string, unknown>
+      : {};
+    const messageValue = [
+      errorObject.message, errorObject.Message,
+      nestedError.message, nestedError.Message,
+      nestedCause.message, nestedCause.Message,
+    ].find(item => typeof item === "string");
     const safeMessage = (
-      typeof value?.message === "string" ? value.message : String(error)
+      typeof messageValue === "string" ? messageValue : String(error)
     ).toLowerCase();
+    const awsErrorShape = stage === "aws_sts_federation" ? {
+      ownProperties: Object.getOwnPropertyNames(error as object),
+      hasLowercaseMessage: typeof errorObject.message === "string",
+      hasUppercaseMessage: typeof errorObject.Message === "string",
+      hasNestedAwsMessage: typeof nestedError.Message === "string" ||
+        typeof nestedError.message === "string",
+      hasCauseMessage: typeof nestedCause.message === "string" ||
+        typeof nestedCause.Message === "string",
+      messageLength: typeof messageValue === "string" ? messageValue.length : 0,
+    } : null;
     const awsDiagnostics = stage === "aws_sts_federation" ? {
       mentionsAudience: safeMessage.includes("audience"),
       mentionsIssuer: safeMessage.includes("issuer"),
@@ -349,6 +414,7 @@ Deno.serve(async (request: Request) => {
       ...(awsHttpStatus ? { awsHttpStatus } : {}),
       ...(awsErrorReason ? { awsErrorReason } : {}),
       ...(awsDiagnostics ? { awsDiagnostics } : {}),
+      ...(awsErrorShape ? { awsErrorShape } : {}),
     };
     status = 502;
   } finally {
