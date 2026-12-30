@@ -222,6 +222,106 @@ assertHttp(grantReplay, 201, "Idempotent role grant replay");
 assert.equal(grantReplay.data.grant_id, grantId);
 assert.equal(grantReplay.data.replayed, true);
 
+async function testNonEmptyGeaExportSnapshot(owner, expectedPosition, ownerMarker, otherMarker) {
+  const localApiHost = new URL(baseUrl).hostname;
+  const localDatabaseHost = new URL(databaseUrl).hostname;
+  assert.ok(["127.0.0.1", "localhost"].includes(localApiHost),
+    "Synthetic GEA export fixtures may only run against loopback Supabase API.");
+  assert.ok(["127.0.0.1", "localhost"].includes(localDatabaseHost),
+    "Synthetic GEA export fixtures may only run against loopback Postgres.");
+
+  const snapshotResult = await jsonRequest("/rest/v1/rpc/account_export_snapshot_v2", {
+    method: "POST",
+    headers: {
+      apikey: serviceKey,
+      Authorization: "Bearer " + serviceKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ p_user_id: owner.id }),
+  });
+  assertHttp(snapshotResult, 200, "Non-empty GEA owner-scoped export snapshot");
+  const snapshot = snapshotResult.data?.snapshot;
+  const sources = snapshotResult.data?.sources;
+  assert.equal(snapshot?.owner_subject, owner.id,
+    "GEA snapshot must bind to the exact synthetic Auth subject.");
+  assert.equal(snapshot?.consistency, "postgres_stable_function_statement_snapshot");
+  assert.ok(Number.isFinite(Date.parse(snapshot?.captured_at)));
+
+  const expectedTenant = ["principals", "role_grants", "learner_relationships"];
+  const expectedLearning = [
+    "evidence_events", "consent_events", "assessment_sessions", "disclosure_events",
+    "identity_refs", "tenant_projection_refs", "tutor_policy_provenance",
+  ];
+  const tenant = sources?.tenant_relationships;
+  const learning = sources?.learning_evidence_and_consent;
+  assert.ok(tenant && learning, "Both GEA source groups must be present.");
+
+  for (const collection of expectedTenant) {
+    const rows = tenant[collection];
+    assert.ok(Array.isArray(rows) && rows.length > 0,
+      "Non-empty GEA tenant collection missing: " + collection);
+    for (const row of rows) {
+      assert.equal(row.owner_user_id, owner.id,
+        "Cross-owner tenant row detected in " + collection);
+    }
+  }
+  for (const collection of expectedLearning) {
+    const rows = learning[collection];
+    assert.ok(Array.isArray(rows) && rows.length > 0,
+      "Non-empty GEA learning collection missing: " + collection);
+    for (const row of rows) {
+      assert.equal(row.owner_user_id, owner.id,
+        "Cross-owner learning row detected in " + collection);
+    }
+  }
+
+  assert.equal(tenant.learner_relationships[0].account_position, expectedPosition,
+    "Relationship must be projected from the requested owner's account position.");
+  assert.equal(Object.hasOwn(tenant.learner_relationships[0], "principal_ref"), false,
+    "Relationship export must not disclose counterparty principal references.");
+  assert.equal(Object.hasOwn(tenant.learner_relationships[0], "learner_ref"), false,
+    "Relationship export must not disclose counterparty learner references.");
+
+  assert.equal(learning.evidence_events[0].evidence_note, ownerMarker);
+  assert.notEqual(learning.evidence_events[0].evidence_note, otherMarker);
+  assert.equal(learning.assessment_sessions[0].thread_id,
+    expectedPosition === "account_is_principal" ? "snapshot-owner-a-thread" : "snapshot-owner-b-thread");
+  assert.equal(learning.disclosure_events[0].source_policy_ref,
+    expectedPosition === "account_is_principal" ? "policy:local-export-owner-a" : "policy:local-export-owner-b");
+  assert.equal(learning.identity_refs[0].learner_ref,
+    expectedPosition === "account_is_principal" ? "evidence-learner:local-owner-a" : "evidence-learner:local-owner-b");
+  assert.equal(learning.tutor_policy_provenance[0].policy_ref,
+    expectedPosition === "account_is_principal" ? "policy:local-owner-a" : "policy:local-owner-b");
+  return snapshotResult.data;
+}
+
+const exportFixture = spawnSync("psql", [
+  databaseUrl,
+  "--no-psqlrc",
+  "--set=ON_ERROR_STOP=1",
+  "--set=owner_a_id=" + learner.id,
+  "--set=owner_b_id=" + unprivileged.id,
+  "--set=tenant_ref=" + tenantRef,
+  "--file",
+  path.join(root, "scripts/seed-gea-export-snapshot-local.sql"),
+], { encoding: "utf8" });
+assert.equal(exportFixture.status, 0,
+  "Local synthetic GEA export fixture seed failed: " + exportFixture.stderr);
+
+const ownerASnapshot = await testNonEmptyGeaExportSnapshot(
+  learner, "account_is_principal", "snapshot-owner-a-marker", "snapshot-owner-b-marker");
+const ownerBSnapshot = await testNonEmptyGeaExportSnapshot(
+  unprivileged, "account_is_learner", "snapshot-owner-b-marker", "snapshot-owner-a-marker");
+assert.notEqual(
+  ownerASnapshot.sources.learning_evidence_and_consent.evidence_events[0].id,
+  ownerBSnapshot.sources.learning_evidence_and_consent.evidence_events[0].id,
+  "Two synthetic owners must receive different evidence rows.");
+assert.notEqual(
+  ownerASnapshot.sources.learning_evidence_and_consent.consent_events[0].id,
+  ownerBSnapshot.sources.learning_evidence_and_consent.consent_events[0].id,
+  "Two synthetic owners must receive different consent rows.");
+console.log("PASS non-empty GEA export snapshot: all 10 tenant/evidence collections are owner-scoped across two synthetic Auth subjects.");
+
 const allowed = await invoke(learner, {
   action: "authorize",
   tenant_ref: tenantRef,
