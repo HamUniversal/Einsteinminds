@@ -83,16 +83,30 @@ Deno.serve(async (request: Request) => {
     const expectedSubject = `repo:${REPOSITORY}:ref:refs/heads/${BRANCH}`;
     const expectedWorkflowRef = `${REPOSITORY}/${WORKFLOW_PATH}@refs/heads/${BRANCH}`;
 
-    if (
-      claims.repository !== REPOSITORY ||
-      claims.repository_owner !== "HamUniversal" ||
-      claims.actor !== "HamUniversal" ||
-      claims.ref !== `refs/heads/${BRANCH}` ||
-      claims.sub !== expectedSubject ||
-      claims.event_name !== "push" ||
-      claims.workflow_ref !== expectedWorkflowRef
-    ) {
-      failure = { ok: false, error: "workflow_identity_not_authorized" };
+    const claimChecks = {
+      repository: claims.repository === REPOSITORY,
+      repositoryOwner: claims.repository_owner === "HamUniversal",
+      actor: claims.actor === "HamUniversal",
+      ref: claims.ref === `refs/heads/${BRANCH}`,
+      subject: claims.sub === expectedSubject,
+      event: claims.event_name === "push",
+      workflowRef: claims.workflow_ref === expectedWorkflowRef,
+    };
+    if (Object.values(claimChecks).some(value => value !== true)) {
+      failure = {
+        ok: false,
+        error: "workflow_identity_not_authorized",
+        claimChecks,
+        observed: {
+          repository: claims.repository ?? null,
+          repositoryOwner: claims.repository_owner ?? null,
+          actor: claims.actor ?? null,
+          ref: claims.ref ?? null,
+          subject: claims.sub ?? null,
+          event: claims.event_name ?? null,
+          workflowRef: claims.workflow_ref ?? null,
+        },
+      };
       status = 403;
       return reply(failure, status);
     }
