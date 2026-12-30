@@ -71,6 +71,34 @@ async function invoke(user, body) {
   });
 }
 
+function sessionIdFromToken(token) {
+  const payload = token.split(".")[1];
+  assert.ok(payload, "Synthetic access token must contain a JWT payload.");
+  const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+  const bytes = Uint8Array.from(atob(padded), character => character.charCodeAt(0));
+  const claims = JSON.parse(new TextDecoder().decode(bytes));
+  assert.equal(typeof claims.session_id, "string", "Supabase JWT must include session_id.");
+  assert.match(claims.session_id, /^[0-9a-f-]{36}$/i, "Supabase session_id must be a UUID.");
+  return claims.session_id;
+}
+
+async function checkActiveSession(userId, sessionId, expected, label) {
+  const result = await jsonRequest("/rest/v1/rpc/gea_is_active_account_session_v1", {
+    method: "POST",
+    headers: {
+      apikey: serviceKey,
+      Authorization: "Bearer " + serviceKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ p_user_id: userId, p_session_id: sessionId }),
+  });
+  assert.equal(result.response.status, 200,
+    label + " session RPC failed: " + JSON.stringify(result.data));
+  assert.equal(result.data, expected, label + " returned an unexpected active-session decision.");
+}
+
+
 function assertHttp(result, expected, label) {
   assert.equal(result.response.status, expected,
     label + " expected HTTP " + expected + " but received " + result.response.status + ": " + JSON.stringify(result.data));
@@ -254,6 +282,42 @@ const afterRevocation = await invoke(learner, {
 assertHttp(afterRevocation, 200, "Revoked capability decision");
 assert.equal(afterRevocation.data.allowed, false);
 assert.equal(afterRevocation.data.reason_code, "capability_not_granted");
+
+// The active-session RPC is callable only by service_role and uses the
+// session_id claim of the already Auth-verified JWT, not a caller-supplied subject.
+const learnerSessionId = sessionIdFromToken(learner.token);
+await checkActiveSession(learner.id, learnerSessionId, true, "Active JWT session");
+await checkActiveSession(unprivileged.id, learnerSessionId, false, "Cross-account session mismatch");
+
+// A server-owned closure hold immediately denies sensitive GEA requests,
+// even while the original Auth session row still exists.
+const closureHold = await jsonRequest("/auth/v1/admin/users/" + encodeURIComponent(learner.id), {
+  method: "PUT",
+  headers: {
+    apikey: serviceKey,
+    Authorization: "Bearer " + serviceKey,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ app_metadata: { gea_account_closure_hold: true } }),
+});
+assert.equal(closureHold.response.status, 200,
+  "Synthetic account closure hold could not be set: " + JSON.stringify(closureHold.data));
+await checkActiveSession(learner.id, learnerSessionId, false, "Account closure hold");
+
+// Global sign-out removes Auth sessions; a still-present JWT must then fail
+// the server-side session lookup, not merely wait for JWT expiry.
+const unprivilegedSessionId = sessionIdFromToken(unprivileged.token);
+await checkActiveSession(unprivileged.id, unprivilegedSessionId, true, "Pre-revocation session");
+const signedOut = await jsonRequest("/auth/v1/logout?scope=global", {
+  method: "POST",
+  headers: {
+    apikey: anonKey,
+    Authorization: "Bearer " + unprivileged.token,
+  },
+});
+assert.ok([200, 204].includes(signedOut.response.status),
+  "Global synthetic sign-out failed: " + signedOut.response.status + " " + JSON.stringify(signedOut.data));
+await checkActiveSession(unprivileged.id, unprivilegedSessionId, false, "Revoked JWT session");
 
 console.log("PASS tenant authority local Supabase integration");
 console.log("PASS tenant provision + idempotent replay + independent verification");
