@@ -75,6 +75,7 @@ Deno.serve(async (request: Request) => {
   let discoveryChecks: Record<string, boolean> | null = null;
   let jwksChecks: Record<string, boolean> | null = null;
   let jwtDiagnostics: Record<string, unknown> | null = null;
+  let tokenChecks: Record<string, unknown> | null = null;
   const verified: Record<string, boolean> = {
     githubWorkflowAuthorized: false,
     syntheticIdentityMatched: false,
@@ -260,7 +261,26 @@ Deno.serve(async (request: Request) => {
 
     const actualAmr = userClaims.amr;
     const actualAud = userClaims.aud;
+    const nowSeconds = Math.floor(Date.now() / 1000);
     const jwtHeader = decodeProtectedHeader(authData.session.access_token);
+    tokenChecks = {
+      issuerExact: userClaims.iss === issuer,
+      audienceExact: userClaims.aud === "authenticated",
+      subjectExact: userClaims.sub === expectedUserId,
+      roleExact: userClaims.role === "authenticated",
+      hasStringAmr: Array.isArray(actualAmr) &&
+        actualAmr.length > 0 &&
+        actualAmr.every((value: unknown) => typeof value === "string"),
+      expirationIsFuture: typeof userClaims.exp === "number" && userClaims.exp > nowSeconds,
+      issuedAtNotFuture: typeof userClaims.iat === "number" && userClaims.iat <= nowSeconds + 60,
+      tokenLifetimeSeconds: typeof userClaims.exp === "number" && typeof userClaims.iat === "number"
+        ? userClaims.exp - userClaims.iat
+        : null,
+      tokenAgeSeconds: typeof userClaims.iat === "number" ? nowSeconds - userClaims.iat : null,
+      isAnonymousIsBoolean: typeof userClaims.is_anonymous === "boolean",
+      hasNoOptionalMetadata: !("app_metadata" in userClaims) && !("user_metadata" in userClaims),
+      headerKidPresent: typeof jwtHeader.kid === "string" && jwtHeader.kid.length > 0,
+    };
     jwtDiagnostics = {
       tokenLength: authData.session.access_token.length,
       headerAlg: jwtHeader.alg ?? null,
@@ -460,6 +480,7 @@ Deno.serve(async (request: Request) => {
       ...(discoveryChecks ? { discoveryChecks } : {}),
       ...(jwksChecks ? { jwksChecks } : {}),
       ...(jwtDiagnostics ? { jwtDiagnostics } : {}),
+      ...(tokenChecks ? { tokenChecks } : {}),
     };
     status = 502;
   } finally {
