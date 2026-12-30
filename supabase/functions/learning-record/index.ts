@@ -61,9 +61,9 @@ Deno.serve(async (req: Request) => {
     });
     const { data: { user }, error: authError } = await db.auth.getUser(token);
     if (authError || !user) return response({ error: "Your session is invalid or expired.", code: "INVALID_SESSION" }, 401, origin, requestId);
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-    if (!serviceKey) return response({ error: "Learning record access is not configured.", code: "SESSION_GUARD_CONFIG" }, 503, origin, requestId);
-    const sessionDb = createClient(url, serviceKey, {
+    const sessionGuardServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    if (!sessionGuardServiceKey) return response({ error: "Learning record access is not configured.", code: "SESSION_GUARD_CONFIG" }, 503, origin, requestId);
+    const sessionDb = createClient(url, sessionGuardServiceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const sessionGate = await requireActiveGeaSession(sessionDb, token, user.id);
