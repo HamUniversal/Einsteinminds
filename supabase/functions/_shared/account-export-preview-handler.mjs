@@ -7,7 +7,13 @@ import {
   projectPostgresAccountExportRows,
 } from "./account-export-postgres-source-map.mjs";
 
-const STAGING_PROJECT_REF = "ndbqwonnbxhrcgzhnulb";
+// The retired R42 staging project is retained for reproducible historical tests.
+ // Current Acceptance is the active synthetic-only project. Production is never
+ // included in this allowlist, and the preview still requires an explicit flag.
+const ALLOWED_STAGING_PROJECT_REFS = new Set([
+  "ndbqwonnbxhrcgzhnulb",
+  "vtxgzbpywzfsxuqrbcfn",
+]);
 const MAX_BODY_LENGTH = 480000;
 const MAX_DEVICE_WORKSPACE_LENGTH = 430000;
 const MAX_DEVICE_PREFERENCES_LENGTH = 24000;
@@ -418,7 +424,7 @@ export function createAccountExportPreviewHandler(dependencies = {}) {
 
     const url = env("SUPABASE_URL") || "";
     const projectRef = getProjectRef(url);
-    if (!isLocalSupabase(url) && projectRef !== STAGING_PROJECT_REF) {
+    if (!isLocalSupabase(url) && !ALLOWED_STAGING_PROJECT_REFS.has(projectRef)) {
       return reply({ error: "Not found." }, 404, origin);
     }
 
