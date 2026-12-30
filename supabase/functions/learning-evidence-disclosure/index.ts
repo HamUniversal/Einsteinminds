@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requireActiveGeaSession } from "../_shared/gea-session-guard.ts";
 import {
   getLatestLearningRecordConsent,
   hasTrustedLearningRecordEligibility,
@@ -131,6 +132,10 @@ Deno.serve(async (req: Request) => {
     const serviceDb = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const sessionGate = await requireActiveGeaSession(serviceDb, token, userId);
+    if (!sessionGate.ok) {
+      return fail(sessionGate.message, sessionGate.code, sessionGate.status, origin, requestId);
+    }
     const { data: freshData, error: freshError } = await serviceDb.auth.admin.getUserById(userId);
     if (freshError || !freshData?.user) {
       return fail("Your current account status could not be verified.", "ACCOUNT_LOOKUP_FAILED", 503, origin, requestId);

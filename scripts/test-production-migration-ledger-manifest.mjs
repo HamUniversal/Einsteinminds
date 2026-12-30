@@ -11,6 +11,9 @@ const candidatePath = path.join(root, "supabase/releases/production-migration-ca
 const prior = JSON.parse(fs.readFileSync(priorPath, "utf8"));
 const applied = JSON.parse(fs.readFileSync(appliedPath, "utf8"));
 const candidate = JSON.parse(fs.readFileSync(candidatePath, "utf8"));
+const sessionCandidatePath = path.join(root, "supabase/releases/production-migration-candidates-2026-12-31/gea-active-session-guard-v1.json");
+const sessionCandidate = JSON.parse(fs.readFileSync(sessionCandidatePath, "utf8"));
+
 
 assert.equal(prior.migration_count, 41, "Preserve the previous 41-entry applied production baseline.");
 assert.equal(applied.snapshot_date, "2026-12-29");
@@ -43,9 +46,29 @@ assert.equal(fkIndexEntry.statement_count, 1);
 assert.equal(fkIndexEntry.sql_character_count, 873);
 assert.equal(fkIndexEntry.git_blob_sha, "44c09751166617dffd1a4723b540bdb008026629");
 
-const expectedFiles = applied.migrations.map(item => path.basename(item.path)).sort();
+const expectedFiles = [
+  ...applied.migrations.map(item => path.basename(item.path)),
+  path.basename(sessionCandidate.migrations[0].path),
+].sort();
 const actualFiles = fs.readdirSync(migrationDir).filter(name => name.endsWith(".sql")).sort();
-assert.deepEqual(actualFiles, expectedFiles, "supabase/migrations must exactly reproduce the applied 42-entry production ledger.");
+assert.deepEqual(actualFiles, expectedFiles,
+  "supabase/migrations must contain the exact 42 applied production migrations plus the one hash-pinned pending session-guard candidate.");
+assert.equal(sessionCandidate.snapshot_date, "2026-12-31");
+assert.equal(sessionCandidate.status, "pending_not_applied");
+assert.equal(sessionCandidate.migration_count, 1);
+const sessionEntry = sessionCandidate.migrations[0];
+assert.equal(sessionEntry.version, "20261230203832");
+assert.equal(sessionEntry.name, "gea_active_session_guard_v1");
+assert.equal(sessionEntry.path, "supabase/migrations/20261230203832_gea_active_session_guard_v1.sql");
+assert.equal(sessionEntry.statement_count, 1);
+assert.equal(sessionEntry.deployment_state, "candidate_not_applied");
+assert.equal(applied.migrations.some(item => item.version === sessionEntry.version), false,
+  "The session guard candidate must not be misrepresented as already applied.");
+const sessionBuffer = fs.readFileSync(path.join(root, sessionEntry.path));
+assert.equal(gitBlobSha(sessionBuffer), sessionEntry.git_blob_sha, "Session guard candidate Git blob SHA mismatch.");
+assert.equal(sessionBuffer.toString("utf8").length, sessionEntry.sql_character_count, "Session guard candidate SQL character-count mismatch.");
+assert.doesNotMatch(sessionBuffer.toString("utf8"), /\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,
+  "Credential-like content is not allowed in the pending candidate.");
 
 const credentialPattern = /\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i;
 for (const migration of applied.migrations) {
@@ -62,5 +85,6 @@ for (const migration of applied.migrations) {
 console.log("PASS: exact 42-entry applied production migration ledger and source hashes match.");
 console.log("PASS: prior 41-entry production ledger remains preserved as history.");
 console.log("PASS: closure persistence migration matches the actual database-generated version and applied source.");
-console.log("PASS: no missing, extra, duplicate, misordered or credential-bearing migration files.");
+console.log("PASS: exactly one hash-pinned, explicitly pending GEA session-guard migration candidate is present.");
+console.log("PASS: no missing, extra, duplicate, misordered or credential-bearing applied migration files.");
 console.log("PASS: validation is source-provenance only; no production database writes.");

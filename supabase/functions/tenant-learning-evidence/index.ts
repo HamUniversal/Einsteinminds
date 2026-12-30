@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requireActiveGeaSession } from "../_shared/gea-session-guard.ts";
 import {
   getLatestLearningRecordConsent,
   hasTrustedLearningRecordEligibility,
@@ -150,6 +151,10 @@ Deno.serve(async (req: Request) => {
     const serviceDb = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const sessionGate = await requireActiveGeaSession(serviceDb, token, actorUserId);
+    if (!sessionGate.ok) {
+      return fail(sessionGate.message, sessionGate.code, sessionGate.status, origin, requestId);
+    }
 
     // This RPC performs the current teacher/educator capability check for the
     // exact tenant + learner pseudonym before returning any internal source refs.

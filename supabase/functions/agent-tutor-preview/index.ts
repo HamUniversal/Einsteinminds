@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requireActiveGeaSession } from "../_shared/gea-session-guard.ts";
 import { ensureExplicitEmotionAcknowledgement, resolveAskResponsePlan, resolveTutorAdaptivePlan, resolveTutorResponseStyle } from "../_shared/tutor-interaction.mjs";
 import { resolveUniversalPersonalization } from "../_shared/universal-personalization.mjs";
 import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
@@ -789,6 +790,8 @@ Deno.serve(async(req:Request)=>{
     const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
     if(!serviceKey)return respond({error:"The learning quota service is not configured.",code:"QUOTA_SERVICE_CONFIG"},503,requestId);
     const serverDb=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+    const sessionGate=await requireActiveGeaSession(serverDb,token,user.id);
+    if(!sessionGate.ok)return respond({error:sessionGate.message,code:sessionGate.code},sessionGate.status,requestId);
 
     let planKey=trustedAdmin?"admin":"free";
     let billingCycle="monthly";
