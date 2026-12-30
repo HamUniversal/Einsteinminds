@@ -85,3 +85,5 @@ jobs:
             .providerCalls == 0 and
             .authDeletionCalls == 0
           ' >/dev/null
+
+# Re-run against the deployed Acceptance preflight function v9.
