@@ -358,7 +358,9 @@
       "statement_count": 1,
       "sql_character_count": 1426,
       "git_blob_sha": "16ff634d2c30c712c78cdf7ed01e84364a120889",
-      "scope": "Additive request-time session revocation and account closure hold guard; SECURITY DEFINER function callable only by service_role. No user or learner rows created."
+      "deployment_state": "applied",
+      "purpose": "Validate Auth session_id existence and deny GEA requests during a server-owned account closure hold.",
+      "exposure": "service_role only; PUBLIC, anon and authenticated execution revoked."
     }
   ]
 }
