@@ -96,3 +96,5 @@ jobs:
 # Run after string-array AMR hook update.
 
 # Run against deployed JWT-claims diagnostic v11.
+
+# Verify AWS federation after optional metadata removal for synthetic identity.
