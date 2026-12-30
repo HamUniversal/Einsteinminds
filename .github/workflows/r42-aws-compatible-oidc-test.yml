@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - r42-acceptance-oidc-preflight-20261230
+  workflow_dispatch:
+    inputs:
+      run_sts_smoke:
+        description: "Run the synthetic-only AWS STS AssumeRoleWithWebIdentity check (no Lambda invocation)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,6 +39,7 @@ jobs:
           SUPABASE_URL: https://vtxgzbpywzfsxuqrbcfn.supabase.co
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_KbdIijEWPBe15TvDS0w8zA_tiC8ZnhT
           BROKER_ISSUER: https://www.einsteinminds.com
+          RUN_STS_SMOKE: ${{ inputs.run_sts_smoke || false }}
         run: |
           set -euo pipefail
           set +x
@@ -132,4 +140,28 @@ jobs:
               authDeletionCalls: 0,
             }));
           '
+          if [[ "${RUN_STS_SMOKE}" == "true" ]]; then
+            command -v aws >/dev/null 2>&1 || { echo "AWS CLI is unavailable on runner"; exit 1; }
+            broker_token_file="$(mktemp)"
+            caller_file="$(mktemp)"
+            trap 'rm -f "$broker_token_file" "$caller_file"' EXIT
+            chmod 600 "$broker_token_file"
+            printf '%s' "$broker_token" > "$broker_token_file"
+            export AWS_ROLE_ARN="arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeRuntimeRole"
+            export AWS_ROLE_SESSION_NAME="EinsteinMindsAcceptance-${GITHUB_RUN_ID}"
+            export AWS_WEB_IDENTITY_TOKEN_FILE="$broker_token_file"
+            export AWS_REGION="us-west-2"
+            export AWS_DEFAULT_REGION="us-west-2"
+            export AWS_EC2_METADATA_DISABLED="true"
+            aws sts get-caller-identity --output json > "$caller_file"
+            jq -e --arg account "809379394707" \
+              --arg arn_prefix "arn:aws:sts::809379394707:assumed-role/EinsteinMindsR42BridgeRuntimeRole/" \
+              '.Account == $account and (.Arn | startswith($arn_prefix))' "$caller_file" >/dev/null
+            echo '{"stsAssumeRoleVerified":true,"account":"809379394707","role":"EinsteinMindsR42BridgeRuntimeRole","lambdaInvoked":false,"providerCalls":0,"authDeletionCalls":0}'
+            unset AWS_ROLE_ARN AWS_ROLE_SESSION_NAME AWS_WEB_IDENTITY_TOKEN_FILE AWS_REGION AWS_DEFAULT_REGION AWS_EC2_METADATA_DISABLED
+            rm -f "$broker_token_file" "$caller_file"
+            trap - EXIT
+          else
+            echo "STS smoke skipped; no AWS role assumption attempted."
+          fi
           unset broker_token
