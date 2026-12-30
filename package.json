@@ -18,6 +18,6 @@
     "node-forge": "1.6.0"
   },
   "overrides": {
-    "node-forge": "1.5.0"
+    "node-forge": "1.6.0"
   }
 }
