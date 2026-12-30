@@ -94,3 +94,5 @@ jobs:
 # Run after synthetic-only AMR claim hook activation.
 
 # Run after string-array AMR hook update.
+
+# Run against deployed JWT-claims diagnostic v11.
