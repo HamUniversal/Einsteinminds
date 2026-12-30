@@ -36,7 +36,7 @@ for (const requiredFact of [
   "No real institution is provisioned",
   "provider deletion",
   "full-platform physical recovery",
-  "source-effect reconciliation"
+  "schema-effect reconciliation"
 ]) {
   assert.ok(doc.toLowerCase().includes(requiredFact.toLowerCase()), `GEA status register is missing a release boundary: ${requiredFact}`);
 }
@@ -193,7 +193,7 @@ for (const source of [...migrationManifest.archivedR42SqlSources, ...migrationMa
   const blobSha = createHash("sha1").update(gitObject).digest("hex");
   assert.equal(blobSha, source.gitBlobSha, `R42 SQL source snapshot changed: ${sourcePath}`);
 }
-console.log("PASS: all 52 exact staging migrations completed clean-room replay in disposable local Supabase; hosted staging and production remain unchanged.");
+console.log("PASS: all 52 exact staging migrations completed clean-room replay in disposable local Supabase; the replay itself made no hosted staging or production changes.");
 console.log("PASS: all 77 archived SQL artifacts, including all 52 exact staging migrations, match their recorded Git blob identities.");
 console.log("PASS: the complete ordered staging SQL source set remains outside deployable migrations.");
 console.log("PASS: all 15 GEA-related staging Edge Function bundles are inventoried; exact deployed source snapshots are hash-checked.");
