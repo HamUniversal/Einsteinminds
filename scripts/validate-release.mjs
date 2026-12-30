@@ -67,6 +67,7 @@ const required = [
   "scripts/test-r42-tombstone-storage-bridge.sql",
   "scripts/test-r42-tombstone-storage-bridge.mjs",
   "supabase/migrations/20261230205831_gea_active_session_guard_v1.sql",
+  "supabase/migrations/20261231220000_gea_rls_active_session_freeze_v1.sql",
   "supabase/functions/_shared/gea-session-guard.ts",
   "supabase/functions/tenant-authority/index.ts",
   "supabase/functions/learning-evidence-disclosure/index.ts",

@@ -1,0 +1,18 @@
+{
+  "snapshot_date": "2026-12-31",
+  "status": "pending_not_applied",
+  "migration_count": 1,
+  "migrations": [
+    {
+      "version": "20261231220000",
+      "name": "gea_rls_active_session_freeze_v1",
+      "path": "supabase/migrations/20261231220000_gea_rls_active_session_freeze_v1.sql",
+      "statement_count": 1,
+      "sql_character_count": 3499,
+      "deployment_state": "candidate_not_applied",
+      "purpose": "Add an authenticated restrictive RLS policy to each public RLS table; deny direct REST reads/writes for revoked sessions and accounts on closure hold.",
+      "exposure": "gea_request_session_is_active_v1 executable by authenticated only; anon denied; SECURITY DEFINER with empty search_path.",
+      "git_blob_sha": "7834cf490638c1d068fac59ed8be68f1e827df3d"
+    }
+  ]
+}

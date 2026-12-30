@@ -98,6 +98,45 @@ begin
     raise exception 'GEA active-session guard must be STABLE SECURITY DEFINER with an empty search_path';
   end if;
 
+  if has_function_privilege('anon', 'public.gea_request_session_is_active_v1()', 'EXECUTE') then
+    raise exception 'Anonymous role can execute the authenticated RLS session-freeze helper';
+  end if;
+  if not has_function_privilege('authenticated', 'public.gea_request_session_is_active_v1()', 'EXECUTE') then
+    raise exception 'Authenticated role cannot execute the RLS session-freeze helper';
+  end if;
+  if not exists (
+    select 1
+    from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'gea_request_session_is_active_v1'
+      and p.prosecdef
+      and p.provolatile = 's'
+      and p.proconfig @> array['search_path=""']::text[]
+  ) then
+    raise exception 'RLS session-freeze helper must be STABLE SECURITY DEFINER with an empty search_path';
+  end if;
+  if (
+    select count(*)
+    from pg_catalog.pg_class c
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind in ('r','p') and c.relrowsecurity = true
+  ) <> (
+    select count(distinct p.polrelid)
+    from pg_catalog.pg_policy p
+    join pg_catalog.pg_class c on c.oid = p.polrelid
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and p.polname = 'gea_active_auth_session_freeze_v1'
+      and p.polpermissive = false
+      and p.polcmd = '*'
+      and 'authenticated'::regrole = any(p.polroles)
+      and p.polqual is not null
+      and p.polwithcheck is not null
+  ) then
+    raise exception 'Restrictive active-session policy does not cover every public RLS table';
+  end if;
+
   if (select count(*) from private.tenant_authority_operators) <> 0 then
     raise exception 'The migration must not seed a real authority operator';
   end if;
