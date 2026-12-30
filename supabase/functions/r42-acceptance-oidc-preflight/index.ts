@@ -287,6 +287,7 @@ Deno.serve(async (request: Request) => {
     const value = error as {
       name?: unknown;
       Code?: unknown;
+      message?: unknown;
       $metadata?: { httpStatusCode?: unknown };
     };
     const candidate = typeof value?.name === "string"
@@ -312,6 +313,18 @@ Deno.serve(async (request: Request) => {
       typeof value?.$metadata?.httpStatusCode === "number"
       ? value.$metadata.httpStatusCode
       : null;
+    const safeMessage = typeof value?.message === "string"
+      ? value.message.toLowerCase()
+      : "";
+    const awsErrorReason = stage === "aws_sts_federation"
+      ? safeMessage.includes("audience") ? "audience_mismatch"
+      : safeMessage.includes("issuer") || safeMessage.includes("provider") ? "issuer_or_provider_mismatch"
+      : safeMessage.includes("signature") || safeMessage.includes("key") || safeMessage.includes("thumbprint") ? "signing_key_or_thumbprint_validation"
+      : safeMessage.includes("expired") ? "token_expired"
+      : safeMessage.includes("subject") || safeMessage.includes("sub") ? "subject_mismatch"
+      : safeMessage.includes("token") ? "token_validation_failed"
+      : "unclassified"
+      : null;
     failure = {
       ok: false,
       error: "acceptance_oidc_preflight_failed",
@@ -320,6 +333,7 @@ Deno.serve(async (request: Request) => {
       ...(awsErrorCode ? { awsErrorCode } : {}),
       ...(awsErrorType ? { awsErrorType } : {}),
       ...(awsHttpStatus ? { awsHttpStatus } : {}),
+      ...(awsErrorReason ? { awsErrorReason } : {}),
     };
     status = 502;
   } finally {
