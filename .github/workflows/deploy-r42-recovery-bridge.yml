@@ -1,0 +1,43 @@
+name: Deploy R42 encrypted recovery bridge (synthetic only)
+
+on:
+  push:
+    branches:
+      - deploy/r42-recovery-bridge-20261229
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: r42-recovery-bridge-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/deploy/r42-recovery-bridge-20261229'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AWS_REGION: us-west-2
+      AWS_ROLE_ARN: arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeDeployRole
+    steps:
+      - name: Checkout exact deployment branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Obtain short-lived AWS credentials with GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          role-session-name: EinsteinMindsR42Bridge-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Verify deployment branch and update only the synthetic recovery worker
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/deploy/r42-recovery-bridge-20261229"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          aws sts get-caller-identity
+          bash aws/lambda/r42-recovery-worker/update-staging-bridge.sh

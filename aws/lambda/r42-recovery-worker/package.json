@@ -1,0 +1,10 @@
+{
+  "name": "einsteinminds-r42-recovery-worker",
+  "private": true,
+  "type": "module",
+  "description": "Synthetic-only AES-256-GCM encrypted tombstone sidecar publisher.",
+  "dependencies": {
+    "@aws-sdk/client-kms": "^3.0.0",
+    "@aws-sdk/client-s3": "^3.0.0"
+  }
+}
