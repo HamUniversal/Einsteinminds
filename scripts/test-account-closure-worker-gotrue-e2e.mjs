@@ -120,7 +120,7 @@ try {
   assert.equal(intake.status, 202, "Authenticated closure request intake failed: " + intake.raw);
   assert.equal(intake.data?.accepted, true);
   assert.equal(intake.data?.syntheticOnly, true);
-  assert.equal(intake.data?.outboxWorkerStarted, true, "Request intake did not invoke the local outbox worker.");
+  assert.equal(intake.data?.outboxWorkerStarted, true, "Request intake did not invoke the local outbox worker: " + JSON.stringify(intake.data?.workerInvokeDiagnostic || null));
   assert.equal(intake.data?.outboxWorker?.productionTouched, false);
   assert.equal(intake.data?.outboxWorker?.providerDeletionClaimed, false);
   assert.equal(intake.data?.outboxWorker?.claimed, 5, "The current lifecycle creates five initial outbox work items.");
