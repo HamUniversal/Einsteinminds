@@ -27,11 +27,11 @@ for (const requiredFact of [
   "production R42 learner-record capture disabled",
   "EM_R42_LEARNING_RECORDS_ENABLED = false",
   "deployable: false",
-  "44 recorded production migrations",
+  "45 recorded production migrations",
   "seven authenticated production routes",
   "19 public tables that have RLS",
-  "public.gea_request_session_is_active_v1()",
-  "20261230214228_gea_rls_active_session_freeze_v1",
+  "gea_internal.gea_request_session_is_active_v1()",
+  "20261231092103_gea_internal_session_freeze_helper_v1",
   "verify_jwt=true",
   "account_export_snapshot_v2",
   "two synthetic owners",
@@ -45,10 +45,10 @@ for (const requiredFact of [
 }
 
 const productionLedger = JSON.parse(read("supabase/releases/production-migration-ledger-2026-12-31/manifest.json"));
-assert.equal(productionLedger.migration_count, 44);
-assert.equal(productionLedger.migrations.length, 44);
-assert.equal(productionLedger.migrations.at(-1).version, "20261230214228");
-assert.equal(productionLedger.migrations.at(-1).name, "gea_rls_active_session_freeze_v1");
+assert.equal(productionLedger.migration_count, 45);
+assert.equal(productionLedger.migrations.length, 45);
+assert.equal(productionLedger.migrations.at(-1).version, "20261231092103");
+assert.equal(productionLedger.migrations.at(-1).name, "gea_internal_session_freeze_helper_v1");
 
 const lifecycleInventory = read("supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs");
 assert.ok(lifecycleInventory.includes('ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.6.0"'));
@@ -85,9 +85,9 @@ assert.ok(homepage.includes("einsteinminds-app.js"), "Production homepage must c
 assert.ok(!/GEA is (?:fully )?complete in production/i.test(doc), "The GEA status document must not claim production completion.");
 assert.ok(!/learner export is (?:complete|enabled) in production/i.test(doc), "The GEA status document must not imply production learner export is enabled.");
 
-console.log("PASS: current 44-entry production GEA ledger, seven guarded routes and 19-table RLS session freeze are accurately recorded.");
+console.log("PASS: current 45-entry production GEA ledger, seven guarded routes and 19-table internal RLS session freeze are accurately recorded.");
 console.log("PASS: non-empty two-owner GEA export acceptance proof is recorded without marking the full export ready.");
-console.log("PASS: production learner capture and institutional data tables remain empty/disabled.");
+console.log("PASS: internal RLS helper is not exposed through PostgREST; production learner capture and institutional data tables remain empty/disabled.");
 console.log("PASS: account deletion, provider receipts and physical recovery remain fail-closed.");
 console.log("RESULT: PASS — GEA production-status and safety-boundary regression checks.");
 
