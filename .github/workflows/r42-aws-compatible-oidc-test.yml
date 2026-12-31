@@ -253,14 +253,14 @@ jobs:
               # Lambda Invoke DryRun validates authorization and request shape without executing code.
               lambda_dryrun_file="$(mktemp)"
               chmod 600 "$lambda_dryrun_file"
-              aws lambda invoke \
+              lambda_dryrun_status="$(aws lambda invoke \
                 --region "us-west-2" \
                 --invocation-type DryRun \
                 --function-name "arn:aws:lambda:us-west-2:809379394707:function:einsteinminds-r42-recovery-worker" \
                 --cli-binary-format raw-in-base64-out \
                 --payload '{}' \
-                "$lambda_dryrun_file" >/dev/null
-              jq -e '.StatusCode == 204' "$lambda_dryrun_file" >/dev/null
+                "$lambda_dryrun_file" --query 'StatusCode' --output text)"
+              test "$lambda_dryrun_status" = "204"
               echo '{"recoveryLambdaDryRunAuthorized":true,"lambdaExecuted":false}'
             else
               echo "einsteinminds_broker_token_sts_assume_role_failed:"
