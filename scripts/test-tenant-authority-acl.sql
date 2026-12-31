@@ -98,23 +98,37 @@ begin
     raise exception 'GEA active-session guard must be STABLE SECURITY DEFINER with an empty search_path';
   end if;
 
-  if has_function_privilege('anon', 'public.gea_request_session_is_active_v1()', 'EXECUTE') then
-    raise exception 'Anonymous role can execute the authenticated RLS session-freeze helper';
+  if has_schema_privilege('anon', 'gea_internal', 'USAGE')
+    or not has_schema_privilege('authenticated', 'gea_internal', 'USAGE') then
+    raise exception 'Internal GEA helper schema must be unavailable to anon and usable by authenticated policy evaluation';
   end if;
-  if not has_function_privilege('authenticated', 'public.gea_request_session_is_active_v1()', 'EXECUTE') then
-    raise exception 'Authenticated role cannot execute the RLS session-freeze helper';
+  if has_function_privilege('anon', 'gea_internal.gea_request_session_is_active_v1()', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'gea_internal.gea_request_session_is_active_v1()', 'EXECUTE') then
+    raise exception 'Internal GEA RLS helper function privileges are incorrect';
+  end if;
+  if to_regprocedure('public.gea_request_session_is_active_v1()') is not null then
+    raise exception 'The RLS helper must not remain callable in the exposed public schema';
   end if;
   if not exists (
     select 1
     from pg_catalog.pg_proc p
     join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public'
+    where n.nspname = 'gea_internal'
       and p.proname = 'gea_request_session_is_active_v1'
       and p.prosecdef
       and p.provolatile = 's'
       and p.proconfig @> array['search_path=""']::text[]
   ) then
-    raise exception 'RLS session-freeze helper must be STABLE SECURITY DEFINER with an empty search_path';
+    raise exception 'Internal RLS helper must be STABLE SECURITY DEFINER with an empty search_path';
+  end if;
+  if exists (
+    select 1
+    from pg_catalog.pg_class c
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'gea_internal'
+      and c.relkind in ('r','p','v','m')
+  ) then
+    raise exception 'The internal helper schema must not contain table or view objects';
   end if;
   if (
     select count(*)
@@ -133,6 +147,11 @@ begin
       and 'authenticated'::regrole = any(p.polroles)
       and p.polqual is not null
       and p.polwithcheck is not null
+      and pg_catalog.strpos(
+        coalesce(pg_catalog.pg_get_expr(p.polqual, p.polrelid), '') ||
+        coalesce(pg_catalog.pg_get_expr(p.polwithcheck, p.polrelid), ''),
+        'gea_internal.gea_request_session_is_active_v1'
+      ) > 0
   ) then
     raise exception 'Restrictive active-session policy does not cover every public RLS table';
   end if;
