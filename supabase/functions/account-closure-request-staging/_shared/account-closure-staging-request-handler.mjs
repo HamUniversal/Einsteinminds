@@ -243,7 +243,7 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
         const detail = {
           name: String(error?.name || "worker_invoke_error").slice(0, 80),
           message: String(error?.message || "worker_invoke_failed")
-            .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [redacted]")
+            .replace(/Bearer\s+[^\s]+/gi, "Bearer [redacted]")
             .slice(0, 180),
           status: Number.isInteger(error?.context?.status) ? error.context.status : null,
         };
