@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
+import { importJWK, SignJWT } from "npm:jose@6.1.0";
 import {
   AssumeRoleWithWebIdentityCommand,
   STSClient,
@@ -10,9 +11,98 @@ import {
 import { createAccountClosureAwsBridgeHandler } from "./_shared/account-closure-aws-bridge.mjs";
 
 const region = "us-west-2";
+const projectUrl = "https://vtxgzbpywzfsxuqrbcfn.supabase.co";
+const brokerIssuer = "https://www.einsteinminds.com";
+const brokerAudience = "r42-acceptance-bridge";
+const brokerSubject = "0bc9586a-2981-4b2e-9659-bcfc3af2d766";
+const brokerKeyId = "r42-acceptance-oidc-20261230";
+
+function createAcceptanceAdminClient() {
+  const url = Deno.env.get("SUPABASE_URL") || "";
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (url !== projectUrl || !serviceRoleKey) {
+    throw new Error("acceptance_admin_client_not_configured");
+  }
+  return createClient(url, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
+async function mintAcceptanceAwsBrokerToken(input: {
+  issuer: string;
+  audience: string;
+  subject: string;
+  lifetimeSeconds: number;
+}) {
+  if (input.issuer !== brokerIssuer ||
+      input.audience !== brokerAudience ||
+      input.subject !== brokerSubject ||
+      input.lifetimeSeconds !== 300 ||
+      Deno.env.get("R42_AWS_OIDC_SUBJECT") !== brokerSubject) {
+    throw new Error("aws_broker_token_contract_invalid");
+  }
+  const admin = createAcceptanceAdminClient();
+  const { data, error } = await admin.rpc("r42_acceptance_get_oidc_signing_jwk");
+  const jwk = data as Record<string, unknown> | null;
+  if (error || !jwk ||
+      jwk.kty !== "RSA" ||
+      jwk.alg !== "RS256" ||
+      jwk.kid !== brokerKeyId ||
+      typeof jwk.n !== "string" ||
+      typeof jwk.e !== "string" ||
+      typeof jwk.d !== "string") {
+    throw new Error("aws_broker_signing_key_unavailable");
+  }
+  const signingKey = await importJWK(jwk, "RS256");
+  const issuedAt = Math.floor(Date.now() / 1000);
+  return await new SignJWT({ role: "authenticated" })
+    .setProtectedHeader({ alg: "RS256", typ: "JWT", kid: brokerKeyId })
+    .setIssuer(brokerIssuer)
+    .setAudience(brokerAudience)
+    .setSubject(brokerSubject)
+    .setIssuedAt(issuedAt)
+    .setExpirationTime(issuedAt + 300)
+    .setJti(crypto.randomUUID())
+    .sign(signingKey);
+}
+
+async function verifyAcceptanceClosureIdentity(input: {
+  accessToken: string;
+  authUserId: string;
+  closureId: string;
+  subjectRef: string;
+}) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.authUserId) ||
+      input.authUserId === brokerSubject ||
+      !/^clo_[A-Za-z0-9_-]{12,96}$/.test(input.closureId) ||
+      !/^sub_[A-Za-z0-9_-]{12,96}$/.test(input.subjectRef)) {
+    return false;
+  }
+  const admin = createAcceptanceAdminClient();
+  const { data: userData, error: userError } = await admin.auth.getUser(input.accessToken);
+  const user = userData?.user;
+  if (userError || !user ||
+      user.id !== input.authUserId ||
+      typeof user.email !== "string" ||
+      !user.email.toLowerCase().endsWith("@example.invalid") ||
+      !user.email_confirmed_at) {
+    return false;
+  }
+  const { data: contextData, error: contextError } = await admin.rpc(
+    "get_account_closure_worker_context_v1",
+    { p_closure_id: input.closureId },
+  );
+  const context = Array.isArray(contextData) ? contextData[0] : contextData;
+  return !contextError &&
+    !!context &&
+    context.auth_user_id === user.id &&
+    context.subject_ref === input.subjectRef;
+}
 
 Deno.serve(createAccountClosureAwsBridgeHandler({
   env: (name: string) => Deno.env.get(name),
+  verifyClosureIdentity: verifyAcceptanceClosureIdentity,
+  mintAwsBrokerToken: mintAcceptanceAwsBrokerToken,
   assumeRoleWithWebIdentity: async (input: {
     roleArn: string;
     webIdentityToken: string;
@@ -50,12 +140,7 @@ Deno.serve(createAccountClosureAwsBridgeHandler({
     tombstoneRef: string;
     evidenceBody: Record<string, unknown>;
   }) => {
-    const url = Deno.env.get("SUPABASE_URL") || "";
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-    if (!url || !serviceRoleKey) throw new Error("supabase_receipt_store_not_configured");
-    const admin = createClient(url, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const admin = createAcceptanceAdminClient();
     const { data, error } = await admin.rpc("complete_account_closure_tombstone_publish_v1", {
       p_closure_id: input.closureId,
       p_outbox_id: input.outboxId,
