@@ -100,12 +100,27 @@ function makeHandler({
   const env = name => values[name];
   const handler = createAccountClosureAwsBridgeHandler({
     env,
+    verifyClosureIdentity: async input => {
+      counters.identity = (counters.identity || 0) + 1;
+      assert.equal(input.closureId.startsWith("clo_"), true);
+      assert.equal(input.subjectRef.startsWith("sub_"), true);
+      return input.authUserId === subject;
+    },
+    mintAwsBrokerToken: async input => {
+      counters.mint = (counters.mint || 0) + 1;
+      assert.equal(input.issuer, "https://www.einsteinminds.com");
+      assert.equal(input.audience, "r42-acceptance-bridge");
+      assert.equal(input.subject, "0bc9586a-2981-4b2e-9659-bcfc3af2d766");
+      assert.equal(input.lifetimeSeconds, 300);
+      return "synthetic-broker-token";
+    },
     assumeRoleWithWebIdentity: async input => {
       counters.assume = (counters.assume || 0) + 1;
       assert.equal(input.roleArn, "arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeRuntimeRole");
       assert.equal(input.durationSeconds, 900);
       assert.equal(typeof input.roleSessionName, "string");
-      assert.ok(input.webIdentityToken);
+      assert.equal(input.webIdentityToken, "synthetic-broker-token");
+      assert.notEqual(input.webIdentityToken, token);
       return credentials;
     },
     invokeRecoveryWorker: async input => {
@@ -174,7 +189,7 @@ assert.equal(successBody.result.readbackVerified, true);
 assert.equal(successBody.result.categoryCount, 22);
 assert.equal(successBody.result.providerCalls, 0);
 assert.equal(successBody.result.authDeletionCalls, 0);
-assert.deepEqual(counters, { assume: 1, invoke: 1, persist: 1 });
+assert.deepEqual(counters, { identity: 1, mint: 1, assume: 1, invoke: 1, persist: 1 });
 assert.equal(successBody.databaseReceipt.evidenceRef, "evd_1234567890abcdef");
 assert.equal(successBody.databaseReceipt.verified, true);
 
@@ -198,7 +213,9 @@ assert.equal(wrongAlgCounters.invoke, undefined);
 const wrongSubjectCounters = {};
 const wrongSubjectToken = jwt({ sub: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" });
 const wrongSubject = await makeHandler({ token: wrongSubjectToken, counters: wrongSubjectCounters })(request(undefined, wrongSubjectToken));
-assert.equal(wrongSubject.status, 401);
+assert.equal(wrongSubject.status, 403);
+assert.equal(wrongSubjectCounters.identity, 1);
+assert.equal(wrongSubjectCounters.mint, undefined);
 assert.equal(wrongSubjectCounters.assume, undefined);
 
 const wrongAudienceCounters = {};
@@ -285,7 +302,7 @@ assert.equal(noSnapshotResponse.status, 200);
 const noSnapshotBody = await noSnapshotResponse.json();
 assert.equal(noSnapshotBody.ok, true);
 assert.equal(noSnapshotBody.databaseReceipt.verified, true);
-assert.deepEqual(noSnapshotCounters, { assume: 1, invoke: 1, persist: 1 });
+assert.deepEqual(noSnapshotCounters, { identity: 1, mint: 1, assume: 1, invoke: 1, persist: 1 });
 
 const policy = JSON.parse(fs.readFileSync("aws/lambda/r42-recovery-worker/runtime-invoke-policy.json", "utf8"));
 assert.equal(policy.Statement.length, 1);
@@ -307,5 +324,5 @@ for (const marker of [
 }
 assert.equal(/lambda:GetFunction|lambda:UpdateFunctionCode|iam:PassRole|s3:PutObject|kms:Decrypt/.test(policy.Statement[0].Action.join(" ")), false);
 
-console.log("PASS: R42 Supabase RS256 OIDC bridge authorizes only the exact synthetic Auth JWT, assumes a 15-minute exact Lambda role, validates synthetic envelopes, and rejects incomplete storage evidence.");
+console.log("PASS: R42 bridge binds a confirmed synthetic Auth user to the exact closure, mints a 5-minute broker JWT for AWS STS, assumes a 15-minute exact Lambda role, and rejects incomplete storage evidence.");
 console.log("PASS: runtime IAM policy is one action on one Lambda; no static AWS credentials are included.");
