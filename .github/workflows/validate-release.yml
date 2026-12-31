@@ -365,7 +365,7 @@ jobs:
           print(f"Configured per-run Supabase DB port {port}; disabled unused Studio and Inbucket services")
           PY
           # Replay the exact 29 SQL sources recorded in the production baseline,
-          # followed by all eleven migrations added to the production ledger.
+          # followed by all sixteen migrations added to the production ledger.
           # A separate CI-only scaffold supplies the prerequisite pre-GEA profiles.
           candidate_migrations_dir=/tmp/r42-production-candidate-migrations
           mkdir -p "$candidate_migrations_dir"
@@ -384,7 +384,7 @@ jobs:
             20261227170950_r42_prod_account_closure_persistence_v1.sql \
             20261229122452_r42_account_closure_fk_indexes_v1.sql \
             20261230205831_gea_active_session_guard_v1.sql \
-            20261230214228_gea_rls_active_session_freeze_v1.sql \\
+            20261230214228_gea_rls_active_session_freeze_v1.sql \
             20261231092103_gea_internal_session_freeze_helper_v1.sql
           do
             test -s "supabase/migrations/$migration"
