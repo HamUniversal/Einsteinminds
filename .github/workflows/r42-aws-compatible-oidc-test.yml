@@ -112,6 +112,8 @@ jobs:
                 -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
                 -H "Authorization: Bearer ${supabase_access_token}" || true
             fi
+            if [ -n "${supabase_sts_token_file:-}" ]; then rm -f "$supabase_sts_token_file"; fi
+            if [ -n "${supabase_sts_caller_file:-}" ]; then rm -f "$supabase_sts_caller_file"; fi
           }
           trap cleanup_ephemeral_session EXIT
 
@@ -152,7 +154,32 @@ jobs:
             rm -f "$bridge_response_file"
             exit 1
           fi
-          rm -f "$bridge_response_file"
+          # Exercise the exact Supabase Auth JWT trust used by the private bridge.
+          # STS identity inspection only: this does not invoke the recovery Lambda.
+          if [[ "${GITHUB_EVENT_NAME:-}" == "push" || "${RUN_STS_SMOKE}" == "true" ]]; then
+            command -v aws >/dev/null 2>&1 || { echo "AWS CLI is unavailable on runner"; exit 1; }
+            supabase_sts_token_file="$(mktemp)"
+            supabase_sts_caller_file="$(mktemp)"
+            chmod 600 "$supabase_sts_token_file" "$supabase_sts_caller_file"
+            printf '%s' "$supabase_access_token" > "$supabase_sts_token_file"
+            unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE
+            export AWS_ROLE_ARN="arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeRuntimeRole"
+            export AWS_ROLE_SESSION_NAME="EinsteinMindsSupabase-${GITHUB_RUN_ID}"
+            export AWS_WEB_IDENTITY_TOKEN_FILE="$supabase_sts_token_file"
+            export AWS_REGION="us-west-2"
+            export AWS_DEFAULT_REGION="us-west-2"
+            export AWS_EC2_METADATA_DISABLED="true"
+            aws sts get-caller-identity --output json > "$supabase_sts_caller_file"
+            jq -e --arg account "809379394707" \
+              --arg arn_prefix "arn:aws:sts::809379394707:assumed-role/EinsteinMindsR42BridgeRuntimeRole/" \
+              '.Account == $account and (.Arn | startswith($arn_prefix))' "$supabase_sts_caller_file" >/dev/null
+            echo '{"supabaseAccessTokenStsAssumeRoleVerified":true,"account":"809379394707","role":"EinsteinMindsR42BridgeRuntimeRole","lambdaInvoked":false,"providerCalls":0,"authDeletionCalls":0}'
+            unset AWS_ROLE_ARN AWS_ROLE_SESSION_NAME AWS_WEB_IDENTITY_TOKEN_FILE AWS_REGION AWS_DEFAULT_REGION AWS_EC2_METADATA_DISABLED
+            rm -f "$supabase_sts_token_file" "$supabase_sts_caller_file"
+            unset supabase_sts_token_file supabase_sts_caller_file
+          else
+            echo "Supabase-token STS smoke skipped; no AWS role assumption attempted."
+          fi
 
           # Revoke all sessions for the dedicated synthetic federation test identity, then verify Auth rejects this token.
           logout_response_file="$(mktemp)"
