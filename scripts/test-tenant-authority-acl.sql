@@ -98,7 +98,7 @@ begin
     raise exception 'GEA active-session guard must be STABLE SECURITY DEFINER with an empty search_path';
   end if;
 
-    if has_schema_privilege('anon', 'gea_internal', 'USAGE')
+  if has_schema_privilege('anon', 'gea_internal', 'USAGE')
     or not has_schema_privilege('authenticated', 'gea_internal', 'USAGE') then
     raise exception 'Internal GEA helper schema must be unavailable to anon and usable by authenticated policy evaluation';
   end if;
