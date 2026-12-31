@@ -94,7 +94,7 @@ function makeHandler({
 } = {}) {
   const values = {
     SUPABASE_URL: `https://${projectRef}.supabase.co`,
-    R42_AWS_OIDC_SUBJECT: subject,
+    R42_AWS_OIDC_SUBJECT: "0bc9586a-2981-4b2e-9659-bcfc3af2d766",
     ...envOverrides,
   };
   const env = name => values[name];
