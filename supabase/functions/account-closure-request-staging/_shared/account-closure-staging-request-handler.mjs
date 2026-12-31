@@ -132,7 +132,7 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
       const parsedUrl = new URL(url);
       localCiAllowed = env("R42_ALLOW_LOCAL_TEST") === "true"
         && parsedUrl.protocol === "http:"
-        && ["127.0.0.1", "localhost"].includes(parsedUrl.hostname);
+        && ["127.0.0.1", "localhost", "kong"].includes(parsedUrl.hostname);
     } catch {
       localCiAllowed = false;
     }
