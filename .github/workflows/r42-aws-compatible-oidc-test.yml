@@ -120,6 +120,7 @@ jobs:
             if [ -n "${broker_sts_token_file:-}" ]; then rm -f "$broker_sts_token_file"; fi
             if [ -n "${broker_sts_caller_file:-}" ]; then rm -f "$broker_sts_caller_file"; fi
             if [ -n "${broker_sts_error_file:-}" ]; then rm -f "$broker_sts_error_file"; fi
+            if [ -n "${lambda_dryrun_file:-}" ]; then rm -f "$lambda_dryrun_file"; fi
           }
           trap cleanup_ephemeral_session EXIT
 
@@ -249,6 +250,18 @@ jobs:
               jq -e --arg account "809379394707" --arg prefix "arn:aws:sts::809379394707:assumed-role/EinsteinMindsR42BridgeRuntimeRole/" '.Account == $account and (.Arn | startswith($prefix))' "$broker_sts_caller_file" >/dev/null
               broker_sts_ok=true
               echo '{"einsteinMindsBrokerTokenStsAssumeRoleVerified":true,"lambdaInvoked":false}'
+              # Lambda Invoke DryRun validates authorization and request shape without executing code.
+              lambda_dryrun_file="$(mktemp)"
+              chmod 600 "$lambda_dryrun_file"
+              aws lambda invoke \
+                --region "us-west-2" \
+                --invocation-type DryRun \
+                --function-name "arn:aws:lambda:us-west-2:809379394707:function:einsteinminds-r42-recovery-worker" \
+                --cli-binary-format raw-in-base64-out \
+                --payload '{}' \
+                "$lambda_dryrun_file" >/dev/null
+              jq -e '.StatusCode == 204' "$lambda_dryrun_file" >/dev/null
+              echo '{"recoveryLambdaDryRunAuthorized":true,"lambdaExecuted":false}'
             else
               echo "einsteinminds_broker_token_sts_assume_role_failed:"
               cat "$broker_sts_error_file"
