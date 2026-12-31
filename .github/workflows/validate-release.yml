@@ -431,7 +431,7 @@ jobs:
           NOTICE_TEXT="R42 local CI-only consent notice fixture; not an approved production notice"
           NOTICE_HASH="$(NOTICE_TEXT="$NOTICE_TEXT" node -e 'process.stdout.write(require("node:crypto").createHash("sha256").update(process.env.NOTICE_TEXT).digest("hex"))')"
           cat > supabase/functions/.env <<EOF
-          R42_LOCAL_SUPABASE_URL=$API_URL
+          R42_LOCAL_SUPABASE_URL=http://kong:8000
           R42_LOCAL_SUPABASE_ANON_KEY=$ANON_KEY
           R42_LOCAL_SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
           ACCOUNT_EXPORT_PREVIEW_ENABLED=true
@@ -443,7 +443,7 @@ jobs:
           LLM_BASE_URL=http://kong:8000/functions/v1/mock-openai
           ALLOW_LOCAL_LLM_BASE_URL=true
           R42_TEST_MOCK_PROVIDER=true
-          # Only loopback Supabase URLs are accepted by the local closure handlers.
+          # Only the isolated local Supabase gateway alias is accepted by the closure handlers.
           R42_ALLOW_LOCAL_TEST=true
           EOF
           chmod 600 supabase/functions/.env
