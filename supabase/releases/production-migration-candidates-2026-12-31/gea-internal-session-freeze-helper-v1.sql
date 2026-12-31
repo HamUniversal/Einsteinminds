@@ -152,10 +152,10 @@ BEGIN
     AND p.polpermissive = false
     AND p.polcmd = '*'
     AND 'authenticated'::regrole = ANY (p.polroles)
-    AND pg_catalog.position(
+    AND pg_catalog.strpos(
+      COALESCE(pg_catalog.pg_get_expr(p.polqual, p.polrelid), '') ||
+      COALESCE(pg_catalog.pg_get_expr(p.polwithcheck, p.polrelid), ''),
       'gea_internal.gea_request_session_is_active_v1'
-      IN COALESCE(pg_catalog.pg_get_expr(p.polqual, p.polrelid), '') ||
-         COALESCE(pg_catalog.pg_get_expr(p.polwithcheck, p.polrelid), '')
     ) > 0;
 
   IF v_rls_table_count <> v_guard_policy_count THEN
