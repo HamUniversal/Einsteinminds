@@ -384,20 +384,21 @@ jobs:
             20261227170950_r42_prod_account_closure_persistence_v1.sql \
             20261229122452_r42_account_closure_fk_indexes_v1.sql \
             20261230205831_gea_active_session_guard_v1.sql \
-            20261230214228_gea_rls_active_session_freeze_v1.sql
+            20261230214228_gea_rls_active_session_freeze_v1.sql \\
+            20261231092103_gea_internal_session_freeze_helper_v1.sql
           do
             test -s "supabase/migrations/$migration"
             cp "supabase/migrations/$migration" "$candidate_migrations_dir/"
           done
           candidate_count="$(find "$candidate_migrations_dir" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$candidate_count" = "15"
+          test "$candidate_count" = "16"
           find supabase/migrations -maxdepth 1 -type f -name '*.sql' -delete
           cp supabase/releases/r42-production-candidate-2026-12-24/exact-production-baseline/*.sql supabase/migrations/
           cp "$candidate_migrations_dir"/*.sql supabase/migrations/
           cp scripts/r42-production-pre-migration-profiles.sql supabase/migrations/20261114000000_ci_production_profiles_baseline.sql
           replay_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$replay_count" = "45"
-          echo "Prepared CI pre-migration profiles scaffold (1), exact production baseline (29), and fifteen post-baseline production migrations (including the applied RLS session-freeze migration): $replay_count total"
+          test "$replay_count" = "46"
+          echo "Prepared CI pre-migration profiles scaffold (1), exact production baseline (29), and sixteen post-baseline production migrations (including the internal RLS session-freeze helper): $replay_count total"
           supabase start
           # Read the legacy local stack through machine-readable status JSON.
           # The --env switch belongs to Supabase's separate experimental stack backend.
@@ -521,9 +522,6 @@ jobs:
           sleep 2
           # These ACL/emptiness checks must run before synthetic Auth activity
           # creates any tenant, consent, Tutor-provenance or disclosure rows.
-          # Apply the unpromoted helper candidate only to this disposable local CI database.
-          psql "$SUPABASE_LOCAL_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
-            --file supabase/releases/production-migration-candidates-2026-12-31/gea-internal-session-freeze-helper-v1.sql
           psql "$SUPABASE_LOCAL_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/test-tenant-authority-acl.sql
           psql "$SUPABASE_LOCAL_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/test-universal-evidence-disclosure-acl.sql
           node scripts/test-learning-record-supabase-local.mjs || {

@@ -17,6 +17,8 @@ const sessionCandidatePath = path.join(root, "supabase/releases/production-migra
 const sessionCandidate = JSON.parse(fs.readFileSync(sessionCandidatePath, "utf8"));
 const rlsCandidatePath = path.join(root, "supabase/releases/production-migration-candidates-2026-12-31/gea-rls-active-session-freeze-v1.json");
 const rlsCandidate = JSON.parse(fs.readFileSync(rlsCandidatePath, "utf8"));
+const internalCandidatePath = path.join(root, "supabase/releases/production-migration-candidates-2026-12-31/gea-internal-session-freeze-helper-v1.json");
+const internalCandidate = JSON.parse(fs.readFileSync(internalCandidatePath, "utf8"));
 
 
 
@@ -25,10 +27,10 @@ assert.equal(previousApplied.snapshot_date, "2026-12-29");
 assert.equal(previousApplied.migration_count, 42);
 assert.equal(previousApplied.migrations.length, 42);
 assert.equal(applied.snapshot_date, "2026-12-31");
-assert.equal(applied.migration_count, 44);
-assert.equal(applied.migrations.length, 44);
+assert.equal(applied.migration_count, 45);
+assert.equal(applied.migrations.length, 45);
 assert.deepEqual(applied.migrations.slice(0, 42), previousApplied.migrations,
-  "The 43-entry ledger must preserve the complete 42-entry production history.");
+  "The 45-entry ledger must preserve the complete 42-entry production history.");
 assert.equal(candidate.status, "applied");
 assert.equal(candidate.applied_version, "20261227170950");
 assert.equal(candidate.migrations.length, 1);
@@ -41,7 +43,7 @@ const credentialPattern = /\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sb_secr
 
 const versions = applied.migrations.map(entry => entry.version);
 assert.deepEqual(versions, [...versions].sort(), "Applied production migration versions must be strictly ordered.");
-assert.equal(new Set(versions).size, 44, "Applied production migration versions must be unique.");
+assert.equal(new Set(versions).size, 45, "Applied production migration versions must be unique.");
 const entry = candidate.migrations[0];
 assert.equal(entry.version, "20261227170950");
 assert.equal(entry.name, "r42_prod_account_closure_persistence_v1");
@@ -72,10 +74,30 @@ assert.ok(appliedRlsEntry, "The RLS session-freeze migration must be present in 
 for (const key of ["version", "name", "path", "statement_count", "sql_character_count", "git_blob_sha"]) {
   assert.equal(appliedRlsEntry[key], rlsEntry[key], "Applied ledger and RLS freeze evidence must match for " + key + ".");
 }
+const internalEntry = internalCandidate.migrations[0];
+assert.equal(internalCandidate.snapshot_date, "2026-12-31");
+assert.equal(internalCandidate.status, "applied");
+assert.equal(internalCandidate.applied_version, "20261231092103");
+assert.equal(internalCandidate.migration_count, 1);
+assert.equal(internalEntry.version, "20261231092103");
+assert.equal(internalEntry.name, "gea_internal_session_freeze_helper_v1");
+assert.equal(internalEntry.path, "supabase/migrations/20261231092103_gea_internal_session_freeze_helper_v1.sql");
+assert.equal(internalEntry.deployment_state, "applied");
+const appliedInternalEntry = applied.migrations.find(item => item.version === internalEntry.version);
+assert.ok(appliedInternalEntry, "The internal GEA session helper migration must be present in the applied production ledger.");
+for (const key of ["version", "name", "path", "statement_count", "sql_character_count", "git_blob_sha"]) {
+  assert.equal(appliedInternalEntry[key], internalEntry[key], "Applied ledger and internal helper evidence must match for " + key + ".");
+}
+const internalBuffer = fs.readFileSync(path.join(root, internalEntry.path));
+assert.equal(gitBlobSha(internalBuffer), internalEntry.git_blob_sha, "Internal helper migration source Git blob SHA mismatch.");
+assert.equal(internalBuffer.toString("utf8").length, internalEntry.sql_character_count, "Internal helper migration SQL character-count mismatch.");
+assert.doesNotMatch(internalBuffer.toString("utf8"), credentialPattern,
+  "Credential-like content is not allowed in the applied internal helper migration.");
+
 const expectedFiles = applied.migrations.map(item => path.basename(item.path)).sort();
 const actualFiles = fs.readdirSync(migrationDir).filter(name => name.endsWith(".sql")).sort();
 assert.deepEqual(actualFiles, expectedFiles,
-  "supabase/migrations must exactly reproduce the 44-entry applied production migration ledger.");
+  "supabase/migrations must exactly reproduce the 45-entry applied production migration ledger.");
 const rlsBuffer = fs.readFileSync(path.join(root, rlsEntry.path));
 assert.equal(gitBlobSha(rlsBuffer), rlsEntry.git_blob_sha, "RLS session-freeze source Git blob SHA mismatch.");
 assert.equal(rlsBuffer.toString("utf8").length, rlsEntry.sql_character_count, "RLS session-freeze SQL character-count mismatch.");
@@ -113,7 +135,7 @@ for (const migration of applied.migrations) {
   assert.doesNotMatch(sql, credentialPattern, "Credential-like content is not allowed: " + migration.path);
 }
 
-console.log("PASS: exact 44-entry applied production migration ledger and source hashes match.");
+console.log("PASS: exact 45-entry applied production migration ledger and source hashes match.");
 console.log("PASS: prior 41-entry and 42-entry production ledgers remain preserved as history.");
 console.log("PASS: closure persistence migration matches the actual database-generated version and applied source.");
 console.log("PASS: active-session guard source hash and Supabase-assigned applied version match the production ledger.");

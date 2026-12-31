@@ -1,0 +1,19 @@
+{
+  "snapshot_date": "2026-12-31",
+  "status": "applied",
+  "migration_count": 1,
+  "migrations": [
+    {
+      "version": "20261231092103",
+      "name": "gea_internal_session_freeze_helper_v1",
+      "path": "supabase/migrations/20261231092103_gea_internal_session_freeze_helper_v1.sql",
+      "statement_count": 1,
+      "sql_character_count": 5976,
+      "git_blob_sha": "b9c8b1d54d53ea9ea0cd963eaea0c79213d7c7c8",
+      "deployment_state": "applied",
+      "purpose": "Move the request-time session/closure-hold RLS predicate into an internal non-exposed schema; rebind all 19 restrictive policies and remove the public RPC.",
+      "exposure": "gea_internal is not exposed through the Data API; authenticated has USAGE and EXECUTE on the single helper; anon and PUBLIC are denied."
+    }
+  ],
+  "applied_version": "20261231092103"
+}
