@@ -112,14 +112,14 @@ function makeHandler({
       assert.equal(input.audience, "r42-acceptance-bridge");
       assert.equal(input.subject, "0bc9586a-2981-4b2e-9659-bcfc3af2d766");
       assert.equal(input.lifetimeSeconds, 300);
-      return "synthetic-broker-token";
+      return "synthetic-broker-token-" + "x".repeat(100);
     },
     assumeRoleWithWebIdentity: async input => {
       counters.assume = (counters.assume || 0) + 1;
       assert.equal(input.roleArn, "arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeRuntimeRole");
       assert.equal(input.durationSeconds, 900);
       assert.equal(typeof input.roleSessionName, "string");
-      assert.equal(input.webIdentityToken, "synthetic-broker-token");
+      assert.equal(input.webIdentityToken, "synthetic-broker-token-" + "x".repeat(100));
       assert.notEqual(input.webIdentityToken, token);
       return credentials;
     },
