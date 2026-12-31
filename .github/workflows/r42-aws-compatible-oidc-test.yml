@@ -145,8 +145,9 @@ jobs:
           jq -e --arg subject "0bc9586a-2981-4b2e-9659-bcfc3af2d766" '.id == $subject' "$auth_response_file" >/dev/null
           rm -f "$auth_response_file"
 
-          # The invalid request is rejected after Gateway JWT verification and
-          # the bridge's exact synthetic-subject check, before AWS STS/Lambda.
+          # Acceptance bridge v7 rejects this malformed body after Gateway JWT
+          # verification and request parsing, before closure binding, broker token
+          # minting, AWS STS or Lambda invocation.
           bridge_response_file="$(mktemp)"
           bridge_status="$(curl -sS --max-time 20 -o "$bridge_response_file" -w '%{http_code}' \
             -X POST "$SUPABASE_URL/functions/v1/account-closure-aws-bridge-staging" \
