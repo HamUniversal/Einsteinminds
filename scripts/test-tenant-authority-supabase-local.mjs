@@ -409,7 +409,7 @@ assert.equal(publicHelperProbe.response.status, 404,
 
 const internalSchemaProbe = await authenticatedRest(learner, "rpc/gea_request_session_is_active_v1", {
   method: "POST",
-  headers: { "Content-Type": "application/json", "Accept-Profile": "gea_internal" },
+  headers: { "Content-Type": "application/json", "Content-Profile": "gea_internal" },
   body: "{}",
 });
 assert.equal(internalSchemaProbe.response.status, 406,
