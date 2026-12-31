@@ -97,7 +97,7 @@ jobs:
           supabase_access_token="$(printf '%s' "$response" | jq -er 'select(.ok == true) | .supabaseAccessToken')"
           token_exp="$(printf '%s' "$response" | jq -er '.tokenExpiresAtUnix')"
           access_token_exp="$(printf '%s' "$response" | jq -er '.supabaseAccessTokenExpiresAtUnix')"
-          session_revoked="$(printf '%s' "$response" | jq -er '.ephemeralSupabaseSessionRevoked')"
+          session_revoked="$(printf '%s' "$response" | jq -r '.ephemeralSupabaseSessionRevoked')"
           session_revoke_required="$(printf '%s' "$response" | jq -er '.ephemeralSupabaseSessionRequiresRevocation')"
           token_lifetime="$(printf '%s' "$response" | jq -er '.tokenLifetimeSeconds')"
           unset response
@@ -123,7 +123,7 @@ jobs:
           test "$access_token_exp" -gt "$now"
 
           # Prove the synthetic Supabase JWT remains usable for the immediate
-          # handoff after refresh-session revocation. Never print the JWT.
+          # handoff before explicit local logout. Never print the JWT.
           auth_response_file="$(mktemp)"
           auth_status="$(curl -sS --max-time 20 -o "$auth_response_file" -w '%{http_code}' \
             "$SUPABASE_URL/auth/v1/user" \
