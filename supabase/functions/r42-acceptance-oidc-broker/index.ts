@@ -264,10 +264,9 @@ async function issueAcceptanceToken(request: Request): Promise<Response> {
       .setJti(crypto.randomUUID())
       .sign(signingKey);
 
-    const { error: signOutError } = await publicClient.auth.signOut({ scope: "local" });
-    sessionRevoked = !signOutError;
-    if (!sessionRevoked) throw new Error("ephemeral_supabase_session_revoke_failed");
-
+    // Keep this one synthetic session alive only for the immediate
+    // branch-pinned workflow handoff. The workflow revokes it in an EXIT trap
+    // after its no-op Auth and bridge preflight checks.
     return json({
       ok: true,
       token: brokerToken,
@@ -277,7 +276,8 @@ async function issueAcceptanceToken(request: Request): Promise<Response> {
       // by the branch-pinned Acceptance preflight; it is never logged or stored.
       supabaseAccessToken: authData.session.access_token,
       supabaseAccessTokenExpiresAtUnix: userClaims.exp,
-      ephemeralSupabaseSessionRevoked: true,
+      ephemeralSupabaseSessionRevoked: false,
+      ephemeralSupabaseSessionRequiresRevocation: true,
       tokenLifetimeSeconds: 300,
       awsAudience: AWS_AUDIENCE,
       lambdaInvoked: false,
