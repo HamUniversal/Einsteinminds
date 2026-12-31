@@ -112,12 +112,12 @@ jobs:
           # Prove the synthetic Supabase JWT remains usable for the immediate
           # handoff after refresh-session revocation. Never print the JWT.
           auth_response_file="$(mktemp)"
-          auth_status="$(curl -sS --max-time 20 -o "$auth_response_file" -w '%{http_code}' \\
-            "$SUPABASE_URL/auth/v1/user" \\
-            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \\
+          auth_status="$(curl -sS --max-time 20 -o "$auth_response_file" -w '%{http_code}' \
+            "$SUPABASE_URL/auth/v1/user" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
             -H "Authorization: Bearer ${supabase_access_token}")"
           if [ "$auth_status" != "200" ]; then
-            printf 'post_revoke_auth_http_status=%s\\n' "$auth_status"
+            printf 'post_revoke_auth_http_status=%s\n' "$auth_status"
             rm -f "$auth_response_file"
             unset supabase_access_token broker_token
             exit 1
@@ -128,14 +128,14 @@ jobs:
           # The invalid request is rejected after Gateway JWT verification and
           # the bridge's exact synthetic-subject check, before AWS STS/Lambda.
           bridge_response_file="$(mktemp)"
-          bridge_status="$(curl -sS --max-time 20 -o "$bridge_response_file" -w '%{http_code}' \\
-            -X POST "$SUPABASE_URL/functions/v1/account-closure-aws-bridge-staging" \\
-            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \\
-            -H "Authorization: Bearer ${supabase_access_token}" \\
-            -H "Content-Type: application/json" \\
+          bridge_status="$(curl -sS --max-time 20 -o "$bridge_response_file" -w '%{http_code}' \
+            -X POST "$SUPABASE_URL/functions/v1/account-closure-aws-bridge-staging" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Authorization: Bearer ${supabase_access_token}" \
+            -H "Content-Type: application/json" \
             --data-binary '{"action":"session_handoff_preflight_only"}')"
           if [ "$bridge_status" != "400" ] || ! jq -e '.error == "invalid_bridge_request"' "$bridge_response_file" >/dev/null; then
-            printf 'bridge_preflight_http_status=%s\\n' "$bridge_status"
+            printf 'bridge_preflight_http_status=%s\n' "$bridge_status"
             jq -c '{error}' "$bridge_response_file" 2>/dev/null || true
             rm -f "$bridge_response_file"
             unset supabase_access_token broker_token
