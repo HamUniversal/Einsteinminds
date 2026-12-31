@@ -252,7 +252,7 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
           if (context && typeof context.clone === "function") {
             const payload = await context.clone().json();
             if (isRecord(payload)) {
-              for (const key of ["error", "code", "message"]) {
+              for (const key of ["error", "code", "message", "diagnosticStage", "diagnosticCode", "diagnosticMessage"]) {
                 if (typeof payload[key] === "string") detail[key] = payload[key].slice(0, 120);
               }
             }
