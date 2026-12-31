@@ -98,13 +98,26 @@ jobs:
           token_exp="$(printf '%s' "$response" | jq -er '.tokenExpiresAtUnix')"
           access_token_exp="$(printf '%s' "$response" | jq -er '.supabaseAccessTokenExpiresAtUnix')"
           session_revoked="$(printf '%s' "$response" | jq -er '.ephemeralSupabaseSessionRevoked')"
+          session_revoke_required="$(printf '%s' "$response" | jq -er '.ephemeralSupabaseSessionRequiresRevocation')"
           token_lifetime="$(printf '%s' "$response" | jq -er '.tokenLifetimeSeconds')"
           unset response
           echo "::add-mask::$broker_token"
           echo "::add-mask::$supabase_access_token"
 
+          session_revocation_confirmed=false
+          cleanup_ephemeral_session() {
+            if [ "$session_revocation_confirmed" != "true" ] && [ -n "${supabase_access_token:-}" ]; then
+              curl -sS --max-time 10 -o /dev/null -X POST \\
+                "$SUPABASE_URL/auth/v1/logout?scope=local" \\
+                -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \\
+                -H "Authorization: Bearer ${supabase_access_token}" || true
+            fi
+          }
+          trap cleanup_ephemeral_session EXIT
+
           now="$(date +%s)"
-          test "$session_revoked" = "true"
+          test "$session_revoked" = "false"
+          test "$session_revoke_required" = "true"
           test "$token_lifetime" -eq 300
           test "$token_exp" -gt "$now"
           test "$access_token_exp" -gt "$now"
@@ -119,7 +132,6 @@ jobs:
           if [ "$auth_status" != "200" ]; then
             printf 'post_revoke_auth_http_status=%s\n' "$auth_status"
             rm -f "$auth_response_file"
-            unset supabase_access_token broker_token
             exit 1
           fi
           jq -e --arg subject "0bc9586a-2981-4b2e-9659-bcfc3af2d766" '.id == $subject' "$auth_response_file" >/dev/null
@@ -138,11 +150,35 @@ jobs:
             printf 'bridge_preflight_http_status=%s\n' "$bridge_status"
             jq -c '{error}' "$bridge_response_file" 2>/dev/null || true
             rm -f "$bridge_response_file"
-            unset supabase_access_token broker_token
             exit 1
           fi
           rm -f "$bridge_response_file"
+
+          # Revoke only this local synthetic session, then verify Auth rejects it.
+          logout_response_file="$(mktemp)"
+          logout_status="$(curl -sS --max-time 20 -o "$logout_response_file" -w '%{http_code}' \\
+            -X POST "$SUPABASE_URL/auth/v1/logout?scope=local" \\
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \\
+            -H "Authorization: Bearer ${supabase_access_token}")"
+          rm -f "$logout_response_file"
+          case "$logout_status" in
+            2??) ;;
+            *) printf 'ephemeral_logout_http_status=%s\\n' "$logout_status"; exit 1 ;;
+          esac
+
+          post_logout_file="$(mktemp)"
+          post_logout_status="$(curl -sS --max-time 20 -o "$post_logout_file" -w '%{http_code}' \\
+            "$SUPABASE_URL/auth/v1/user" \\
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \\
+            -H "Authorization: Bearer ${supabase_access_token}")"
+          rm -f "$post_logout_file"
+          case "$post_logout_status" in
+            401|403) ;;
+            *) printf 'post_logout_auth_http_status=%s\\n' "$post_logout_status"; exit 1 ;;
+          esac
+          session_revocation_confirmed=true
           unset supabase_access_token
+          trap - EXIT
 
           BROKER_TOKEN="$broker_token" deno eval --allow-env --allow-net '
             import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
