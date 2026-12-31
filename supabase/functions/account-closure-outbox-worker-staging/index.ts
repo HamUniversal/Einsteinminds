@@ -2,13 +2,14 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { createAccountClosureOutboxWorkerHandler } from "./_shared/account-closure-outbox-worker.mjs";
 
 const env = (name: string) => {
-  const direct = Deno.env.get(name);
-  if (direct !== undefined && direct !== "") return direct;
-  // Supabase CLI reserves SUPABASE_* names in env files. Alternate names are
-  // accepted only in the explicit loopback-only CI mode.
-  return Deno.env.get("R42_ALLOW_LOCAL_TEST") === "true" && name.startsWith("SUPABASE_")
-    ? Deno.env.get("R42_LOCAL_" + name)
-    : direct;
+  const localTest = Deno.env.get("R42_ALLOW_LOCAL_TEST") === "true";
+  // Supabase CLI may inject an internal SUPABASE_URL before loading the env file.
+  // In the explicitly enabled local test mode, the loopback-only values must win.
+  if (localTest && name.startsWith("SUPABASE_")) {
+    const localValue = Deno.env.get("R42_LOCAL_" + name);
+    if (localValue !== undefined && localValue !== "") return localValue;
+  }
+  return Deno.env.get(name);
 };
 
 Deno.serve(createAccountClosureOutboxWorkerHandler({
