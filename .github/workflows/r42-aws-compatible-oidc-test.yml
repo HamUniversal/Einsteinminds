@@ -107,9 +107,9 @@ jobs:
           session_revocation_confirmed=false
           cleanup_ephemeral_session() {
             if [ "$session_revocation_confirmed" != "true" ] && [ -n "${supabase_access_token:-}" ]; then
-              curl -sS --max-time 10 -o /dev/null -X POST \\
-                "$SUPABASE_URL/auth/v1/logout?scope=local" \\
-                -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \\
+              curl -sS --max-time 10 -o /dev/null -X POST \
+                "$SUPABASE_URL/auth/v1/logout?scope=local" \
+                -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
                 -H "Authorization: Bearer ${supabase_access_token}" || true
             fi
           }
@@ -156,25 +156,25 @@ jobs:
 
           # Revoke only this local synthetic session, then verify Auth rejects it.
           logout_response_file="$(mktemp)"
-          logout_status="$(curl -sS --max-time 20 -o "$logout_response_file" -w '%{http_code}' \\
-            -X POST "$SUPABASE_URL/auth/v1/logout?scope=local" \\
-            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \\
+          logout_status="$(curl -sS --max-time 20 -o "$logout_response_file" -w '%{http_code}' \
+            -X POST "$SUPABASE_URL/auth/v1/logout?scope=local" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
             -H "Authorization: Bearer ${supabase_access_token}")"
           rm -f "$logout_response_file"
           case "$logout_status" in
             2??) ;;
-            *) printf 'ephemeral_logout_http_status=%s\\n' "$logout_status"; exit 1 ;;
+            *) printf 'ephemeral_logout_http_status=%s\n' "$logout_status"; exit 1 ;;
           esac
 
           post_logout_file="$(mktemp)"
-          post_logout_status="$(curl -sS --max-time 20 -o "$post_logout_file" -w '%{http_code}' \\
-            "$SUPABASE_URL/auth/v1/user" \\
-            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \\
+          post_logout_status="$(curl -sS --max-time 20 -o "$post_logout_file" -w '%{http_code}' \
+            "$SUPABASE_URL/auth/v1/user" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
             -H "Authorization: Bearer ${supabase_access_token}")"
           rm -f "$post_logout_file"
           case "$post_logout_status" in
             401|403) ;;
-            *) printf 'post_logout_auth_http_status=%s\\n' "$post_logout_status"; exit 1 ;;
+            *) printf 'post_logout_auth_http_status=%s\n' "$post_logout_status"; exit 1 ;;
           esac
           session_revocation_confirmed=true
           unset supabase_access_token
