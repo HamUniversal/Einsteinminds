@@ -1,5 +1,5 @@
 /**
- * Private R42 staging bridge: Supabase Auth RS256 -> AWS STS -> one Lambda.
+ * Private R42 staging bridge: synthetic Supabase Auth -> scoped broker JWT -> AWS STS -> one Lambda.
  * No AWS access keys are stored in Supabase. STS credentials live only in memory.
  */
 import { verifyTombstoneEnvelopeV2 } from "./account-tombstone-envelope-v2.mjs";
@@ -7,6 +7,7 @@ import { verifyTombstoneEnvelopeV2 } from "./account-tombstone-envelope-v2.mjs";
 const PROJECT_REF = "vtxgzbpywzfsxuqrbcfn";
 const REGION = "us-west-2";
 const ROLE_ARN = "arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeRuntimeRole";
+const AWS_BROKER_SUBJECT = "0bc9586a-2981-4b2e-9659-bcfc3af2d766";
 const FUNCTION_ARN = "arn:aws:lambda:us-west-2:809379394707:function:einsteinminds-r42-recovery-worker";
 const BUCKET = "einsteinminds-r42-recovery-809379394707-us-west-2";
 const MAX_BODY_BYTES = 16 * 1024;
@@ -63,7 +64,7 @@ function base64UrlJson(segment) {
   return JSON.parse(atob(padded));
 }
 
-function inspectSupabaseAccessToken(token, { issuer, subject, now }) {
+function inspectSupabaseAccessToken(token, { issuer, now }) {
   if (typeof token !== "string" || token.length > 8192) throw new Error("identity_token_invalid");
   const parts = token.split(".");
   if (parts.length !== 3) throw new Error("identity_token_invalid");
@@ -75,7 +76,7 @@ function inspectSupabaseAccessToken(token, { issuer, subject, now }) {
   if (claims?.iss !== issuer ||
       claims?.aud !== "authenticated" ||
       claims?.role !== "authenticated" ||
-      claims?.sub !== subject ||
+      !UUID.test(claims?.sub || "") ||
       !Number.isInteger(claims?.exp) ||
       !Number.isInteger(claims?.iat) ||
       claims.exp < now + 30 ||
@@ -172,6 +173,8 @@ function validateWorkerResult(result, envelope) {
 
 export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
   const env = typeof dependencies.env === "function" ? dependencies.env : () => undefined;
+  const verifyClosureIdentity = dependencies.verifyClosureIdentity;
+  const mintAwsBrokerToken = dependencies.mintAwsBrokerToken;
   const assumeRoleWithWebIdentity = dependencies.assumeRoleWithWebIdentity;
   const invokeRecoveryWorker = dependencies.invokeRecoveryWorker;
   const completeTombstonePublish = dependencies.completeTombstonePublish;
@@ -188,23 +191,25 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
     }
 
     const expectedSubject = env("R42_AWS_OIDC_SUBJECT") || "";
-    if (!UUID.test(expectedSubject) ||
+    if (expectedSubject !== AWS_BROKER_SUBJECT ||
+        typeof verifyClosureIdentity !== "function" ||
+        typeof mintAwsBrokerToken !== "function" ||
         typeof assumeRoleWithWebIdentity !== "function" ||
         typeof invokeRecoveryWorker !== "function" ||
         typeof completeTombstonePublish !== "function") {
       return response({ error: "bridge_not_configured" }, 503);
     }
 
-    // Supabase's Edge Gateway verifies this asymmetric JWT before the request
-    // reaches the function. AWS STS independently verifies the same JWT/JWKS
-    // when exchanging it for the least-privilege runtime role.
+    // Supabase's Edge Gateway verifies this user's JWT before the request
+    // reaches the function. AWS STS uses a separate, short-lived Einstein Minds
+    // broker JWT minted server-side from the service-only signing key.
     const authorization = request.headers.get("Authorization") || "";
     const bearerParts = authorization.split(" ");
     const accessToken = bearerParts.length === 2 && bearerParts[0] === "Bearer" ? bearerParts[1] : "";
+    let identityClaims;
     try {
-      inspectSupabaseAccessToken(accessToken, {
+      identityClaims = inspectSupabaseAccessToken(accessToken, {
         issuer: projectUrl.origin + "/auth/v1",
-        subject: expectedSubject,
         now: Math.floor(Date.now() / 1000),
       });
     } catch {
@@ -244,6 +249,24 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
       return response({ error: "invalid_bridge_request" }, 400);
     }
 
+    // Bind the caller to this exact closure and its internal subject reference.
+    // The verifier checks Supabase Auth and the service-role-only closure context;
+    // only confirmed @example.invalid synthetic test identities are accepted.
+    let closureIdentityVerified = false;
+    try {
+      closureIdentityVerified = await verifyClosureIdentity({
+        accessToken,
+        authUserId: identityClaims.sub,
+        closureId: body.closureId,
+        subjectRef: body.envelope.subjectRef,
+      }) === true;
+    } catch {
+      closureIdentityVerified = false;
+    }
+    if (!closureIdentityVerified) {
+      return response({ error: "synthetic_identity_required" }, 403);
+    }
+
     let failureStage = "envelope_verification";
     try {
       const verifiedEnvelope = await verifyTombstoneEnvelopeV2(body.envelope);
@@ -252,11 +275,22 @@ export function createAccountClosureAwsBridgeHandler(dependencies = {}) {
       failureStage = "synthetic_envelope_assertion";
       assertSyntheticEnvelope(body.envelope, Date.now());
 
+      failureStage = "aws_broker_token_mint";
+      const brokerToken = await mintAwsBrokerToken({
+        issuer: "https://www.einsteinminds.com",
+        audience: "r42-acceptance-bridge",
+        subject: expectedSubject,
+        lifetimeSeconds: 300,
+      });
+      if (typeof brokerToken !== "string" || brokerToken.length < 100 || brokerToken.length > 8192) {
+        throw new Error("aws_broker_token_invalid");
+      }
+
       failureStage = "aws_sts_assume_role";
       const sessionName = "emr42-" + crypto.randomUUID().replaceAll("-", "").slice(0, 30);
       const credentials = await assumeRoleWithWebIdentity({
         roleArn: ROLE_ARN,
-        webIdentityToken: accessToken,
+        webIdentityToken: brokerToken,
         roleSessionName: sessionName,
         durationSeconds: 900,
       });
