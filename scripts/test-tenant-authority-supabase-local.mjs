@@ -396,15 +396,31 @@ console.log("PASS non-empty GEA export snapshot: all 10 tenant/evidence collecti
 // The active-session RPC is callable only by service_role and uses the
 // session_id claim of the already Auth-verified JWT, not a caller-supplied subject.
 const learnerSessionId = sessionIdFromToken(learner.token);
+
+// The session predicate must not be callable through the exposed Data API.
+// Active, closure-held and revoked outcomes are verified through actual RLS reads/writes below.
+const publicHelperProbe = await authenticatedRest(learner, "rpc/gea_request_session_is_active_v1", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: "{}",
+});
+assert.equal(publicHelperProbe.response.status, 404,
+  "The session-freeze helper must not remain callable from the public API.");
+
+const internalSchemaProbe = await authenticatedRest(learner, "rpc/gea_request_session_is_active_v1", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "Accept-Profile": "gea_internal" },
+  body: "{}",
+});
+assert.equal(internalSchemaProbe.response.status, 406,
+  "The internal GEA helper schema must remain outside PostgREST exposed schemas.");
+assert.equal(internalSchemaProbe.data?.code, "PGRST106",
+  "PostgREST should reject the non-exposed internal GEA schema.");
+
 await checkActiveSession(learner.id, learnerSessionId, true, "Active JWT session");
 await checkActiveSession(unprivileged.id, learnerSessionId, false, "Cross-account session mismatch");
 
 // Direct PostgREST access must enforce the same active session as Edge Functions.
-const activeRlsRpc = await authenticatedRest(learner, "rpc/gea_request_session_is_active_v1", {
-  method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
-});
-assert.equal(activeRlsRpc.response.status, 200);
-assert.equal(activeRlsRpc.data, true, "An active Auth session must pass the RLS freeze predicate.");
 const learnerWorkspaceInsert = await authenticatedRest(learner, "user_workspaces", {
   method: "POST",
   headers: { "Content-Type": "application/json", Prefer: "return=representation" },
@@ -437,11 +453,6 @@ const closureHold = await jsonRequest("/auth/v1/admin/users/" + encodeURICompone
 assert.equal(closureHold.response.status, 200,
   "Synthetic account closure hold could not be set: " + JSON.stringify(closureHold.data));
 await checkActiveSession(learner.id, learnerSessionId, false, "Account closure hold");
-const heldRlsRpc = await authenticatedRest(learner, "rpc/gea_request_session_is_active_v1", {
-  method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
-});
-assert.equal(heldRlsRpc.response.status, 200);
-assert.equal(heldRlsRpc.data, false);
 const heldWorkspaceRead = await authenticatedRest(learner,
   "user_workspaces?select=user_id,state&user_id=eq." + encodeURIComponent(learner.id));
 assert.equal(heldWorkspaceRead.response.status, 200);
@@ -478,11 +489,6 @@ const signedOut = await jsonRequest("/auth/v1/logout?scope=global", {
 assert.ok([200, 204].includes(signedOut.response.status),
   "Global synthetic sign-out failed: " + signedOut.response.status + " " + JSON.stringify(signedOut.data));
 await checkActiveSession(unprivileged.id, unprivilegedSessionId, false, "Revoked JWT session");
-const revokedRlsRpc = await authenticatedRest(unprivileged, "rpc/gea_request_session_is_active_v1", {
-  method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
-});
-assert.equal(revokedRlsRpc.response.status, 200);
-assert.equal(revokedRlsRpc.data, false);
 const revokedWorkspaceRead = await authenticatedRest(unprivileged,
   "user_workspaces?select=user_id,state&user_id=eq." + encodeURIComponent(unprivileged.id));
 if (revokedWorkspaceRead.response.status === 200) {
