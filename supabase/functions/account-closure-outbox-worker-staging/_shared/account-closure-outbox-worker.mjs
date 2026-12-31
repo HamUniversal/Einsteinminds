@@ -113,7 +113,7 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
       const parsedUrl = new URL(url);
       localCiAllowed = env("R42_ALLOW_LOCAL_TEST") === "true"
         && parsedUrl.protocol === "http:"
-        && ["127.0.0.1", "localhost"].includes(parsedUrl.hostname);
+        && ["127.0.0.1", "localhost", "kong"].includes(parsedUrl.hostname);
     } catch {
       localCiAllowed = false;
     }
@@ -251,21 +251,33 @@ export function createAccountClosureOutboxWorkerHandler(dependencies = {}) {
     }
 
     let initial;
+    let preflightStage = "load_worker_context";
     try {
       initial = await context();
       if (initial.closure_state === "requested") {
+        preflightStage = "verify_synthetic_auth_user";
         if (!initial.auth_user_id) throw new Error("synthetic_auth_subject_binding_missing");
         await verifySyntheticAuthUser(initial.auth_user_id);
+        preflightStage = "enqueue_initial_outbox_work";
         await rpc("enqueue_account_closure_workflow_v1", { p_closure_id: closureId });
       } else if (initial.closure_state === "closed_with_receipt") {
+        preflightStage = "prepare_post_receipt_auth_deletion";
         await ensureAuthDeletionTask();
       } else if (initial.closure_state === "blocked") {
         summary.blockedCodes.push("closure_lifecycle_blocked");
       }
     } catch (error) {
+      const cause = error?.cause && typeof error.cause === "object" ? error.cause : error;
       return response({
         ...summary,
         error: error?.message || "closure_preflight_failed",
+        ...(localCiAllowed ? {
+          diagnosticStage: preflightStage,
+          diagnosticCode: String(cause?.code || "").slice(0, 40),
+          diagnosticMessage: String(cause?.message || error?.message || "")
+            .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [redacted]")
+            .slice(0, 240),
+        } : {}),
       }, error?.message === "closure_not_found" ? 404 : 409);
     }
 
