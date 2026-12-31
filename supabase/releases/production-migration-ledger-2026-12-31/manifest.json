@@ -9,8 +9,8 @@
     "extraction_mode": "read_only",
     "statement_count_per_migration": 1
   },
-  "migration_count": 44,
-  "purpose": "Exact read-only source ledger for all migrations applied to production as of 2026-12-31. Supabase-generated migration versions are preserved exactly.",
+  "migration_count": 45,
+  "purpose": "Exact source ledger for all 45 migrations applied to production as of 2026-12-31. Supabase-generated migration versions are preserved exactly.",
   "migrations": [
     {
       "version": "20261115022622",
@@ -372,6 +372,17 @@
       "deployment_state": "applied",
       "purpose": "Apply a restrictive current-session/account-closure-hold policy to all 19 public RLS tables for authenticated access.",
       "exposure": "gea_request_session_is_active_v1 executable only by authenticated; anon/PUBLIC denied; SECURITY DEFINER with empty search_path."
+    },
+    {
+      "version": "20261231092103",
+      "name": "gea_internal_session_freeze_helper_v1",
+      "path": "supabase/migrations/20261231092103_gea_internal_session_freeze_helper_v1.sql",
+      "statement_count": 1,
+      "sql_character_count": 5976,
+      "git_blob_sha": "b9c8b1d54d53ea9ea0cd963eaea0c79213d7c7c8",
+      "deployment_state": "applied",
+      "purpose": "Move the request-time session/closure-hold RLS predicate into an internal non-exposed schema; rebind all 19 restrictive policies and remove the public RPC.",
+      "exposure": "gea_internal is not exposed through the Data API; authenticated has USAGE and EXECUTE on the single helper; anon and PUBLIC are denied."
     }
   ]
 }
