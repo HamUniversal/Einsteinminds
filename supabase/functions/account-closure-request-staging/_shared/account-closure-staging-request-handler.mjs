@@ -238,6 +238,30 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
       // identity. A worker outage never loses the request already committed.
       let workerSummary = null;
       let workerStarted = false;
+      let workerInvokeDiagnostic = null;
+      const captureWorkerError = async error => {
+        const detail = {
+          name: String(error?.name || "worker_invoke_error").slice(0, 80),
+          message: String(error?.message || "worker_invoke_failed")
+            .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [redacted]")
+            .slice(0, 180),
+          status: Number.isInteger(error?.context?.status) ? error.context.status : null,
+        };
+        try {
+          const context = error?.context;
+          if (context && typeof context.clone === "function") {
+            const payload = await context.clone().json();
+            if (isRecord(payload)) {
+              for (const key of ["error", "code", "message"]) {
+                if (typeof payload[key] === "string") detail[key] = payload[key].slice(0, 120);
+              }
+            }
+          }
+        } catch {
+          // Diagnostic response bodies are optional and never affect the request.
+        }
+        return detail;
+      };
       try {
         if (typeof adminClient.functions?.invoke === "function") {
           const workerResult = await adminClient.functions.invoke(
@@ -247,9 +271,14 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
           if (!workerResult?.error && isRecord(workerResult?.data)) {
             workerStarted = true;
             workerSummary = workerResult.data;
+          } else if (workerResult?.error) {
+            workerInvokeDiagnostic = await captureWorkerError(workerResult.error);
           }
+        } else {
+          workerInvokeDiagnostic = { error: "functions_invoke_unavailable" };
         }
-      } catch {
+      } catch (error) {
+        workerInvokeDiagnostic = await captureWorkerError(error);
         // Persisted request/outbox remains available for a later idempotent retry.
       }
 
@@ -264,6 +293,7 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
         duplicate: row.duplicate === true,
         outboxWorkerStarted: workerStarted,
         outboxWorker: workerSummary,
+        ...(localCiAllowed ? { workerInvokeDiagnostic } : {}),
         note: "Request and durable work items are staging-only. Unsupported provider tasks remain blocked and retryable; no learner or production account was deleted.",
       }, 202, origin);
     } catch {
