@@ -108,7 +108,7 @@ jobs:
           cleanup_ephemeral_session() {
             if [ "$session_revocation_confirmed" != "true" ] && [ -n "${supabase_access_token:-}" ]; then
               curl -sS --max-time 10 -o /dev/null -X POST \
-                "$SUPABASE_URL/auth/v1/logout?scope=local" \
+                "$SUPABASE_URL/auth/v1/logout?scope=global" \
                 -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
                 -H "Authorization: Bearer ${supabase_access_token}" || true
             fi
@@ -154,10 +154,10 @@ jobs:
           fi
           rm -f "$bridge_response_file"
 
-          # Revoke only this local synthetic session, then verify Auth rejects it.
+          # Revoke all sessions for the dedicated synthetic federation test identity, then verify Auth rejects this token.
           logout_response_file="$(mktemp)"
           logout_status="$(curl -sS --max-time 20 -o "$logout_response_file" -w '%{http_code}' \
-            -X POST "$SUPABASE_URL/auth/v1/logout?scope=local" \
+            -X POST "$SUPABASE_URL/auth/v1/logout?scope=global" \
             -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
             -H "Authorization: Bearer ${supabase_access_token}")"
           rm -f "$logout_response_file"
