@@ -266,16 +266,17 @@ Deno.serve(async (request: Request) => {
   if (!parsed.ok) return respond({ error: parsed.reason }, 400, origin, requestId);
 
   try {
-    if (parsed.action === "inbox") {
+    if (parsed.action === "inbox" && typeof parsed.limit === "number") {
       const messages = await listInbox(parsed.limit, hostingerToken);
       return respond({ mailbox: EINSTEIN_AGENT_MAILBOX_ADDRESS, messages }, 200, origin, requestId);
     }
-    if (parsed.action === "triage") {
+    if (parsed.action === "triage" && typeof parsed.limit === "number") {
       const messages = await listInbox(parsed.limit, hostingerToken);
       const items = await triageInbox(messages, hostingerToken);
       return respond({ mailbox: EINSTEIN_AGENT_MAILBOX_ADDRESS, messages, items }, 200, origin, requestId);
     }
-    if (parsed.action === "draft_reply") {
+    if (parsed.action === "draft_reply"
+      && typeof parsed.uid === "number" && typeof parsed.instructions === "string") {
       const draft = await createReplyDraft(parsed.uid, parsed.instructions, hostingerToken);
       return respond({ mailbox: EINSTEIN_AGENT_MAILBOX_ADDRESS, draft }, 200, origin, requestId);
     }
