@@ -4,11 +4,14 @@ import fs from "node:fs/promises";
 import {createReadStream,createWriteStream} from "node:fs";
 import {Transform} from "node:stream";
 import {pipeline} from "node:stream/promises";
+const EXPECTED_KEY_ARN="arn:aws:kms:us-west-2:809379394707:key/f4c43cbf-4a28-4aec-add5-0f112778360c";
 const CONTEXT={Purpose:"einsteinminds-production-backup-v1",Environment:"production"};
+async function hashFile(file){const h=crypto.createHash("sha256");for await(const c of createReadStream(file))h.update(c);return h.digest("hex");}
 async function main(input,metaFile,kmsFile,output){
   const m=JSON.parse(await fs.readFile(metaFile,"utf8")),kms=JSON.parse(await fs.readFile(kmsFile,"utf8"));
   if(m.schemaVersion!=="1"||m.algorithm!=="AES-256-GCM"||JSON.stringify(m.encryptionContext)!==JSON.stringify(CONTEXT)
-    ||typeof m.kmsKeyArn!=="string"||!m.kmsKeyArn.includes(":key/")||typeof m.kmsEncryptedDataKey!=="string")throw new Error("Invalid backup metadata/context.");
+    ||m.kmsKeyArn!==EXPECTED_KEY_ARN||kms.KeyId!==EXPECTED_KEY_ARN||typeof m.kmsEncryptedDataKey!=="string")throw new Error("Invalid backup metadata/context.");
+  if(await hashFile(input)!==m.encryptedSha256)throw new Error("Encrypted package SHA-256 mismatch.");
   const key=Buffer.from(kms.Plaintext||"","base64");
   if(key.length!==32){key.fill(0);throw new Error("KMS Decrypt did not return an AES-256 key.");}
   const iv=Buffer.from(m.iv||"","base64"),tag=Buffer.from(m.authTag||"","base64");
