@@ -183,6 +183,10 @@ jobs:
         run: node scripts/test-ask-einstein-r4.mjs
       - name: Type-check Ask Einstein agent Edge Function and assessment lifecycle
         run: deno check --no-config supabase/functions/agent/index.ts
+      - name: Type-check guarded Einstein Agent MVP Edge Function
+        run: deno check --no-config supabase/functions/einstein-agent/index.ts
+      - name: Test Einstein Agent privacy and read-only tool boundaries
+        run: deno test --no-check supabase/functions/einstein-agent/policy.test.ts
       - name: Type-check Ask Einstein preview Agent Edge Function
         run: deno check --no-config supabase/functions/agent-tutor-preview/index.ts
       - name: Type-check GEA active-session guard
