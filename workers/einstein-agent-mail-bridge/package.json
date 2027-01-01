@@ -1,0 +1,5 @@
+{
+  "name": "einstein-agent-mail-bridge",
+  "private": true,
+  "type": "module"
+}
