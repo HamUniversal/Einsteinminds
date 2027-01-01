@@ -273,7 +273,7 @@ Deno.serve(async (request: Request) => {
     if (parsed.action === "triage") {
       const messages = await listInbox(parsed.limit, hostingerToken);
       const items = await triageInbox(messages, hostingerToken);
-      return respond({ mailbox: EINSTEIN_AGENT_MAILBOX_ADDRESS, items }, 200, origin, requestId);
+      return respond({ mailbox: EINSTEIN_AGENT_MAILBOX_ADDRESS, messages, items }, 200, origin, requestId);
     }
     if (parsed.action === "draft_reply") {
       const draft = await createReplyDraft(parsed.uid, parsed.instructions, hostingerToken);
