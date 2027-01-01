@@ -18,11 +18,12 @@ This endpoint does not connect to Gmail, Outlook, calendars, personal files, bil
 ## Architecture
 
 - Supabase Edge Function: `einstein-agent`
-- Identity: validates the caller's Supabase access token with Auth.
+- Identity: validates the caller's Supabase access token with Auth and checks the active GEA session/closure hold.
 - Orchestration: bounded tool loop using the existing Groq-compatible chat-completions provider.
 - Knowledge: existing Einstein Minds public MCP endpoint.
 - Tool boundary: exact allowlist of eight read-only public catalogue tools.
 - No conversation is persisted by this endpoint.
+- Usage controls: reuses the existing service-side `consume_ask_quota` RPC and `private.ask_usage_daily` counter. Non-admin pilot users have a maximum of 20 Einstein Agent prompts per local day, shared with the existing free Ask Einstein daily allowance; trusted server-side administrators are exempt. No new table or migration is introduced. Missing quota service fails closed.
 - Cost controls: reuses `GROQ_API_KEY` (or existing `LLM_API_KEY`) and the allowlisted `LLM_BASE_URL`; default model is the existing Tutor economical tier `openai/gpt-oss-20b`. An optional `EINSTEIN_AGENT_MODEL` override must identify a model supported by the existing provider.
 
 ## Required configuration before any pilot
@@ -39,8 +40,8 @@ No secret values are committed and no provider secret needs to be added. Reuse d
 Before a controlled pilot:
 1. Run the Deno type-check and policy tests in CI.
 2. Confirm current provider quota and any usage cost.
-3. Add durable per-user usage limits and monitoring.
-4. Deploy to an isolated test environment with synthetic accounts.
+3. Confirm the shared per-user daily quota counter is present in the target environment and add request monitoring/alerting.
+4. Deploy to an isolated test environment with synthetic accounts and verify the active GEA session guard.
 5. Verify authentication, CORS, MCP tool allowlisting, timeouts, error containment and privacy settings.
 6. Connect a UI only after the endpoint contract and pilot tests pass.
 
