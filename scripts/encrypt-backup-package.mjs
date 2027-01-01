@@ -4,12 +4,13 @@ import fs from "node:fs/promises";
 import {createReadStream, createWriteStream} from "node:fs";
 import {Transform} from "node:stream";
 import {pipeline} from "node:stream/promises";
+const EXPECTED_KEY_ARN = "arn:aws:kms:us-west-2:809379394707:key/f4c43cbf-4a28-4aec-add5-0f112778360c";
 const CONTEXT = {Purpose:"einsteinminds-production-backup-v1",Environment:"production"};
 async function hashFile(file){const h=crypto.createHash("sha256");for await(const c of createReadStream(file))h.update(c);return h.digest("hex");}
 async function main(input,keyFile,output,metaFile){
   const kms=JSON.parse(await fs.readFile(keyFile,"utf8"));
   const key=Buffer.from(kms.Plaintext||"","base64");
-  if(key.length!==32||typeof kms.CiphertextBlob!=="string"||typeof kms.KeyId!=="string"||!kms.KeyId.includes(":key/")){key.fill(0);throw new Error("Invalid KMS GenerateDataKey response.");}
+  if(key.length!==32||typeof kms.CiphertextBlob!=="string"||kms.KeyId!==EXPECTED_KEY_ARN){key.fill(0);throw new Error("Invalid KMS GenerateDataKey response.");}
   const iv=crypto.randomBytes(12), cipher=crypto.createCipheriv("aes-256-gcm",key,iv);
   cipher.setAAD(Buffer.from(JSON.stringify(CONTEXT),"utf8"));
   const h=crypto.createHash("sha256");let bytes=0;
