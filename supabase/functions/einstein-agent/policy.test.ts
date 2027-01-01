@@ -3,6 +3,7 @@ import {
   EINSTEIN_AGENT_MAX_TOOL_CALLS,
   EINSTEIN_AGENT_MCP_TOOLS,
   buildEinsteinAgentChatRequest,
+  filterEinsteinAgentMcpTools,
   extractEinsteinAgentReply,
   parseEinsteinAgentToolArguments,
   validateEinsteinAgentMessage,
@@ -27,12 +28,18 @@ Deno.test("Einstein Agent rejects missing, malformed, and oversized messages", (
 
 Deno.test("Einstein Agent builds only allowlisted read-only catalogue functions", () => {
   const tools = [
-    { name: "search_learning_resources", description: "Search resources.", inputSchema: { type: "object", properties: { query: { type: "string" } } } },
-    { name: "send_email", description: "Not allowed.", inputSchema: { type: "object", properties: {} } },
+    { name: "search_learning_resources", description: "Search resources.", annotations: { readOnlyHint: true }, inputSchema: { type: "object", properties: { query: { type: "string" } } } },
+    { name: "get_curriculum_overview", description: "Unmarked tools fail closed.", annotations: {}, inputSchema: { type: "object", properties: {} } },
+    { name: "send_email", description: "Not allowed.", annotations: { readOnlyHint: true }, inputSchema: { type: "object", properties: {} } },
   ];
   const payload = buildEinsteinAgentChatRequest([{ role: "user", content: "Find maths resources." }], "openai/gpt-oss-20b", tools);
   assert(payload.model === "openai/gpt-oss-20b", "Configured existing provider model should be used.");
-  assert(payload.tools.length === 1, "Only allowlisted tools should be passed to the model.");
+  assert(payload.tools.length === 1, "Only allowlisted tools with explicit read-only annotations should be passed to the model.");
+  assert(filterEinsteinAgentMcpTools([
+    { name: "get_curriculum_overview", annotations: { readOnlyHint: true } },
+    { name: "get_curriculum_overview", annotations: {} },
+    { name: "send_email", annotations: { readOnlyHint: true } },
+  ]).length === 1, "Unmarked and non-allowlisted tools must fail closed.");
   assert(payload.tools[0].function.name === "search_learning_resources", "Only the published-resource lookup should be exposed.");
   assert(payload.max_tokens === 900, "Output token usage must be bounded.");
   assert(payload.parallel_tool_calls === false, "Tool execution must remain sequential.");
