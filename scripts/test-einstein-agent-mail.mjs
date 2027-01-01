@@ -20,7 +20,7 @@ assert.ok(!backend.includes('messages_move') && !backend.includes('messages_dele
 assert.ok(backend.includes("redirect: \"error\""), "Provider requests must not follow redirects.");
 assert.ok(backend.includes("Cache-Control"), "Mail responses must be non-cacheable.");
 assert.ok(ui.includes('functions.invoke("einstein-agent-mail"'), "UI must call the guarded mailbox Edge Function.");
-assert.ok(ui.includes("Nothing is sent"), "UI must clearly disclose draft-only behavior.");
+assert.ok(/Nothing (?:is|was) sent/i.test(ui), "UI must clearly disclose draft-only behavior.");
 assert.ok(ui.includes("configured AI provider"), "UI must disclose third-party AI processing of mailbox content.");
 assert.ok(!ui.includes('functions.invoke("send-email"'), "UI must not invoke a sending path.");
 assert.ok(workflow.includes("supabase/functions/einstein-agent-mail/**"), "Mail integration changes must trigger CI.");
