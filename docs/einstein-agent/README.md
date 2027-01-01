@@ -12,6 +12,7 @@ Einstein Agent is the general-purpose assistant layer for Einstein Minds. The fi
 - Explain evidence and review status returned by the catalogue.
 - Triage batches of email text a user explicitly pastes into the Agent, grouping messages by urgency and next action. This is analysis only; no actual mailbox messages or labels are changed.
 - Draft email replies from text a user explicitly pastes into the Agent; no mailbox connection is needed for this draft-only help.
+- A separate, admin-only Hostinger Mail module is implemented behind its own disabled feature flag. It is hard-scoped to `hello@einsteinminds.com`, can list inbox messages, prioritize up to ten messages using the existing AI provider, and save a reply to Drafts. It never sends, forwards, moves, labels, archives or deletes mailbox messages.
 - Summarize user-provided text and help plan tasks; the Agent does not create external tasks or change connected services.
 
 ## Explicit non-capabilities in this release
@@ -48,16 +49,15 @@ Before a controlled pilot:
 5. Verify authentication, CORS, MCP tool allowlisting, timeouts, error containment and privacy settings.
 6. Connect a UI only after the endpoint contract and pilot tests pass.
 
-Before email/calendar functionality:
+Email integration rollout:
 
-- Gmail inbox reading and organizing are not a simple free toggle: the broad Gmail API scopes needed for inbox access and modification (including `gmail.readonly`, `gmail.modify`, and `gmail.compose`) are classified as restricted by Google. A public app must complete the applicable OAuth verification; if restricted-scope data is stored on or transmitted through Einstein Minds servers, Google requires a security assessment. Review the current [Gmail scope classifications](https://developers.google.com/workspace/gmail/api/auth/scopes) and [Google restricted-scope requirements](https://support.google.com/cloud/answer/13464325) before creating the OAuth client.
-- Do not request broad Gmail scopes for the learning Agent pilot. First complete and verify the read-only learning Agent. Treat Gmail inbox access as a separately approved phase with a documented privacy policy, deletion path, OAuth verification, and security assessment budget where applicable.
-- Create and verify provider OAuth applications.
-- Request only minimum required Gmail/Calendar or Microsoft Graph scopes.
-- Store provider refresh tokens encrypted and per user.
-- Require approval for sends, deletes, forwards, invites and other external side effects.
-- Add per-user tenant isolation and auditable action receipts.
-- Complete provider-specific security and privacy review.
+- The first direct mailbox integration targets the existing Hostinger mailbox rather than Gmail OAuth. It uses the official [Hostinger Mail API](https://api.mail.hostinger.com/) and the current owner mailbox only.
+- Create a Hostinger Mail API token scoped only to mailbox `hello@einsteinminds.com`. Hostinger API tokens grant broad mailbox API capability, so keep the token server-side and treat it as a high-value secret. The Agent endpoint exposes only read, AI triage and draft-creation operations.
+- Enter the token as the `HOSTINGER_MAIL_API_TOKEN` Supabase Edge Function secret using the Supabase Dashboard's secure secret entry flow. Never commit it or paste it into chat. Then review privacy disclosures and controlled-access tests before enabling `EINSTEIN_AGENT_MAIL_ENABLED=true`.
+- The UI tells the owner that message content is processed by the existing configured AI provider for triage and reply drafting. No mailbox content is stored as Agent conversation history.
+- Reply generation writes to Drafts only. The mailbox owner must review and send from Hostinger. No send, forward, move, archive, label or delete API is exposed.
+- Do not change Hostinger DNS, MX, SPF, DKIM or DMARC records. No Cloudflare Email Routing or workers.dev email setup is needed for this path.
+- Gmail OAuth, Outlook/Microsoft Graph, calendars, private learner records, and external write actions remain separate future phases requiring their own approved scopes, security design and tests.
 
 ## Rollout rule
 
