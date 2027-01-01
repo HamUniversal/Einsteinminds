@@ -10,12 +10,13 @@ Einstein Agent is the general-purpose assistant layer for Einstein Minds. The fi
 - Search published public learning resources.
 - Retrieve public curriculum overview, profiles and source-linked progression observations.
 - Explain evidence and review status returned by the catalogue.
+- Triage batches of email text a user explicitly pastes into the Agent, grouping messages by urgency and next action. This is analysis only; no actual mailbox messages or labels are changed.
 - Draft email replies from text a user explicitly pastes into the Agent; no mailbox connection is needed for this draft-only help.
 - Summarize user-provided text and help plan tasks; the Agent does not create external tasks or change connected services.
 
 ## Explicit non-capabilities in this release
 
-This endpoint does not connect to Gmail, Outlook, calendars, personal files, billing, private learner records or institutional records. Email reply help is draft-only and uses only text the user chooses to paste; the Agent cannot read an inbox, sort mailbox messages, send or forward email, schedule meetings, delete data, or perform external writes. Live email and calendar modules require separate provider OAuth, per-user token storage, least-privilege scopes, audit logging, approval flows and dedicated tests.
+This endpoint does not connect to Gmail, Outlook, calendars, personal files, billing, private learner records or institutional records. Email triage/reply help uses only text the user chooses to paste; triage is analysis only, and the Agent cannot read an inbox, change message labels, move or archive mailbox messages, send or forward email, schedule meetings, delete data, or perform external writes. Live email and calendar modules require separate provider OAuth, per-user token storage, least-privilege scopes, audit logging, approval flows and dedicated tests.
 
 ## Architecture
 
