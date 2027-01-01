@@ -1,5 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { Client, StreamableHTTPClientTransport } from "npm:@modelcontextprotocol/client@2.6.0";
+import { requireActiveGeaSession } from "../_shared/gea-session-guard.ts";
+import { isTrustedAdmin } from "../_shared/admin-auth.mjs";
 import { resolvePrimaryProviderBaseUrl } from "../_shared/ai-provider-url.mjs";
 import {
   EINSTEIN_AGENT_INSTRUCTIONS,
@@ -10,6 +12,9 @@ import {
   extractEinsteinAgentReply,
   parseEinsteinAgentToolArguments,
   validateEinsteinAgentMessage,
+  EINSTEIN_AGENT_DAILY_PROMPT_LIMIT,
+  parseEinsteinAgentQuotaResult,
+  resolveEinsteinAgentUsageDate,
 } from "./policy.mjs";
 
 const ALLOWED_ORIGINS = new Set([
@@ -185,25 +190,36 @@ Deno.serve(async (request: Request) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const apiKey = Deno.env.get("GROQ_API_KEY") || Deno.env.get("LLM_API_KEY");
   const baseResult = resolvePrimaryProviderBaseUrl(Deno.env.get("LLM_BASE_URL"));
   const model = Deno.env.get("EINSTEIN_AGENT_MODEL") || "openai/gpt-oss-20b";
 
-  if (!supabaseUrl || !supabaseAnonKey || !apiKey || !baseResult.ok) {
+  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey || !apiKey || !baseResult.ok) {
     return response({ error: "einstein_agent_not_configured" }, 503, origin, requestId);
   }
 
   const token = bearerToken(request);
   if (!token) return response({ error: "authentication_required" }, 401, origin, requestId);
 
+  let verifiedUser: { id: string; email?: string; email_confirmed_at?: string; app_metadata?: Record<string, unknown> } | null = null;
   try {
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data, error } = await supabase.auth.getUser(token);
     if (error || !data.user) return response({ error: "invalid_session" }, 401, origin, requestId);
+    verifiedUser = data.user;
   } catch {
     return response({ error: "authentication_unavailable" }, 503, origin, requestId);
+  }
+
+  const serverDb = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const sessionGate = await requireActiveGeaSession(serverDb, token, verifiedUser.id);
+  if (!sessionGate.ok) {
+    return response({ error: sessionGate.message, code: sessionGate.code }, sessionGate.status, origin, requestId);
   }
 
   let body: unknown;
@@ -217,6 +233,28 @@ Deno.serve(async (request: Request) => {
 
   const validated = validateEinsteinAgentMessage(body);
   if (!validated.ok) return response({ error: validated.reason }, validated.reason === "message_too_long" ? 413 : 400, origin, requestId);
+
+  // Reuse Einstein Minds' existing server-side daily prompt counter. The pilot
+  // shares the 20-request daily ceiling with Ask Einstein for non-admin users.
+  if (!isTrustedAdmin(verifiedUser, Deno.env.get("ADMIN_EMAILS"))) {
+    const usage = resolveEinsteinAgentUsageDate((body as Record<string, unknown>)?.time_zone);
+    const { data: quotaData, error: quotaError } = await serverDb.rpc("consume_ask_quota", {
+      p_user_id: verifiedUser.id,
+      p_usage_date: usage.date,
+      p_limit: EINSTEIN_AGENT_DAILY_PROMPT_LIMIT,
+    });
+    if (quotaError) {
+      console.error("Einstein Agent quota enforcement failed", { requestId, error: quotaError.message });
+      return response({ error: "usage_limit_unavailable" }, 503, origin, requestId);
+    }
+    const quota = parseEinsteinAgentQuotaResult(quotaData);
+    if (!quota.allowed) {
+      return response({
+        error: "daily_quota_reached",
+        quota: { used: quota.used, limit: EINSTEIN_AGENT_DAILY_PROMPT_LIMIT, remaining: 0, date: usage.date, time_zone: usage.timeZone },
+      }, 429, origin, requestId);
+    }
+  }
 
   try {
     const reply = await runEinsteinAgent(validated.message, {
