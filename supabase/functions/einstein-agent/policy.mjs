@@ -1,5 +1,6 @@
 export const EINSTEIN_AGENT_MAX_MESSAGE_CHARS = 4_000;
 export const EINSTEIN_AGENT_MAX_OUTPUT_TOKENS = 900;
+export const EINSTEIN_AGENT_MAX_TOOL_CALLS = 4;
 
 export const EINSTEIN_AGENT_MCP_TOOLS = Object.freeze([
   "get_curriculum_overview",
@@ -41,43 +42,44 @@ export function validateEinsteinAgentMessage(value) {
   return { ok: true, message };
 }
 
-export function buildEinsteinAgentResponsesRequest(message, model) {
+export function buildEinsteinAgentChatRequest(messages, model, mcpTools) {
+  const allowed = new Set(EINSTEIN_AGENT_MCP_TOOLS);
+  const tools = (Array.isArray(mcpTools) ? mcpTools : [])
+    .filter((tool) => tool && allowed.has(tool.name))
+    .map((tool) => ({
+      type: "function",
+      function: {
+        name: tool.name,
+        description: String(tool.description || "Read public Einstein Minds curriculum or resource catalogue data.").slice(0, 900),
+        parameters: tool.inputSchema && typeof tool.inputSchema === "object"
+          ? tool.inputSchema
+          : { type: "object", properties: {}, additionalProperties: false },
+      },
+    }));
+
   return {
     model,
-    store: false,
-    max_output_tokens: EINSTEIN_AGENT_MAX_OUTPUT_TOKENS,
-    input: [
-      {
-        role: "developer",
-        content: [{ type: "input_text", text: EINSTEIN_AGENT_INSTRUCTIONS }],
-      },
-      {
-        role: "user",
-        content: [{ type: "input_text", text: message }],
-      },
-    ],
-    tools: [{
-      type: "mcp",
-      server_label: "einstein_minds_public",
-      server_url: "https://fxxjainrhtdezyzbqynn.supabase.co/functions/v1/einstein-mcp",
-      allowed_tools: [...EINSTEIN_AGENT_MCP_TOOLS],
-      require_approval: "never",
-    }],
+    messages,
+    tools,
+    tool_choice: "auto",
+    parallel_tool_calls: false,
+    temperature: 0.2,
+    max_tokens: EINSTEIN_AGENT_MAX_OUTPUT_TOKENS,
+    stream: false,
   };
 }
 
 export function extractEinsteinAgentReply(response) {
-  if (typeof response?.output_text === "string" && response.output_text.trim()) {
-    return response.output_text.trim();
+  const value = response?.choices?.[0]?.message?.content;
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export function parseEinsteinAgentToolArguments(value) {
+  if (typeof value !== "string" || value.length > 8_000) return null;
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
   }
-  const parts = [];
-  for (const item of Array.isArray(response?.output) ? response.output : []) {
-    if (item?.type !== "message" || !Array.isArray(item.content)) continue;
-    for (const content of item.content) {
-      if (content?.type === "output_text" && typeof content.text === "string") {
-        parts.push(content.text);
-      }
-    }
-  }
-  return parts.join("\n").trim();
 }
