@@ -65,3 +65,29 @@ Deno.test("Einstein Agent extracts only assistant text", () => {
   );
   assert(extractEinsteinAgentReply({ choices: [{ message: { tool_calls: [] } }] }) === "", "Tool-only messages must not be mistaken for user-facing replies.");
 });
+
+
+import {
+  EINSTEIN_AGENT_DAILY_PROMPT_LIMIT,
+  parseEinsteinAgentQuotaResult,
+  resolveEinsteinAgentUsageDate,
+} from "./policy.mjs";
+
+Deno.test("Einstein Agent daily usage date respects a valid timezone and safely falls back", () => {
+  const now = new Date("2027-01-02T01:30:00.000Z");
+  const losAngeles = resolveEinsteinAgentUsageDate("America/Los_Angeles", now);
+  assert(losAngeles.date === "2027-01-01", "Usage day must follow the user's local timezone.");
+  assert(losAngeles.timeZone === "America/Los_Angeles", "Valid timezone must be preserved.");
+  const invalid = resolveEinsteinAgentUsageDate("Not/A-Timezone", now);
+  assert(invalid.date === "2027-01-02" && invalid.timeZone === "UTC", "Invalid timezone must fail back to UTC.");
+  assert(EINSTEIN_AGENT_DAILY_PROMPT_LIMIT === 20, "Pilot usage must remain bounded at 20 requests per day.");
+});
+
+Deno.test("Einstein Agent parses quota RPC results fail-closed", () => {
+  const allowed = parseEinsteinAgentQuotaResult([{ allowed: true, used: 3 }]);
+  assert(allowed.allowed && allowed.used === 3, "Allowed quota result must be read.");
+  const denied = parseEinsteinAgentQuotaResult({ allowed: false, used: 20 });
+  assert(!denied.allowed && denied.used === 20, "Denied quota result must be read.");
+  assert(!parseEinsteinAgentQuotaResult(null).allowed, "Missing quota result must fail closed.");
+  assert(parseEinsteinAgentQuotaResult({ allowed: true, used: "invalid" }).used === 0, "Invalid usage count must be normalized.");
+});
