@@ -22,7 +22,7 @@ assert.ok(ui.includes("Draft an email reply"), "UI must offer a simple text-only
 assert.ok(ui.includes("Triage pasted emails"), "UI must offer text-only email triage.");
 assert.ok(policy.includes("Triage is analysis only"), "Email triage must not claim to update a live mailbox.");
 assert.ok(ui.includes("Do not paste passwords, access tokens or highly sensitive information."), "UI must warn against submitting secrets or highly sensitive content.");
-assert.ok(policy.includes("draft only from the text they choose to provide"), "Agent must draft only from user-provided email text.");
+assert.ok(policy.includes("use only the text they choose to provide"), "Agent must draft only from user-provided email text.");
 
 assert.ok(backend.includes('Deno.env.get("EINSTEIN_AGENT_ENABLED") !== "true"'), "Backend must fail closed while the feature flag is off.");
 assert.ok(backend.includes("requireActiveGeaSession"), "Backend must verify the active GEA session.");
