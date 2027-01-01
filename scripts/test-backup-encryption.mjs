@@ -17,7 +17,7 @@ try{
  assert.equal(m.plaintextSha256,crypto.createHash("sha256").update(sample).digest("hex"));
  assert.equal(JSON.stringify(m).includes(key.toString("base64")),false);
  const decryptedKms=path.join(tmp,"decrypted-kms.json");
- await fs.writeFile(decryptedKms,JSON.stringify({Plaintext:key.toString("base64")}),{mode:0o600});
+ await fs.writeFile(decryptedKms,JSON.stringify({Plaintext:key.toString("base64"),KeyId:"arn:aws:kms:us-west-2:809379394707:key/f4c43cbf-4a28-4aec-add5-0f112778360c"}),{mode:0o600});
  run("scripts/decrypt-backup-package.mjs",[enc,meta,decryptedKms,out]);
  assert.deepEqual(await fs.readFile(out),sample);
  const corrupt=path.join(tmp,"corrupt.enc"),bad=path.join(tmp,"bad.tar.gz");
