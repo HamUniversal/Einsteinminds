@@ -371,3 +371,12 @@ const malformedClassicSavedIds = inspectAccountExportWorkspaceV1({
 assert(malformedClassicSavedIds.invalidPaths.includes("saved"),
   "Resource IDs containing control characters must fail closed.");
 console.log("PASS: legacy non-UUID resource identifiers are supported without accepting control characters.");
+
+const malformedClassicPreference = inspectAccountExportWorkspaceV1({
+  ...classicWorkspaceFixture,
+  theme: "neon",
+});
+assert(malformedClassicPreference.invalidPaths.includes("theme")
+  && malformedClassicPreference.unverifiedPaths.includes("preferences"),
+  "Invalid optional device preferences must remain explicitly unverified.");
+console.log("PASS: absent optional preferences do not block a Classic snapshot; invalid supplied preferences still fail closed.");

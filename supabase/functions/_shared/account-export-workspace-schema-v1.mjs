@@ -477,7 +477,7 @@ export function inspectAccountExportWorkspaceV1(value) {
   for (const key of Object.keys(value)) {
     if (preferenceKeys.has(key) && typeof preferenceChecks[key] === "function") continue;
   }
-  if (preferencesValid && [...preferenceKeys].some(key => Object.hasOwn(value, key))) {
+  if (preferencesValid) {
     markValidated("preferences");
   } else {
     unverifiedPaths.add("preferences");
