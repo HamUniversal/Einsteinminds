@@ -165,16 +165,31 @@
         throw new Error("sign_in_required");
       }
 
-      const { data, error } = await sb.functions.invoke("einstein-agent", { body: { message } });
+      const { data, error } = await sb.functions.invoke("einstein-agent", {
+        body: {
+          message,
+          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+        }
+      });
       if (error) {
         const httpStatus = error.context && Number(error.context.status);
-        if (httpStatus === 503) throw new Error("agent_not_enabled");
-        if (httpStatus === 401) throw new Error("sign_in_required");
-        if (httpStatus === 429) throw new Error("rate_limited");
+        let serverCode = "";
+        try {
+          if (error.context && typeof error.context.clone === "function") {
+            const payload = await error.context.clone().json();
+            serverCode = String(payload && (payload.error || payload.code) || "");
+          }
+        } catch (_) {}
+        if (serverCode === "einstein_agent_not_enabled") throw new Error("agent_not_enabled");
+        if (serverCode === "daily_quota_reached" || httpStatus === 429) throw new Error("rate_limited");
+        if (httpStatus === 401 || ["authentication_required", "invalid_session", "SESSION_CONTEXT_INVALID", "SESSION_REVOKED_OR_ACCOUNT_HELD"].includes(serverCode)) throw new Error("sign_in_required");
+        if (serverCode === "usage_limit_unavailable" || serverCode === "SESSION_STATE_UNAVAILABLE") throw new Error("account_check_unavailable");
         throw new Error("agent_unavailable");
       }
       if (!data || typeof data.reply !== "string" || !data.reply.trim()) {
         if (data && data.error === "einstein_agent_not_enabled") throw new Error("agent_not_enabled");
+        if (data && data.error === "daily_quota_reached") throw new Error("rate_limited");
+        if (data && data.error === "usage_limit_unavailable") throw new Error("account_check_unavailable");
         throw new Error("agent_unavailable");
       }
 
@@ -186,7 +201,8 @@
       const messages = {
         sign_in_required: "Please sign in to Einstein Minds to use Einstein Agent.",
         agent_not_enabled: "Einstein Agent is still in controlled development and is not enabled yet.",
-        rate_limited: "The request limit has been reached. Please try again shortly.",
+        rate_limited: "You have reached today's 20-request Einstein Agent limit. Your allowance is shared with the free Ask Einstein daily quota.",
+        account_check_unavailable: "Einstein Minds could not verify your account access or usage allowance. Please try again later.",
         agent_unavailable: "Einstein Agent is temporarily unavailable. Your request has not been saved."
       };
       showStatus(messages[error && error.message] || messages.agent_unavailable);
