@@ -1,0 +1,28 @@
+name: Einstein Agent MVP checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/einstein-agent/**"
+      - ".github/workflows/einstein-agent-mvp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+          cache: true
+      - name: Type-check Einstein Agent Edge Function
+        run: deno check --no-config supabase/functions/einstein-agent/index.ts
+      - name: Test Einstein Agent privacy and read-only tool boundaries
+        run: deno test --no-check supabase/functions/einstein-agent/policy.test.ts
