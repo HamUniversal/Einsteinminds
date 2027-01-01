@@ -5,7 +5,10 @@ on:
     branches: [main]
     paths:
       - "supabase/functions/einstein-agent/**"
+      - "supabase/functions/einstein-agent-mail/**"
       - "einstein-agent-ui.js"
+      - "einstein-agent-mail-ui.js"
+      - "scripts/test-einstein-agent-mail.mjs"
       - "index.html"
       - "workers/einstein-agent-mail-bridge/**"
       - ".github/workflows/einstein-agent-mvp.yml"
@@ -22,6 +25,12 @@ jobs:
         uses: actions/checkout@v4
       - name: Syntax-check Einstein Agent browser integration
         run: node --check einstein-agent-ui.js
+      - name: Syntax-check Einstein Agent mailbox UI
+        run: node --check einstein-agent-mail-ui.js
+      - name: Test Einstein Agent mailbox access and safety contract
+        run: node scripts/test-einstein-agent-mail.mjs
+      - name: Test Hostinger mailbox request policy
+        run: node --test supabase/functions/einstein-agent-mail/policy.test.mjs
       - name: Syntax-check Cloudflare email bridge
         run: node --check workers/einstein-agent-mail-bridge/src/index.js
       - name: Test Cloudflare email bridge request validation
@@ -35,5 +44,7 @@ jobs:
           cache: true
       - name: Type-check Einstein Agent Edge Function
         run: deno check --no-config supabase/functions/einstein-agent/index.ts
+      - name: Type-check Einstein Agent Hostinger mail Edge Function
+        run: deno check --no-config supabase/functions/einstein-agent-mail/index.ts
       - name: Test Einstein Agent privacy and read-only tool boundaries
         run: deno test --no-check supabase/functions/einstein-agent/policy.test.ts
