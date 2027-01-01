@@ -42,11 +42,15 @@ export function validateEinsteinAgentMessage(value) {
   return { ok: true, message };
 }
 
-export function buildEinsteinAgentChatRequest(messages, model, mcpTools) {
+export function filterEinsteinAgentMcpTools(tools) {
   const allowed = new Set(EINSTEIN_AGENT_MCP_TOOLS);
-  const tools = (Array.isArray(mcpTools) ? mcpTools : [])
-    .filter((tool) => tool && allowed.has(tool.name))
-    .map((tool) => ({
+  return (Array.isArray(tools) ? tools : []).filter((tool) =>
+    tool && allowed.has(tool.name) && tool.annotations?.readOnlyHint === true
+  );
+}
+
+export function buildEinsteinAgentChatRequest(messages, model, mcpTools) {
+  const tools = filterEinsteinAgentMcpTools(mcpTools).map((tool) => ({
       type: "function",
       function: {
         name: tool.name,
