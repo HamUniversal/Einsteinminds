@@ -213,6 +213,7 @@ Deno.serve(async (request: Request) => {
   } catch {
     return response({ error: "authentication_unavailable" }, 503, origin, requestId);
   }
+  if (!verifiedUser) return response({ error: "invalid_session" }, 401, origin, requestId);
 
   const serverDb = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
