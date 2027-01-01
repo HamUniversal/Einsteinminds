@@ -6,6 +6,7 @@ import {
   EINSTEIN_AGENT_MAX_TOOL_CALLS,
   EINSTEIN_AGENT_MCP_TOOLS,
   buildEinsteinAgentChatRequest,
+  filterEinsteinAgentMcpTools,
   extractEinsteinAgentReply,
   parseEinsteinAgentToolArguments,
   validateEinsteinAgentMessage,
@@ -92,9 +93,7 @@ async function runEinsteinAgent(message: string, configuration: { base: string; 
     await mcp.connect(transport);
     const listed = await mcp.listTools();
     const allowed = new Set(EINSTEIN_AGENT_MCP_TOOLS);
-    const tools = (listed.tools || []).filter((tool: any) =>
-      allowed.has(tool.name) && tool.annotations?.readOnlyHint !== false
-    );
+    const tools = filterEinsteinAgentMcpTools(listed.tools);
 
     if (!tools.length) throw new Error("No approved read-only Einstein MCP tools are available.");
 
