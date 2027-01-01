@@ -410,7 +410,7 @@ export function inspectAccountExportWorkspaceV1(value) {
   // Only present sections begin unverified. An absent optional workspace key
   // is not missing data from this snapshot; separate lifecycle source gates
   // decide whether other stores or providers are still outstanding.
-  const unverifiedPaths = new Set([...KNOWN_UNVERIFIED_TOP_LEVEL].filter(key => Object.hasOwn(value, key)));
+  const unverifiedPaths = new Set([...KNOWN_UNVERIFIED_TOP_LEVEL].filter(key => isRecord(value) && Object.hasOwn(value, key)));
   let unknownPathCount = 0;
 
   const addPath = (list, path) => {
