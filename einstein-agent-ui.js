@@ -15,12 +15,12 @@
     <div class="page-head">
       <div class="micro eyebrow">Einstein Minds · Early access</div>
       <h2>Einstein Agent</h2>
-      <p>Ask learning questions, explore public curriculum and resources, write, plan, or draft an email reply from text you paste.</p>
+      <p>Ask learning questions, explore public curriculum and resources, write, plan, triage pasted emails, or draft replies.</p>
     </div>
     <div class="agent-workspace">
       <div class="agent-capability-note" role="note">
         <strong>Available in this pilot</strong>
-        <span>Learning help, public resource search, writing and draft-only email replies based on text you provide.</span>
+        <span>Learning help, public resource search, writing, pasted-email triage and draft-only replies.</span>
         <span class="agent-future-note">Direct inbox access, automatic sorting, email sending and calendar connections are not active yet.</span>
       </div>
       <form id="agentForm" class="agent-composer">
@@ -34,6 +34,9 @@
       <div class="agent-suggestions" aria-label="Example requests">
         <button type="button" class="pill pill-sm" data-agent-prompt="Find beginner-friendly science learning resources.">Find learning resources</button>
         <button type="button" class="pill pill-sm" data-agent-prompt="Explain how fractions work with a simple example.">Explain a topic</button>
+        <button type="button" class="pill pill-sm" data-agent-prompt="Triage the email messages below. For each message, assign one category (Urgent, Action required, Waiting for reply, FYI/Newsletter, or Other), give a one-sentence reason, suggest the next action, and list the highest priorities first. This is analysis only; do not claim to change mailbox labels or messages. Use only the pasted text:
+
+[Paste the email messages here]">Triage pasted emails</button>
         <button type="button" class="pill pill-sm" data-agent-prompt="Draft a concise, polite reply to this email. Use only the facts provided, do not invent commitments, and put placeholders where details are missing:
 
 [Paste the email text here]">Draft an email reply</button>
