@@ -10,10 +10,12 @@ Einstein Agent is the general-purpose assistant layer for Einstein Minds. The fi
 - Search published public learning resources.
 - Retrieve public curriculum overview, profiles and source-linked progression observations.
 - Explain evidence and review status returned by the catalogue.
+- Draft email replies from text a user explicitly pastes into the Agent; no mailbox connection is needed for this draft-only help.
+- Summarize user-provided text and help plan tasks; the Agent does not create external tasks or change connected services.
 
 ## Explicit non-capabilities in this release
 
-This endpoint does not connect to Gmail, Outlook, calendars, personal files, billing, private learner records or institutional records. It cannot send messages, schedule meetings, delete data, or perform external writes. Email and calendar modules require separate provider OAuth, per-user token storage, least-privilege scopes, audit logging, approval flows and dedicated tests.
+This endpoint does not connect to Gmail, Outlook, calendars, personal files, billing, private learner records or institutional records. Email reply help is draft-only and uses only text the user chooses to paste; the Agent cannot read an inbox, sort mailbox messages, send or forward email, schedule meetings, delete data, or perform external writes. Live email and calendar modules require separate provider OAuth, per-user token storage, least-privilege scopes, audit logging, approval flows and dedicated tests.
 
 ## Architecture
 
@@ -22,7 +24,7 @@ This endpoint does not connect to Gmail, Outlook, calendars, personal files, bil
 - Orchestration: bounded tool loop using the existing Groq-compatible chat-completions provider.
 - Knowledge: existing Einstein Minds public MCP endpoint.
 - Tool boundary: exact allowlist of eight read-only public catalogue tools.
-- No conversation is persisted by this endpoint.
+- No conversation is persisted by this endpoint. User-provided text is sent to the configured AI provider for processing; users should not paste passwords, access tokens or highly sensitive information.
 - Usage controls: reuses the existing service-side `consume_ask_quota` RPC and `private.ask_usage_daily` counter. Non-admin pilot users have a maximum of 20 Einstein Agent prompts per local day, shared with the existing free Ask Einstein daily allowance; trusted server-side administrators are exempt. No new table or migration is introduced. Missing quota service fails closed.
 - Cost controls: reuses `GROQ_API_KEY` (or existing `LLM_API_KEY`) and the allowlisted `LLM_BASE_URL`; default model is the existing Tutor economical tier `openai/gpt-oss-20b`. An optional `EINSTEIN_AGENT_MODEL` override must identify a model supported by the existing provider.
 
