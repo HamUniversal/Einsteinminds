@@ -19,10 +19,8 @@ Deno.test("Einstein Agent accepts a bounded non-empty message", () => {
 Deno.test("Einstein Agent rejects missing, malformed, and oversized messages", () => {
   assert(!validateEinsteinAgentMessage(null).ok, "Null body must be rejected.");
   assert(!validateEinsteinAgentMessage({ message: "  " }).ok, "Blank message must be rejected.");
-  assert(
-    validateEinsteinAgentMessage({ message: "x".repeat(4_001) }).reason === "message_too_long",
-    "Oversized message must be rejected.",
-  );
+  const oversized = validateEinsteinAgentMessage({ message: "x".repeat(4_001) });
+  assert(!oversized.ok && oversized.reason === "message_too_long", "Oversized message must be rejected.");
 });
 
 Deno.test("Einstein Agent can call only the public read-only Einstein MCP catalogue tools", () => {
