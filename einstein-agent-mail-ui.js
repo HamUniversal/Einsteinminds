@@ -184,15 +184,9 @@
       const data = await callMail(triage ? { action: "triage", limit: 10 } : { action: "inbox", limit: 15 });
       if (triage) {
         const items = Array.isArray(data.items) ? data.items : [];
-        const messages = items.map(item => ({
-          uid: item.uid,
-          subject: item.summary || "Email",
-          from: "",
-          date: "",
-        }));
-        // The triage endpoint returns safe summaries and actions without exposing
+        // The triage endpoint returns safe metadata and summaries without exposing
         // full email bodies to the browser.
-        renderInbox(messages, items);
+        renderInbox(data.messages || [], items);
         if (!items.length) statusText("No messages to prioritize.");
       } else {
         renderInbox(data.messages || []);
