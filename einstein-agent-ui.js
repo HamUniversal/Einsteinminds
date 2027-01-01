@@ -15,13 +15,13 @@
     <div class="page-head">
       <div class="micro eyebrow">Einstein Minds · Early access</div>
       <h2>Einstein Agent</h2>
-      <p>Ask for help with learning questions, public curriculum information and published learning resources.</p>
+      <p>Ask learning questions, explore public curriculum and resources, write, plan, or draft an email reply from text you paste.</p>
     </div>
     <div class="agent-workspace">
       <div class="agent-capability-note" role="note">
         <strong>Available in this pilot</strong>
-        <span>Learning questions, curriculum discovery and public resource search.</span>
-        <span class="agent-future-note">Email and calendar connections are not active yet.</span>
+        <span>Learning help, public resource search, writing and draft-only email replies based on text you provide.</span>
+        <span class="agent-future-note">Direct inbox access, automatic sorting, email sending and calendar connections are not active yet.</span>
       </div>
       <form id="agentForm" class="agent-composer">
         <label for="agentInput">What would you like Einstein to help with?</label>
@@ -34,6 +34,9 @@
       <div class="agent-suggestions" aria-label="Example requests">
         <button type="button" class="pill pill-sm" data-agent-prompt="Find beginner-friendly science learning resources.">Find learning resources</button>
         <button type="button" class="pill pill-sm" data-agent-prompt="Explain how fractions work with a simple example.">Explain a topic</button>
+        <button type="button" class="pill pill-sm" data-agent-prompt="Draft a concise, polite reply to this email. Use only the facts provided, do not invent commitments, and put placeholders where details are missing:
+
+[Paste the email text here]">Draft an email reply</button>
         <button type="button" class="pill pill-sm" data-agent-prompt="Show me the available curriculum systems and profiles.">Explore curricula</button>
       </div>
       <div id="agentStatus" class="agent-status" role="status" aria-live="polite" hidden></div>
@@ -44,7 +47,7 @@
         </div>
         <div id="agentReply" class="agent-reply" tabindex="-1"></div>
       </section>
-      <p class="agent-privacy-note">Einstein Agent currently uses read-only public learning tools. It cannot access private learner records, send email, change calendars or perform external actions.</p>
+      <p class="agent-privacy-note">Your request is processed by Einstein Minds’ configured AI provider. Do not paste passwords, access tokens or highly sensitive information. Einstein cannot access your inbox, sort mailbox messages, send email, change calendars or perform external actions.</p>
     </div>`;
 
   const main = document.getElementById("main");
