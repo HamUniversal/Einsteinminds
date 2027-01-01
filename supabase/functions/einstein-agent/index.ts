@@ -37,6 +37,34 @@ function response(
   });
 }
 
+async function readLimitedBody(request: Request, maximumBytes: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maximumBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 function bearerToken(request: Request): string | null {
   const value = request.headers.get("Authorization") || "";
   const match = /^Bearer\s+(.+)$/i.exec(value);
@@ -94,14 +122,11 @@ Deno.serve(async (request: Request) => {
     return response({ error: "authentication_unavailable" }, 503, origin, requestId);
   }
 
-  const declaredLength = Number(request.headers.get("Content-Length") || "0");
-  if (Number.isFinite(declaredLength) && declaredLength > 12_000) {
-    return response({ error: "request_too_large" }, 413, origin, requestId);
-  }
-
   let body: unknown;
   try {
-    body = await request.json();
+    const rawBody = await readLimitedBody(request, 12_000);
+    if (rawBody === null) return response({ error: "request_too_large" }, 413, origin, requestId);
+    body = JSON.parse(rawBody);
   } catch {
     return response({ error: "invalid_json" }, 400, origin, requestId);
   }
