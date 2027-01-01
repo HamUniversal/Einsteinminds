@@ -302,16 +302,16 @@ console.log("PASS: Classic device download includes the account-scoped workspace
 // synthetic content and proves schema completeness separately from source
 // provenance, external-processor coverage and full account-export readiness.
 const classicWorkspaceFixture = {
-  saved: ["10000000-0000-4000-8000-000000000002"],
+  saved: ["legacy-course:algebra-1"],
   goals: [{
     id: "g1", n: "Learn algebra", s: "math", w: 6, p: 20, why: "",
-    weeklyMinutes: 60, sessionsPerWeek: 3,
+    weeklyMinutes: 60,
     skill: { algebra: { attempted: 2, correct: 1 } },
     evidence: { attempted: 2, correct: 1 },
   }],
   portfolio: [{
     id: "p1", t: "Algebra notes", c: "math", desc: "Synthetic notes",
-    d: "Jan 2027", v: "Self-submitted", status: "submitted", revisions: [], ic: "file",
+    d: "Jan 2027", v: "Self-submitted", status: "submitted", revisions: [],
   }],
   journal: [{ d: "Jan 2, 2027", t: "Synthetic practice entry." }],
   moods: [3, 4],
@@ -363,3 +363,11 @@ assert(malformedClassicEvent.invalidPaths.includes("events")
   && malformedClassicEvent.unknownPaths.some(path => path.includes("privateMessage")),
   "Unrecognized event fields must fail closed and remain visible as unknown paths.");
 console.log("PASS: all 15 Classic owner-workspace categories validate with exact bounded structures; malformed values and unknown event fields fail closed.");
+
+const malformedClassicSavedIds = inspectAccountExportWorkspaceV1({
+  ...classicWorkspaceFixture,
+  saved: ["bad\u0000resource-id"],
+});
+assert(malformedClassicSavedIds.invalidPaths.includes("saved"),
+  "Resource IDs containing control characters must fail closed.");
+console.log("PASS: legacy non-UUID resource identifiers are supported without accepting control characters.");

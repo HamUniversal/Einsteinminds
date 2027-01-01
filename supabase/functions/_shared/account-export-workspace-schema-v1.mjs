@@ -521,7 +521,7 @@ export function inspectAccountExportWorkspaceV1(value) {
 
   if (Object.hasOwn(value, "saved")) {
     const valid = Array.isArray(value.saved) && value.saved.length <= 2000
-      && value.saved.every(id => isString(id, 80, 1) && /^[0-9a-f-]{36}$/i.test(id));
+      && value.saved.every(id => isString(id, 180, 1) && /^[A-Za-z0-9._:-]+$/.test(id));
     if (valid) markValidated("saved");
     else { invalid("saved"); unverifiedPaths.add("saved"); }
   }
@@ -540,7 +540,7 @@ export function inspectAccountExportWorkspaceV1(value) {
         && isPercent(goal.p)
         && isString(goal.why, 3000)
         && Number.isSafeInteger(goal.weeklyMinutes) && goal.weeklyMinutes >= 1 && goal.weeklyMinutes <= 10080
-        && Number.isSafeInteger(goal.sessionsPerWeek) && goal.sessionsPerWeek >= 1 && goal.sessionsPerWeek <= 14
+        && optional(goal, "sessionsPerWeek", v => Number.isSafeInteger(v) && v >= 1 && v <= 14)
         && optional(goal, "starter", isBool)
         && optional(goal, "targetWeeks", v => Number.isSafeInteger(v) && v >= 1 && v <= 260)
         && optional(goal, "skill", v => classicSkillMap(v, path + ".skill"))
@@ -572,7 +572,7 @@ export function inspectAccountExportWorkspaceV1(value) {
         && isString(item.d, 80)
         && isString(item.v, 160)
         && ["draft", "submitted", "resubmitted"].includes(item.status)
-        && isString(item.ic, 60)
+        && optional(item, "ic", v => isString(v, 60))
         && revisionsValid;
     }, 100);
     if (valid) markValidated("portfolio");
@@ -604,7 +604,7 @@ export function inspectAccountExportWorkspaceV1(value) {
     const expected = classicScreenCategories;
     const valid = hasOnlyKeys(value[key], expected, key, unknown)
       && [...expected].every(category => Number.isSafeInteger(value[key][category])
-        && value[key][category] >= (key === "lim" ? 1 : 0)
+        && value[key][category] >= 0
         && value[key][category] <= maximum);
     if (valid) markValidated(key);
     else { invalid(key); unverifiedPaths.add(key); }
@@ -629,7 +629,8 @@ export function inspectAccountExportWorkspaceV1(value) {
   if (Object.hasOwn(value, "settings")) {
     const settingKeys = new Set(["pers", "share", "cloudSync", "remind", "reco", "break"]);
     const valid = hasOnlyKeys(value.settings, settingKeys, "settings", unknown)
-      && Object.values(value.settings).every(setting => setting === 0 || setting === 1);
+      && Object.keys(value.settings).length === settingKeys.size
+      && [...settingKeys].every(key => value.settings[key] === 0 || value.settings[key] === 1);
     if (valid) markValidated("settings");
     else { invalid("settings"); unverifiedPaths.add("settings"); }
   }
