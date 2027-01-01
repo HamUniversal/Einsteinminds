@@ -87,3 +87,33 @@ export function parseEinsteinAgentToolArguments(value) {
     return null;
   }
 }
+
+
+export const EINSTEIN_AGENT_DAILY_PROMPT_LIMIT = 20;
+
+export function resolveEinsteinAgentUsageDate(timeZone, now = new Date()) {
+  let zone = typeof timeZone === "string" ? timeZone.trim().slice(0, 80) : "";
+  if (!zone) zone = "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone }).format(now);
+  } catch {
+    zone = "UTC";
+  }
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (name) => parts.find((entry) => entry.type === name)?.value || "00";
+  return { date: part("year") + "-" + part("month") + "-" + part("day"), timeZone: zone };
+}
+
+export function parseEinsteinAgentQuotaResult(value) {
+  const row = Array.isArray(value) ? value[0] : value;
+  const rawUsed = Number(row?.used ?? 0);
+  return {
+    allowed: row?.allowed === true,
+    used: Number.isFinite(rawUsed) && rawUsed >= 0 ? rawUsed : 0,
+  };
+}
