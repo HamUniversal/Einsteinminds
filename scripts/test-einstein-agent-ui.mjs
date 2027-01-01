@@ -19,6 +19,8 @@ assert.ok(ui.includes('Please sign in to Einstein Minds'), "Signed-out users mus
 assert.ok(ui.includes("Your request is not saved as chat history"), "UI must not imply persistent conversation history.");
 assert.ok(ui.includes("Direct inbox access, automatic sorting, email sending and calendar connections are not active yet."), "UI must distinguish draft help from live mailbox access.");
 assert.ok(ui.includes("Draft an email reply"), "UI must offer a simple text-only email drafting path.");
+assert.ok(ui.includes("Triage pasted emails"), "UI must offer text-only email triage.");
+assert.ok(policy.includes("Triage is analysis only"), "Email triage must not claim to update a live mailbox.");
 assert.ok(ui.includes("Do not paste passwords, access tokens or highly sensitive information."), "UI must warn against submitting secrets or highly sensitive content.");
 assert.ok(policy.includes("draft only from the text they choose to provide"), "Agent must draft only from user-provided email text.");
 
