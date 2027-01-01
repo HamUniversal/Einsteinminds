@@ -229,7 +229,7 @@
   // The main app boots before this add-on script loads. Repaint the sidebar so
   // the new route appears immediately, and honor a direct #/agent deep link.
   if (typeof renderSidebar === "function") renderSidebar();
-  const requestedRoute = (location.hash || "").replace(/^#\\/?/, "").split("/")[0];
+  const requestedRoute = (location.hash || "").replace(/^#\/?/, "").split("/")[0];
   if (requestedRoute === "agent" && typeof gateOpen === "function" && typeof wizardOpen === "function"
       && !gateOpen() && !wizardOpen() && typeof applyHash === "function" && typeof render === "function") {
     applyHash();
