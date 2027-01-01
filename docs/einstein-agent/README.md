@@ -46,6 +46,9 @@ Before a controlled pilot:
 6. Connect a UI only after the endpoint contract and pilot tests pass.
 
 Before email/calendar functionality:
+
+- Gmail inbox reading and organizing are not a simple free toggle: the broad Gmail API scopes needed for inbox access and modification (including `gmail.readonly`, `gmail.modify`, and `gmail.compose`) are classified as restricted by Google. A public app must complete the applicable OAuth verification; if restricted-scope data is stored on or transmitted through Einstein Minds servers, Google requires a security assessment. Review the current [Gmail scope classifications](https://developers.google.com/workspace/gmail/api/auth/scopes) and [Google restricted-scope requirements](https://support.google.com/cloud/answer/13464325) before creating the OAuth client.
+- Do not request broad Gmail scopes for the learning Agent pilot. First complete and verify the read-only learning Agent. Treat Gmail inbox access as a separately approved phase with a documented privacy policy, deletion path, OAuth verification, and security assessment budget where applicable.
 - Create and verify provider OAuth applications.
 - Request only minimum required Gmail/Calendar or Microsoft Graph scopes.
 - Store provider refresh tokens encrypted and per user.
