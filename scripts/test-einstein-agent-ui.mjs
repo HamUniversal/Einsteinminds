@@ -17,7 +17,10 @@ assert.ok(ui.includes('requestedRoute === "agent"'), "Direct #/agent links must 
 assert.ok(ui.includes('sb.functions.invoke("einstein-agent"'), "UI must call the guarded Agent Edge Function.");
 assert.ok(ui.includes('Please sign in to Einstein Minds'), "Signed-out users must receive a sign-in prompt.");
 assert.ok(ui.includes("Your request is not saved as chat history"), "UI must not imply persistent conversation history.");
-assert.ok(ui.includes("Email and calendar connections are not active yet."), "UI must not overstate email/calendar capabilities.");
+assert.ok(ui.includes("Direct inbox access, automatic sorting, email sending and calendar connections are not active yet."), "UI must distinguish draft help from live mailbox access.");
+assert.ok(ui.includes("Draft an email reply"), "UI must offer a simple text-only email drafting path.");
+assert.ok(ui.includes("Do not paste passwords, access tokens or highly sensitive information."), "UI must warn against submitting secrets or highly sensitive content.");
+assert.ok(policy.includes("draft only from the text they choose to provide"), "Agent must draft only from user-provided email text.");
 
 assert.ok(backend.includes('Deno.env.get("EINSTEIN_AGENT_ENABLED") !== "true"'), "Backend must fail closed while the feature flag is off.");
 assert.ok(backend.includes("requireActiveGeaSession"), "Backend must verify the active GEA session.");
