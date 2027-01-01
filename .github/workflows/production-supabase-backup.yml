@@ -1,0 +1,56 @@
+name: Production Supabase encrypted backup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: einsteinminds-production-supabase-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.repository == 'HamUniversal/Einsteinminds' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout production source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: v3.stable
+      - name: Check protected Supabase secrets exist
+        shell: bash
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing SUPABASE_SERVICE_ROLE_KEY secret." >&2; exit 1; }
+          test -n "$SUPABASE_DB_URL" || { echo "Missing SUPABASE_DB_URL secret." >&2; exit 1; }
+          echo "Protected secrets are present; values were not displayed."
+      - name: Exchange GitHub OIDC token for the restricted AWS role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::809379394707:role/EinsteinMindsProductionBackupWriterRole
+          role-session-name: EinsteinMindsProductionBackup-${{ github.run_id }}
+          aws-region: us-west-2
+          mask-aws-account-id: true
+      - name: Capture, encrypt, upload and read back the production package
+        shell: bash
+        env:
+          SUPABASE_URL: https://fxxjainrhtdezyzbqynn.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AWS_REGION: us-west-2
+        run: bash scripts/backup-supabase-to-s3.sh
+
+# Manual-only until the first verified upload and independent isolated restore.

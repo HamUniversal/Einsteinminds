@@ -93,6 +93,10 @@ jobs:
         run: deno check --no-config supabase/functions/ask-voice-realtime/index.ts
       - name: Validate Free-tier backup helper syntax
         run: bash -n scripts/backup-supabase-free-tier.sh
+      - name: Validate production encrypted backup runner syntax
+        run: bash -n scripts/backup-supabase-to-s3.sh
+      - name: Test production KMS envelope encryption and tamper rejection
+        run: node scripts/test-backup-encryption.mjs
       - name: Test Free-tier backup helper with mocked CLI and database URL
         run: bash scripts/test-backup-helper.sh
       - name: Test streamed Supabase Storage backup helper
