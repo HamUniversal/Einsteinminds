@@ -10,7 +10,7 @@ assert.ok(backend.includes('Deno.env.get("EINSTEIN_AGENT_MAIL_ENABLED") !== "tru
 assert.ok(backend.includes('Deno.env.get("HOSTINGER_MAIL_API_TOKEN")'), "Mailbox API token must come from a server-only secret.");
 assert.ok(backend.includes("isTrustedAdmin(user"), "Mailbox access must be restricted to trusted administrators.");
 assert.ok(backend.includes("requireActiveGeaSession"), "Mailbox actions must verify the active GEA session.");
-assert.ok(backend.includes("https://api.mail.hostinger.com"), "Mailbox traffic must use the official Hostinger Mail API host.");
+assert.ok(policy.includes("https://api.mail.hostinger.com"), "Mailbox traffic must use the official Hostinger Mail API host.");
 assert.ok(policy.includes('hello@einsteinminds.com'), "Mailbox must stay fixed to the approved owner mailbox.");
 assert.ok(policy.includes('AC13320f0c128ebb04d3a50b845a5f'), "Mailbox resource ID must stay fixed; caller cannot select another mailbox.");
 assert.ok(backend.includes('"/drafts"'), "Only the draft endpoint is used for a message write.");
