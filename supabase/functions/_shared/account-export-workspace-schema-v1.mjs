@@ -6,7 +6,7 @@
  * Unknown and malformed content remains in the preview payload and is reported
  * so the caller can keep the archive incomplete. It is not a full allowlist.
  */
-export const ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1 = "1.1.0";
+export const ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1 = "1.2.0";
 
 const DOMAIN_IDS = new Set([
   "agri", "arts", "biz", "culinary", "design", "early", "emerging", "eng",
@@ -35,6 +35,8 @@ const TOP_LEVEL_KEYS = new Set([
   "notifications", "accounts", "arcade", "wellbeing", "session", "bonus",
   "mastery", "referral", "connections", "chats", "space", "spell", "provider",
   "bookings", "chatAuto", "cloudSavedAt",
+  "saved", "goals", "portfolio", "journal", "moods", "quizHist",
+  "st", "lim", "sess", "week", "settings", "recSeed", "usage", "handoffs", "events",
 ]);
 
 const KNOWN_UNVERIFIED_TOP_LEVEL = new Set([
@@ -405,7 +407,10 @@ export function inspectAccountExportWorkspaceV1(value) {
   const unknownPaths = [];
   const invalidPaths = [];
   const validatedPaths = [];
-  const unverifiedPaths = new Set(KNOWN_UNVERIFIED_TOP_LEVEL);
+  // Only present sections begin unverified. An absent optional workspace key
+  // is not missing data from this snapshot; separate lifecycle source gates
+  // decide whether other stores or providers are still outstanding.
+  const unverifiedPaths = new Set([...KNOWN_UNVERIFIED_TOP_LEVEL].filter(key => Object.hasOwn(value, key)));
   let unknownPathCount = 0;
 
   const addPath = (list, path) => {
@@ -476,6 +481,230 @@ export function inspectAccountExportWorkspaceV1(value) {
     markValidated("preferences");
   } else {
     unverifiedPaths.add("preferences");
+  }
+
+
+  // Classic workspace writers are traced in classic/index.html. These records
+  // are owner-scoped by the Classic local-storage namespace and are handed to
+  // the authenticated export preview as a current-device snapshot. This
+  // validates their exact structure; it does not cryptographically attest
+  // browser storage provenance or turn the broader archive into a complete one.
+  const classicCategories = new Set([
+    "math", "science", "tech", "humanities", "language", "health", "business",
+    "arts", "emerging", "social", "university", "early", "agriculture", "law",
+    "vocational", "making",
+  ]);
+  const classicScreenCategories = new Set(["educational", "creative", "social", "recreational"]);
+  const classicTally = (entry, path) => hasOnlyKeys(entry, new Set(["attempted", "correct"]), path, unknown)
+    && isCount(entry.attempted) && entry.attempted <= 1_000_000
+    && isCount(entry.correct) && entry.correct <= entry.attempted;
+  const classicSkillMap = (entry, path) => {
+    if (!isRecord(entry) || Object.keys(entry).length > 100) return false;
+    let valid = true;
+    for (const [skill, tally] of Object.entries(entry)) {
+      if (!/^[a-z0-9_-]{1,80}$/i.test(skill) || !classicTally(tally, path + "." + skill)) valid = false;
+    }
+    return valid;
+  };
+  const classicQuiz = (entry, path) => {
+    const keys = new Set(["id", "d", "sc", "tot", "pct", "goalId", "categories", "skills"]);
+    return hasOnlyKeys(entry, keys, path, unknown)
+      && isString(entry.id, 100, 1)
+      && isString(entry.d, 80)
+      && isCount(entry.sc) && isCount(entry.tot) && entry.tot >= 1 && entry.tot <= 20 && entry.sc <= entry.tot
+      && isPercent(entry.pct)
+      && isString(entry.goalId, 100)
+      && Array.isArray(entry.categories) && entry.categories.length <= classicCategories.size
+      && entry.categories.every(category => classicCategories.has(category))
+      && classicSkillMap(entry.skills, path + ".skills");
+  };
+
+  if (Object.hasOwn(value, "saved")) {
+    const valid = Array.isArray(value.saved) && value.saved.length <= 2000
+      && value.saved.every(id => isString(id, 80, 1) && /^[0-9a-f-]{36}$/i.test(id));
+    if (valid) markValidated("saved");
+    else { invalid("saved"); unverifiedPaths.add("saved"); }
+  }
+  if (Object.hasOwn(value, "goals")) {
+    const goalKeys = new Set([
+      "id", "n", "s", "w", "p", "why", "weeklyMinutes", "sessionsPerWeek",
+      "starter", "skill", "evidence", "targetWeeks",
+    ]);
+    const valid = inspectRecordArray("goals", value.goals, (goal, path) =>
+      isRecord(goal)
+        && hasOnlyKeys(goal, goalKeys, path, unknown)
+        && isString(goal.id, 100, 1)
+        && isString(goal.n, 120, 1)
+        && isString(goal.s, 120, 1)
+        && Number.isSafeInteger(goal.w) && goal.w >= 1 && goal.w <= 260
+        && isPercent(goal.p)
+        && isString(goal.why, 3000)
+        && Number.isSafeInteger(goal.weeklyMinutes) && goal.weeklyMinutes >= 1 && goal.weeklyMinutes <= 10080
+        && Number.isSafeInteger(goal.sessionsPerWeek) && goal.sessionsPerWeek >= 1 && goal.sessionsPerWeek <= 14
+        && optional(goal, "starter", isBool)
+        && optional(goal, "targetWeeks", v => Number.isSafeInteger(v) && v >= 1 && v <= 260)
+        && optional(goal, "skill", v => classicSkillMap(v, path + ".skill"))
+        && optional(goal, "evidence", v => classicTally(v, path + ".evidence")),
+    100);
+    if (valid) markValidated("goals");
+    else { invalid("goals"); unverifiedPaths.add("goals"); }
+  }
+  if (Object.hasOwn(value, "portfolio")) {
+    const revisionKeys = new Set(["date", "description", "feedback"]);
+    const itemKeys = new Set(["id", "t", "c", "desc", "d", "v", "status", "revisions", "ic"]);
+    const valid = inspectRecordArray("portfolio", value.portfolio, (item, path) => {
+      if (!isRecord(item)) return false;
+      const known = hasOnlyKeys(item, itemKeys, path, unknown);
+      const revisionsValid = optional(item, "revisions", revisions =>
+        Array.isArray(revisions) && revisions.length <= 100 && revisions.every((revision, index) =>
+          isRecord(revision)
+            && hasOnlyKeys(revision, revisionKeys, path + ".revisions[" + index + "]", unknown)
+            && isString(revision.date, 64, 1)
+            && Number.isFinite(Date.parse(revision.date))
+            && isString(revision.description, 7000)
+            && isString(revision.feedback, 5000)
+        ));
+      return known
+        && isString(item.id, 100, 1)
+        && isString(item.t, 160, 1)
+        && isString(item.c, 160, 1)
+        && isString(item.desc, 7000)
+        && isString(item.d, 80)
+        && isString(item.v, 160)
+        && ["draft", "submitted", "resubmitted"].includes(item.status)
+        && isString(item.ic, 60)
+        && revisionsValid;
+    }, 100);
+    if (valid) markValidated("portfolio");
+    else { invalid("portfolio"); unverifiedPaths.add("portfolio"); }
+  }
+  if (Object.hasOwn(value, "journal")) {
+    const valid = inspectRecordArray("journal", value.journal, (entry, path) =>
+      isRecord(entry)
+        && hasOnlyKeys(entry, new Set(["d", "t"]), path, unknown)
+        && isString(entry.d, 80)
+        && isString(entry.t, MAX_WORKSPACE_TEXT_LENGTH),
+    30);
+    if (valid) markValidated("journal");
+    else { invalid("journal"); unverifiedPaths.add("journal"); }
+  }
+  if (Object.hasOwn(value, "moods")) {
+    const valid = Array.isArray(value.moods) && value.moods.length <= 7
+      && value.moods.every(score => Number.isSafeInteger(score) && score >= 0 && score <= 4);
+    if (valid) markValidated("moods");
+    else { invalid("moods"); unverifiedPaths.add("moods"); }
+  }
+  if (Object.hasOwn(value, "quizHist")) {
+    const valid = inspectRecordArray("quizHist", value.quizHist, classicQuiz, 20);
+    if (valid) markValidated("quizHist");
+    else { invalid("quizHist"); unverifiedPaths.add("quizHist"); }
+  }
+  for (const [key, maximum] of [["st", 1_000_000_000], ["lim", 1440]]) {
+    if (!Object.hasOwn(value, key)) continue;
+    const expected = classicScreenCategories;
+    const valid = hasOnlyKeys(value[key], expected, key, unknown)
+      && [...expected].every(category => Number.isSafeInteger(value[key][category])
+        && value[key][category] >= (key === "lim" ? 1 : 0)
+        && value[key][category] <= maximum);
+    if (valid) markValidated(key);
+    else { invalid(key); unverifiedPaths.add(key); }
+  }
+  if (Object.hasOwn(value, "sess")) {
+    const valid = inspectRecordArray("sess", value.sess, (session, path) =>
+      isRecord(session)
+        && hasOnlyKeys(session, new Set(["c", "t", "d"]), path, unknown)
+        && classicScreenCategories.has(session.c)
+        && isString(session.t, 40, 1) && /^\d+m \d+s$/.test(session.t)
+        && isString(session.d, 80, 1),
+    12);
+    if (valid) markValidated("sess");
+    else { invalid("sess"); unverifiedPaths.add("sess"); }
+  }
+  if (Object.hasOwn(value, "week")) {
+    const valid = Array.isArray(value.week) && value.week.length === 7
+      && value.week.every(minutes => Number.isSafeInteger(minutes) && minutes >= 0 && minutes <= 300);
+    if (valid) markValidated("week");
+    else { invalid("week"); unverifiedPaths.add("week"); }
+  }
+  if (Object.hasOwn(value, "settings")) {
+    const settingKeys = new Set(["pers", "share", "cloudSync", "remind", "reco", "break"]);
+    const valid = hasOnlyKeys(value.settings, settingKeys, "settings", unknown)
+      && Object.values(value.settings).every(setting => setting === 0 || setting === 1);
+    if (valid) markValidated("settings");
+    else { invalid("settings"); unverifiedPaths.add("settings"); }
+  }
+  if (Object.hasOwn(value, "recSeed")) {
+    if (Number.isSafeInteger(value.recSeed) && value.recSeed >= 0 && value.recSeed <= 1_000_000_000) {
+      markValidated("recSeed");
+    } else { invalid("recSeed"); unverifiedPaths.add("recSeed"); }
+  }
+  if (Object.hasOwn(value, "usage")) {
+    const usage = value.usage;
+    const valid = hasOnlyKeys(usage, new Set(["date", "count"]), "usage", unknown)
+      && isString(usage.date, 80)
+      && (usage.date === "" || Number.isFinite(Date.parse(usage.date)))
+      && isCount(usage.count);
+    if (valid) markValidated("usage");
+    else { invalid("usage"); unverifiedPaths.add("usage"); }
+  }
+  if (Object.hasOwn(value, "handoffs")) {
+    const handoffKeys = new Set(["id", "createdAt", "goal", "plan", "evidence", "recentPractice", "portfolio"]);
+    const valid = inspectRecordArray("handoffs", value.handoffs, (handoff, path) => {
+      if (!isRecord(handoff) || !hasOnlyKeys(handoff, handoffKeys, path, unknown)) return false;
+      const goalValid = hasOnlyKeys(handoff.goal, new Set(["title", "subject", "reason"]), path + ".goal", unknown)
+        && isString(handoff.goal.title, 120, 1)
+        && isString(handoff.goal.subject, 160)
+        && isString(handoff.goal.reason, 3000);
+      const planValid = hasOnlyKeys(handoff.plan, new Set(["targetWeeks", "weeklyMinutes", "sessionsPerWeek"]), path + ".plan", unknown)
+        && Number.isSafeInteger(handoff.plan.targetWeeks) && handoff.plan.targetWeeks >= 1 && handoff.plan.targetWeeks <= 260
+        && Number.isSafeInteger(handoff.plan.weeklyMinutes) && handoff.plan.weeklyMinutes >= 1 && handoff.plan.weeklyMinutes <= 10080
+        && Number.isSafeInteger(handoff.plan.sessionsPerWeek) && handoff.plan.sessionsPerWeek >= 1 && handoff.plan.sessionsPerWeek <= 14;
+      const practiceValid = Array.isArray(handoff.recentPractice) && handoff.recentPractice.length <= 5
+        && handoff.recentPractice.every((practice, index) => classicQuiz(practice, path + ".recentPractice[" + index + "]"));
+      const portfolioValid = Array.isArray(handoff.portfolio) && handoff.portfolio.length <= 100
+        && handoff.portfolio.every((item, index) =>
+          isRecord(item)
+            && hasOnlyKeys(item, new Set(["title", "description", "status"]), path + ".portfolio[" + index + "]", unknown)
+            && isString(item.title, 160, 1)
+            && isString(item.description, 7000)
+            && isString(item.status, 120)
+        );
+      return isString(handoff.id, 100, 1)
+        && isString(handoff.createdAt, 64, 1) && Number.isFinite(Date.parse(handoff.createdAt))
+        && goalValid && planValid
+        && classicTally(handoff.evidence, path + ".evidence")
+        && practiceValid && portfolioValid;
+    }, 20);
+    if (valid) markValidated("handoffs");
+    else { invalid("handoffs"); unverifiedPaths.add("handoffs"); }
+  }
+  if (Object.hasOwn(value, "events")) {
+    const eventKeys = new Set([
+      "id", "type", "at", "goalId", "handoffId", "quizId", "score",
+      "portfolioId", "category", "seconds", "intent", "mode", "provider",
+      "title", "model",
+    ]);
+    const valid = inspectRecordArray("events", value.events, (event, path) =>
+      isRecord(event)
+        && hasOnlyKeys(event, eventKeys, path, unknown)
+        && isString(event.id, 100, 1)
+        && isString(event.type, 80, 1)
+        && isString(event.at, 64, 1) && Number.isFinite(Date.parse(event.at))
+        && optional(event, "goalId", v => isString(v, 100))
+        && optional(event, "handoffId", v => isString(v, 100))
+        && optional(event, "quizId", v => isString(v, 100))
+        && optional(event, "score", isPercent)
+        && optional(event, "portfolioId", v => isString(v, 100))
+        && optional(event, "category", v => classicScreenCategories.has(v) || classicCategories.has(v))
+        && optional(event, "seconds", v => isCount(v) && v <= 10_000_000)
+        && optional(event, "intent", v => isString(v, 60))
+        && optional(event, "mode", v => isString(v, 60))
+        && optional(event, "provider", v => isString(v, 80))
+        && optional(event, "title", v => isString(v, 140))
+        && optional(event, "model", v => isString(v, 80)),
+    200);
+    if (valid) markValidated("events");
+    else { invalid("events"); unverifiedPaths.add("events"); }
   }
 
   // These fixed selectors are SPA navigation state, not learner records.
@@ -1436,7 +1665,9 @@ export function inspectAccountExportWorkspaceV1(value) {
     invalid("user");
     unverifiedPaths.add("user");
   } else {
-    unverifiedPaths.add("user");
+    // Identity/profile is exported through separate authenticated account sources.
+    // An absent legacy nested user object is not missing workspace data.
+    markValidated("user");
   }
 
   // Guest-saved resources are device-only and are intentionally excluded from
