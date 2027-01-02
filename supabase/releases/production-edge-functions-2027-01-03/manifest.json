@@ -153,5 +153,6 @@
       "deployed_bundle_sha256": "4323e08160c3359697fba5705765769bc9fc9a603e6ecae05c6c8829a027740f",
       "fileCount": 1
     }
-  ]
+  ],
+  "platformBaselineFile": "production-baseline.json"
 }
