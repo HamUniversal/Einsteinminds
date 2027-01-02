@@ -11,6 +11,26 @@ assert.equal(manifest.region, "us-west-2");
 assert.equal(manifest.capturedAt, "2027-01-03");
 assert.equal(manifest.activeFunctionCount, 18);
 assert.equal(manifest.sourceFiles.length, 3);
+assert.equal(manifest.platformBaselineFile, "production-baseline.json");
+const baseline = JSON.parse(fs.readFileSync(path.join(root, manifest.platformBaselineFile), "utf8"));
+assert.equal(baseline.schemaVersion, "1.0.0");
+assert.equal(baseline.capturedAt, "2027-01-03");
+assert.equal(baseline.project.ref, manifest.sourceProject);
+assert.equal(baseline.project.region, "us-west-2");
+assert.equal(baseline.project.status, "ACTIVE_HEALTHY");
+assert.equal(baseline.project.postgresEngine, "17");
+assert.equal(baseline.migrations.count, 45);
+assert.equal(baseline.migrations.entries.length, 45);
+assert.equal(new Set(baseline.migrations.entries.map(x => x.version)).size, 45);
+assert.equal(baseline.extensions.count, 78);
+assert.equal(baseline.extensions.entries.length, 78);
+assert.equal(baseline.publishableKeyMetadata.count, 2);
+assert.ok(baseline.publishableKeyMetadata.keys.every(x => !Object.hasOwn(x, "api_key")));
+assert.deepEqual(baseline.hostinger.runtime.environmentVariableNames, []);
+assert.equal(baseline.hostinger.backupSnapshots.files.snapshotId, "6b35c310");
+assert.equal(baseline.hostinger.backupSnapshots.databases.length, 2);
+assert.equal(baseline.hostinger.restoreHistoryCount, 0);
+
 
 const secretPatterns = [
   /sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{20,}/,
