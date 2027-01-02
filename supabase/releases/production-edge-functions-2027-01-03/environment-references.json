@@ -1,0 +1,335 @@
+{
+  "schemaVersion": "1.0.0",
+  "capturedAt": "2027-01-03",
+  "sourceProject": "fxxjainrhtdezyzbqynn",
+  "sourcePath": "supabase/releases/production-edge-functions-2027-01-03/",
+  "activeFunctionCount": 18,
+  "environmentReferenceCount": 28,
+  "policy": {
+    "valuesIncluded": false,
+    "functionSecretValuesExportedByConnectedTools": false,
+    "neverCommitSecretValues": true,
+    "restoreAction": "Re-provision each referenced value in the isolated recovery project from its owning provider or approved secret vault; verify availability by presence-only checks and synthetic service calls. Never copy live production credentials into CI logs, source control, or Acceptance."
+  },
+  "groups": [
+    {
+      "group": "platform_public_or_nonsecret",
+      "variables": [
+        {
+          "name": "SUPABASE_URL",
+          "usedBy": [
+            "admin-diagnostics",
+            "agent",
+            "agent-rollback-v45",
+            "agent-tutor-preview",
+            "ask-voice",
+            "ask-voice-realtime",
+            "einstein-mcp",
+            "learning-evidence-disclosure",
+            "learning-record",
+            "learning-record-consent",
+            "paypal-subscriptions",
+            "paypal-webhook",
+            "platform-api",
+            "provider-introduction",
+            "resource-outbound",
+            "resource-search",
+            "tenant-authority",
+            "tenant-learning-evidence"
+          ]
+        },
+        {
+          "name": "SUPABASE_ANON_KEY",
+          "usedBy": [
+            "admin-diagnostics",
+            "agent",
+            "agent-rollback-v45",
+            "agent-tutor-preview",
+            "ask-voice",
+            "ask-voice-realtime",
+            "einstein-mcp",
+            "learning-evidence-disclosure",
+            "learning-record",
+            "paypal-subscriptions",
+            "platform-api",
+            "provider-introduction",
+            "resource-outbound",
+            "resource-search",
+            "tenant-authority",
+            "tenant-learning-evidence"
+          ]
+        },
+        {
+          "name": "SUPABASE_PUBLISHABLE_KEY",
+          "usedBy": [
+            "ask-voice",
+            "ask-voice-realtime"
+          ]
+        },
+        {
+          "name": "SUPABASE_PUBLISHABLE_KEYS",
+          "usedBy": [
+            "admin-diagnostics",
+            "agent",
+            "agent-rollback-v45",
+            "agent-tutor-preview",
+            "learning-evidence-disclosure",
+            "learning-record",
+            "platform-api",
+            "tenant-authority",
+            "tenant-learning-evidence"
+          ]
+        },
+        {
+          "name": "CLOUDFLARE_ACCOUNT_ID",
+          "usedBy": [
+            "admin-diagnostics",
+            "agent",
+            "agent-tutor-preview",
+            "ask-voice"
+          ]
+        },
+        {
+          "name": "APP_URL",
+          "usedBy": [
+            "paypal-subscriptions"
+          ]
+        },
+        {
+          "name": "LLM_BASE_URL",
+          "usedBy": [
+            "agent",
+            "agent-rollback-v45",
+            "agent-tutor-preview"
+          ]
+        },
+        {
+          "name": "ADMIN_EMAILS",
+          "usedBy": [
+            "admin-diagnostics",
+            "agent",
+            "agent-rollback-v45",
+            "agent-tutor-preview",
+            "platform-api"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "provider_credentials",
+      "variables": [
+        {
+          "name": "CLOUDFLARE_AI_API_TOKEN",
+          "usedBy": [
+            "admin-diagnostics",
+            "agent",
+            "agent-tutor-preview",
+            "ask-voice"
+          ]
+        },
+        {
+          "name": "GROQ_API_KEY",
+          "usedBy": [
+            "admin-diagnostics",
+            "agent",
+            "agent-rollback-v45",
+            "agent-tutor-preview"
+          ]
+        },
+        {
+          "name": "LLM_API_KEY",
+          "usedBy": [
+            "admin-diagnostics",
+            "agent",
+            "agent-rollback-v45",
+            "agent-tutor-preview"
+          ]
+        },
+        {
+          "name": "OPENAI_API_KEY",
+          "usedBy": [
+            "admin-diagnostics",
+            "ask-voice-realtime"
+          ]
+        },
+        {
+          "name": "PAYPAL_CLIENT_ID",
+          "usedBy": [
+            "admin-diagnostics",
+            "paypal-subscriptions",
+            "paypal-webhook"
+          ]
+        },
+        {
+          "name": "PAYPAL_CLIENT_SECRET",
+          "usedBy": [
+            "admin-diagnostics",
+            "paypal-subscriptions",
+            "paypal-webhook"
+          ]
+        },
+        {
+          "name": "PAYPAL_WEBHOOK_ID",
+          "usedBy": [
+            "admin-diagnostics",
+            "paypal-subscriptions",
+            "paypal-webhook"
+          ]
+        },
+        {
+          "name": "PAYPAL_PLAN_MONTHLY_ID",
+          "usedBy": [
+            "admin-diagnostics",
+            "paypal-subscriptions",
+            "paypal-webhook"
+          ]
+        },
+        {
+          "name": "PAYPAL_PLAN_YEARLY_ID",
+          "usedBy": [
+            "admin-diagnostics",
+            "paypal-subscriptions",
+            "paypal-webhook"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "platform_privileged",
+      "variables": [
+        {
+          "name": "SUPABASE_SERVICE_ROLE_KEY",
+          "usedBy": [
+            "admin-diagnostics",
+            "agent",
+            "agent-rollback-v45",
+            "agent-tutor-preview",
+            "learning-evidence-disclosure",
+            "learning-record",
+            "learning-record-consent",
+            "paypal-subscriptions",
+            "paypal-webhook",
+            "platform-api",
+            "provider-introduction",
+            "tenant-authority",
+            "tenant-learning-evidence"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "feature_and_policy_configuration",
+      "variables": [
+        {
+          "name": "ALLOW_LOCAL_LLM_BASE_URL",
+          "usedBy": [
+            "agent",
+            "agent-tutor-preview"
+          ]
+        },
+        {
+          "name": "EINSTEIN_GPU_BENCHMARK_APPROVED",
+          "usedBy": [
+            "agent",
+            "agent-tutor-preview"
+          ]
+        },
+        {
+          "name": "EINSTEIN_GPU_ENABLED",
+          "usedBy": [
+            "agent",
+            "agent-tutor-preview"
+          ]
+        },
+        {
+          "name": "EINSTEIN_GPU_FREE_PLAN_CONFIRMED",
+          "usedBy": [
+            "agent",
+            "agent-tutor-preview"
+          ]
+        },
+        {
+          "name": "EINSTEIN_GPU_MODEL",
+          "usedBy": [
+            "agent",
+            "agent-tutor-preview"
+          ]
+        },
+        {
+          "name": "EINSTEIN_GPU_PILOT_ENABLED",
+          "usedBy": [
+            "agent",
+            "agent-tutor-preview"
+          ]
+        },
+        {
+          "name": "LEARNING_RECORD_CONSENT_NOTICE_SHA256",
+          "usedBy": [
+            "learning-record-consent"
+          ]
+        },
+        {
+          "name": "LEARNING_RECORD_CONSENT_NOTICE_TEXT",
+          "usedBy": [
+            "learning-record-consent"
+          ]
+        },
+        {
+          "name": "LEARNING_RECORD_CONSENT_WORKFLOW_ENABLED",
+          "usedBy": [
+            "learning-record-consent"
+          ]
+        },
+        {
+          "name": "PAYPAL_MODE",
+          "usedBy": [
+            "admin-diagnostics",
+            "paypal-subscriptions",
+            "paypal-webhook"
+          ]
+        }
+      ]
+    }
+  ],
+  "unclassified": [],
+  "missingValueSources": [
+    {
+      "system": "Supabase Edge Function secrets",
+      "status": "names inferred from source; current values not retrievable through the connected Supabase tools"
+    },
+    {
+      "system": "Supabase Auth provider and SMTP configuration",
+      "status": "project config endpoint not exposed through the connected Supabase tools"
+    },
+    {
+      "system": "Cloudflare AI API token",
+      "status": "value not retrievable through connected tools"
+    },
+    {
+      "system": "Groq API key",
+      "status": "value not retrievable through connected tools"
+    },
+    {
+      "system": "OpenAI API key",
+      "status": "value not retrievable through connected tools"
+    },
+    {
+      "system": "PayPal client secret and webhook secret",
+      "status": "value not retrievable through connected tools"
+    }
+  ],
+  "safeManagementApiReferences": [
+    {
+      "purpose": "Read effective Supabase project configuration",
+      "method": "GET",
+      "path": "/v2/projects/{ref}/config",
+      "note": "Official Supabase Management API documentation describes this endpoint as Alpha; Auth secrets are returned as HMACs, not plaintext."
+    },
+    {
+      "purpose": "List project Edge Function secrets",
+      "method": "GET",
+      "path": "/v1/projects/{ref}/secrets",
+      "note": "The connected Supabase toolset does not expose this operation; no Management API bearer token is available in this workspace."
+    }
+  ]
+}
