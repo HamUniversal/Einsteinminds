@@ -3,7 +3,7 @@
  * Metadata only: never place account records, provider tokens or secret values here.
  * Aligns export sources, deletion dispositions and recovery coverage.
  */
-export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.7.0";
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.8.0";
 
 const SERVER_SOURCE_ACCEPTANCE_PROOF_IDS = new Set(["auth_identity","profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"]);
 const SERVER_SOURCE_ACCEPTANCE_PROOF_SHA256 = Object.freeze({"auth_identity":"fe9a71857bbc93d119a7d50efa62285d7f6fd706d2f1cb3a9d35d3455e2f1c2c","profile":"97faa7609d330f8efb0ed8231e7818afef0150101b43fc17f1a6857c6791ccf3","saved_resource_metadata":"7111b91d2f9ba82ce14c3b55ca2ee65ea8b037cbc9b92f3589542f299dac5943","ask_usage":"c588c2a6ad3d8f0959ac9b1437a8f716a56126d0d35a9c903ecf9f30dc65fcbc","entitlements":"4720d5f4282163c2e56125286a9128a0316431c2f2f50fa38614a0a17f457541","paypal_subscription_metadata":"00e44dcf023007d24c96860b4d5ac6bc4741add6afbe83be3c1df25d9fcd73ec","institutional_access_request":"e4da7651e61712f9d98acdf8a3060fdf37064cf6c3e50e025a3fabca5b6ef9a7","provider_directory_submission":"f442ad34a4f7696b4461bf72a99145aeddd3811196944d34f431c075282e7921","resource_contribution_submission":"6c63abf4aa8a1dfaa8f80578b250ee8c9216c962b09fe71bcd0084f8394414d5"});
@@ -172,7 +172,7 @@ const RECOVERY_COMPONENTS = Object.freeze([
   ["platform_runtime_logs","Provider log inventory and export not verified","not_covered"],
   ["external_processor_state","Provider state and reconciliation records are not backed up","not_covered"],
   ["hosting_dns_domains_ssl","Six Hostinger DNS snapshots available; newest 200439842 from 2026-11-28. Current readback: SSL active through 2027-02-11, HTTPS redirect/CDN/cache enabled. DNS/SSL restore not rehearsed.","not_rehearsed"],
-  ["aws_recovery_infrastructure","Synthetic staging resources exist but are not integrated with the worker","staging_object_readback_only"],
+  ["aws_recovery_infrastructure","Acceptance workflow #23 (GitHub run 53300221140; PR #223) issued and revoked a session for the reserved synthetic Supabase Auth identity, used a separate short-lived broker JWT to assume the restricted AWS role, invoked the real recovery Lambda and verified a synthetic 22-category S3 tombstone by read-back, AES-256-GCM/KMS encryption and COMPLIANCE Object Lock. No personal-data fields, provider calls or Auth deletion occurred. This is standalone storage-worker evidence only: the Supabase request/outbox/bridge/database-receipt chain and a full platform restore remain unverified.","staging_object_readback_only"],
   ["kms_encryption_keys_and_policy","Staging role/policy exists; key governance and restore are not proven","not_rehearsed"],
   ["full_platform_restore_rehearsal","No end-to-end app/Supabase/Storage/provider/DNS restore","not_performed"]
 ].map(([component,currentCoverage,restoreProofStatus]) => Object.freeze({component,currentCoverage,restoreProofStatus,restoreEvidence:null})));
