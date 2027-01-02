@@ -58,6 +58,7 @@ const required = [
   "supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs",
   "supabase/releases/production-edge-functions-2026-12-25/source-bundle.json",
   "supabase/releases/production-edge-functions-2027-01-03/manifest.json",
+  "supabase/releases/production-edge-functions-2027-01-03/production-baseline.json",
   "supabase/releases/production-edge-functions-2027-01-03/source-bundle-01.json",
   "supabase/releases/production-edge-functions-2027-01-03/source-bundle-02.json",
   "supabase/releases/production-edge-functions-2027-01-03/source-bundle-03.json",
