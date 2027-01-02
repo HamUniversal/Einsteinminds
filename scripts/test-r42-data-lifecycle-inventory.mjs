@@ -126,7 +126,7 @@ assert.equal(readiness.export.ready,false);
 assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
 assert.ok(!readiness.export.pendingSources.includes("tenant_relationships"));
 assert.ok(!readiness.export.pendingSources.includes("learning_evidence_and_consent"));
-assert.equal(readiness.export.pendingSources.length,12);
+assert.equal(readiness.export.pendingSources.length,11);
 for(const sourceId of ["profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"]) {
   assert.ok(!readiness.export.pendingSources.includes(sourceId),sourceId+" should have accepted Acceptance source-scope evidence.");
 }
@@ -135,6 +135,21 @@ assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_sta
 assert.equal(readiness.recovery.ready,false);
 assert.ok(readiness.recovery.pendingComponents.includes("supabase_storage_object_bytes"));
 assert.ok(readiness.recovery.pendingComponents.includes("full_platform_restore_rehearsal"));
+
+assert.ok(!readiness.export.pendingSources.includes("auth_identity"));
+const authIdentitySource = inv.accountSources.find(item=>item.sourceId==="auth_identity");
+const authIdentityEvidence = authIdentitySource?.exportEvidence;
+assert.equal(authIdentitySource?.exportReadiness,"complete");
+assert.equal(authIdentityEvidence?.verified,true);
+assert.equal(authIdentityEvidence?.independentlyVerified,true);
+assert.equal(authIdentityEvidence?.environment,"acceptance");
+assert.equal(authIdentityEvidence?.result,"source_scope_verified");
+assert.equal(authIdentityEvidence?.sourceId,"auth_identity");
+assert.equal(authIdentityEvidence?.reference,"https://github.com/HamUniversal/Einsteinminds/actions/runs/53296410194");
+assert.equal(authIdentityEvidence?.proofDescriptor?.acceptanceProjectRef,"vtxgzbpywzfsxuqrbcfn");
+assert.equal(authIdentityEvidence?.proofDescriptor?.integrationTestGitSha,"0f159005a6c2344842cc080aabb23600f73fa50c");
+assert.equal(authIdentityEvidence?.proofDescriptor?.verifiedAt,"2027-01-02T12:19:28.308Z");
+assert.equal(createHash("sha256").update(JSON.stringify(authIdentityEvidence.proofDescriptor)).digest("hex"),authIdentityEvidence.sha256);
 
 const acceptanceServerSourceIds = ["profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"];
 for (const sourceId of acceptanceServerSourceIds) {
