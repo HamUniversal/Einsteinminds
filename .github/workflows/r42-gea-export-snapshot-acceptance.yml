@@ -1,6 +1,9 @@
 name: GEA export snapshot Acceptance smoke
 
 on:
+  push:
+    branches:
+      - engineering/gea-auth-identity-acceptance-proof-20270102
   pull_request:
     branches: [main]
     paths:
@@ -30,7 +33,7 @@ jobs:
         run: node --check scripts/test-r42-gea-export-snapshot-acceptance.mjs
 
   acceptance-snapshot:
-    if: github.repository == 'HamUniversal/Einsteinminds' && github.actor == 'HamUniversal' && github.ref == 'refs/heads/main' && inputs.run_snapshot == true
+    if: github.repository == 'HamUniversal/Einsteinminds' && github.actor == 'HamUniversal' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_snapshot == true) || (github.event_name == 'push' && github.ref == 'refs/heads/engineering/gea-auth-identity-acceptance-proof-20270102'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
