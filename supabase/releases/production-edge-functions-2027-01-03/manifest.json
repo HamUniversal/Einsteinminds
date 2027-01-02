@@ -22,7 +22,7 @@
     }
   ],
   "limitations": [
-    "No function environment secret values are included.",
+    "Function environment secret values are not included.",
     "Supabase project/Auth/SMTP/Realtime/Vault settings are not included.",
     "This is a source/configuration inventory snapshot, not a restore rehearsal or deployment proof."
   ],
