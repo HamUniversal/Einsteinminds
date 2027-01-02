@@ -154,5 +154,6 @@
       "fileCount": 1
     }
   ],
-  "platformBaselineFile": "production-baseline.json"
+  "platformBaselineFile": "production-baseline.json",
+  "environmentReferencesFile": "environment-references.json"
 }
