@@ -110,6 +110,13 @@ assert.equal(deployedArchive.restoreStatus,"source_archived_restore_not_rehearse
 const currentFunctionArchive=JSON.parse(fs.readFileSync("supabase/releases/production-edge-functions-2027-01-03/manifest.json","utf8"));
 assert.equal(currentFunctionArchive.activeFunctionCount,18);
 assert.equal(currentFunctionArchive.sourceFiles.length,3);
+assert.equal(currentFunctionArchive.platformBaselineFile,"production-baseline.json");
+const productionBaseline=JSON.parse(fs.readFileSync("supabase/releases/production-edge-functions-2027-01-03/production-baseline.json","utf8"));
+assert.equal(productionBaseline.migrations.count,45);
+assert.equal(productionBaseline.extensions.count,78);
+assert.ok(productionBaseline.publishableKeyMetadata.keys.every(x=>!Object.hasOwn(x,"api_key")));
+assert.equal(productionBaseline.hostinger.restoreHistoryCount,0);
+
 
 assert.equal(deployedArchive.functions.find(x=>x.slug==="agent").bundleSha256,deployedArchive.functions.find(x=>x.slug==="agent-tutor-preview").bundleSha256);
 for(const fn of deployedArchive.functions){
