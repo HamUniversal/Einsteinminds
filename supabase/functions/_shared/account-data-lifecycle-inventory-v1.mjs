@@ -3,7 +3,7 @@
  * Metadata only: never place account records, provider tokens or secret values here.
  * Aligns export sources, deletion dispositions and recovery coverage.
  */
-export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.9.0";
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.10.0";
 
 const SERVER_SOURCE_ACCEPTANCE_PROOF_IDS = new Set(["auth_identity","profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"]);
 const SERVER_SOURCE_ACCEPTANCE_PROOF_SHA256 = Object.freeze({"auth_identity":"fe9a71857bbc93d119a7d50efa62285d7f6fd706d2f1cb3a9d35d3455e2f1c2c","profile":"97faa7609d330f8efb0ed8231e7818afef0150101b43fc17f1a6857c6791ccf3","saved_resource_metadata":"7111b91d2f9ba82ce14c3b55ca2ee65ea8b037cbc9b92f3589542f299dac5943","ask_usage":"c588c2a6ad3d8f0959ac9b1437a8f716a56126d0d35a9c903ecf9f30dc65fcbc","entitlements":"4720d5f4282163c2e56125286a9128a0316431c2f2f50fa38614a0a17f457541","paypal_subscription_metadata":"00e44dcf023007d24c96860b4d5ac6bc4741add6afbe83be3c1df25d9fcd73ec","institutional_access_request":"e4da7651e61712f9d98acdf8a3060fdf37064cf6c3e50e025a3fabca5b6ef9a7","provider_directory_submission":"f442ad34a4f7696b4461bf72a99145aeddd3811196944d34f431c075282e7921","resource_contribution_submission":"6c63abf4aa8a1dfaa8f80578b250ee8c9216c962b09fe71bcd0084f8394414d5"});
@@ -15,10 +15,10 @@ const SOURCE_ROWS = [
   ["saved_resource_metadata","required_owner_data",true,"complete","cloud_workspace","remove_owner_saved_id_references_preserve_global_catalogue","supabase_database"],
   ["parent_managed_device_state","conditional_device",true,"unverified_device_provenance","parent_managed_device_state","erase_owner_bound_parent_device_state_or_record_unavailable","client_device_state"],
   ["ordinary_device_preferences","conditional_device",true,"unverified_device_provenance","ordinary_device_preferences","erase_owner_bound_device_preferences_or_record_unavailable","client_device_state"],
-  ["device_unscoped_resource_state","disclosed_exclusion",true,"unverified_unscoped_device_storage","device_unscoped_resource_state","do_not_attribute_shared_browser_cache_require_device_clearance","client_device_state"],
+  ["device_unscoped_resource_state","disclosed_exclusion",false,"excluded_unattributable_device_cache","device_unscoped_resource_state","do_not_attribute_shared_browser_cache_require_device_clearance","client_device_state"],
   ["classic_local_workspace_state","conditional_device",true,"classic_local_workspace_reconciliation_missing","device_unscoped_resource_state","reconcile_owner_scoped_local_workspace_or_record_unavailable","client_device_state"],
   ["classic_session_chat_history","conditional_device",true,"device_handoff_present_unattested","device_unscoped_resource_state","export_or_clear_owner_bound_session_history","client_device_state"],
-  ["classic_legacy_archive","disclosed_exclusion",true,"legacy_archive_owner_resolution_missing","device_unscoped_resource_state","resolve_owner_then_export_or_securely_dispose","client_device_state"],
+  ["classic_legacy_archive","disclosed_exclusion",false,"excluded_unattributable_legacy_archive","device_unscoped_resource_state","resolve_owner_then_export_or_securely_dispose","client_device_state"],
   ["ask_usage","required_owner_data",true,"complete","ask_usage","delete_owner_usage_rows_subject_to_minimal_security_retention","supabase_database"],
   ["entitlements","required_owner_data",true,"complete","entitlements","revoke_entitlements_and_remove_owner_mapping","supabase_database"],
   ["paypal_subscription_metadata","required_owner_data",true,"complete","paypal_subscription_metadata","cancel_provider_subscription_then_minimize_local_metadata","external_processor_state"],
