@@ -79,7 +79,7 @@ function fullyEvidencedInventory() {
 }
 
 test("the checked-in lifecycle inventory fails closed for deletion, export and recovery", () => {
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.6.0");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.7.0");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.deletion.ready, false);
   assert.equal(readiness.export.ready, false);
@@ -91,7 +91,7 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   assert.ok(readiness.export.pendingSources.length > 0);
   assert.ok(readiness.recovery.pendingComponents.length > 0);
   assert.equal(PROCESSOR_DISPOSITION_TARGETS.length, 3);
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2026-12-31");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2027-01-02");
 });
 
 test("production closure persistence is deployed without enabling deletion execution", () => {
