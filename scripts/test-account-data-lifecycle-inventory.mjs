@@ -79,7 +79,7 @@ function fullyEvidencedInventory() {
 }
 
 test("the checked-in lifecycle inventory fails closed for deletion, export and recovery", () => {
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.8.0");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.9.0");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.deletion.ready, false);
   assert.equal(readiness.export.ready, false);
@@ -88,7 +88,7 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   assert.ok(readiness.deletion.pendingAdapters.length > 0);
   assert.ok(readiness.deletion.pendingProcessors.length > 0);
   assert.ok(readiness.deletion.pendingFinalizers.length > 0);
-  assert.equal(readiness.export.pendingSources.length, 11);
+  assert.equal(readiness.export.pendingSources.length, 10);
   for (const sourceId of [
     "auth_identity", "profile", "saved_resource_metadata", "ask_usage", "entitlements",
     "paypal_subscription_metadata", "institutional_access_request",
@@ -99,6 +99,24 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   assert.ok(readiness.recovery.pendingComponents.length > 0);
   assert.equal(PROCESSOR_DISPOSITION_TARGETS.length, 3);
   assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2027-01-02");
+});
+
+test("production-absent age assurance is excluded from required account export coverage", () => {
+  const source = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources.find(item => item.sourceId === "age_assurance_records");
+  const evidence = source?.exportEvidence;
+  assert.equal(source?.requiredForExport, false);
+  assert.equal(source?.exportReadiness, "not_applicable_production_absent");
+  assert.equal(evidence?.verified, true);
+  assert.equal(evidence?.independentlyVerified, true);
+  assert.equal(evidence?.environment, "production");
+  assert.equal(evidence?.result, "not_applicable");
+  assert.equal(evidence?.sourceId, "age_assurance_records");
+  assert.match(evidence?.reference || "", /Production catalog readback/);
+  assert.equal(
+    createHash("sha256").update(JSON.stringify(evidence.proofDescriptor)).digest("hex"),
+    evidence.sha256,
+  );
+  assert.ok(!assessAccountDataLifecycleReadiness().export.pendingSources.includes("age_assurance_records"));
 });
 
 test("synthetic Auth identity export source has independent hosted Acceptance evidence", () => {
@@ -164,7 +182,7 @@ test("two-owner acceptance evidence completes GEA tenant/evidence export mapping
   assert.equal(readiness.export.ready, false);
   assert.ok(!readiness.export.pendingSources.includes("tenant_relationships"));
   assert.ok(!readiness.export.pendingSources.includes("learning_evidence_and_consent"));
-  assert.equal(readiness.export.pendingSources.length, 11);
+  assert.equal(readiness.export.pendingSources.length, 10);
   assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
   assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_state"));
   const tenantScope = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.closureCategories.find(x=>x.categoryKey==="tenant_relationships");
