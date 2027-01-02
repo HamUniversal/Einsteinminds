@@ -709,10 +709,8 @@
     "subdomains": [],
     "ssl": {
       "status": "active",
-      "provider": "hssl",
-      "lifetime": true,
       "httpsRedirect": true,
-      "expiresAt": "2027-02-11T10:40:25Z"
+      "expiresAt": "2027-02-11"
     },
     "cdnEnabled": true,
     "cacheEnabled": true,
