@@ -98,7 +98,7 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   }
   assert.ok(readiness.recovery.pendingComponents.length > 0);
   assert.equal(PROCESSOR_DISPOSITION_TARGETS.length, 3);
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2027-01-02");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2027-01-03");
 });
 
 test("production-absent age assurance is excluded from required account export coverage", () => {
