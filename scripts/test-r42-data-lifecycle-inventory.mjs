@@ -20,7 +20,7 @@ const minimalArchive = await buildAccountExportArchive({
     },
   },
 });
-assert.equal(minimalArchive.manifest.schemaVersion,"1.1.0");
+assert.equal(minimalArchive.manifest.schemaVersion,"1.2.0");
 assert.equal(minimalArchive.manifest.status,"incomplete");
 assert.ok(minimalArchive.manifest.lifecycleExportCoverage.some(x=>x.sourceId==="runtime_logs"&&x.status!=="completed"));
 assert.equal(await verifyAccountExportArchive(minimalArchive),true);

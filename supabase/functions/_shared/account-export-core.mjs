@@ -858,7 +858,7 @@ export async function buildAccountExportArchive(input = {}) {
     .map(item => item.sourceId + ": " + item.disclosure);
 
   const manifest = {
-    schemaVersion: "1.1.0",
+    schemaVersion: "1.2.0",
     lifecycleInventoryVersion: ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
     exportRequestId: request.exportRequestId,
     generatedAt: request.generatedAt,
@@ -888,7 +888,7 @@ export async function buildAccountExportArchive(input = {}) {
 export async function verifyAccountExportArchive(archive) {
   if (!isRecord(archive) || !isRecord(archive.manifest) || !isRecord(archive.payload)) return false;
   const manifest = archive.manifest;
-  if (manifest.schemaVersion !== "1.1.0"
+  if (manifest.schemaVersion !== "1.2.0"
     || manifest.lifecycleInventoryVersion !== ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION
     || manifest.accountScope?.identitySource !== "verified_auth_context_only"
     || !Array.isArray(manifest.lifecycleExportCoverage)

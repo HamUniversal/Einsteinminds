@@ -333,7 +333,7 @@ test("future-dated verification timestamps cannot close lifecycle gates", () => 
   const category = inventory.closureCategories[0];
   category.evidence = {
     ...category.evidence,
-    verifiedAt: "2027-01-01T00:00:00.000Z",
+    verifiedAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
   };
 
   const readiness = assessAccountDataLifecycleReadiness(inventory);

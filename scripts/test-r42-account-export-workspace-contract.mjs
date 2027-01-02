@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1, inspectAccountExportWorkspaceV1 } from "../supabase/functions/_shared/account-export-workspace-schema-v1.mjs";
 import { buildAccountExportArchive } from "../supabase/functions/_shared/account-export-core.mjs";
-assert.equal(ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1, "1.1.0", "The expanded writer-traced workspace contract must have a new schema version.");
+assert.equal(ACCOUNT_EXPORT_WORKSPACE_SCHEMA_V1, "1.2.0", "The Classic writer-traced workspace contract must advance the schema version.");
 
 const app = readFileSync(new URL("../einsteinminds-app.js", import.meta.url), "utf8");
 const exportCore = readFileSync(new URL("../supabase/functions/_shared/account-export-core.mjs", import.meta.url), "utf8");
@@ -296,3 +296,87 @@ assert(classicSourceWithExport.includes("classicWorkspace:true")
   && classicSourceWithExport.includes("workspaceState") && classicSourceWithExport.includes("sessionHistory"),
   "The Classic local export must hand off the active workspace and Ask history in the versioned device snapshot shape.");
 console.log("PASS: Classic device download includes the account-scoped workspace and verifies Ask session history; the output is explicitly partial.");
+
+
+// Classic's exact writer-traced state contract. This fixture contains only
+// synthetic content and proves schema completeness separately from source
+// provenance, external-processor coverage and full account-export readiness.
+const classicWorkspaceFixture = {
+  saved: ["legacy-course:algebra-1"],
+  goals: [{
+    id: "g1", n: "Learn algebra", s: "math", w: 6, p: 20, why: "",
+    weeklyMinutes: 60,
+    skill: { algebra: { attempted: 2, correct: 1 } },
+    evidence: { attempted: 2, correct: 1 },
+  }],
+  portfolio: [{
+    id: "p1", t: "Algebra notes", c: "math", desc: "Synthetic notes",
+    d: "Jan 2027", v: "Self-submitted", status: "submitted", revisions: [],
+  }],
+  journal: [{ d: "Jan 2, 2027", t: "Synthetic practice entry." }],
+  moods: [3, 4],
+  quizHist: [{
+    id: "q1", d: "Jan 2, 2027", sc: 2, tot: 3, pct: 67, goalId: "g1",
+    categories: ["math"], skills: { algebra: { attempted: 3, correct: 2 } },
+  }],
+  st: { educational: 120, creative: 0, social: 30, recreational: 0 },
+  lim: { educational: 120, creative: 90, social: 60, recreational: 60 },
+  sess: [{ c: "educational", t: "12m 30s", d: "09:45 AM" }],
+  week: [12, 0, 10, 0, 0, 0, 0],
+  settings: { pers: 1, share: 0, cloudSync: 1, remind: 1, reco: 1, break: 1 },
+  recSeed: 3,
+  usage: { date: "Sat Jan 02 2027", count: 2 },
+  handoffs: [{
+    id: "h1", createdAt: "2027-01-02T09:00:00.000Z",
+    goal: { title: "Learn algebra", subject: "Mathematics", reason: "" },
+    plan: { targetWeeks: 6, weeklyMinutes: 60, sessionsPerWeek: 3 },
+    evidence: { attempted: 2, correct: 1 },
+    recentPractice: [{
+      id: "q1", d: "Jan 2, 2027", sc: 2, tot: 3, pct: 67, goalId: "g1",
+      categories: ["math"], skills: { algebra: { attempted: 3, correct: 2 } },
+    }],
+    portfolio: [{ title: "Algebra notes", description: "Synthetic notes", status: "Self-submitted" }],
+  }],
+  events: [{
+    id: "ev1735808400000abcde", type: "goal_created",
+    at: "2027-01-02T09:00:00.000Z", goalId: "g1",
+  }],
+};
+const classicInspection = inspectAccountExportWorkspaceV1(classicWorkspaceFixture);
+assert.equal(classicInspection.complete, true,
+  "Every present Classic workspace field must validate against its traced writer contract.");
+for (const key of Object.keys(classicWorkspaceFixture)) {
+  assert(classicInspection.validatedPaths.includes(key),
+    "Classic " + key + " data must receive explicit validation credit.");
+}
+const malformedClassicMoods = inspectAccountExportWorkspaceV1({
+  ...classicWorkspaceFixture,
+  moods: [3, 5],
+});
+assert(malformedClassicMoods.invalidPaths.includes("moods"),
+  "Mood values outside the 0–4 writer range must fail closed.");
+const malformedClassicEvent = inspectAccountExportWorkspaceV1({
+  ...classicWorkspaceFixture,
+  events: [{ ...classicWorkspaceFixture.events[0], privateMessage: "not allowlisted" }],
+});
+assert(malformedClassicEvent.invalidPaths.includes("events")
+  && malformedClassicEvent.unknownPaths.some(path => path.includes("privateMessage")),
+  "Unrecognized event fields must fail closed and remain visible as unknown paths.");
+console.log("PASS: all 15 Classic owner-workspace categories validate with exact bounded structures; malformed values and unknown event fields fail closed.");
+
+const malformedClassicSavedIds = inspectAccountExportWorkspaceV1({
+  ...classicWorkspaceFixture,
+  saved: ["bad\u0000resource-id"],
+});
+assert(malformedClassicSavedIds.invalidPaths.includes("saved"),
+  "Resource IDs containing control characters must fail closed.");
+console.log("PASS: legacy non-UUID resource identifiers are supported without accepting control characters.");
+
+const malformedClassicPreference = inspectAccountExportWorkspaceV1({
+  ...classicWorkspaceFixture,
+  theme: "neon",
+});
+assert(malformedClassicPreference.invalidPaths.includes("theme")
+  && malformedClassicPreference.unverifiedPaths.includes("preferences"),
+  "Invalid optional device preferences must remain explicitly unverified.");
+console.log("PASS: absent optional preferences do not block a Classic snapshot; invalid supplied preferences still fail closed.");
