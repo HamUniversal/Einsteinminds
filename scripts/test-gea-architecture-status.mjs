@@ -75,7 +75,8 @@ assert.ok(doc.includes("121/121 checks"));
 assert.ok(doc.includes("no cross-owner leakage"));
 assert.ok(doc.includes("zero rows"));
 assert.ok(doc.includes("no production closure request"));
-assert.ok(doc.includes("AWS recovery work is staging-only"));
+assert.ok(doc.includes("workflow run #23"));
+assert.ok(doc.includes("does not test the Supabase request/outbox/bridge path"));
 assert.ok(doc.includes("Supabase Auth session required by the outbox worker"));
 
 
