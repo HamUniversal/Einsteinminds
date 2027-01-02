@@ -61,7 +61,7 @@ assert.ok(lifecycleInventory.includes("53300221140"));
 assert.ok(lifecycleInventory.includes('asOf:"2027-01-02"'));
 assert.ok(doc.includes("8 required export sources remain incomplete"));
 assert.ok(doc.includes("request function v8"));
-assert.ok(doc.includes("4,595,712 bytes"));
+assert.ok(doc.includes("4,595,712-byte encrypted Dropbox image"));
 assert.ok(doc.includes("Hostinger Jan 2 snapshots exist"));
 assert.ok(doc.includes("Hostinger restores overwrite original paths/databases"));
 
