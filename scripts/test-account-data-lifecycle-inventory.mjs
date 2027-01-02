@@ -215,7 +215,7 @@ test("recovery inventory reflects current backup presence without claiming a res
   assert.match(components.get("supabase_database")?.currentCoverage || "", /storage object bytes/);
   assert.match(components.get("supabase_auth_data")?.currentCoverage || "", /auth-storage-data\.sql/);
   assert.match(components.get("supabase_storage_object_bytes")?.currentCoverage || "", /zero buckets and zero objects/);
-  assert.match(components.get("supabase_database")?.currentCoverage || "", /not been successfully unlocked/);
+  assert.match(components.get("supabase_database")?.currentCoverage || "", /has not been opened/);
   assert.equal(components.get("supabase_database")?.restoreProofStatus, "encrypted_backup_present_not_unlocked_or_restored");
   assert.match(components.get("hostinger_application_files")?.currentCoverage || "", /2027-01-02/);
   assert.match(components.get("hostinger_application_files")?.currentCoverage || "", /6b35c310/);
