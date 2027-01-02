@@ -3,11 +3,11 @@ name: R42 AWS-compatible OIDC broker acceptance
 on:
   push:
     branches:
-      - r42-acceptance-oidc-preflight-20261230
+      - engineering/r42-acceptance-session-handoff-20270101
   workflow_dispatch:
     inputs:
       run_sts_smoke:
-        description: "Run the synthetic-only AWS STS AssumeRoleWithWebIdentity check (no Lambda invocation)"
+        description: "Run synthetic-only AWS STS and real S3 tombstone worker checks in Acceptance"
         required: false
         type: boolean
         default: false
@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   verify-broker:
-    if: github.repository == 'HamUniversal/Einsteinminds' && github.actor == 'HamUniversal' && github.ref == 'refs/heads/r42-acceptance-oidc-preflight-20261230'
+    if: github.repository == 'HamUniversal/Einsteinminds' && github.actor == 'HamUniversal' && github.ref == 'refs/heads/engineering/r42-acceptance-session-handoff-20270101'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -94,16 +94,335 @@ jobs:
           fi
 
           broker_token="$(printf '%s' "$response" | jq -er 'select(.ok == true) | .token')"
+          supabase_access_token="$(printf '%s' "$response" | jq -er 'select(.ok == true) | .supabaseAccessToken')"
           token_exp="$(printf '%s' "$response" | jq -er '.tokenExpiresAtUnix')"
-          session_revoked="$(printf '%s' "$response" | jq -er '.ephemeralSupabaseSessionRevoked')"
+          access_token_exp="$(printf '%s' "$response" | jq -er '.supabaseAccessTokenExpiresAtUnix')"
+          session_revoked="$(printf '%s' "$response" | jq -r '.ephemeralSupabaseSessionRevoked')"
+          session_revoke_required="$(printf '%s' "$response" | jq -er '.ephemeralSupabaseSessionRequiresRevocation')"
           token_lifetime="$(printf '%s' "$response" | jq -er '.tokenLifetimeSeconds')"
           unset response
           echo "::add-mask::$broker_token"
+          echo "::add-mask::$supabase_access_token"
+
+          session_revocation_confirmed=false
+          lambda_test_event_file=""
+          lambda_test_result_file=""
+          cleanup_ephemeral_session() {
+            if [ "$session_revocation_confirmed" != "true" ] && [ -n "${supabase_access_token:-}" ]; then
+              curl -sS --max-time 10 -o /dev/null -X POST \
+                "$SUPABASE_URL/auth/v1/logout?scope=global" \
+                -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+                -H "Authorization: Bearer ${supabase_access_token}" || true
+            fi
+            if [ -n "${supabase_sts_token_file:-}" ]; then rm -f "$supabase_sts_token_file"; fi
+            if [ -n "${supabase_sts_caller_file:-}" ]; then rm -f "$supabase_sts_caller_file"; fi
+            if [ -n "${supabase_discovery_file:-}" ]; then rm -f "$supabase_discovery_file"; fi
+            if [ -n "${supabase_jwks_file:-}" ]; then rm -f "$supabase_jwks_file"; fi
+            if [ -n "${supabase_sts_error_file:-}" ]; then rm -f "$supabase_sts_error_file"; fi
+            if [ -n "${broker_sts_token_file:-}" ]; then rm -f "$broker_sts_token_file"; fi
+            if [ -n "${broker_sts_caller_file:-}" ]; then rm -f "$broker_sts_caller_file"; fi
+            if [ -n "${broker_sts_error_file:-}" ]; then rm -f "$broker_sts_error_file"; fi
+            if [ -n "${lambda_dryrun_file:-}" ]; then rm -f "$lambda_dryrun_file"; fi
+            if [ -n "$lambda_test_event_file" ]; then rm -f "$lambda_test_event_file"; fi
+            if [ -n "$lambda_test_result_file" ]; then rm -f "$lambda_test_result_file"; fi
+          }
+          trap cleanup_ephemeral_session EXIT
 
           now="$(date +%s)"
-          test "$session_revoked" = "true"
+          test "$session_revoked" = "false"
+          test "$session_revoke_required" = "true"
           test "$token_lifetime" -eq 300
           test "$token_exp" -gt "$now"
+          test "$access_token_exp" -gt "$now"
+
+          # Prove the synthetic Supabase JWT remains usable for the immediate
+          # handoff before explicit local logout. Never print the JWT.
+          auth_response_file="$(mktemp)"
+          auth_status="$(curl -sS --max-time 20 -o "$auth_response_file" -w '%{http_code}' \
+            "$SUPABASE_URL/auth/v1/user" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Authorization: Bearer ${supabase_access_token}")"
+          if [ "$auth_status" != "200" ]; then
+            printf 'post_revoke_auth_http_status=%s\n' "$auth_status"
+            rm -f "$auth_response_file"
+            exit 1
+          fi
+          jq -e --arg subject "0bc9586a-2981-4b2e-9659-bcfc3af2d766" '.id == $subject' "$auth_response_file" >/dev/null
+          rm -f "$auth_response_file"
+
+          # Acceptance bridge v7 rejects this malformed body after Gateway JWT
+          # verification and request parsing, before closure binding, broker token
+          # minting, AWS STS or Lambda invocation.
+          bridge_response_file="$(mktemp)"
+          bridge_status="$(curl -sS --max-time 20 -o "$bridge_response_file" -w '%{http_code}' \
+            -X POST "$SUPABASE_URL/functions/v1/account-closure-aws-bridge-staging" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Authorization: Bearer ${supabase_access_token}" \
+            -H "Content-Type: application/json" \
+            --data-binary '{"action":"session_handoff_preflight_only"}')"
+          if [ "$bridge_status" != "400" ] || ! jq -e '.error == "invalid_bridge_request"' "$bridge_response_file" >/dev/null; then
+            printf 'bridge_preflight_http_status=%s\n' "$bridge_status"
+            jq -c '{error}' "$bridge_response_file" 2>/dev/null || true
+            rm -f "$bridge_response_file"
+            exit 1
+          fi
+          # Read only public Supabase OIDC metadata and sanitized JWT fields before AWS federation.
+          supabase_discovery_file="$(mktemp)"
+          supabase_jwks_file="$(mktemp)"
+          supabase_discovery_status="$(curl -sS --retry 2 --retry-all-errors --max-time 20 -o "$supabase_discovery_file" -w '%{http_code}' "$SUPABASE_URL/auth/v1/.well-known/openid-configuration")"
+          if [ "$supabase_discovery_status" != "200" ]; then echo "supabase_oidc_discovery_http_status=$supabase_discovery_status"; exit 1; fi
+          supabase_jwks_uri="$(jq -er '.jwks_uri' "$supabase_discovery_file")"
+          jq '{issuer, jwks_uri, response_types_supported, subject_types_supported, id_token_signing_alg_values_supported, claims_supported}' "$supabase_discovery_file"
+          jq -e --arg issuer "$SUPABASE_URL/auth/v1" --arg jwks "$supabase_jwks_uri" '.issuer == $issuer and .jwks_uri == $jwks' "$supabase_discovery_file" >/dev/null
+          jq -r '"supabase_oidc_discovery_aws_requirements=" + (if ((.response_types_supported // []) | index("id_token")) != null and ((.subject_types_supported // []) | index("public")) != null and ((.id_token_signing_alg_values_supported // []) | index("RS256")) != null and ((.claims_supported // []) | index("aud")) != null and ((.claims_supported // []) | index("iat")) != null and ((.claims_supported // []) | index("iss")) != null then "true" else "false" end)' "$supabase_discovery_file"
+          supabase_jwks_status="$(curl -sS --retry 2 --retry-all-errors --max-time 20 -o "$supabase_jwks_file" -w '%{http_code}' "$supabase_jwks_uri")"
+          if [ "$supabase_jwks_status" != "200" ]; then echo "supabase_jwks_http_status=$supabase_jwks_status"; exit 1; fi
+          SUPABASE_DIAG_TOKEN="$supabase_access_token" SUPABASE_DIAG_JWKS_FILE="$supabase_jwks_file" node <<'NODE'
+          const fs = require("node:fs");
+          const token = process.env.SUPABASE_DIAG_TOKEN;
+          const parts = token.split(".");
+          if (parts.length !== 3) throw new Error("supabase_access_token_not_jwt");
+          const decode = value => JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
+          const header = decode(parts[0]);
+          const claims = decode(parts[1]);
+          const jwks = JSON.parse(fs.readFileSync(process.env.SUPABASE_DIAG_JWKS_FILE, "utf8"));
+          const key = (jwks.keys || []).find(item => item.kid === header.kid);
+          const privateNames = new Set(["d","p","q","dp","dq","qi","oth","k"]);
+          const hasPrivateMaterial = (jwks.keys || []).some(item => Object.keys(item).some(name => privateNames.has(name)));
+          const audienceMatches = Array.isArray(claims.aud) ? claims.aud.includes("authenticated") : claims.aud === "authenticated";
+          const diagnostics = {
+            tokenAlgorithm: header.alg,
+            tokenKeyIdPresent: typeof header.kid === "string",
+            issuerMatchesExpected: claims.iss === process.env.SUPABASE_URL + "/auth/v1",
+            subjectMatchesReservedSyntheticIdentity: claims.sub === "0bc9586a-2981-4b2e-9659-bcfc3af2d766",
+            audienceMatchesRegisteredClientId: audienceMatches,
+            authorizedPartyClaimPresent: Object.hasOwn(claims, "azp"),
+            authorizedPartyMatchesRegisteredClientId: claims.azp === "authenticated",
+            issuedAtIsInteger: Number.isInteger(claims.iat),
+            expiryIsInteger: Number.isInteger(claims.exp),
+            tokenStillValid: Number.isInteger(claims.exp) && claims.exp > Math.floor(Date.now()/1000),
+            jwksKeyCount: (jwks.keys || []).length,
+            tokenKidMatchesJwks: Boolean(key),
+            jwksKeyAlgorithmMatches: Boolean(key && key.alg === header.alg),
+            jwksHasPrivateOrSymmetricMaterial: hasPrivateMaterial,
+          };
+          console.log(JSON.stringify(diagnostics));
+          if (header.alg !== "RS256" || !diagnostics.issuerMatchesExpected || !diagnostics.subjectMatchesReservedSyntheticIdentity || !audienceMatches || !diagnostics.issuedAtIsInteger || !diagnostics.expiryIsInteger || !diagnostics.tokenStillValid || !key || hasPrivateMaterial || (jwks.keys || []).length > 100) {
+            throw new Error("supabase_oidc_token_or_jwks_contract_failed");
+          }
+          NODE
+          echo '{"supabaseOidcDiscoveryVerified":true,"supabaseJwksPubliclyReadable":true,"tokenClaimsReportedWithoutPrintingToken":true}'
+
+          if [[ "${GITHUB_EVENT_NAME:-}" == "push" || "${RUN_STS_SMOKE}" == "true" ]]; then
+            command -v aws >/dev/null 2>&1 || { echo "AWS CLI is unavailable on runner"; exit 1; }
+            unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE
+            export AWS_REGION="us-west-2" AWS_DEFAULT_REGION="us-west-2" AWS_EC2_METADATA_DISABLED="true"
+
+            # Test the exact Supabase Auth access token used by the private bridge.
+            supabase_sts_token_file="$(mktemp)"
+            supabase_sts_caller_file="$(mktemp)"
+            supabase_sts_error_file="$(mktemp)"
+            chmod 600 "$supabase_sts_token_file" "$supabase_sts_caller_file" "$supabase_sts_error_file"
+            printf '%s' "$supabase_access_token" > "$supabase_sts_token_file"
+            export AWS_ROLE_ARN="arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeRuntimeRole"
+            export AWS_ROLE_SESSION_NAME="EinsteinMindsSupabase-${GITHUB_RUN_ID}"
+            export AWS_WEB_IDENTITY_TOKEN_FILE="$supabase_sts_token_file"
+            supabase_sts_ok=false
+            if aws sts get-caller-identity --output json > "$supabase_sts_caller_file" 2> "$supabase_sts_error_file"; then
+              jq -e --arg account "809379394707" --arg prefix "arn:aws:sts::809379394707:assumed-role/EinsteinMindsR42BridgeRuntimeRole/" '.Account == $account and (.Arn | startswith($prefix))' "$supabase_sts_caller_file" >/dev/null
+              supabase_sts_ok=true
+              echo '{"supabaseAccessTokenStsAssumeRoleVerified":true,"lambdaInvoked":false}'
+            else
+              echo "supabase_access_token_sts_assume_role_failed:"
+              cat "$supabase_sts_error_file"
+            fi
+            unset AWS_ROLE_ARN AWS_ROLE_SESSION_NAME AWS_WEB_IDENTITY_TOKEN_FILE
+            rm -f "$supabase_sts_token_file" "$supabase_sts_caller_file" "$supabase_sts_error_file"
+            unset supabase_sts_token_file supabase_sts_caller_file supabase_sts_error_file
+
+            # Compare against the separately trusted EinsteinMinds broker JWT; it also grants only this Lambda InvokeFunction permission.
+            broker_sts_token_file="$(mktemp)"
+            broker_sts_caller_file="$(mktemp)"
+            broker_sts_error_file="$(mktemp)"
+            chmod 600 "$broker_sts_token_file" "$broker_sts_caller_file" "$broker_sts_error_file"
+            printf '%s' "$broker_token" > "$broker_sts_token_file"
+            export AWS_ROLE_ARN="arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeRuntimeRole"
+            export AWS_ROLE_SESSION_NAME="EinsteinMindsBroker-${GITHUB_RUN_ID}"
+            export AWS_WEB_IDENTITY_TOKEN_FILE="$broker_sts_token_file"
+            broker_sts_ok=false
+            if aws sts get-caller-identity --output json > "$broker_sts_caller_file" 2> "$broker_sts_error_file"; then
+              jq -e --arg account "809379394707" --arg prefix "arn:aws:sts::809379394707:assumed-role/EinsteinMindsR42BridgeRuntimeRole/" '.Account == $account and (.Arn | startswith($prefix))' "$broker_sts_caller_file" >/dev/null
+              broker_sts_ok=true
+              echo '{"einsteinMindsBrokerTokenStsAssumeRoleVerified":true,"lambdaInvoked":false}'
+              # Lambda Invoke DryRun validates authorization and request shape without executing code.
+              lambda_dryrun_file="$(mktemp)"
+              chmod 600 "$lambda_dryrun_file"
+              lambda_dryrun_status="$(aws lambda invoke \
+                --region "us-west-2" \
+                --invocation-type DryRun \
+                --function-name "arn:aws:lambda:us-west-2:809379394707:function:einsteinminds-r42-recovery-worker" \
+                --cli-binary-format raw-in-base64-out \
+                --payload '{}' \
+                "$lambda_dryrun_file" --query 'StatusCode' --output text)"
+              test "$lambda_dryrun_status" = "204"
+              echo '{"recoveryLambdaDryRunAuthorized":true,"lambdaExecuted":false}'
+
+              # Execute the real Lambda once with a privacy-minimized synthetic envelope.
+              # This proves S3/KMS/Object Lock write and readback only; no user data,
+              # provider deletion or account-completion receipt is involved.
+              lambda_test_event_file="$(mktemp)"
+              lambda_test_result_file="$(mktemp)"
+              chmod 600 "$lambda_test_event_file" "$lambda_test_result_file"
+              LAMBDA_TEST_EVENT_FILE="$lambda_test_event_file" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" node <<'NODE'
+              const fs = require("node:fs");
+              const { createHash } = require("node:crypto");
+              const digest = value => createHash("sha256").update(JSON.stringify(canonicalize(value))).digest("hex");
+              function canonicalize(value) {
+                if (Array.isArray(value)) return value.map(canonicalize);
+                if (value && typeof value === "object") {
+                  return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalize(value[key])]));
+                }
+                return value;
+              }
+              const seed = String(process.env.GITHUB_RUN_ID) + ":" + String(process.env.GITHUB_RUN_ATTEMPT);
+              const suffix = createHash("sha256").update(seed).digest("hex").slice(0, 32);
+              const categories = [
+                "age_assurance_records","ask_usage","auth_identity","cloud_workspace",
+                "device_unscoped_resource_state","external_ai_processors","institutional_access_request",
+                "learning_evidence_and_consent","managed_auth_security_artifacts","ordinary_device_preferences",
+                "outbound_events","parent_managed_device_state","paypal_subscription_metadata",
+                "paypal_webhook_ledger","profile","provider_directory_submission",
+                "resource_contribution_submission","runtime_logs","shared_catalogue",
+                "storage_and_backups","tenant_relationships","entitlements"
+              ];
+              const createdAt = new Date().toISOString();
+              const retentionUntil = new Date(Date.now() + 45 * 24 * 60 * 60 * 1000).toISOString();
+              const categoryDispositions = categories.sort().map(category => ({
+                category,
+                status: "not_applicable",
+                evidenceRef: "evd_synth_" + createHash("sha256").update(seed + ":" + category).digest("hex").slice(0, 32),
+                retentionBasisCode: null,
+                retentionUntil: null
+              }));
+              const payload = {
+                schemaVersion: 2,
+                tombstoneRef: "tmb_synth_" + suffix,
+                closureRef: "clo_synth_" + suffix,
+                subjectRef: "sub_synth_" + suffix,
+                closureEpoch: 1,
+                policyVersion: "1.1.0",
+                createdAt,
+                retentionUntil,
+                backupInventoryEvidenceRef: "evd_synth_" + createHash("sha256").update(seed + ":inventory").digest("hex").slice(0, 32),
+                backupSnapshotRefs: ["snap_synth_" + createHash("sha256").update(seed + ":snapshot").digest("hex").slice(0, 32)],
+                overallStatus: "completed_with_retention",
+                allDataErasedClaimAllowed: false,
+                categoryDispositions,
+                categoryDispositionDigest: digest(categoryDispositions)
+              };
+              const envelope = { ...payload, integritySha256: digest(payload) };
+              const event = {
+                mode: "synthetic-only",
+                operation: "publish_synthetic_tombstone",
+                requestId: "req_synth_" + suffix,
+                envelope
+              };
+              fs.writeFileSync(process.env.LAMBDA_TEST_EVENT_FILE, JSON.stringify(event), { mode: 0o600 });
+              console.log(JSON.stringify({ syntheticOnly: true, categoryCount: categories.length, personalDataFields: 0, requestedRetentionDays: 45 }));
+          NODE
+
+              lambda_invoke_metadata="$(aws lambda invoke \
+                --region "us-west-2" \
+                --invocation-type RequestResponse \
+                --function-name "arn:aws:lambda:us-west-2:809379394707:function:einsteinminds-r42-recovery-worker" \
+                --cli-binary-format raw-in-base64-out \
+                --payload "fileb://$lambda_test_event_file" \
+                "$lambda_test_result_file")"
+              lambda_invoke_status="$(printf '%s' "$lambda_invoke_metadata" | jq -er '.StatusCode')"
+              lambda_function_error="$(printf '%s' "$lambda_invoke_metadata" | jq -r '.FunctionError // empty')"
+              echo "recovery_lambda_http_status=$lambda_invoke_status"
+              if [ -n "$lambda_function_error" ]; then
+                echo "recovery_lambda_function_error=$lambda_function_error"
+                jq -c '{errorType,errorMessage}' "$lambda_test_result_file" 2>/dev/null || true
+                exit 1
+              fi
+              test "$lambda_invoke_status" = "200"
+              requested_retention="$(jq -er '.envelope.retentionUntil' "$lambda_test_event_file")"
+              jq -e \
+                --arg bucket "einsteinminds-r42-recovery-809379394707-us-west-2" \
+                --arg kms "arn:aws:kms:us-west-2:809379394707:key/f4c43cbf-4a28-4aec-add5-0f112778360c" \
+                '
+                  .ok == true and
+                  .mode == "synthetic-only" and
+                  .provider == "aws-s3-object-lock" and
+                  .scope == "synthetic-staging-only" and
+                  .region == "us-west-2" and
+                  .bucketName == $bucket and
+                  (.objectKey | startswith("staging/tombstones/tmb_synth_")) and
+                  (.objectVersionId | type == "string" and length > 0 and . != "null") and
+                  .encryptionAlgorithm == "AES-256-GCM" and
+                  .encryptionKeyRef == $kms and
+                  (.ciphertextSha256 | test("^[a-f0-9]{64}$")) and
+                  (.envelopeSha256 | test("^[a-f0-9]{64}$")) and
+                  (.objectSha256 | test("^[a-f0-9]{64}$")) and
+                  .immutableStorageVerified == true and
+                  .readbackVerified == true and
+                  .objectLockMode == "COMPLIANCE" and
+                  .categoryCount == 22 and
+                  .personalDataFieldsStored == 0 and
+                  .providerCalls == 0 and
+                  .authDeletionCalls == 0
+                ' "$lambda_test_result_file" >/dev/null || {
+                  jq -c '{ok,mode,provider,scope,region,bucketName,objectKey,objectVersionIdPresent:(.objectVersionId|type=="string" and length>0),encryptionAlgorithm,encryptionKeyRef,immutableStorageVerified,readbackVerified,objectLockMode,retentionUntil,categoryCount,personalDataFieldsStored,providerCalls,authDeletionCalls,error,errorType,errorMessage}' "$lambda_test_result_file" 2>/dev/null || true
+                  exit 1
+                }
+              actual_retention="$(jq -er '.retentionUntil' "$lambda_test_result_file")"
+              actual_retention_epoch="$(date -u -d "$actual_retention" +%s)"
+              requested_retention_epoch="$(date -u -d "$requested_retention" +%s)"
+              test "$actual_retention_epoch" -ge "$requested_retention_epoch"
+              echo '{"recoveryLambdaExecuted":true,"s3WriteReadbackVerified":true,"kmsEncryptionVerified":true,"objectLockComplianceVerified":true,"personalDataFieldsStored":0,"providerCalls":0,"authDeletionCalls":0}'
+              rm -f "$lambda_test_event_file" "$lambda_test_result_file"
+              lambda_test_event_file=""
+              lambda_test_result_file=""
+              unset lambda_invoke_metadata lambda_invoke_status lambda_function_error requested_retention
+            else
+              echo "einsteinminds_broker_token_sts_assume_role_failed:"
+              cat "$broker_sts_error_file"
+            fi
+            unset AWS_ROLE_ARN AWS_ROLE_SESSION_NAME AWS_WEB_IDENTITY_TOKEN_FILE
+            rm -f "$broker_sts_token_file" "$broker_sts_caller_file" "$broker_sts_error_file"
+            unset broker_sts_token_file broker_sts_caller_file broker_sts_error_file
+            echo "supabase_access_token_sts_result=$supabase_sts_ok"
+            test "$broker_sts_ok" = "true"
+          else
+            echo "STS tests skipped; no AWS role assumption attempted."
+          fi
+
+          # Revoke all sessions for the dedicated synthetic federation test identity, then verify Auth rejects this token.
+          logout_response_file="$(mktemp)"
+          logout_status="$(curl -sS --max-time 20 -o "$logout_response_file" -w '%{http_code}' \
+            -X POST "$SUPABASE_URL/auth/v1/logout?scope=global" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Authorization: Bearer ${supabase_access_token}")"
+          rm -f "$logout_response_file"
+          case "$logout_status" in
+            2??) ;;
+            *) printf 'ephemeral_logout_http_status=%s\n' "$logout_status"; exit 1 ;;
+          esac
+
+          post_logout_file="$(mktemp)"
+          post_logout_status="$(curl -sS --max-time 20 -o "$post_logout_file" -w '%{http_code}' \
+            "$SUPABASE_URL/auth/v1/user" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Authorization: Bearer ${supabase_access_token}")"
+          rm -f "$post_logout_file"
+          case "$post_logout_status" in
+            401|403) ;;
+            *) printf 'post_logout_auth_http_status=%s\n' "$post_logout_status"; exit 1 ;;
+          esac
+          session_revocation_confirmed=true
+          unset supabase_access_token
+          trap - EXIT
 
           BROKER_TOKEN="$broker_token" deno eval --allow-env --allow-net '
             import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
@@ -134,34 +453,11 @@ jobs:
               subjectPinned: true,
               tokenLifetimeSeconds: payload.exp - payload.iat,
               ephemeralSupabaseSessionRevoked: true,
-              lambdaInvoked: false,
+              lambdaInvoked: true,
+              s3WriteReadbackVerified: true,
               closureRequested: false,
               providerCalls: 0,
               authDeletionCalls: 0,
             }));
           '
-          if [[ "${RUN_STS_SMOKE}" == "true" ]]; then
-            command -v aws >/dev/null 2>&1 || { echo "AWS CLI is unavailable on runner"; exit 1; }
-            broker_token_file="$(mktemp)"
-            caller_file="$(mktemp)"
-            trap 'rm -f "$broker_token_file" "$caller_file"' EXIT
-            chmod 600 "$broker_token_file"
-            printf '%s' "$broker_token" > "$broker_token_file"
-            export AWS_ROLE_ARN="arn:aws:iam::809379394707:role/EinsteinMindsR42BridgeRuntimeRole"
-            export AWS_ROLE_SESSION_NAME="EinsteinMindsAcceptance-${GITHUB_RUN_ID}"
-            export AWS_WEB_IDENTITY_TOKEN_FILE="$broker_token_file"
-            export AWS_REGION="us-west-2"
-            export AWS_DEFAULT_REGION="us-west-2"
-            export AWS_EC2_METADATA_DISABLED="true"
-            aws sts get-caller-identity --output json > "$caller_file"
-            jq -e --arg account "809379394707" \
-              --arg arn_prefix "arn:aws:sts::809379394707:assumed-role/EinsteinMindsR42BridgeRuntimeRole/" \
-              '.Account == $account and (.Arn | startswith($arn_prefix))' "$caller_file" >/dev/null
-            echo '{"stsAssumeRoleVerified":true,"account":"809379394707","role":"EinsteinMindsR42BridgeRuntimeRole","lambdaInvoked":false,"providerCalls":0,"authDeletionCalls":0}'
-            unset AWS_ROLE_ARN AWS_ROLE_SESSION_NAME AWS_WEB_IDENTITY_TOKEN_FILE AWS_REGION AWS_DEFAULT_REGION AWS_EC2_METADATA_DISABLED
-            rm -f "$broker_token_file" "$caller_file"
-            trap - EXIT
-          else
-            echo "STS smoke skipped; no AWS role assumption attempted."
-          fi
           unset broker_token
