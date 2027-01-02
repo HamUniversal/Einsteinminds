@@ -79,7 +79,7 @@ function fullyEvidencedInventory() {
 }
 
 test("the checked-in lifecycle inventory fails closed for deletion, export and recovery", () => {
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.11.0");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.12.0");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.deletion.ready, false);
   assert.equal(readiness.export.ready, false);
@@ -98,7 +98,7 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   }
   assert.ok(readiness.recovery.pendingComponents.length > 0);
   assert.equal(PROCESSOR_DISPOSITION_TARGETS.length, 3);
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2027-01-02");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2027-01-03");
 });
 
 test("production-absent age assurance is excluded from required account export coverage", () => {
@@ -217,6 +217,8 @@ test("recovery inventory reflects current backup presence without claiming a res
   assert.match(components.get("supabase_storage_object_bytes")?.currentCoverage || "", /zero buckets and zero objects/);
   assert.match(components.get("supabase_database")?.currentCoverage || "", /has not been opened/);
   assert.equal(components.get("supabase_database")?.restoreProofStatus, "encrypted_backup_present_not_unlocked_or_restored");
+  assert.match(components.get("supabase_edge_function_source")?.currentCoverage || "", /all 18 active Edge Function sources/);
+  assert.equal(components.get("supabase_edge_function_source")?.restoreProofStatus, "current_source_archived_restore_not_rehearsed");
   assert.match(components.get("hostinger_application_files")?.currentCoverage || "", /2027-01-02/);
   assert.match(components.get("hostinger_application_files")?.currentCoverage || "", /6b35c310/);
   assert.match(components.get("hostinger_databases")?.currentCoverage || "", /e86286a8/);

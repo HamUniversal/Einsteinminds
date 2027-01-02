@@ -1,0 +1,158 @@
+{
+  "schemaVersion": "1.0.0",
+  "sourceProject": "fxxjainrhtdezyzbqynn",
+  "region": "us-west-2",
+  "capturedAt": "2027-01-03",
+  "activeFunctionCount": 18,
+  "sourceFiles": [
+    {
+      "path": "source-bundle-01.json",
+      "githubBlobSha": "a018de827cbdd57d49dcf0e8fb6e668a82787c58",
+      "functions": 6
+    },
+    {
+      "path": "source-bundle-02.json",
+      "githubBlobSha": "32fcf33afe4f394945009dd0f44af074d28a2850",
+      "functions": 6
+    },
+    {
+      "path": "source-bundle-03.json",
+      "githubBlobSha": "9db83f6a1078450a5653d34db0bd0dcedc6daac8",
+      "functions": 6
+    }
+  ],
+  "limitations": [
+    "Function environment secret values are not included.",
+    "Supabase project/Auth/SMTP/Realtime/Vault settings are not included.",
+    "This is a source/configuration inventory snapshot, not a restore rehearsal or deployment proof."
+  ],
+  "functions": [
+    {
+      "slug": "admin-diagnostics",
+      "version": 22,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "16f580a1de6ad68a62696a238ca06920868261fa957b146ff2b710e2b1a0ef77",
+      "fileCount": 3
+    },
+    {
+      "slug": "agent-tutor-preview",
+      "version": 88,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "dbffc28545f749406e75ca2374049c2012547db2e30faf1b4554ac072bd80d0b",
+      "fileCount": 13
+    },
+    {
+      "slug": "provider-introduction",
+      "version": 36,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "b6272564bf410e55c46a0675c3f6e1bf49770bb2e20bf05314b2dd7509e9cb54",
+      "fileCount": 1
+    },
+    {
+      "slug": "paypal-webhook",
+      "version": 29,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "968bcee526addb1a91239704fe586918e11a63a51e5af494b886e4ac6a7442bb",
+      "fileCount": 1
+    },
+    {
+      "slug": "learning-record-consent",
+      "version": 2,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "3b640e854ef6ae207764876513afee362d01427b82c56aca23348c0d58d2cacd",
+      "fileCount": 3
+    },
+    {
+      "slug": "tenant-authority",
+      "version": 2,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "1932bc0022a9065da72403cef5e8047f819253fbca4f5a931cdd6de3f8828831",
+      "fileCount": 2
+    },
+    {
+      "slug": "learning-evidence-disclosure",
+      "version": 2,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "a6ec56cb52fdb6609c33d7fc6685aed6da2e02d4367c2e907ea069f1289dffca",
+      "fileCount": 5
+    },
+    {
+      "slug": "resource-outbound",
+      "version": 36,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "ae8b3ba76d513e7dde1e24967a1bad5ab27c38a80e2cfcdb661a412f2d520aa9",
+      "fileCount": 1
+    },
+    {
+      "slug": "resource-search",
+      "version": 45,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "4e8383e12a3e51edca47729b1fc9ec0ff2622d944e896eab511dc9ab595d6a69",
+      "fileCount": 1
+    },
+    {
+      "slug": "einstein-mcp",
+      "version": 1,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "8016d4a918f5b42fb198a4793e13d9b1ae08544e593a87946348fdf4850ad3e7",
+      "fileCount": 8
+    },
+    {
+      "slug": "platform-api",
+      "version": 26,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "92ff443096198cddb037c14032cdf2b76da51fef556703a10965fe6f5ef8d158",
+      "fileCount": 1
+    },
+    {
+      "slug": "agent-rollback-v45",
+      "version": 19,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "616d4a7564809ff0b3a4376422f62240a70c61a80a675bb032ce3601cbfdede8",
+      "fileCount": 1
+    },
+    {
+      "slug": "agent",
+      "version": 100,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "dbffc28545f749406e75ca2374049c2012547db2e30faf1b4554ac072bd80d0b",
+      "fileCount": 13
+    },
+    {
+      "slug": "learning-record",
+      "version": 2,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "1d24960ba48abe6a4b64dfc5f03572443a4f7465fb9ae896fb9fbee3de1e3630",
+      "fileCount": 3
+    },
+    {
+      "slug": "ask-voice",
+      "version": 7,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "5bc3565b385e6fe3bc5d75e124ce162e210241b3a710d5c658369a60fbbbd884",
+      "fileCount": 1
+    },
+    {
+      "slug": "ask-voice-realtime",
+      "version": 2,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "447de2558cb04359ba01027acea5a25cc126b2d9407de8b1f3df8ac7ea024cbd",
+      "fileCount": 1
+    },
+    {
+      "slug": "tenant-learning-evidence",
+      "version": 2,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "d6172ee7990e6bdb36a1094a67bbf3707bc7e7128414d558a13c4604a836cf66",
+      "fileCount": 5
+    },
+    {
+      "slug": "paypal-subscriptions",
+      "version": 32,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "4323e08160c3359697fba5705765769bc9fc9a603e6ecae05c6c8829a027740f",
+      "fileCount": 1
+    }
+  ],
+  "platformBaselineFile": "production-baseline.json"
+}
