@@ -266,7 +266,13 @@ export function createAccountClosureStagingRequestHandler(dependencies = {}) {
         if (typeof adminClient.functions?.invoke === "function") {
           const workerResult = await adminClient.functions.invoke(
             "account-closure-outbox-worker-staging",
-            { body: { action: "drain", closureId: row.closure_id, maxTasks: 6 } },
+            {
+              body: { action: "drain", closureId: row.closure_id, maxTasks: 6 },
+              // Preserve the service-role Authorization header from the admin
+              // client while forwarding the separately verified synthetic user
+              // JWT in its own header. The worker verifies both independently.
+              headers: { "x-r42-identity-token": tokenMatch[1] },
+            },
           );
           if (!workerResult?.error && isRecord(workerResult?.data)) {
             workerStarted = true;

@@ -210,7 +210,8 @@ Deno.test("closure request hashes idempotency and derives ownership only from ve
   assert(harness.calls.invoke[0].name === "account-closure-outbox-worker-staging", "Only the staging worker may be invoked.");
   assertEquals(harness.calls.invoke[0].args, {
     body: { action: "drain", closureId: CLOSURE_ID, maxTasks: 6 },
-  }, "The worker must receive only the server-generated closure ID and bounded drain request.");
+    headers: { "x-r42-identity-token": "synthetic-access-token" },
+  }, "The worker must receive the server-generated closure ID, bounded drain request and separately authenticated identity token.");
 });
 
 Deno.test("closure request remains accepted and retryable when the worker is unavailable", async () => {
