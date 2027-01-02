@@ -212,7 +212,7 @@ test("recovery inventory reflects current backup presence without claiming a res
   const components = new Map(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.recoveryComponents.map(component => [component.component, component]));
   assert.match(components.get("supabase_database")?.currentCoverage || "", /2026-12-27/);
   assert.match(components.get("supabase_database")?.currentCoverage || "", /auth-storage-data\.sql/);
-  assert.match(components.get("supabase_database")?.currentCoverage || "", /storage object bytes/);
+  assert.match(components.get("supabase_database")?.currentCoverage || "", /storage object bytes/i);
   assert.match(components.get("supabase_auth_data")?.currentCoverage || "", /auth-storage-data\.sql/);
   assert.match(components.get("supabase_storage_object_bytes")?.currentCoverage || "", /zero buckets and zero objects/);
   assert.match(components.get("supabase_database")?.currentCoverage || "", /has not been opened/);
