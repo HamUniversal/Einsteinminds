@@ -29,8 +29,8 @@ assert.equal(await verifyAccountExportArchive(forgedCompleteArchive),false,
   "The verifier must reject a complete label while any required lifecycle source is incomplete.");
 
 const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
-assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.6.0");
-assert.equal(inv.asOf,"2026-12-31");
+assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.7.0");
+assert.equal(inv.asOf,"2027-01-02");
 assert.equal(inv.productionClosureSchemaFoundation.status,"verified_deployed");
 assert.equal(inv.productionClosureSchemaFoundation.migrationVersion,"20261227170950");
 assert.equal(inv.productionClosureSchemaFoundation.privateTables,14);
@@ -125,12 +125,34 @@ assert.equal(readiness.export.ready,false);
 assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
 assert.ok(!readiness.export.pendingSources.includes("tenant_relationships"));
 assert.ok(!readiness.export.pendingSources.includes("learning_evidence_and_consent"));
-assert.equal(readiness.export.pendingSources.length,20);
+assert.equal(readiness.export.pendingSources.length,12);
+for(const sourceId of ["profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"]) {
+  assert.ok(!readiness.export.pendingSources.includes(sourceId),sourceId+" should have accepted Acceptance source-scope evidence.");
+}
 
 assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_state"));
 assert.equal(readiness.recovery.ready,false);
 assert.ok(readiness.recovery.pendingComponents.includes("supabase_storage_object_bytes"));
 assert.ok(readiness.recovery.pendingComponents.includes("full_platform_restore_rehearsal"));
+
+const acceptanceServerSourceIds = ["profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"];
+for (const sourceId of acceptanceServerSourceIds) {
+  const source = inv.accountSources.find(item=>item.sourceId===sourceId);
+  const evidence = source?.exportEvidence;
+  assert.equal(source?.exportReadiness,"complete",sourceId);
+  assert.equal(evidence?.verified,true,sourceId);
+  assert.equal(evidence?.independentlyVerified,true,sourceId);
+  assert.equal(evidence?.environment,"acceptance",sourceId);
+  assert.equal(evidence?.result,"source_scope_verified",sourceId);
+  assert.equal(evidence?.sourceId,sourceId);
+  assert.equal(evidence?.reference,"https://github.com/HamUniversal/Einsteinminds/blob/engineering/gea-export-server-sources-acceptance-20270102/scripts/test-gea-export-server-source-ownership.sql");
+  assert.equal(evidence?.proofDescriptor?.acceptanceProjectRef,"vtxgzbpywzfsxuqrbcfn");
+  assert.equal(evidence?.proofDescriptor?.integrationTestGitSha,"97f1245edfba74226922d946c08bd5b1161188c4");
+  assert.equal(evidence?.proofDescriptor?.verifiedAt,"2027-01-02T11:59:40.454Z");
+  assert.equal(createHash("sha256").update(JSON.stringify(evidence.proofDescriptor)).digest("hex"),evidence.sha256,
+    sourceId+" Acceptance proof descriptor SHA-256 mismatch.");
+}
+
 const fixture=JSON.parse(JSON.stringify(inv));
 const proof=(environment,reference,result)=>({verified:true,independentlyVerified:true,environment,reference,sha256:"a".repeat(64),verifiedAt:"2026-12-25T00:00:00.000Z",result});
 fixture.closureCategories.forEach(x=>{
