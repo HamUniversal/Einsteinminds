@@ -340,13 +340,18 @@ jobs:
                 "$lambda_test_result_file")"
               lambda_invoke_status="$(printf '%s' "$lambda_invoke_metadata" | jq -er '.StatusCode')"
               lambda_function_error="$(printf '%s' "$lambda_invoke_metadata" | jq -r '.FunctionError // empty')"
+              echo "recovery_lambda_http_status=$lambda_invoke_status"
+              if [ -n "$lambda_function_error" ]; then
+                echo "recovery_lambda_function_error=$lambda_function_error"
+                jq -c '{errorType,errorMessage}' "$lambda_test_result_file" 2>/dev/null || true
+                exit 1
+              fi
               test "$lambda_invoke_status" = "200"
-              test -z "$lambda_function_error"
               requested_retention="$(jq -er '.envelope.retentionUntil' "$lambda_test_event_file")"
               jq -e \
                 --arg bucket "einsteinminds-r42-recovery-809379394707-us-west-2" \
                 --arg kms "arn:aws:kms:us-west-2:809379394707:key/f4c43cbf-4a28-4aec-add5-0f112778360c" \
-                --arg retention "$requested_retention" '
+                '
                   .ok == true and
                   .mode == "synthetic-only" and
                   .provider == "aws-s3-object-lock" and
@@ -366,9 +371,15 @@ jobs:
                   .categoryCount == 22 and
                   .personalDataFieldsStored == 0 and
                   .providerCalls == 0 and
-                  .authDeletionCalls == 0 and
-                  (.retentionUntil | fromdateiso8601) >= ($retention | fromdateiso8601)
-                ' "$lambda_test_result_file" >/dev/null
+                  .authDeletionCalls == 0
+                ' "$lambda_test_result_file" >/dev/null || {
+                  jq -c '{ok,mode,provider,scope,region,bucketName,objectKey,objectVersionIdPresent:(.objectVersionId|type=="string" and length>0),encryptionAlgorithm,encryptionKeyRef,immutableStorageVerified,readbackVerified,objectLockMode,retentionUntil,categoryCount,personalDataFieldsStored,providerCalls,authDeletionCalls,error,errorType,errorMessage}' "$lambda_test_result_file" 2>/dev/null || true
+                  exit 1
+                }
+              actual_retention="$(jq -er '.retentionUntil' "$lambda_test_result_file")"
+              actual_retention_epoch="$(date -u -d "$actual_retention" +%s)"
+              requested_retention_epoch="$(date -u -d "$requested_retention" +%s)"
+              test "$actual_retention_epoch" -ge "$requested_retention_epoch"
               echo '{"recoveryLambdaExecuted":true,"s3WriteReadbackVerified":true,"kmsEncryptionVerified":true,"objectLockComplianceVerified":true,"personalDataFieldsStored":0,"providerCalls":0,"authDeletionCalls":0}'
               rm -f "$lambda_test_event_file" "$lambda_test_result_file"
               lambda_test_event_file=""
@@ -442,7 +453,8 @@ jobs:
               subjectPinned: true,
               tokenLifetimeSeconds: payload.exp - payload.iat,
               ephemeralSupabaseSessionRevoked: true,
-              lambdaInvoked: false,
+              lambdaInvoked: true,
+              s3WriteReadbackVerified: true,
               closureRequested: false,
               providerCalls: 0,
               authDeletionCalls: 0,
