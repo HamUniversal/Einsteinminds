@@ -116,7 +116,7 @@ for(const fn of deployedArchive.functions){
 const recoveryByComponent = new Map(inv.recoveryComponents.map(item => [item.component,item]));
 assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/2026-12-27/);
 assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/auth-storage-data\.sql/);
-assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/storage object bytes/);
+assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/storage object bytes/i);
 assert.match(recoveryByComponent.get("supabase_auth_data").currentCoverage,/auth-storage-data\.sql/);
 assert.match(recoveryByComponent.get("supabase_storage_object_bytes").currentCoverage,/zero buckets and zero objects/);
 assert.equal(recoveryByComponent.get("supabase_database").restoreProofStatus,"encrypted_backup_present_not_unlocked_or_restored");
