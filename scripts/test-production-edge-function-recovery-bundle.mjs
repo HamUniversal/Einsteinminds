@@ -11,6 +11,11 @@ assert.equal(manifest.region, "us-west-2");
 assert.equal(manifest.capturedAt, "2027-01-03");
 assert.equal(manifest.activeFunctionCount, 18);
 assert.equal(manifest.sourceFiles.length, 3);
+assert.equal(manifest.environmentReferencesFile, "environment-references.json");
+const environmentReferences = JSON.parse(fs.readFileSync(path.join(root, manifest.environmentReferencesFile), "utf8"));
+assert.equal(environmentReferences.environmentReferenceCount, 28);
+assert.equal(environmentReferences.policy.valuesIncluded, false);
+
 assert.equal(manifest.platformBaselineFile, "production-baseline.json");
 const baseline = JSON.parse(fs.readFileSync(path.join(root, manifest.platformBaselineFile), "utf8"));
 assert.equal(baseline.schemaVersion, "1.0.0");
