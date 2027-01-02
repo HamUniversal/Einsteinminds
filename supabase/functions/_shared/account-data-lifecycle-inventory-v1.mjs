@@ -3,7 +3,10 @@
  * Metadata only: never place account records, provider tokens or secret values here.
  * Aligns export sources, deletion dispositions and recovery coverage.
  */
-export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.6.0";
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.7.0";
+
+const SERVER_SOURCE_ACCEPTANCE_PROOF_IDS = new Set(["profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"]);
+const SERVER_SOURCE_ACCEPTANCE_PROOF_SHA256 = Object.freeze({"profile":"97faa7609d330f8efb0ed8231e7818afef0150101b43fc17f1a6857c6791ccf3","saved_resource_metadata":"7111b91d2f9ba82ce14c3b55ca2ee65ea8b037cbc9b92f3589542f299dac5943","ask_usage":"c588c2a6ad3d8f0959ac9b1437a8f716a56126d0d35a9c903ecf9f30dc65fcbc","entitlements":"4720d5f4282163c2e56125286a9128a0316431c2f2f50fa38614a0a17f457541","paypal_subscription_metadata":"00e44dcf023007d24c96860b4d5ac6bc4741add6afbe83be3c1df25d9fcd73ec","institutional_access_request":"e4da7651e61712f9d98acdf8a3060fdf37064cf6c3e50e025a3fabca5b6ef9a7","provider_directory_submission":"f442ad34a4f7696b4461bf72a99145aeddd3811196944d34f431c075282e7921","resource_contribution_submission":"6c63abf4aa8a1dfaa8f80578b250ee8c9216c962b09fe71bcd0084f8394414d5"});
 
 const SOURCE_ROWS = [
   ["auth_identity","required_owner_data",true,"complete","auth_identity","delete_auth_identity_after_verified_receipt_and_detachment","supabase_auth_data"],
@@ -61,12 +64,21 @@ const SOURCE_ROWS = [
       integrationTestGitBlobSha:"08e1c3e474e6e1c6eb4764737d44789bc3377139",
       scope:"Two synthetic Auth subjects; evidence, consent, assessment, disclosure, identity-reference, tenant-projection-reference and Tutor-provenance collections populated; strict owner equality verified for each collection and cross-account exclusion confirmed."
     }
+    : SERVER_SOURCE_ACCEPTANCE_PROOF_IDS.has(sourceId)
+    ? {
+      sourceId,
+      runUrl:"https://github.com/HamUniversal/Einsteinminds/blob/engineering/gea-export-server-sources-acceptance-20270102/scripts/test-gea-export-server-source-ownership.sql",
+      verifiedAt:"2027-01-02T11:59:40.454Z",
+      acceptanceProjectRef:"vtxgzbpywzfsxuqrbcfn",
+      integrationTestGitSha:"97f1245edfba74226922d946c08bd5b1161188c4",
+      scope:"Live Acceptance two-owner transaction: profile, Classic/cloud workspace snapshot, saved-resource reconstruction, Ask usage, entitlements, PayPal metadata, institutional requests, provider directory submissions, and resource-contribution submissions/items/audit are owner-filtered; counterparty markers rejected; all fixture rows rolled back and zero residue independently read back."
+    }
     : null;
   const proofSha256 = sourceId === "tenant_relationships"
     ? "fbd560010819499488d13226b23e469e843aa43bd12ee42b780096cc65501c43"
     : sourceId === "learning_evidence_and_consent"
     ? "b1f261f2a5a863999e234f0086f99f5918261bdef6009cbc42cba08e5dcb0677"
-    : null;
+    : SERVER_SOURCE_ACCEPTANCE_PROOF_SHA256[sourceId] || null;
   const proof = proofDescriptor ? Object.freeze({
     verified:true,
     independentlyVerified:true,
@@ -158,7 +170,7 @@ const RECOVERY_COMPONENTS = Object.freeze([
 
 export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1 = Object.freeze({
   schemaVersion:ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
-  asOf:"2026-12-31",
+  asOf:"2027-01-02",
   purpose:"Shared source, deletion, export and recovery inventory for GEA release assurance.",
   accountSources:Object.freeze(SOURCE_ROWS),
   productionClosureSchemaFoundation:PRODUCTION_ACCOUNT_CLOSURE_SCHEMA_FOUNDATION,

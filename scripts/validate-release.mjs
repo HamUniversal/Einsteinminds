@@ -65,6 +65,7 @@ const required = [
   "scripts/test-r42-data-lifecycle-inventory.mjs",
   "scripts/test-account-data-lifecycle-inventory.mjs",
   "scripts/test-r42-classic-saved-resource-snapshot.sql",
+  "scripts/test-gea-export-server-source-ownership.sql",
   "scripts/test-r42-tombstone-storage-bridge.sql",
   "scripts/test-r42-tombstone-storage-bridge.mjs",
   "supabase/migrations/20261230205831_gea_active_session_guard_v1.sql",
