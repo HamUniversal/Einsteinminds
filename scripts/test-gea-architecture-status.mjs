@@ -77,7 +77,8 @@ assert.ok(doc.includes("zero rows"));
 assert.ok(doc.includes("no production closure request"));
 assert.ok(doc.includes("workflow run #23"));
 assert.ok(doc.includes("does not test the Supabase request/outbox/bridge path"));
-assert.ok(doc.includes("Supabase Auth session required by the outbox worker"));
+assert.ok(doc.includes("Supabase request/outbox/bridge/database-receipt chain"));
+assert.ok(doc.includes("a temporary session for the reserved synthetic Supabase Auth identity"));
 
 
 const flag = app.match(/const EM_R42_LEARNING_RECORDS_ENABLED = (true|false);/);
