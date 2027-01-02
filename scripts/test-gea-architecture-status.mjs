@@ -51,7 +51,7 @@ assert.equal(productionLedger.migrations.at(-1).version, "20261231092103");
 assert.equal(productionLedger.migrations.at(-1).name, "gea_internal_session_freeze_helper_v1");
 
 const lifecycleInventory = read("supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs");
-assert.ok(lifecycleInventory.includes('ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.10.0"'));
+assert.ok(lifecycleInventory.includes('ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.11.0"'));
 assert.ok(lifecycleInventory.includes('["tenant_relationships","required_owner_data",true,"complete"'));
 assert.ok(lifecycleInventory.includes('["learning_evidence_and_consent","required_owner_data",true,"complete"'));
 assert.ok(lifecycleInventory.includes("source_scope_verified"));
@@ -60,6 +60,10 @@ assert.ok(lifecycleInventory.includes("53296410194"));
 assert.ok(lifecycleInventory.includes("53300221140"));
 assert.ok(lifecycleInventory.includes('asOf:"2027-01-02"'));
 assert.ok(doc.includes("8 required export sources remain incomplete"));
+assert.ok(doc.includes("request function v8"));
+assert.ok(doc.includes("4,595,712-byte encrypted Dropbox image"));
+assert.ok(doc.includes("Hostinger Jan 2 snapshots exist"));
+assert.ok(doc.includes("Hostinger restores overwrite original paths/databases"));
 
 for (const route of [
   "`tenant-authority` v2",
@@ -77,7 +81,7 @@ assert.ok(doc.includes("zero rows"));
 assert.ok(doc.includes("no production closure request"));
 assert.ok(doc.includes("workflow run #23"));
 assert.ok(doc.includes("does not test the Supabase request/outbox/bridge path"));
-assert.ok(doc.includes("Supabase request/outbox/bridge/database-receipt chain"));
+assert.ok(doc.includes("No isolated Supabase/Auth/Storage/Hostinger restore has passed"));
 assert.ok(doc.includes("a temporary session for the reserved synthetic Supabase Auth identity"));
 
 
