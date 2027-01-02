@@ -79,7 +79,7 @@ function fullyEvidencedInventory() {
 }
 
 test("the checked-in lifecycle inventory fails closed for deletion, export and recovery", () => {
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.7.0");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.8.0");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.deletion.ready, false);
   assert.equal(readiness.export.ready, false);
@@ -183,6 +183,20 @@ test("recovery inventory reflects current backup presence without claiming a res
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.recovery.ready, false);
   assert.ok(readiness.recovery.pendingComponents.includes("supabase_database"));
+  assert.ok(readiness.recovery.pendingComponents.includes("full_platform_restore_rehearsal"));
+});
+
+test("Acceptance AWS worker readback does not certify full platform recovery", () => {
+  const components = new Map(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.recoveryComponents.map(component => [component.component, component]));
+  const aws = components.get("aws_recovery_infrastructure");
+  assert.equal(aws?.restoreProofStatus, "staging_object_readback_only");
+  assert.match(aws?.currentCoverage || "", /Acceptance workflow #23/);
+  assert.match(aws?.currentCoverage || "", /53300221140/);
+  assert.match(aws?.currentCoverage || "", /COMPLIANCE Object Lock/);
+  assert.equal(aws?.restoreEvidence, null);
+  const readiness = assessAccountDataLifecycleReadiness();
+  assert.equal(readiness.recovery.ready, false);
+  assert.ok(readiness.recovery.pendingComponents.includes("aws_recovery_infrastructure"));
   assert.ok(readiness.recovery.pendingComponents.includes("full_platform_restore_rehearsal"));
 });
 
