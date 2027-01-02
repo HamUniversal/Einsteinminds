@@ -25,7 +25,20 @@ Read-only Hostinger readback on 2027-01-03 found:
 - SSL is active with HTTPS redirect; CDN and server cache are enabled.
 - Restore history is empty.
 
-The January 2 Hostinger snapshots remain available (file snapshot `6b35c310`; database snapshots `e86286a8` and `14b07dec`). Hostinger's restore API overwrites the original account paths/databases; no restore was run.
+The January 2 Hostinger snapshots remain available (file snapshot `6b35c310`; database snapshots `e86286a8` and `14b07dec`); December 27 scheduled and manual snapshots were also re-listed on 2027-01-03. The connected Hostinger API exposes snapshot metadata and destructive in-place restore actions, but no safe snapshot download/export action. Hostinger's restore API overwrites the original account paths/databases; no restore was run.
+
+
+## Secret-reference recovery inventory
+
+The current 18-function source archive now also includes `environment-references.json`: 28 distinct environment-variable names mapped to the exact functions that read them. The accompanying test derives the references again from the archived source and verifies the mappings. No environment values, API tokens, passwords or private keys are included.
+
+The names cover Supabase URL/anon/publishable/service-role settings; Cloudflare account/token; Groq and generic LLM provider settings; OpenAI Realtime; PayPal client/webhook/plan settings; administrator email configuration; GPU pilot flags; and learning-record consent notice/workflow settings. This is a reconstruction checklist, not proof that those values are backed up.
+
+The connected Supabase actions can read project metadata, deployed function source, publishable-key metadata and database state, but do not expose the Management API's read-only project-config or project-secrets listing endpoint. The repository's existing `supabaseAccessToken` is a short-lived synthetic Acceptance Auth JWT, not a Management API bearer token. The repository workflows expose an Acceptance-scoped service-role secret, not a Production-scoped Management API credential. Production secret values and Auth provider/SMTP settings therefore remain unverified.
+
+Official Supabase documentation identifies `GET /v2/projects/{ref}/config` as an Alpha Management API endpoint, with Auth secrets returned as HMACs. It also documents `GET /v1/projects/{ref}/secrets`. These endpoints are recorded as safe follow-up read paths; they were not called because the connected workspace has no Management API credential for Production. The branch price check returned $0.01344/hour, and no paid branch was created.
+
+**Remaining hard stops:** the encrypted December 27 Supabase image still requires its owner-held macOS passphrase, and the Hostinger snapshots still cannot be exported safely from the connected API. No Production data or configuration has been modified.
 
 ## What this snapshot does not prove
 
