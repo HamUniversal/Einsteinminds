@@ -79,7 +79,7 @@ function fullyEvidencedInventory() {
 }
 
 test("the checked-in lifecycle inventory fails closed for deletion, export and recovery", () => {
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.10.0");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.11.0");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.deletion.ready, false);
   assert.equal(readiness.export.ready, false);
@@ -211,9 +211,16 @@ test("two-owner acceptance evidence completes GEA tenant/evidence export mapping
 test("recovery inventory reflects current backup presence without claiming a restore", () => {
   const components = new Map(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.recoveryComponents.map(component => [component.component, component]));
   assert.match(components.get("supabase_database")?.currentCoverage || "", /2026-12-27/);
+  assert.match(components.get("supabase_database")?.currentCoverage || "", /auth-storage-data\.sql/);
+  assert.match(components.get("supabase_database")?.currentCoverage || "", /storage object bytes/);
+  assert.match(components.get("supabase_auth_data")?.currentCoverage || "", /auth-storage-data\.sql/);
+  assert.match(components.get("supabase_storage_object_bytes")?.currentCoverage || "", /zero buckets and zero objects/);
   assert.match(components.get("supabase_database")?.currentCoverage || "", /not been successfully unlocked/);
   assert.equal(components.get("supabase_database")?.restoreProofStatus, "encrypted_backup_present_not_unlocked_or_restored");
-  assert.match(components.get("hostinger_application_files")?.currentCoverage || "", /2026-12-27/);
+  assert.match(components.get("hostinger_application_files")?.currentCoverage || "", /2027-01-02/);
+  assert.match(components.get("hostinger_application_files")?.currentCoverage || "", /6b35c310/);
+  assert.match(components.get("hostinger_databases")?.currentCoverage || "", /2027-01-02/);
+  assert.match(components.get("hostinger_databases")?.currentCoverage || "", /e86286a8/);
   assert.equal(components.get("full_platform_restore_rehearsal")?.restoreProofStatus, "not_performed");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.recovery.ready, false);
