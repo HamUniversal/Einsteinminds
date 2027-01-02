@@ -30,7 +30,7 @@ assert.equal(await verifyAccountExportArchive(forgedCompleteArchive),false,
   "The verifier must reject a complete label while any required lifecycle source is incomplete.");
 
 const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
-assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.7.0");
+assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.8.0");
 assert.equal(inv.asOf,"2027-01-02");
 assert.equal(inv.productionClosureSchemaFoundation.status,"verified_deployed");
 assert.equal(inv.productionClosureSchemaFoundation.migrationVersion,"20261227170950");
@@ -118,6 +118,11 @@ assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/2026-
 assert.equal(recoveryByComponent.get("supabase_database").restoreProofStatus,"encrypted_backup_present_not_unlocked_or_restored");
 assert.match(recoveryByComponent.get("hostinger_application_files").currentCoverage,/2026-12-27/);
 assert.equal(recoveryByComponent.get("full_platform_restore_rehearsal").restoreProofStatus,"not_performed");
+const awsRecovery = recoveryByComponent.get("aws_recovery_infrastructure");
+assert.equal(awsRecovery.restoreProofStatus,"staging_object_readback_only");
+assert.match(awsRecovery.currentCoverage,/Acceptance workflow #23/);
+assert.match(awsRecovery.currentCoverage,/53300221140/);
+assert.equal(awsRecovery.restoreEvidence,null);
 const readiness=assessAccountDataLifecycleReadiness(inv);
 assert.equal(readiness.deletion.ready,false);
 for(const code of ["processor_disposition","log_disposition","backup_inventory","tombstone_publish"]) assert.ok(readiness.deletion.pendingAdapters.includes(code));
@@ -135,6 +140,7 @@ assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_sta
 assert.equal(readiness.recovery.ready,false);
 assert.ok(readiness.recovery.pendingComponents.includes("supabase_storage_object_bytes"));
 assert.ok(readiness.recovery.pendingComponents.includes("full_platform_restore_rehearsal"));
+assert.ok(readiness.recovery.pendingComponents.includes("aws_recovery_infrastructure"));
 
 assert.ok(!readiness.export.pendingSources.includes("auth_identity"));
 const authIdentitySource = inv.accountSources.find(item=>item.sourceId==="auth_identity");
