@@ -56,8 +56,9 @@ assert.ok(lifecycleInventory.includes('["tenant_relationships","required_owner_d
 assert.ok(lifecycleInventory.includes('["learning_evidence_and_consent","required_owner_data",true,"complete"'));
 assert.ok(lifecycleInventory.includes("source_scope_verified"));
 assert.ok(lifecycleInventory.includes("52841516597"));
+assert.ok(lifecycleInventory.includes("53296410194"));
 assert.ok(lifecycleInventory.includes('asOf:"2027-01-02"'));
-assert.ok(doc.includes("12 required export sources remain incomplete"));
+assert.ok(doc.includes("11 required export sources remain incomplete"));
 
 for (const route of [
   "`tenant-authority` v2",
