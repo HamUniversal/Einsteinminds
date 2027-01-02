@@ -132,7 +132,7 @@ function makeWorker(options: {
   };
 
   const values: Record<string, string> = {
-    SUPABASE_URL: "https://ndbqwonnbxhrcgzhnulb.supabase.co",
+    SUPABASE_URL: "https://vtxgzbpywzfsxuqrbcfn.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
     PAYPAL_MODE: options.paypalMode || "sandbox",
     PAYPAL_CLIENT_ID: options.missingCredentials ? "" : "sandbox-client-id",

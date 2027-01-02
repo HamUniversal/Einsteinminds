@@ -67,7 +67,7 @@ assert.deepEqual(keys,[
 assert.ok(inv.closureCategories.every(x=>x.required&&x.dispositionStatus==="not_verified"));
 for(const spec of ACCOUNT_EXPORT_POSTGRES_READ_SPECS) assert.ok(ids.includes(spec.sourceId),"Uninventoried export read: "+spec.sourceId);
 const worker=fs.readFileSync("supabase/functions/account-closure-outbox-worker-staging/_shared/account-closure-outbox-worker.mjs","utf8");
-assert.ok(worker.includes('const STAGING_PROJECT_REF = "ndbqwonnbxhrcgzhnulb";'));
+assert.ok(worker.includes('const STAGING_PROJECT_REF = "vtxgzbpywzfsxuqrbcfn";'));
 assert.ok(worker.includes('endsWith("@example.invalid")'));
 assert.ok(worker.includes("ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION"));
 assert.ok(worker.includes("adapterReadiness: ACCOUNT_CLOSURE_DESTINATIONS.map"));
