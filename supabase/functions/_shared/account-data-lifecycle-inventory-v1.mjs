@@ -3,7 +3,7 @@
  * Metadata only: never place account records, provider tokens or secret values here.
  * Aligns export sources, deletion dispositions and recovery coverage.
  */
-export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.8.0";
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.9.0";
 
 const SERVER_SOURCE_ACCEPTANCE_PROOF_IDS = new Set(["auth_identity","profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"]);
 const SERVER_SOURCE_ACCEPTANCE_PROOF_SHA256 = Object.freeze({"auth_identity":"fe9a71857bbc93d119a7d50efa62285d7f6fd706d2f1cb3a9d35d3455e2f1c2c","profile":"97faa7609d330f8efb0ed8231e7818afef0150101b43fc17f1a6857c6791ccf3","saved_resource_metadata":"7111b91d2f9ba82ce14c3b55ca2ee65ea8b037cbc9b92f3589542f299dac5943","ask_usage":"c588c2a6ad3d8f0959ac9b1437a8f716a56126d0d35a9c903ecf9f30dc65fcbc","entitlements":"4720d5f4282163c2e56125286a9128a0316431c2f2f50fa38614a0a17f457541","paypal_subscription_metadata":"00e44dcf023007d24c96860b4d5ac6bc4741add6afbe83be3c1df25d9fcd73ec","institutional_access_request":"e4da7651e61712f9d98acdf8a3060fdf37064cf6c3e50e025a3fabca5b6ef9a7","provider_directory_submission":"f442ad34a4f7696b4461bf72a99145aeddd3811196944d34f431c075282e7921","resource_contribution_submission":"6c63abf4aa8a1dfaa8f80578b250ee8c9216c962b09fe71bcd0084f8394414d5"});
@@ -27,7 +27,7 @@ const SOURCE_ROWS = [
   ["resource_contribution_submission","required_owner_data",true,"complete","resource_contribution_submission","remove_owner_submission_preserve_approved_shared_catalogue_items","supabase_database"],
   ["tenant_relationships","required_owner_data",true,"complete","tenant_relationships","revoke_owner_grants_without_deleting_tenant_policy","supabase_database"],
   ["learning_evidence_and_consent","required_owner_data",true,"complete","learning_evidence_and_consent","delete_or_retain_evidence_under_consent_and_audit_policy","supabase_database"],
-  ["age_assurance_records","staging_only",true,"staging_only_not_production","age_assurance_records","request_processor_disposition_minimize_compliance_evidence","external_processor_state"],
+  ["age_assurance_records","staging_only",false,"not_applicable_production_absent","age_assurance_records","request_processor_disposition_minimize_compliance_evidence","external_processor_state"],
   ["shared_catalogue","shared_nonpersonal",false,"excluded_shared_nonpersonal","shared_catalogue","preserve_global_catalogue_remove_only_owner_links","supabase_database"],
   ["outbound_events","shared_nonpersonal",false,"excluded_shared_nonpersonal","outbound_events","cancel_account_bound_pending_events_retain_minimal_delivery_audit","supabase_database"],
   ["paypal_webhook_ledger","shared_nonpersonal",false,"excluded_shared_processor_ledger","paypal_webhook_ledger","retain_minimal_financial_webhook_audit_under_approved_policy","external_processor_state"],
@@ -64,6 +64,15 @@ const SOURCE_ROWS = [
       integrationTestGitBlobSha:"08e1c3e474e6e1c6eb4764737d44789bc3377139",
       scope:"Two synthetic Auth subjects; evidence, consent, assessment, disclosure, identity-reference, tenant-projection-reference and Tutor-provenance collections populated; strict owner equality verified for each collection and cross-account exclusion confirmed."
     }
+    : sourceId === "age_assurance_records"
+    ? {
+      sourceId,
+      environment:"production",
+      result:"not_applicable",
+      reference:"Supabase Production catalog readback (2027-01-02): information_schema.tables and to_regclass checks found no production k-ID/age-assurance source tables.",
+      verifiedAt:"2027-01-02",
+      scope:"No production kid_age_assurance_sessions, kid_age_assurance_events, kid_age_assurance_revocations, learning_record_eligibility_events or age_assurance_records table exists. Age-assurance records are staging-only and are not current production account data."
+    }
     : sourceId === "auth_identity"
     ? {
       sourceId,
@@ -83,7 +92,9 @@ const SOURCE_ROWS = [
       scope:"Live Acceptance two-owner transaction: profile, Classic/cloud workspace snapshot, saved-resource reconstruction, Ask usage, entitlements, PayPal metadata, institutional requests, provider directory submissions, and resource-contribution submissions/items/audit are owner-filtered; counterparty markers rejected; all fixture rows rolled back and zero residue independently read back."
     }
     : null;
-  const proofSha256 = sourceId === "tenant_relationships"
+  const proofSha256 = sourceId === "age_assurance_records"
+    ? "9b8c6360da5d8a47f347c0c7bdff4234c5f864f877bd2e32212bcbdf75664e88"
+    : sourceId === "tenant_relationships"
     ? "fbd560010819499488d13226b23e469e843aa43bd12ee42b780096cc65501c43"
     : sourceId === "learning_evidence_and_consent"
     ? "b1f261f2a5a863999e234f0086f99f5918261bdef6009cbc42cba08e5dcb0677"
@@ -91,11 +102,11 @@ const SOURCE_ROWS = [
   const proof = proofDescriptor ? Object.freeze({
     verified:true,
     independentlyVerified:true,
-    environment:"acceptance",
-    reference:proofDescriptor.runUrl,
+    environment:proofDescriptor.environment || "acceptance",
+    reference:proofDescriptor.reference || proofDescriptor.runUrl,
     sha256:proofSha256,
     verifiedAt:proofDescriptor.verifiedAt,
-    result:"source_scope_verified",
+    result:proofDescriptor.result || "source_scope_verified",
     sourceId,
     proofDescriptor
   }) : null;
