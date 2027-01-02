@@ -51,12 +51,13 @@ assert.equal(productionLedger.migrations.at(-1).version, "20261231092103");
 assert.equal(productionLedger.migrations.at(-1).name, "gea_internal_session_freeze_helper_v1");
 
 const lifecycleInventory = read("supabase/functions/_shared/account-data-lifecycle-inventory-v1.mjs");
-assert.ok(lifecycleInventory.includes('ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.7.0"'));
+assert.ok(lifecycleInventory.includes('ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.8.0"'));
 assert.ok(lifecycleInventory.includes('["tenant_relationships","required_owner_data",true,"complete"'));
 assert.ok(lifecycleInventory.includes('["learning_evidence_and_consent","required_owner_data",true,"complete"'));
 assert.ok(lifecycleInventory.includes("source_scope_verified"));
 assert.ok(lifecycleInventory.includes("52841516597"));
 assert.ok(lifecycleInventory.includes("53296410194"));
+assert.ok(lifecycleInventory.includes("53300221140"));
 assert.ok(lifecycleInventory.includes('asOf:"2027-01-02"'));
 assert.ok(doc.includes("11 required export sources remain incomplete"));
 
