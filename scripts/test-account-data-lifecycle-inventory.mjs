@@ -79,7 +79,7 @@ function fullyEvidencedInventory() {
 }
 
 test("the checked-in lifecycle inventory fails closed for deletion, export and recovery", () => {
-  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.9.0");
+  assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.schemaVersion, "1.10.0");
   const readiness = assessAccountDataLifecycleReadiness();
   assert.equal(readiness.deletion.ready, false);
   assert.equal(readiness.export.ready, false);
@@ -88,7 +88,7 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   assert.ok(readiness.deletion.pendingAdapters.length > 0);
   assert.ok(readiness.deletion.pendingProcessors.length > 0);
   assert.ok(readiness.deletion.pendingFinalizers.length > 0);
-  assert.equal(readiness.export.pendingSources.length, 10);
+  assert.equal(readiness.export.pendingSources.length, 8);
   for (const sourceId of [
     "auth_identity", "profile", "saved_resource_metadata", "ask_usage", "entitlements",
     "paypal_subscription_metadata", "institutional_access_request",
@@ -117,6 +117,23 @@ test("production-absent age assurance is excluded from required account export c
     evidence.sha256,
   );
   assert.ok(!assessAccountDataLifecycleReadiness().export.pendingSources.includes("age_assurance_records"));
+});
+
+test("unscoped browser caches and legacy archives are disclosed but excluded from account export", () => {
+  const sources = new Map(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources.map(source => [source.sourceId, source]));
+  for (const [sourceId, readiness] of [
+    ["device_unscoped_resource_state", "excluded_unattributable_device_cache"],
+    ["classic_legacy_archive", "excluded_unattributable_legacy_archive"],
+  ]) {
+    const source = sources.get(sourceId);
+    assert.equal(source?.requiredForExport, false, sourceId);
+    assert.equal(source?.exportReadiness, readiness, sourceId);
+    assert.equal(source?.classification, "disclosed_exclusion", sourceId);
+    assert.equal(source?.deletionCategory, "device_unscoped_resource_state", sourceId);
+    assert.ok(!assessAccountDataLifecycleReadiness().export.pendingSources.includes(sourceId), sourceId);
+  }
+  assert.ok(assessAccountDataLifecycleReadiness().deletion.pendingCategories.includes("device_unscoped_resource_state"),
+    "Excluding unscoped data from export must not waive the deletion/device-clearance gate.");
 });
 
 test("synthetic Auth identity export source has independent hosted Acceptance evidence", () => {
@@ -182,9 +199,9 @@ test("two-owner acceptance evidence completes GEA tenant/evidence export mapping
   assert.equal(readiness.export.ready, false);
   assert.ok(!readiness.export.pendingSources.includes("tenant_relationships"));
   assert.ok(!readiness.export.pendingSources.includes("learning_evidence_and_consent"));
-  assert.equal(readiness.export.pendingSources.length, 10);
+  assert.equal(readiness.export.pendingSources.length, 8);
   assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
-  assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_state"));
+  assert.ok(!readiness.export.pendingSources.includes("device_unscoped_resource_state"));
   const tenantScope = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.closureCategories.find(x=>x.categoryKey==="tenant_relationships");
   const evidenceScope = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.closureCategories.find(x=>x.categoryKey==="learning_evidence_and_consent");
   assert.equal(tenantScope?.environmentScope, "production_schema_empty");
@@ -218,19 +235,25 @@ test("Acceptance AWS worker readback does not certify full platform recovery", (
   assert.ok(readiness.recovery.pendingComponents.includes("full_platform_restore_rehearsal"));
 });
 
-test("Classic device-only storage sources are explicit required export and deletion gates", () => {
+test("owner-bound device storage remains required while unscoped device archives remain deletion gates only", () => {
   const sources = new Map(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources.map(source => [source.sourceId, source]));
-  for (const sourceId of ["classic_local_workspace_state", "classic_session_chat_history", "classic_legacy_archive"]) {
+  for (const sourceId of ["classic_local_workspace_state", "classic_session_chat_history"]) {
     assert.equal(sources.get(sourceId)?.requiredForExport, true, sourceId);
     assert.notEqual(sources.get(sourceId)?.exportReadiness, "complete", sourceId);
     assert.equal(sources.get(sourceId)?.deletionCategory, "device_unscoped_resource_state", sourceId);
-    assert.ok(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.closureCategories.some(category => category.categoryKey === "device_unscoped_resource_state"), sourceId);
+  }
+  for (const sourceId of ["classic_legacy_archive", "device_unscoped_resource_state"]) {
+    assert.equal(sources.get(sourceId)?.requiredForExport, false, sourceId);
+    assert.equal(sources.get(sourceId)?.classification, "disclosed_exclusion", sourceId);
+    assert.equal(sources.get(sourceId)?.deletionCategory, "device_unscoped_resource_state", sourceId);
   }
   const readiness = assessAccountDataLifecycleReadiness();
-  for (const sourceId of ["classic_local_workspace_state", "classic_session_chat_history", "classic_legacy_archive"]) {
+  for (const sourceId of ["classic_local_workspace_state", "classic_session_chat_history"]) {
     assert.ok(readiness.export.pendingSources.includes(sourceId), sourceId);
     assert.ok(readiness.deletion.pendingCategories.includes("device_unscoped_resource_state"), sourceId);
   }
+  assert.ok(!readiness.export.pendingSources.includes("classic_legacy_archive"));
+  assert.ok(!readiness.export.pendingSources.includes("device_unscoped_resource_state"));
 });
 
 test("all three gates can pass only with independent, environment-bound and scope-bound evidence", () => {
