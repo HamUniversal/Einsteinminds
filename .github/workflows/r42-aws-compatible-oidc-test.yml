@@ -300,21 +300,21 @@ jobs:
               const categoryDispositions = categories.sort().map(category => ({
                 category,
                 status: "not_applicable",
-                evidenceRef: "evd_" + createHash("sha256").update(seed + ":" + category).digest("hex").slice(0, 32),
+                evidenceRef: "evd_synth_" + createHash("sha256").update(seed + ":" + category).digest("hex").slice(0, 32),
                 retentionBasisCode: null,
                 retentionUntil: null
               }));
               const payload = {
                 schemaVersion: 2,
                 tombstoneRef: "tmb_synth_" + suffix,
-                closureRef: "clo_" + suffix,
-                subjectRef: "sub_" + suffix,
+                closureRef: "clo_synth_" + suffix,
+                subjectRef: "sub_synth_" + suffix,
                 closureEpoch: 1,
                 policyVersion: "1.1.0",
                 createdAt,
                 retentionUntil,
-                backupInventoryEvidenceRef: "evd_" + createHash("sha256").update(seed + ":inventory").digest("hex").slice(0, 32),
-                backupSnapshotRefs: ["snap_" + createHash("sha256").update(seed + ":snapshot").digest("hex").slice(0, 32)],
+                backupInventoryEvidenceRef: "evd_synth_" + createHash("sha256").update(seed + ":inventory").digest("hex").slice(0, 32),
+                backupSnapshotRefs: ["snap_synth_" + createHash("sha256").update(seed + ":snapshot").digest("hex").slice(0, 32)],
                 overallStatus: "completed_with_retention",
                 allDataErasedClaimAllowed: false,
                 categoryDispositions,
