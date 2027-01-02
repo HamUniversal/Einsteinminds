@@ -3,7 +3,7 @@
  * Metadata only: never place account records, provider tokens or secret values here.
  * Aligns export sources, deletion dispositions and recovery coverage.
  */
-export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.11.0";
+export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.12.0";
 
 const SERVER_SOURCE_ACCEPTANCE_PROOF_IDS = new Set(["auth_identity","profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"]);
 const SERVER_SOURCE_ACCEPTANCE_PROOF_SHA256 = Object.freeze({"auth_identity":"fe9a71857bbc93d119a7d50efa62285d7f6fd706d2f1cb3a9d35d3455e2f1c2c","profile":"97faa7609d330f8efb0ed8231e7818afef0150101b43fc17f1a6857c6791ccf3","saved_resource_metadata":"7111b91d2f9ba82ce14c3b55ca2ee65ea8b037cbc9b92f3589542f299dac5943","ask_usage":"c588c2a6ad3d8f0959ac9b1437a8f716a56126d0d35a9c903ecf9f30dc65fcbc","entitlements":"4720d5f4282163c2e56125286a9128a0316431c2f2f50fa38614a0a17f457541","paypal_subscription_metadata":"00e44dcf023007d24c96860b4d5ac6bc4741add6afbe83be3c1df25d9fcd73ec","institutional_access_request":"e4da7651e61712f9d98acdf8a3060fdf37064cf6c3e50e025a3fabca5b6ef9a7","provider_directory_submission":"f442ad34a4f7696b4461bf72a99145aeddd3811196944d34f431c075282e7921","resource_contribution_submission":"6c63abf4aa8a1dfaa8f80578b250ee8c9216c962b09fe71bcd0084f8394414d5"});
@@ -176,7 +176,7 @@ const RECOVERY_COMPONENTS = Object.freeze([
   ["client_device_state","Device-local state is not covered by the server-side database backup","not_covered"],
   ["supabase_storage_metadata","Storage bucket/object metadata rows are included in auth-storage-data.sql. Current production readback is zero buckets and zero objects; no isolated restore has been performed.","not_rehearsed"],
   ["supabase_storage_object_bytes","The backup helper separately downloads Storage object bytes and records per-object SHA-256 in the package manifest and outer checksum list. Current production readback is zero buckets and zero objects, so the production package contained no Storage object bytes; non-empty object restore has not been exercised.","not_rehearsed"],
-  ["supabase_edge_function_source","A 2026-12-25 archive contains 12 function sources; current production inventory has 18 active Edge Functions. Current source is in Git, but the older provider-versioned bundle is stale and restore/redeploy rehearsal has not been performed.","partial_stale_source_bundle_restore_not_rehearsed"],
+  ["supabase_edge_function_source","Exact Production provider readback on 2027-01-03 captured all 18 active Edge Function sources in supabase/releases/production-edge-functions-2027-01-03/ as three source bundles plus a manifest with deployed versions, provider bundle SHA-256 values and verify_jwt settings. Common embedded credential patterns were checked; no secret values were archived. This is current source preservation only: no isolated redeploy or full restore has passed.","current_source_archived_restore_not_rehearsed"],
   ["supabase_edge_function_configuration","Function configuration and restore procedure not verified","not_covered"],
   ["supabase_project_secrets","Secret values are excluded; secure re-provisioning inventory not verified","not_covered"],
   ["supabase_auth_provider_settings","Provider settings are not included in the database dump","not_covered"],
@@ -190,7 +190,7 @@ const RECOVERY_COMPONENTS = Object.freeze([
 
 export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1 = Object.freeze({
   schemaVersion:ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,
-  asOf:"2027-01-02",
+  asOf:"2027-01-03",
   purpose:"Shared source, deletion, export and recovery inventory for GEA release assurance.",
   accountSources:Object.freeze(SOURCE_ROWS),
   productionClosureSchemaFoundation:PRODUCTION_ACCOUNT_CLOSURE_SCHEMA_FOUNDATION,
