@@ -30,7 +30,7 @@ assert.equal(await verifyAccountExportArchive(forgedCompleteArchive),false,
   "The verifier must reject a complete label while any required lifecycle source is incomplete.");
 
 const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
-assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.10.0");
+assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.11.0");
 assert.equal(inv.asOf,"2027-01-02");
 assert.equal(inv.productionClosureSchemaFoundation.status,"verified_deployed");
 assert.equal(inv.productionClosureSchemaFoundation.migrationVersion,"20261227170950");
@@ -115,8 +115,15 @@ for(const fn of deployedArchive.functions){
 }
 const recoveryByComponent = new Map(inv.recoveryComponents.map(item => [item.component,item]));
 assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/2026-12-27/);
+assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/auth-storage-data\\.sql/);
+assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/storage object bytes/);
+assert.match(recoveryByComponent.get("supabase_auth_data").currentCoverage,/auth-storage-data\\.sql/);
+assert.match(recoveryByComponent.get("supabase_storage_object_bytes").currentCoverage,/zero buckets and zero objects/);
 assert.equal(recoveryByComponent.get("supabase_database").restoreProofStatus,"encrypted_backup_present_not_unlocked_or_restored");
-assert.match(recoveryByComponent.get("hostinger_application_files").currentCoverage,/2026-12-27/);
+assert.match(recoveryByComponent.get("hostinger_application_files").currentCoverage,/2027-01-02/);
+assert.match(recoveryByComponent.get("hostinger_application_files").currentCoverage,/6b35c310/);
+assert.match(recoveryByComponent.get("hostinger_databases").currentCoverage,/2027-01-02/);
+assert.match(recoveryByComponent.get("hostinger_databases").currentCoverage,/e86286a8/);
 assert.equal(recoveryByComponent.get("full_platform_restore_rehearsal").restoreProofStatus,"not_performed");
 const awsRecovery = recoveryByComponent.get("aws_recovery_infrastructure");
 assert.equal(awsRecovery.restoreProofStatus,"staging_object_readback_only");
