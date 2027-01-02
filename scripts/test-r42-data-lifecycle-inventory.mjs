@@ -30,8 +30,8 @@ assert.equal(await verifyAccountExportArchive(forgedCompleteArchive),false,
   "The verifier must reject a complete label while any required lifecycle source is incomplete.");
 
 const inv=ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1;
-assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.11.0");
-assert.equal(inv.asOf,"2027-01-02");
+assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION,"1.12.0");
+assert.equal(inv.asOf,"2027-01-03");
 assert.equal(inv.productionClosureSchemaFoundation.status,"verified_deployed");
 assert.equal(inv.productionClosureSchemaFoundation.migrationVersion,"20261227170950");
 assert.equal(inv.productionClosureSchemaFoundation.privateTables,14);
@@ -107,6 +107,10 @@ assert.equal(deployedArchive.projectRef,"fxxjainrhtdezyzbqynn");
 assert.equal(deployedArchive.functionCount,12);
 assert.equal(deployedArchive.distinctBundleCount,11);
 assert.equal(deployedArchive.restoreStatus,"source_archived_restore_not_rehearsed");
+const currentFunctionArchive=JSON.parse(fs.readFileSync("supabase/releases/production-edge-functions-2027-01-03/manifest.json","utf8"));
+assert.equal(currentFunctionArchive.activeFunctionCount,18);
+assert.equal(currentFunctionArchive.sourceFiles.length,3);
+
 assert.equal(deployedArchive.functions.find(x=>x.slug==="agent").bundleSha256,deployedArchive.functions.find(x=>x.slug==="agent-tutor-preview").bundleSha256);
 for(const fn of deployedArchive.functions){
   assert.match(fn.bundleSha256,/^[a-f0-9]{64}$/);
@@ -114,6 +118,8 @@ for(const fn of deployedArchive.functions){
   for(const name of fn.files) assert.equal(typeof deployedArchive.bundles[fn.bundleSha256][name],"string","Missing archived source "+fn.slug+"/"+name);
 }
 const recoveryByComponent = new Map(inv.recoveryComponents.map(item => [item.component,item]));
+assert.equal(recoveryByComponent.get("supabase_edge_function_source").restoreProofStatus,"current_source_archived_restore_not_rehearsed");
+
 assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/2026-12-27/);
 assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/auth-storage-data\.sql/);
 assert.match(recoveryByComponent.get("supabase_database").currentCoverage,/storage object bytes/i);
