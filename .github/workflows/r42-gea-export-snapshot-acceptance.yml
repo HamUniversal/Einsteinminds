@@ -33,7 +33,7 @@ jobs:
         run: node --check scripts/test-r42-gea-export-snapshot-acceptance.mjs
 
   acceptance-snapshot:
-    if: github.repository == 'HamUniversal/Einsteinminds' && github.actor == 'HamUniversal' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_snapshot == true) || (github.event_name == 'push' && github.ref == 'refs/heads/engineering/gea-auth-identity-acceptance-proof-20270102'))
+    if: github.repository == 'HamUniversal/Einsteinminds' && github.actor == 'HamUniversal' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_snapshot == true) || (github.event_name == 'push' && github.ref == 'refs/heads/engineering/gea-auth-identity-acceptance-proof-20270102') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'engineering/gea-auth-identity-acceptance-proof-20270102'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
