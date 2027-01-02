@@ -316,6 +316,10 @@
     {
       "system": "PayPal client secret and webhook secret",
       "status": "value not retrievable through connected tools"
+    },
+    {
+      "system": "Supabase Management API access",
+      "status": "No Management API bearer token reference or Production-scoped Management API credential was found in repository workflows. The existing supabaseAccessToken reference is a short-lived JWT for the reserved synthetic Acceptance Auth user, not a Management API token."
     }
   ],
   "safeManagementApiReferences": [
@@ -323,13 +327,18 @@
       "purpose": "Read effective Supabase project configuration",
       "method": "GET",
       "path": "/v2/projects/{ref}/config",
-      "note": "Official Supabase Management API documentation describes this endpoint as Alpha; Auth secrets are returned as HMACs, not plaintext."
+      "note": "Official Supabase Management API documentation describes this endpoint as Alpha. It returns effective project service configuration; Auth secrets are returned as HMACs, not plaintext. Current connected toolset has no action for this endpoint."
     },
     {
       "purpose": "List project Edge Function secrets",
       "method": "GET",
       "path": "/v1/projects/{ref}/secrets",
-      "note": "The connected Supabase toolset does not expose this operation; no Management API bearer token is available in this workspace."
+      "note": "Official Supabase Management API documentation lists this endpoint. The connected toolset has no action for it and no Production-scoped Management API bearer token is available in repository workflows; never print returned secret values if this capability is later connected."
     }
-  ]
+  ],
+  "hostingerExportStatus": {
+    "snapshotInventory": "January 2, 2027, December 27, 2026 scheduled, and December 27, 2026 manual snapshots are still listed.",
+    "safeDownloadAction": "not exposed by connected Hostinger API",
+    "restoreAction": "overwrites original paths or database; not used"
+  }
 }
