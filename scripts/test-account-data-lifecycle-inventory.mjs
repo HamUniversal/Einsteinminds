@@ -217,6 +217,8 @@ test("recovery inventory reflects current backup presence without claiming a res
   assert.match(components.get("supabase_storage_object_bytes")?.currentCoverage || "", /zero buckets and zero objects/);
   assert.match(components.get("supabase_database")?.currentCoverage || "", /has not been opened/);
   assert.equal(components.get("supabase_database")?.restoreProofStatus, "encrypted_backup_present_not_unlocked_or_restored");
+  assert.match(components.get("supabase_edge_function_source")?.currentCoverage || "", /all 18 active Edge Function sources/);
+  assert.equal(components.get("supabase_edge_function_source")?.restoreProofStatus, "current_source_archived_restore_not_rehearsed");
   assert.match(components.get("hostinger_application_files")?.currentCoverage || "", /2027-01-02/);
   assert.match(components.get("hostinger_application_files")?.currentCoverage || "", /6b35c310/);
   assert.match(components.get("hostinger_databases")?.currentCoverage || "", /e86286a8/);
