@@ -88,9 +88,9 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   assert.ok(readiness.deletion.pendingAdapters.length > 0);
   assert.ok(readiness.deletion.pendingProcessors.length > 0);
   assert.ok(readiness.deletion.pendingFinalizers.length > 0);
-  assert.equal(readiness.export.pendingSources.length, 12);
+  assert.equal(readiness.export.pendingSources.length, 11);
   for (const sourceId of [
-    "profile", "saved_resource_metadata", "ask_usage", "entitlements",
+    "auth_identity", "profile", "saved_resource_metadata", "ask_usage", "entitlements",
     "paypal_subscription_metadata", "institutional_access_request",
     "provider_directory_submission", "resource_contribution_submission",
   ]) {
@@ -99,6 +99,22 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   assert.ok(readiness.recovery.pendingComponents.length > 0);
   assert.equal(PROCESSOR_DISPOSITION_TARGETS.length, 3);
   assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2027-01-02");
+});
+
+test("synthetic Auth identity export source has independent hosted Acceptance evidence", () => {
+  const source = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.accountSources.find(item => item.sourceId === "auth_identity");
+  const evidence = source?.exportEvidence;
+  assert.equal(source?.exportReadiness, "complete");
+  assert.equal(evidence?.verified, true);
+  assert.equal(evidence?.independentlyVerified, true);
+  assert.equal(evidence?.environment, "acceptance");
+  assert.equal(evidence?.result, "source_scope_verified");
+  assert.equal(evidence?.sourceId, "auth_identity");
+  assert.equal(evidence?.reference, "https://github.com/HamUniversal/Einsteinminds/actions/runs/53296410194");
+  assert.equal(evidence?.proofDescriptor?.acceptanceProjectRef, "vtxgzbpywzfsxuqrbcfn");
+  assert.equal(evidence?.proofDescriptor?.integrationTestGitSha, "0f159005a6c2344842cc080aabb23600f73fa50c");
+  assert.equal(evidence?.proofDescriptor?.verifiedAt, "2027-01-02T12:19:28.308Z");
+  assert.equal(createHash("sha256").update(JSON.stringify(evidence.proofDescriptor)).digest("hex"), evidence.sha256);
 });
 
 test("production closure persistence is deployed without enabling deletion execution", () => {
@@ -148,7 +164,7 @@ test("two-owner acceptance evidence completes GEA tenant/evidence export mapping
   assert.equal(readiness.export.ready, false);
   assert.ok(!readiness.export.pendingSources.includes("tenant_relationships"));
   assert.ok(!readiness.export.pendingSources.includes("learning_evidence_and_consent"));
-  assert.equal(readiness.export.pendingSources.length, 12);
+  assert.equal(readiness.export.pendingSources.length, 11);
   assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
   assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_state"));
   const tenantScope = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.closureCategories.find(x=>x.categoryKey==="tenant_relationships");

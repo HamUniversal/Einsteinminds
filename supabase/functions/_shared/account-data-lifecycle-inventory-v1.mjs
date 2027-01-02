@@ -5,8 +5,8 @@
  */
 export const ACCOUNT_DATA_LIFECYCLE_INVENTORY_VERSION = "1.7.0";
 
-const SERVER_SOURCE_ACCEPTANCE_PROOF_IDS = new Set(["profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"]);
-const SERVER_SOURCE_ACCEPTANCE_PROOF_SHA256 = Object.freeze({"profile":"97faa7609d330f8efb0ed8231e7818afef0150101b43fc17f1a6857c6791ccf3","saved_resource_metadata":"7111b91d2f9ba82ce14c3b55ca2ee65ea8b037cbc9b92f3589542f299dac5943","ask_usage":"c588c2a6ad3d8f0959ac9b1437a8f716a56126d0d35a9c903ecf9f30dc65fcbc","entitlements":"4720d5f4282163c2e56125286a9128a0316431c2f2f50fa38614a0a17f457541","paypal_subscription_metadata":"00e44dcf023007d24c96860b4d5ac6bc4741add6afbe83be3c1df25d9fcd73ec","institutional_access_request":"e4da7651e61712f9d98acdf8a3060fdf37064cf6c3e50e025a3fabca5b6ef9a7","provider_directory_submission":"f442ad34a4f7696b4461bf72a99145aeddd3811196944d34f431c075282e7921","resource_contribution_submission":"6c63abf4aa8a1dfaa8f80578b250ee8c9216c962b09fe71bcd0084f8394414d5"});
+const SERVER_SOURCE_ACCEPTANCE_PROOF_IDS = new Set(["auth_identity","profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"]);
+const SERVER_SOURCE_ACCEPTANCE_PROOF_SHA256 = Object.freeze({"auth_identity":"fe9a71857bbc93d119a7d50efa62285d7f6fd706d2f1cb3a9d35d3455e2f1c2c","profile":"97faa7609d330f8efb0ed8231e7818afef0150101b43fc17f1a6857c6791ccf3","saved_resource_metadata":"7111b91d2f9ba82ce14c3b55ca2ee65ea8b037cbc9b92f3589542f299dac5943","ask_usage":"c588c2a6ad3d8f0959ac9b1437a8f716a56126d0d35a9c903ecf9f30dc65fcbc","entitlements":"4720d5f4282163c2e56125286a9128a0316431c2f2f50fa38614a0a17f457541","paypal_subscription_metadata":"00e44dcf023007d24c96860b4d5ac6bc4741add6afbe83be3c1df25d9fcd73ec","institutional_access_request":"e4da7651e61712f9d98acdf8a3060fdf37064cf6c3e50e025a3fabca5b6ef9a7","provider_directory_submission":"f442ad34a4f7696b4461bf72a99145aeddd3811196944d34f431c075282e7921","resource_contribution_submission":"6c63abf4aa8a1dfaa8f80578b250ee8c9216c962b09fe71bcd0084f8394414d5"});
 
 const SOURCE_ROWS = [
   ["auth_identity","required_owner_data",true,"complete","auth_identity","delete_auth_identity_after_verified_receipt_and_detachment","supabase_auth_data"],
@@ -63,6 +63,15 @@ const SOURCE_ROWS = [
       seedFixtureGitBlobSha:"f3c811642712e488c5694016211c6dc3f3838446",
       integrationTestGitBlobSha:"08e1c3e474e6e1c6eb4764737d44789bc3377139",
       scope:"Two synthetic Auth subjects; evidence, consent, assessment, disclosure, identity-reference, tenant-projection-reference and Tutor-provenance collections populated; strict owner equality verified for each collection and cross-account exclusion confirmed."
+    }
+    : sourceId === "auth_identity"
+    ? {
+      sourceId,
+      runUrl:"https://github.com/HamUniversal/Einsteinminds/actions/runs/53296410194",
+      verifiedAt:"2027-01-02T12:19:28.308Z",
+      acceptanceProjectRef:"vtxgzbpywzfsxuqrbcfn",
+      integrationTestGitSha:"0f159005a6c2344842cc080aabb23600f73fa50c",
+      scope:"Hosted Acceptance smoke created one disposable synthetic Auth identity, verified the owner-bound account_export_snapshot_v2 subject and stable statement metadata with all ten GEA source arrays, then deleted the synthetic Auth identity and independently verified its absence; no tenant, operator, learner, consent, evidence or closure rows were written."
     }
     : SERVER_SOURCE_ACCEPTANCE_PROOF_IDS.has(sourceId)
     ? {
