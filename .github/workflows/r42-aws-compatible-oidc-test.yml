@@ -329,7 +329,7 @@ jobs:
               };
               fs.writeFileSync(process.env.LAMBDA_TEST_EVENT_FILE, JSON.stringify(event), { mode: 0o600 });
               console.log(JSON.stringify({ syntheticOnly: true, categoryCount: categories.length, personalDataFields: 0, requestedRetentionDays: 45 }));
-              NODE
+          NODE
 
               lambda_invoke_metadata="$(aws lambda invoke \
                 --region "us-west-2" \
