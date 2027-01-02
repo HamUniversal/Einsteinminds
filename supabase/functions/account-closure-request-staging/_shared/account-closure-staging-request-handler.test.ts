@@ -146,6 +146,26 @@ Deno.test("closure request intake is pinned to staging or an explicit local-CI U
   assert(localDenied.status === 404, "A localhost URL must require the explicit local CI opt-in.");
 });
 
+Deno.test("closure request intake accepts active Acceptance and rejects the retired staging project", async () => {
+  const active = makeHarness({
+    url: "https://vtxgzbpywzfsxuqrbcfn.supabase.co",
+    localTest: false,
+  });
+  const accepted = await active.handler(makeRequest());
+  assert(accepted.status === 202, "The active synthetic Acceptance project must be accepted.");
+  assertEquals(active.calls.rpc.length, 1, "Acceptance must create a durable closure request.");
+  assertEquals(active.calls.invoke.length, 1, "Acceptance must start the outbox worker.");
+
+  const retired = makeHarness({
+    url: "https://ndbqwonnbxhrcgzhnulb.supabase.co",
+    localTest: false,
+  });
+  const rejected = await retired.handler(makeRequest());
+  assert(rejected.status === 404, "The retired inactive staging project must be rejected.");
+  assertEquals(retired.calls.authClient, 0, "Retired project rejection must precede Auth.");
+  assertEquals(retired.calls.adminClient, 0, "Retired project rejection must precede service-role client creation.");
+});
+
 Deno.test("closure request intake rejects unapproved origins and caller-supplied identity", async () => {
   const wrongOrigin = makeHarness();
   const originResponse = await wrongOrigin.handler(makeRequest({ origin: "https://attacker.example" }));
