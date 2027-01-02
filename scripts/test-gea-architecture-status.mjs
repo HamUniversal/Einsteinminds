@@ -59,7 +59,7 @@ assert.ok(lifecycleInventory.includes("52841516597"));
 assert.ok(lifecycleInventory.includes("53296410194"));
 assert.ok(lifecycleInventory.includes("53300221140"));
 assert.ok(lifecycleInventory.includes('asOf:"2027-01-02"'));
-assert.ok(doc.includes("11 required export sources remain incomplete"));
+assert.ok(doc.includes("10 required export sources remain incomplete"));
 
 for (const route of [
   "`tenant-authority` v2",
