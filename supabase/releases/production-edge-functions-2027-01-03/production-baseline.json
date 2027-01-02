@@ -1,0 +1,752 @@
+{
+  "schemaVersion": "1.0.0",
+  "capturedAt": "2027-01-03",
+  "project": {
+    "ref": "fxxjainrhtdezyzbqynn",
+    "name": "Einsteinminds",
+    "region": "us-west-2",
+    "status": "ACTIVE_HEALTHY",
+    "apiUrl": "https://fxxjainrhtdezyzbqynn.supabase.co",
+    "postgresEngine": "17",
+    "postgresVersion": "17.11.0.018"
+  },
+  "migrations": {
+    "count": 45,
+    "entries": [
+      {
+        "version": "20261115022622",
+        "name": "resource_network_v1"
+      },
+      {
+        "version": "20261115022922",
+        "name": "resource_policy_performance_hardening"
+      },
+      {
+        "version": "20261115023213",
+        "name": "resource_category_counts_rpc"
+      },
+      {
+        "version": "20261115025852",
+        "name": "resource_category_admin_and_count_fix"
+      },
+      {
+        "version": "20261115180822",
+        "name": "auth_least_privilege_grants"
+      },
+      {
+        "version": "20261115180838",
+        "name": "grant_authenticated_evidence_review"
+      },
+      {
+        "version": "20261116153025",
+        "name": "paypal_subscription_billing"
+      },
+      {
+        "version": "20261117053941",
+        "name": "user_workspace_and_institutional_requests"
+      },
+      {
+        "version": "20261121203419",
+        "name": "pure_release_server_quota_contributions"
+      },
+      {
+        "version": "20261121203622",
+        "name": "pure_release_quota_read_and_atomic_contribution_merge"
+      },
+      {
+        "version": "20261121212302",
+        "name": "preserve_import_source_metadata_in_contribution_merge"
+      },
+      {
+        "version": "20261121212803",
+        "name": "secure_contribution_undo_ledger"
+      },
+      {
+        "version": "20261121212841",
+        "name": "contribution_undo_returns_withdrawn_resource_ids"
+      },
+      {
+        "version": "20261121212924",
+        "name": "fix_undo_shared_submission_references"
+      },
+      {
+        "version": "20261121213015",
+        "name": "require_undo_ownership_ledger"
+      },
+      {
+        "version": "20261222084205",
+        "name": "global_curriculum_registry_v1"
+      },
+      {
+        "version": "20261222084217",
+        "name": "global_curriculum_progression_v1"
+      },
+      {
+        "version": "20261222084220",
+        "name": "global_curriculum_locale_expansion_v1"
+      },
+      {
+        "version": "20261222084222",
+        "name": "spain_primary_math_cycle2_fractions_v1"
+      },
+      {
+        "version": "20261222084224",
+        "name": "france_cycle3_fractions_v1"
+      },
+      {
+        "version": "20261222084226",
+        "name": "germany_primary_simple_fractions_v1"
+      },
+      {
+        "version": "20261222084228",
+        "name": "japan_elementary_fractions_v1"
+      },
+      {
+        "version": "20261222084230",
+        "name": "global_curriculum_production_catalogue_v1"
+      },
+      {
+        "version": "20261222091017",
+        "name": "global_curriculum_math_expansion_v0_8_0"
+      },
+      {
+        "version": "20261222093049",
+        "name": "global_curriculum_math_strands_v0_9_0"
+      },
+      {
+        "version": "20261222101513",
+        "name": "global_curriculum_math_strands_v1_0_0"
+      },
+      {
+        "version": "20261222103325",
+        "name": "global_curriculum_math_strands_v1_1_0"
+      },
+      {
+        "version": "20261222112124",
+        "name": "global_curriculum_science_starter_v1_2_0"
+      },
+      {
+        "version": "20261222115255",
+        "name": "global_curriculum_science_english_v1_3_0"
+      },
+      {
+        "version": "20261227150551",
+        "name": "r42_prod_institutional_tenancy_v1"
+      },
+      {
+        "version": "20261227150557",
+        "name": "r42_prod_learning_evidence_events_v1"
+      },
+      {
+        "version": "20261227150602",
+        "name": "r42_prod_learning_evidence_consent_provenance_v1"
+      },
+      {
+        "version": "20261227150608",
+        "name": "r42_prod_tenant_authority_services_v1"
+      },
+      {
+        "version": "20261227150613",
+        "name": "r42_prod_universal_evidence_disclosure_v1"
+      },
+      {
+        "version": "20261227150619",
+        "name": "r42_prod_tenant_assigned_evidence_read_v1"
+      },
+      {
+        "version": "20261227150624",
+        "name": "r42_prod_owner_requested_learning_record_deletion_v1"
+      },
+      {
+        "version": "20261227150628",
+        "name": "r42_prod_privileged_function_execute_hardening_v1"
+      },
+      {
+        "version": "20261227150633",
+        "name": "r42_account_export_snapshot_v2_gea"
+      },
+      {
+        "version": "20261227150637",
+        "name": "r42_fk_supporting_indexes_v1"
+      },
+      {
+        "version": "20261227151230",
+        "name": "r42_gea_consent_fk_indexes_followup"
+      },
+      {
+        "version": "20261227170950",
+        "name": "r42_prod_account_closure_persistence_v1"
+      },
+      {
+        "version": "20261229122452",
+        "name": "r42_account_closure_fk_indexes_v1"
+      },
+      {
+        "version": "20261230205831",
+        "name": "gea_active_session_guard_v1"
+      },
+      {
+        "version": "20261230214228",
+        "name": "gea_rls_active_session_freeze_v1"
+      },
+      {
+        "version": "20261231092103",
+        "name": "gea_internal_session_freeze_helper_v1"
+      }
+    ]
+  },
+  "extensions": {
+    "count": 78,
+    "entries": [
+      {
+        "name": "xml2",
+        "schema": null,
+        "defaultVersion": "1.1",
+        "installedVersion": null
+      },
+      {
+        "name": "pageinspect",
+        "schema": null,
+        "defaultVersion": "1.12",
+        "installedVersion": null
+      },
+      {
+        "name": "pgjwt",
+        "schema": null,
+        "defaultVersion": "0.2.0",
+        "installedVersion": null
+      },
+      {
+        "name": "hypopg",
+        "schema": null,
+        "defaultVersion": "1.4.1",
+        "installedVersion": null
+      },
+      {
+        "name": "wal2json",
+        "schema": null,
+        "defaultVersion": "2.6",
+        "installedVersion": null
+      },
+      {
+        "name": "postgis_raster",
+        "schema": null,
+        "defaultVersion": "3.3.7",
+        "installedVersion": null
+      },
+      {
+        "name": "pgaudit",
+        "schema": null,
+        "defaultVersion": "17.1",
+        "installedVersion": null
+      },
+      {
+        "name": "uuid-ossp",
+        "schema": "extensions",
+        "defaultVersion": "1.1",
+        "installedVersion": "1.1"
+      },
+      {
+        "name": "postgis_topology",
+        "schema": null,
+        "defaultVersion": "3.3.7",
+        "installedVersion": null
+      },
+      {
+        "name": "pgrowlocks",
+        "schema": null,
+        "defaultVersion": "1.2",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_walinspect",
+        "schema": null,
+        "defaultVersion": "1.1",
+        "installedVersion": null
+      },
+      {
+        "name": "postgis",
+        "schema": null,
+        "defaultVersion": "3.3.7",
+        "installedVersion": null
+      },
+      {
+        "name": "autoinc",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "tsm_system_time",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "file_fdw",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_cron",
+        "schema": null,
+        "defaultVersion": "1.6.4",
+        "installedVersion": null
+      },
+      {
+        "name": "btree_gin",
+        "schema": null,
+        "defaultVersion": "1.3",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_freespacemap",
+        "schema": null,
+        "defaultVersion": "1.2",
+        "installedVersion": null
+      },
+      {
+        "name": "unaccent",
+        "schema": null,
+        "defaultVersion": "1.1",
+        "installedVersion": null
+      },
+      {
+        "name": "seg",
+        "schema": null,
+        "defaultVersion": "1.4",
+        "installedVersion": null
+      },
+      {
+        "name": "pgcrypto",
+        "schema": "extensions",
+        "defaultVersion": "1.3",
+        "installedVersion": "1.3"
+      },
+      {
+        "name": "address_standardizer_data_us",
+        "schema": null,
+        "defaultVersion": "3.3.7",
+        "installedVersion": null
+      },
+      {
+        "name": "postgis_tiger_geocoder",
+        "schema": null,
+        "defaultVersion": "3.3.7",
+        "installedVersion": null
+      },
+      {
+        "name": "plpgsql",
+        "schema": "pg_catalog",
+        "defaultVersion": "1.0",
+        "installedVersion": "1.0"
+      },
+      {
+        "name": "pg_buffercache",
+        "schema": null,
+        "defaultVersion": "1.5",
+        "installedVersion": null
+      },
+      {
+        "name": "cube",
+        "schema": null,
+        "defaultVersion": "1.5",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_prewarm",
+        "schema": null,
+        "defaultVersion": "1.2",
+        "installedVersion": null
+      },
+      {
+        "name": "pgroonga",
+        "schema": null,
+        "defaultVersion": "3.2.5",
+        "installedVersion": null
+      },
+      {
+        "name": "index_advisor",
+        "schema": null,
+        "defaultVersion": "0.2.1",
+        "installedVersion": null
+      },
+      {
+        "name": "fuzzystrmatch",
+        "schema": null,
+        "defaultVersion": "1.2",
+        "installedVersion": null
+      },
+      {
+        "name": "postgis_sfcgal",
+        "schema": null,
+        "defaultVersion": "3.3.7",
+        "installedVersion": null
+      },
+      {
+        "name": "tsm_system_rows",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "dict_int",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "supabase_vault",
+        "schema": "vault",
+        "defaultVersion": "0.3.1",
+        "installedVersion": "0.3.1"
+      },
+      {
+        "name": "tablefunc",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "pgtap",
+        "schema": null,
+        "defaultVersion": "1.3.3",
+        "installedVersion": null
+      },
+      {
+        "name": "postgres_fdw",
+        "schema": null,
+        "defaultVersion": "1.1",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_visibility",
+        "schema": null,
+        "defaultVersion": "1.2",
+        "installedVersion": null
+      },
+      {
+        "name": "btree_gist",
+        "schema": null,
+        "defaultVersion": "1.7",
+        "installedVersion": null
+      },
+      {
+        "name": "intarray",
+        "schema": null,
+        "defaultVersion": "1.5",
+        "installedVersion": null
+      },
+      {
+        "name": "insert_username",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "ltree",
+        "schema": null,
+        "defaultVersion": "1.3",
+        "installedVersion": null
+      },
+      {
+        "name": "rum",
+        "schema": null,
+        "defaultVersion": "1.3",
+        "installedVersion": null
+      },
+      {
+        "name": "plpgsql_check",
+        "schema": null,
+        "defaultVersion": "2.8",
+        "installedVersion": null
+      },
+      {
+        "name": "pgsodium",
+        "schema": null,
+        "defaultVersion": "3.1.8",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_trgm",
+        "schema": null,
+        "defaultVersion": "1.6",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_graphql",
+        "schema": null,
+        "defaultVersion": "1.6.2",
+        "installedVersion": null
+      },
+      {
+        "name": "amcheck",
+        "schema": null,
+        "defaultVersion": "1.4",
+        "installedVersion": null
+      },
+      {
+        "name": "pgrouting",
+        "schema": null,
+        "defaultVersion": "3.4.1",
+        "installedVersion": null
+      },
+      {
+        "name": "earthdistance",
+        "schema": null,
+        "defaultVersion": "1.2",
+        "installedVersion": null
+      },
+      {
+        "name": "refint",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_net",
+        "schema": null,
+        "defaultVersion": "0.20.4",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_jsonschema",
+        "schema": null,
+        "defaultVersion": "0.3.3",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_stat_monitor",
+        "schema": null,
+        "defaultVersion": "2.1",
+        "installedVersion": null
+      },
+      {
+        "name": "dict_xsyn",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_repack",
+        "schema": null,
+        "defaultVersion": "1.5.2",
+        "installedVersion": null
+      },
+      {
+        "name": "vector",
+        "schema": null,
+        "defaultVersion": "0.8.2",
+        "installedVersion": null
+      },
+      {
+        "name": "dblink",
+        "schema": null,
+        "defaultVersion": "1.2",
+        "installedVersion": null
+      },
+      {
+        "name": "hstore",
+        "schema": null,
+        "defaultVersion": "1.8",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_surgery",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_partman",
+        "schema": null,
+        "defaultVersion": "5.3.1",
+        "installedVersion": null
+      },
+      {
+        "name": "address_standardizer",
+        "schema": null,
+        "defaultVersion": "3.3.7",
+        "installedVersion": null
+      },
+      {
+        "name": "pgroonga_database",
+        "schema": null,
+        "defaultVersion": "3.2.5",
+        "installedVersion": null
+      },
+      {
+        "name": "lo",
+        "schema": null,
+        "defaultVersion": "1.1",
+        "installedVersion": null
+      },
+      {
+        "name": "bloom",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "http",
+        "schema": null,
+        "defaultVersion": "1.6",
+        "installedVersion": null
+      },
+      {
+        "name": "pgmq",
+        "schema": null,
+        "defaultVersion": "1.5.1",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_tle",
+        "schema": null,
+        "defaultVersion": "1.4.0",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_hashids",
+        "schema": null,
+        "defaultVersion": "1.3.0-cd0e1b31d52b394a0df64079406a14a4f7387cd6",
+        "installedVersion": null
+      },
+      {
+        "name": "moddatetime",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      },
+      {
+        "name": "pgstattuple",
+        "schema": null,
+        "defaultVersion": "1.5",
+        "installedVersion": null
+      },
+      {
+        "name": "sslinfo",
+        "schema": null,
+        "defaultVersion": "1.2",
+        "installedVersion": null
+      },
+      {
+        "name": "pg_stat_statements",
+        "schema": "extensions",
+        "defaultVersion": "1.11",
+        "installedVersion": "1.11"
+      },
+      {
+        "name": "isn",
+        "schema": null,
+        "defaultVersion": "1.2",
+        "installedVersion": null
+      },
+      {
+        "name": "intagg",
+        "schema": null,
+        "defaultVersion": "1.1",
+        "installedVersion": null
+      },
+      {
+        "name": "citext",
+        "schema": null,
+        "defaultVersion": "1.6",
+        "installedVersion": null
+      },
+      {
+        "name": "wrappers",
+        "schema": null,
+        "defaultVersion": "0.6.3",
+        "installedVersion": null
+      },
+      {
+        "name": "tcn",
+        "schema": null,
+        "defaultVersion": "1.0",
+        "installedVersion": null
+      }
+    ]
+  },
+  "publishableKeyMetadata": {
+    "count": 2,
+    "keys": [
+      {
+        "id": "anon",
+        "name": "anon",
+        "type": "legacy",
+        "disabled": false
+      },
+      {
+        "id": "fbe5dcb7-c16c-4985-8baf-e9ed8751c493",
+        "name": "default",
+        "type": "publishable",
+        "disabled": false
+      }
+    ]
+  },
+  "hostinger": {
+    "domain": "einsteinminds.com",
+    "runtime": {
+      "nodeVersion": 22,
+      "appType": "other",
+      "rootDirectory": null,
+      "outputDirectory": null,
+      "buildScript": null,
+      "entryFile": null,
+      "packageManager": "npm",
+      "runtime": "node",
+      "sourceType": "git",
+      "repository": "HamUniversal/Einsteinminds",
+      "branch": "main",
+      "deployedCommit": "5e2111286331fb1a520c9d36a4ac265809e3f073",
+      "environmentVariableNames": []
+    },
+    "databases": [
+      "u715692369_db_Lez7SWWI",
+      "u715692369_TheSuperTalent"
+    ],
+    "subdomains": [],
+    "ssl": {
+      "status": "active",
+      "provider": "hssl",
+      "lifetime": true,
+      "httpsRedirect": true,
+      "expiresAt": "2027-02-11T10:40:25Z"
+    },
+    "cdnEnabled": true,
+    "cacheEnabled": true,
+    "cachelessModeEnabled": false,
+    "backupSnapshots": {
+      "files": {
+        "archiveId": "1af512056af0bbc9f4ec02c2fecf11ec",
+        "snapshotId": "6b35c310",
+        "bytes": 375292452,
+        "createdAt": "2027-01-02T08:34:05Z"
+      },
+      "databases": [
+        {
+          "name": "u715692369_db_Lez7SWWI",
+          "snapshotId": "e86286a8",
+          "bytes": 23699,
+          "createdAt": "2027-01-02T08:34:05Z"
+        },
+        {
+          "name": "u715692369_TheSuperTalent",
+          "snapshotId": "14b07dec",
+          "bytes": 1420,
+          "createdAt": "2027-01-02T08:34:05Z"
+        }
+      ]
+    },
+    "restoreHistoryCount": 0,
+    "restoreAPIConstraint": "Hostinger restores replace the original hosting account paths/databases; no isolated target restore was run."
+  },
+  "limitations": [
+    "Supabase project settings and Auth provider/SMTP configuration were not returned by available read-only project APIs.",
+    "Function secret values and function environment configuration are intentionally excluded; no secret-read API was available.",
+    "Realtime, Cron, Vault contents, DNS records, external processor state and provider retention controls are not fully represented.",
+    "Hostinger environment-variable readback was empty; this does not establish that external dependencies or Supabase-side secrets are unnecessary.",
+    "This is a read-only configuration/source baseline, not a data restore or service recovery proof."
+  ]
+}
