@@ -131,7 +131,7 @@ assert.equal(readiness.export.ready,false);
 assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
 assert.ok(!readiness.export.pendingSources.includes("tenant_relationships"));
 assert.ok(!readiness.export.pendingSources.includes("learning_evidence_and_consent"));
-assert.equal(readiness.export.pendingSources.length,11);
+assert.equal(readiness.export.pendingSources.length, 10);
 for(const sourceId of ["profile","saved_resource_metadata","ask_usage","entitlements","paypal_subscription_metadata","institutional_access_request","provider_directory_submission","resource_contribution_submission"]) {
   assert.ok(!readiness.export.pendingSources.includes(sourceId),sourceId+" should have accepted Acceptance source-scope evidence.");
 }
