@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       run_sts_smoke:
-        description: "Run the synthetic-only AWS STS AssumeRoleWithWebIdentity check (no Lambda invocation)"
+        description: "Run synthetic-only AWS STS and real S3 tombstone worker checks in Acceptance"
         required: false
         type: boolean
         default: false
@@ -105,6 +105,8 @@ jobs:
           echo "::add-mask::$supabase_access_token"
 
           session_revocation_confirmed=false
+          lambda_test_event_file=""
+          lambda_test_result_file=""
           cleanup_ephemeral_session() {
             if [ "$session_revocation_confirmed" != "true" ] && [ -n "${supabase_access_token:-}" ]; then
               curl -sS --max-time 10 -o /dev/null -X POST \
@@ -121,6 +123,8 @@ jobs:
             if [ -n "${broker_sts_caller_file:-}" ]; then rm -f "$broker_sts_caller_file"; fi
             if [ -n "${broker_sts_error_file:-}" ]; then rm -f "$broker_sts_error_file"; fi
             if [ -n "${lambda_dryrun_file:-}" ]; then rm -f "$lambda_dryrun_file"; fi
+            if [ -n "$lambda_test_event_file" ]; then rm -f "$lambda_test_event_file"; fi
+            if [ -n "$lambda_test_result_file" ]; then rm -f "$lambda_test_result_file"; fi
           }
           trap cleanup_ephemeral_session EXIT
 
@@ -262,6 +266,114 @@ jobs:
                 "$lambda_dryrun_file" --query 'StatusCode' --output text)"
               test "$lambda_dryrun_status" = "204"
               echo '{"recoveryLambdaDryRunAuthorized":true,"lambdaExecuted":false}'
+
+              # Execute the real Lambda once with a privacy-minimized synthetic envelope.
+              # This proves S3/KMS/Object Lock write and readback only; no user data,
+              # provider deletion or account-completion receipt is involved.
+              lambda_test_event_file="$(mktemp)"
+              lambda_test_result_file="$(mktemp)"
+              chmod 600 "$lambda_test_event_file" "$lambda_test_result_file"
+              LAMBDA_TEST_EVENT_FILE="$lambda_test_event_file" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" node <<'NODE'
+              const fs = require("node:fs");
+              const { createHash } = require("node:crypto");
+              const digest = value => createHash("sha256").update(JSON.stringify(canonicalize(value))).digest("hex");
+              function canonicalize(value) {
+                if (Array.isArray(value)) return value.map(canonicalize);
+                if (value && typeof value === "object") {
+                  return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalize(value[key])]));
+                }
+                return value;
+              }
+              const seed = String(process.env.GITHUB_RUN_ID) + ":" + String(process.env.GITHUB_RUN_ATTEMPT);
+              const suffix = createHash("sha256").update(seed).digest("hex").slice(0, 32);
+              const categories = [
+                "age_assurance_records","ask_usage","auth_identity","cloud_workspace",
+                "device_unscoped_resource_state","external_ai_processors","institutional_access_request",
+                "learning_evidence_and_consent","managed_auth_security_artifacts","ordinary_device_preferences",
+                "outbound_events","parent_managed_device_state","paypal_subscription_metadata",
+                "paypal_webhook_ledger","profile","provider_directory_submission",
+                "resource_contribution_submission","runtime_logs","shared_catalogue",
+                "storage_and_backups","tenant_relationships","entitlements"
+              ];
+              const createdAt = new Date().toISOString();
+              const retentionUntil = new Date(Date.now() + 45 * 24 * 60 * 60 * 1000).toISOString();
+              const categoryDispositions = categories.sort().map(category => ({
+                category,
+                status: "not_applicable",
+                evidenceRef: "evd_" + createHash("sha256").update(seed + ":" + category).digest("hex").slice(0, 32),
+                retentionBasisCode: null,
+                retentionUntil: null
+              }));
+              const payload = {
+                schemaVersion: 2,
+                tombstoneRef: "tmb_synth_" + suffix,
+                closureRef: "clo_" + suffix,
+                subjectRef: "sub_" + suffix,
+                closureEpoch: 1,
+                policyVersion: "1.1.0",
+                createdAt,
+                retentionUntil,
+                backupInventoryEvidenceRef: "evd_" + createHash("sha256").update(seed + ":inventory").digest("hex").slice(0, 32),
+                backupSnapshotRefs: ["snap_" + createHash("sha256").update(seed + ":snapshot").digest("hex").slice(0, 32)],
+                overallStatus: "completed_with_retention",
+                allDataErasedClaimAllowed: false,
+                categoryDispositions,
+                categoryDispositionDigest: digest(categoryDispositions)
+              };
+              const envelope = { ...payload, integritySha256: digest(payload) };
+              const event = {
+                mode: "synthetic-only",
+                operation: "publish_synthetic_tombstone",
+                requestId: "req_synth_" + suffix,
+                envelope
+              };
+              fs.writeFileSync(process.env.LAMBDA_TEST_EVENT_FILE, JSON.stringify(event), { mode: 0o600 });
+              console.log(JSON.stringify({ syntheticOnly: true, categoryCount: categories.length, personalDataFields: 0, requestedRetentionDays: 45 }));
+              NODE
+
+              lambda_invoke_metadata="$(aws lambda invoke \
+                --region "us-west-2" \
+                --invocation-type RequestResponse \
+                --function-name "arn:aws:lambda:us-west-2:809379394707:function:einsteinminds-r42-recovery-worker" \
+                --cli-binary-format raw-in-base64-out \
+                --payload "fileb://$lambda_test_event_file" \
+                "$lambda_test_result_file")"
+              lambda_invoke_status="$(printf '%s' "$lambda_invoke_metadata" | jq -er '.StatusCode')"
+              lambda_function_error="$(printf '%s' "$lambda_invoke_metadata" | jq -r '.FunctionError // empty')"
+              test "$lambda_invoke_status" = "200"
+              test -z "$lambda_function_error"
+              requested_retention="$(jq -er '.envelope.retentionUntil' "$lambda_test_event_file")"
+              jq -e \
+                --arg bucket "einsteinminds-r42-recovery-809379394707-us-west-2" \
+                --arg kms "arn:aws:kms:us-west-2:809379394707:key/f4c43cbf-4a28-4aec-add5-0f112778360c" \
+                --arg retention "$requested_retention" '
+                  .ok == true and
+                  .mode == "synthetic-only" and
+                  .provider == "aws-s3-object-lock" and
+                  .scope == "synthetic-staging-only" and
+                  .region == "us-west-2" and
+                  .bucketName == $bucket and
+                  (.objectKey | startswith("staging/tombstones/tmb_synth_")) and
+                  (.objectVersionId | type == "string" and length > 0 and . != "null") and
+                  .encryptionAlgorithm == "AES-256-GCM" and
+                  .encryptionKeyRef == $kms and
+                  (.ciphertextSha256 | test("^[a-f0-9]{64}$")) and
+                  (.envelopeSha256 | test("^[a-f0-9]{64}$")) and
+                  (.objectSha256 | test("^[a-f0-9]{64}$")) and
+                  .immutableStorageVerified == true and
+                  .readbackVerified == true and
+                  .objectLockMode == "COMPLIANCE" and
+                  .categoryCount == 22 and
+                  .personalDataFieldsStored == 0 and
+                  .providerCalls == 0 and
+                  .authDeletionCalls == 0 and
+                  (.retentionUntil | fromdateiso8601) >= ($retention | fromdateiso8601)
+                ' "$lambda_test_result_file" >/dev/null
+              echo '{"recoveryLambdaExecuted":true,"s3WriteReadbackVerified":true,"kmsEncryptionVerified":true,"objectLockComplianceVerified":true,"personalDataFieldsStored":0,"providerCalls":0,"authDeletionCalls":0}'
+              rm -f "$lambda_test_event_file" "$lambda_test_result_file"
+              lambda_test_event_file=""
+              lambda_test_result_file=""
+              unset lambda_invoke_metadata lambda_invoke_status lambda_function_error requested_retention
             else
               echo "einsteinminds_broker_token_sts_assume_role_failed:"
               cat "$broker_sts_error_file"
