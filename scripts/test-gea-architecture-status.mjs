@@ -81,7 +81,7 @@ assert.ok(doc.includes("zero rows"));
 assert.ok(doc.includes("no production closure request"));
 assert.ok(doc.includes("workflow run #23"));
 assert.ok(doc.includes("does not test the Supabase request/outbox/bridge path"));
-assert.ok(doc.includes("Supabase request/outbox/bridge/database-receipt chain"));
+assert.ok(doc.includes("No isolated Supabase/Auth/Storage/Hostinger restore has passed"));
 assert.ok(doc.includes("a temporary session for the reserved synthetic Supabase Auth identity"));
 
 
