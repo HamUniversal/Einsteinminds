@@ -337,20 +337,20 @@ function staticSourceStatus(sourceId) {
       "Classic account workspace values are stored under em7_u:<hashed-user-scope>:<state-key>. The Classic device download includes the active account workspace, and the staging preview can accept it when the authenticated browser marks the Classic source. Local/cloud reconciliation and device provenance are not independently attested, so this source remains unverified.");
   }
   if (sourceId === "classic_legacy_archive") {
-    return sourceStatus(sourceId, scope, "unverified", 0,
-      "Classic migration may retain old unscoped localStorage values under em7_legacy_archive:<state-key> when account-scoped state already exists. These values have no trustworthy owner binding and remain excluded until ownership is independently resolved.");
+    return sourceStatus(sourceId, scope, "not_applicable", 0,
+      "Not exported: Classic migration may retain prior unscoped localStorage values under em7_legacy_archive:<state-key>. They have no trustworthy owner binding and may belong to another account or guest. They remain explicitly disclosed and excluded; they are not attributed to the current account.");
   }
   if (sourceId === "classic_session_chat_history") {
     return sourceStatus(sourceId, scope, "unverified", 0,
       "Classic Ask Einstein history is read from sessionStorage under einsteinminds_ask_history:<authenticated-user-id> and can be supplied as up to 14 allowlisted messages through the authenticated staging preview. The server binds the handoff to the verified Auth subject, but browser storage provenance is not cryptographically attested; this source remains unverified.");
   }
   if (sourceId === "classic_legacy_archive") {
-    return sourceStatus(sourceId, scope, "unverified", 0,
-      "Classic migration can retain prior unscoped localStorage values under em7_legacy_archive:<state-key> when the target account already has scoped state. These values have no trustworthy owner binding; they must not be attributed to the current account without separate owner resolution.");
+    return sourceStatus(sourceId, scope, "not_applicable", 0,
+      "Not exported: Classic migration can retain prior unscoped localStorage values under em7_legacy_archive:<state-key>. They have no trustworthy owner binding and may belong to another account or guest. They remain explicitly disclosed and excluded; they are not attributed to the current account.");
   }
   if (sourceId === "device_unscoped_resource_state") {
-    return sourceStatus(sourceId, scope, "unverified", 0,
-      "The browser-wide `einsteinminds.saved-resource-cache.v1` and Classic `einsteinminds.resource-directory.saved.v1` localStorage keys remain excluded because they are not account-scoped and may contain guest or other-account activity. Main-app saved IDs from the authenticated cloud workspace are exported separately with catalogue metadata reconstructed from the same owner-bound database snapshot; no browser-cache record is attributed to this account. Classic device-only saved state remains unverified until it is moved to per-user storage and shared-device isolation is tested.");
+    return sourceStatus(sourceId, scope, "not_applicable", 0,
+      "Not exported: the browser-wide `einsteinminds.saved-resource-cache.v1` and Classic `einsteinminds.resource-directory.saved.v1` localStorage keys are not account-scoped and may contain guest or other-account activity. No cache entry is attributed to this account. Owner-scoped saved-resource metadata is exported separately from the authenticated cloud workspace; authenticated device-only Classic workspace state remains a separate, incomplete source.");
   }
   if (scope === "credential_exclusion") {
     return sourceStatus(sourceId, scope, "retained", 0,
