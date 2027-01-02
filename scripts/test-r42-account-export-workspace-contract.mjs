@@ -266,13 +266,12 @@ assert(snapshotSql.includes("legacy browser-wide") && snapshotSql.includes("gues
 console.log("PASS: server export reads Classic resource saves only from the owner's cloud workspace.");
 
 
-// These Classic device sources are outside the current preview handoff. The archive
-// must list their exact storage locations and stay incomplete rather than silently
-// treating cloud workspace coverage as device/session coverage.
+// Owner-bound device sources still block a complete export until the browser
+// handoff is proven. Unscoped browser caches and legacy migration archives are
+// explicitly disclosed exclusions, never attributed to the signed-in account.
 for (const [sourceId, expectedDisclosure] of [
   ["classic_local_workspace_state", "em7_u:"],
   ["classic_session_chat_history", "sessionStorage"],
-  ["classic_legacy_archive", "em7_legacy_archive:"],
 ]) {
   const source = bookingArchive.manifest.perSourceStatus.find(item => item.sourceId === sourceId);
   assert(source, `Manifest must disclose ${sourceId}.`);
@@ -281,7 +280,18 @@ for (const [sourceId, expectedDisclosure] of [
   assert(bookingArchive.manifest.lifecycleExportCoverage.some(item => item.sourceId === sourceId && item.readiness !== "complete"),
     `${sourceId} must keep lifecycle export coverage incomplete.`);
 }
-console.log("PASS: Classic local workspace, session chat history and unscoped migration archives are explicit fail-closed export sources.");
+for (const [sourceId, expectedDisclosure] of [
+  ["classic_legacy_archive", "em7_legacy_archive:"],
+  ["device_unscoped_resource_state", "einsteinminds.saved-resource-cache.v1"],
+]) {
+  const source = bookingArchive.manifest.perSourceStatus.find(item => item.sourceId === sourceId);
+  assert(source, `Manifest must disclose excluded source ${sourceId}.`);
+  assert.equal(source.status, "not_applicable", `${sourceId} must be explicitly excluded, not attributed to an account.`);
+  assert(source.disclosure.includes(expectedDisclosure), `${sourceId} must explain the exact unscoped storage location.`);
+  assert(!bookingArchive.manifest.lifecycleExportCoverage.some(item => item.sourceId === sourceId),
+    `${sourceId} must not be counted as required owner-scoped account data.`);
+}
+console.log("PASS: owner-bound device sources remain pending; unscoped browser caches and legacy archives are disclosed exclusions.");
 
 
 const classicSourceWithExport = readFileSync(new URL("../classic/index.html", import.meta.url), "utf8");
