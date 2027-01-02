@@ -88,7 +88,14 @@ test("the checked-in lifecycle inventory fails closed for deletion, export and r
   assert.ok(readiness.deletion.pendingAdapters.length > 0);
   assert.ok(readiness.deletion.pendingProcessors.length > 0);
   assert.ok(readiness.deletion.pendingFinalizers.length > 0);
-  assert.ok(readiness.export.pendingSources.length > 0);
+  assert.equal(readiness.export.pendingSources.length, 12);
+  for (const sourceId of [
+    "profile", "saved_resource_metadata", "ask_usage", "entitlements",
+    "paypal_subscription_metadata", "institutional_access_request",
+    "provider_directory_submission", "resource_contribution_submission",
+  ]) {
+    assert.ok(!readiness.export.pendingSources.includes(sourceId), sourceId);
+  }
   assert.ok(readiness.recovery.pendingComponents.length > 0);
   assert.equal(PROCESSOR_DISPOSITION_TARGETS.length, 3);
   assert.equal(ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.asOf, "2027-01-02");
@@ -141,7 +148,7 @@ test("two-owner acceptance evidence completes GEA tenant/evidence export mapping
   assert.equal(readiness.export.ready, false);
   assert.ok(!readiness.export.pendingSources.includes("tenant_relationships"));
   assert.ok(!readiness.export.pendingSources.includes("learning_evidence_and_consent"));
-  assert.equal(readiness.export.pendingSources.length, 20);
+  assert.equal(readiness.export.pendingSources.length, 12);
   assert.ok(readiness.export.pendingSources.includes("cloud_workspace"));
   assert.ok(readiness.export.pendingSources.includes("device_unscoped_resource_state"));
   const tenantScope = ACCOUNT_DATA_LIFECYCLE_INVENTORY_V1.closureCategories.find(x=>x.categoryKey==="tenant_relationships");
